@@ -20,15 +20,40 @@ const dwId = () => Math.random().toString(36).slice(2, 9);
 const dwClone = o => JSON.parse(JSON.stringify(o));
 
 /* --- geometry --- */
-function dwPath(ctx, pts, closed, pk) {   // smooth line through the points (closed: Catmull-Rom round the loop); pk = straight segments (sharp corners)
+function dwPath(ctx, pts, closed, pk) {   // smooth line through the points (Catmull-Rom); pk = straight segments; a point with k = a sharp corner
   const n = pts.length; ctx.beginPath(); if (!n) return;
   if (pk) { pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); if (closed) ctx.closePath(); return; }
-  if (!closed || n < 3) { strokePath(ctx, pts); return; }
-  const P = i => pts[(i + n) % n];
+  if (n === 1) { ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[0].x + 0.01, pts[0].y); return; }
+  const P = closed && n > 2 ? i => pts[(i + n) % n] : i => pts[clamp(i, 0, n - 1)];
   ctx.moveTo(pts[0].x, pts[0].y);
-  for (let i = 0; i < n; i++) { const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2); ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y); }
-  ctx.closePath();
+  for (let i = 0; i < (closed && n > 2 ? n : n - 1); i++) { const [c1, c2, p2] = dwSeg(P, i); ctx.bezierCurveTo(c1.x, c1.y, c2.x, c2.y, p2.x, p2.y); }
+  if (closed) ctx.closePath();
 }
+function dwSeg(P, i) {   // control points of the segment from point i to i+1
+  const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+  return [p1.k ? p1 : { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 }, p2.k ? p2 : { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 }, p2];
+}
+// the drawn curve as close points (so a line with few points still bends smoothly with the bones)
+function dwDense(pts, closed, pk, step = 10) {
+  const n = pts.length; if (n < 2) return pts.slice();
+  const P = closed && n > 2 ? i => pts[(i + n) % n] : i => pts[clamp(i, 0, n - 1)], out = [];
+  for (let i = 0; i < (closed && n > 2 ? n : n - 1); i++) {
+    const p1 = P(i), p2 = P(i + 1), k = Math.max(1, Math.ceil(Math.hypot(p2.x - p1.x, p2.y - p1.y) / step));
+    if (pk) { for (let j = 0; j < k; j++) out.push({ x: p1.x + (p2.x - p1.x) * j / k, y: p1.y + (p2.y - p1.y) * j / k }); continue; }
+    const [c1, c2] = dwSeg(P, i);
+    for (let j = 0; j < k; j++) { const t = j / k, u = 1 - t; out.push({ x: u * u * u * p1.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t * t * t * p2.x, y: u * u * u * p1.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t * t * t * p2.y }); }
+  }
+  if (!closed) out.push({ x: pts[n - 1].x, y: pts[n - 1].y });
+  return out;
+}
+// fewer points, same line (Ramer–Douglas–Peucker): what the hand drew, not a re-drawn line
+function dwSimplify(pts, eps) {
+  if (pts.length < 3) return pts.map(q => ({ x: q.x, y: q.y }));
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1; const st = [[0, pts.length - 1]];
+  while (st.length) { const [a, b] = st.pop(); let bi = -1, bd = eps; for (let i = a + 1; i < b; i++) { const d = skSegDist(pts[i].x, pts[i].y, pts[a].x, pts[a].y, pts[b].x, pts[b].y); if (d > bd) { bd = d; bi = i; } } if (bi > 0) { keep[bi] = 1; st.push([a, bi], [bi, b]); } }
+  return pts.filter((q, i) => keep[i]).map(q => ({ x: q.x, y: q.y }));
+}
+const dwStrokePts = st => st.holes && st.holes.length ? st.pts.concat(...st.holes) : st.pts;
 function dwResample(pts, step) {   // even spacing (bends smoothly later) + a light smoothing of the hand's wobble
   if (pts.length < 2) return pts.map(q => ({ x: q.x, y: q.y }));
   const sm = pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; return i === 0 || i === pts.length - 1 ? q : { x: (a.x + 2 * q.x + b.x) / 4, y: (a.y + 2 * q.y + b.y) / 4 }; });
@@ -125,9 +150,13 @@ function dwDrawDoc(ctx, doc, bones, ang, opt) {
 }
 function dwDrawLayer(ctx, L, fn, sw, maskOnly) {   // maskOnly: just the filled shapes, solid (the mask of a ✂ layer)
   for (const st of dwStrokesOf(L, sw)) {
-    const pts = fn ? st.pts.map(fn) : st.pts;
-    if (st.fill && st.closed && pts.length > 2) { dwPath(ctx, pts, true, st.pk); ctx.fillStyle = maskOnly ? '#000' : st.fill; ctx.fill(); }
-    if (st.w > 0 && !maskOnly) { dwPath(ctx, pts, st.closed, st.pk); ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.stroke(); }
+    const pts = fn ? dwDense(st.pts, st.closed, st.pk).map(fn) : st.pts, pk = fn ? true : st.pk;
+    if (st.fill && st.closed && pts.length > 2) {
+      dwPath(ctx, pts, true, pk);
+      for (const h of st.holes || []) { const hp = fn ? h.map(fn) : h; hp.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }
+      ctx.fillStyle = maskOnly ? '#000' : st.fill; ctx.fill('evenodd');
+    }
+    if (st.w > 0 && !maskOnly) { dwPath(ctx, pts, st.closed, pk); ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.stroke(); }
   }
 }
 let dwOffC = null;
@@ -153,7 +182,7 @@ function dwRaster(doc) {
 const dwLayer = () => DW && DW.doc.layers.find(l => l.id === DW.sel);
 const dwSnap = () => JSON.stringify({ d: DW.doc, b: DW.bones });
 function dwPush() { DW.undo.push(dwSnap()); if (DW.undo.length > DW_UNDO) DW.undo.shift(); DW.redo = []; DW.dirty = true; dwDraftSoon(); }
-function dwPutBack(s) { const o = JSON.parse(s); DW.doc = dwNorm(o.d); DW.bones = o.b; if (!dwLayer()) DW.sel = DW.doc.layers.length ? DW.doc.layers[DW.doc.layers.length - 1].id : null; }
+function dwPutBack(s) { const o = JSON.parse(s); DW.psel = null; DW.node = null; DW.doc = dwNorm(o.d); DW.bones = o.b; if (!dwLayer()) DW.sel = DW.doc.layers.length ? DW.doc.layers[DW.doc.layers.length - 1].id : null; }
 function dwUndo() { if (!DW.undo.length) return; DW.redo.push(dwSnap()); dwPutBack(DW.undo.pop()); dwSync(); dwDraw(); dwDraftSoon(); }
 function dwRedo() { if (!DW.redo.length) return; DW.undo.push(dwSnap()); dwPutBack(DW.redo.pop()); dwSync(); dwDraw(); dwDraftSoon(); }
 let dwDraftT = null;
@@ -168,8 +197,13 @@ function dwAddStroke(pts, o) {
   o = o || {}; if (!DW || pts.length < 1) return null;
   let L = dwLayer(); if (!L) L = dwAddLayer();
   const scr = DW.vw ? DW.vw[0] / DPR : 1;   // closing a loop: the two ends meet within ~22 screen px
-  let rs = dwResample(pts, DW_STEP), closed = !!o.closed;
-  if (!closed && o.autoClose !== false && rs.length > 6 && Math.hypot(rs[0].x - rs[rs.length - 1].x, rs[0].y - rs[rs.length - 1].y) < 22 / scr) closed = true;
+  let rs = o.simplify ? dwSimplify(pts, 0.7 / scr) : dwResample(pts, DW_STEP), closed = !!o.closed;
+  if (o.simplify && DW.snap !== false && rs.length > 1) {   // 🧲 the two ends weld onto points / lines already there
+    const a = dwSnapPt(rs[0]); if (a) Object.assign(rs[0], a);
+    const z = rs[rs.length - 1], self = Math.hypot(z.x - rs[0].x, z.y - rs[0].y) < 14 / scr && rs.length > 3;
+    const b = self ? null : dwSnapPt(z); if (b) Object.assign(z, b); else if (self && !closed) closed = true;
+  }
+  if (!closed && !o.simplify && o.autoClose !== false && rs.length > 6 && Math.hypot(rs[0].x - rs[rs.length - 1].x, rs[0].y - rs[rs.length - 1].y) < 22 / scr) closed = true;
   if (closed && rs.length > 3 && Math.hypot(rs[0].x - rs[rs.length - 1].x, rs[0].y - rs[rs.length - 1].y) < DW_STEP) rs = rs.slice(0, -1);
   const st = { id: dwId(), pts: rs, c: o.c || DW.color, w: o.w != null ? o.w : DW.width, closed, fill: closed && (o.fill || (DW.tool === 'shape' ? DW.fill : null)) || null };
   L.strokes.push(st); return st;
@@ -189,6 +223,10 @@ async function dwOpen(editRoot) {
   }
   dwNorm(DW.doc); if (!DW.doc.layers.length) { dwAddLayer('Thân'); }
   DW.sel = DW.doc.layers[DW.doc.layers.length - 1].id;
+  try {   // the frame being viewed (background, drawings, other characters' frame content) to draw over and pick colours from
+    const f = curFrame(); await ensureLoaded(f); const bg = typeof bgOf === 'function' ? bgOf(f) : null; if (bg) await ensureLoaded(bg);
+    const fc = makeCanvas(W, H); drawFrameBase(fc.getContext('2d'), f, bg, true); DW.frame = fc; DW.showFrame = true;
+  } catch (e) { console.warn('draw-rig frame', e); }
   dwBuild(); dwSync(); dwFit(); dwDraw();
 }
 async function dwClose(done) {
@@ -202,15 +240,16 @@ async function dwClose(done) {
   DW.el.remove(); DW = null; requestRender();
 }
 const DW_MODES = [['draw', '✏ Vẽ'], ['bone', '🦴 Xương'], ['pose', '🤸 Thử dáng']];
-const DW_TOOLS = [['pen', '✏ Bút', 'Vẽ nét (nét là các điểm, vẽ xong vẫn sửa được)'], ['shape', '◯ Hình kín', 'Vẽ 1 vòng kín, tự tô màu tô'], ['fill', '🪣 Tô', 'Chạm vào trong 1 hình kín để tô màu tô'], ['edit', '✋ Sửa điểm', 'Kéo 1 điểm của nét; 🧲 nam châm kéo mềm các điểm quanh nó'], ['erase', '🧽 Xoá nét', 'Chạm / quẹt qua nét để xoá'], ['move', '✥ Dời lớp', 'Kéo để dời cả lớp đang chọn (mọi hình của lớp)'], ['geo', '⬭ Vẽ hình', 'Kéo để vẽ chữ nhật, tròn, sao, mũi tên, đường thẳng'], ['pts', '➕ Điểm', 'Thêm / xoá điểm, làm mượt, góc nhọn (như Add Point, Curvature của Moho)'], ['style', '🖌 Đổi nét', 'Chạm 1 nét: đổi sang màu nét + độ dày đang chọn']];
+const DW_TOOLS = [['pen', '✏ Bút', 'Vẽ nét tay: giữ đúng đường bạn vẽ, bớt điểm thừa'], ['node', '✚ Chấm điểm', 'Như Add Point của Moho: chạm từng điểm để dựng đường, kéo để chỉnh điểm vừa chấm; chạm lại điểm đầu = khép kín, chạm lại điểm cuối = xong'], ['shape', '◯ Hình kín', 'Vẽ 1 vòng kín, tự tô màu tô'], ['fill', '🪣 Tô vùng', 'Chạm vào trong vùng được các nét bao quanh để tô (tự bịt khe nhỏ; vùng hở thì báo, không tô tràn)'], ['edit', '✋ Sửa điểm', 'Kéo 1 điểm của nét; 🧲 nam châm kéo mềm các điểm quanh nó'], ['erase', '🧽 Xoá nét', 'Chạm / quẹt qua nét để xoá'], ['move', '✥ Dời lớp', 'Kéo để dời cả lớp đang chọn (mọi hình của lớp)'], ['geo', '⬭ Vẽ hình', 'Kéo để vẽ chữ nhật, tròn, sao, mũi tên, đường thẳng'], ['pts', '➕ Điểm', 'Thêm / xoá điểm, làm mượt, góc nhọn (như Add Point, Curvature của Moho)'], ['style', '🖌 Đổi nét', 'Chạm 1 nét: đổi sang màu nét + độ dày đang chọn'], ['pick', '💧 Hút màu', 'Chạm để lấy màu từ hình vẽ, ảnh mẫu hoặc nền của frame phía sau']];
 const DW_GEO = [['rect', '▭ Chữ nhật'], ['oval', '◯ Tròn'], ['star', '☆ Sao'], ['arrow', '➜ Mũi tên'], ['line', '╱ Thẳng']];
-const DW_PTM = [['add', '➕ Thêm điểm'], ['del', '➖ Xoá điểm'], ['smooth', '〰 Làm mượt'], ['peak', '◣ Góc nhọn / cong']];
+const DW_PTM = [['add', '➕ Thêm điểm'], ['del', '➖ Xoá điểm'], ['smooth', '〰 Làm mượt'], ['peak', '◣ Góc nhọn / cong (chạm 1 điểm)']];
 function dwBuild() {
   const el = document.createElement('div'); el.id = 'dwWrap';
   el.innerHTML = `<div class="rs-top"><b class="rs-title">✏️ Xưởng vẽ xương</b>
   <span class="rs-modes">${DW_MODES.map(([k, l]) => `<button class="chip" data-dwm="${k}">${l}</button>`).join('')}</span>
   <span class="rs-gap"></span>
   <button class="chip" id="dwUndo" title="Hoàn tác (trong xưởng)">↶</button><button class="chip" id="dwRedo" title="Làm lại">↷</button>
+  <button class="chip" id="dwFrameBtn" title="Hiện / ẩn hình của frame đang xem (nền, hình vẽ) mờ phía sau, để vẽ đúng chỗ và hút màu nền">🎞 Frame</button>
   <button class="chip" id="dwRefBtn" title="Đặt 1 ảnh mờ bên dưới để đồ theo (không lưu vào nhân vật)">🖼 Ảnh mẫu</button>
   <button class="chip on" id="dwDone">✓ Xong</button><button class="chip" id="dwClose" title="Đóng (hình vẽ dở vẫn được giữ)">✕</button></div>
 <div class="rs-main"><canvas id="dwCv"></canvas><div class="rs-zoom"><button class="chip" data-dwz="-1">−</button><button class="chip" data-dwz="0">⛶</button><button class="chip" data-dwz="1">＋</button></div></div>
@@ -249,13 +288,19 @@ function dwSync() {
   if (!DW) return; const el = DW.el, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   el.querySelectorAll('[data-dwm]').forEach(b => b.classList.toggle('on', b.dataset.dwm === DW.mode));
   el.querySelector('#dwRefBtn').textContent = DW.ref ? '🖼 Bỏ ảnh mẫu' : '🖼 Ảnh mẫu';
+  el.querySelector('#dwFrameBtn').classList.toggle('on', !!(DW.frame && DW.showFrame)); el.querySelector('#dwFrameBtn').disabled = !DW.frame;
   const hint = { draw: 'Mỗi bộ phận (thân, tay, chân, đầu…) vẽ ở 1 lớp riêng, bấm ＋ Lớp để thêm. Nét vẽ xong vẫn kéo điểm để chỉnh được.', bone: 'Kéo từ khớp này tới khớp kia = 1 xương (bắt đầu ở đầu 1 xương cũ = xương con). Hoặc 🪄 Tự đặt xương người rồi kéo chấm cho đúng khớp.', pose: 'Kéo 1 xương = xoay quanh khớp. Kéo đầu cẳng tay / ống chân = cả tay / chân gập theo. Chỉ để thử, không lưu.' }[DW.mode];
   el.querySelector('#dwHint').textContent = hint;
   let tools = '', props = '';
   if (DW.mode === 'draw') {
-    tools = DW_TOOLS.map(([k, l, t]) => `<button class="chip${DW.tool === k ? ' on' : ''}" data-dwt="${k}" title="${t}">${l}</button>`).join('') + `<button class="chip" id="dwFace" title="Thêm lớp Mặt có sẵn 6 biểu cảm vẽ bằng nét (bình thường, cười, khóc, ngớ ngẩn, tức, ngạc nhiên), đặt lên đầu. Ngoài timeline chạm 1 mặt để đổi">😀 Mặt biểu cảm</button>`;
+    const tb = ks => DW_TOOLS.filter(t => ks.includes(t[0])).map(([k, l, t]) => `<button class="chip${DW.tool === k ? ' on' : ''}" data-dwt="${k}" title="${t}">${l}</button>`).join('');
+    tools = `<div class="rs-row"><span class="lbl dw-grp">Vẽ</span>${tb(['pen', 'node', 'shape', 'geo'])}</div><div class="rs-row"><span class="lbl dw-grp">Sửa</span>${tb(['edit', 'pts', 'move', 'erase'])}</div><div class="rs-row"><span class="lbl dw-grp">Tô</span>${tb(['fill', 'style', 'pick'])}</div>` + `<button class="chip" id="dwFace" title="Thêm lớp Mặt có sẵn 6 biểu cảm vẽ bằng nét (bình thường, cười, khóc, ngớ ngẩn, tức, ngạc nhiên), đặt lên đầu. Ngoài timeline chạm 1 mặt để đổi">😀 Mặt biểu cảm</button>`;
     props = (DW.tool === 'geo' ? `<div class="rs-row">${DW_GEO.map(([k, l]) => `<button class="chip${(DW.geo || 'rect') === k ? ' on' : ''}" data-dwgeo="${k}">${l}</button>`).join('')}<label class="lbl"><input type="checkbox" id="dwGeoFill"${DW.geoFill !== false ? ' checked' : ''}> Tô màu</label></div>` : '')
       + (DW.tool === 'pts' ? `<div class="rs-row">${DW_PTM.map(([k, l]) => `<button class="chip${(DW.ptm || 'add') === k ? ' on' : ''}" data-dwptm="${k}">${l}</button>`).join('')}</div>` : '')
+      + (DW.tool === 'fill' ? `<div class="rs-row"><span class="lbl">Bịt khe hở</span>${[[2, 'Nhỏ'], [4, 'Vừa'], [7, 'Lớn']].map(([g, l]) => `<button class="chip${(DW.gap || 4) === g ? ' on' : ''}" data-dwgap="${g}">${l}</button>`).join('')}<label class="lbl"><input type="checkbox" id="dwFillAll"${DW.fillAll !== false ? ' checked' : ''}> Nhìn nét mọi lớp</label></div>` : '')
+      + (DW.tool === 'pick' ? `<div class="rs-row"><span class="lbl">Hút cho</span><button class="chip${DW.pickTo !== 'line' ? ' on' : ''}" data-dwpk="fill">🎨 Màu tô</button><button class="chip${DW.pickTo === 'line' ? ' on' : ''}" data-dwpk="line">✏ Màu nét</button></div>` : '')
+      + (DW.tool === 'node' ? `<div class="rs-row"><button class="chip" id="dwNodeEnd"${DW.node ? '' : ' disabled'}>✓ Xong đường này</button><label class="lbl"><input type="checkbox" id="dwGeoFill2"${DW.geoFill !== false ? ' checked' : ''}> Khép kín thì tô màu</label></div>` : '')
+      + `<div class="rs-row"><label class="lbl" title="Đầu nét / điểm mới dính vào điểm hoặc nét có sẵn ở gần (như Auto-weld của Moho), để các nét nối kín và tô được"><input type="checkbox" id="dwSnap"${DW.snap !== false ? ' checked' : ''}> 🧲 Hút nét</label></div>`
       + `<div class="rs-row"><span class="lbl">Màu nét</span>${DW_COLS.map(c => `<button class="dw-sw${c === DW.color ? ' on' : ''}" data-dwc="${c}" style="background:${c}"></button>`).join('')}<label class="rs-col"><input type="color" id="dwColor" value="${DW.color}"></label></div>
       <div class="rs-row"><span class="lbl">Màu tô</span>${DW_COLS.map(c => `<button class="dw-sw${c === DW.fill ? ' on' : ''}" data-dwf="${c}" style="background:${c}"></button>`).join('')}<label class="rs-col"><input type="color" id="dwFill" value="${DW.fill}"></label></div>
       <div class="rs-row"><span class="lbl">Độ dày nét</span><input type="range" id="dwW" min="0" max="40" step="1" value="${DW.width}" style="flex:1"><span class="lbl" id="dwWV">${DW.width}</span></div>
@@ -270,13 +315,18 @@ function dwSync() {
   }
   el.querySelector('#dwTools').innerHTML = tools; el.querySelector('#dwProps').innerHTML = props;
   const on = (s, ev, fn) => { const x = el.querySelector(s); if (x) x.addEventListener(ev, fn); };
-  el.querySelectorAll('[data-dwt]').forEach(b => b.addEventListener('click', () => { DW.tool = b.dataset.dwt; dwSync(); dwDraw(); }));
+  el.querySelectorAll('[data-dwt]').forEach(b => b.addEventListener('click', () => { DW.tool = b.dataset.dwt; DW.node = null; DW.psel = null; dwSync(); dwDraw(); }));
   el.querySelectorAll('[data-dwb]').forEach(b => b.addEventListener('click', () => { DW.btool = b.dataset.dwb; dwSync(); }));
   el.querySelectorAll('[data-dwc]').forEach(b => b.addEventListener('click', () => { DW.color = b.dataset.dwc; dwSync(); }));
   el.querySelectorAll('[data-dwf]').forEach(b => b.addEventListener('click', () => { DW.fill = b.dataset.dwf; dwSync(); }));
   el.querySelectorAll('[data-dwgeo]').forEach(b => b.addEventListener('click', () => { DW.geo = b.dataset.dwgeo; dwSync(); }));
   el.querySelectorAll('[data-dwptm]').forEach(b => b.addEventListener('click', () => { DW.ptm = b.dataset.dwptm; dwSync(); dwDraw(); }));
-  on('#dwGeoFill', 'change', e => { DW.geoFill = e.target.checked; });
+  on('#dwGeoFill', 'change', e => { DW.geoFill = e.target.checked; }); on('#dwGeoFill2', 'change', e => { DW.geoFill = e.target.checked; });
+  el.querySelectorAll('[data-dwpk]').forEach(b => b.addEventListener('click', () => { DW.pickTo = b.dataset.dwpk; dwSync(); }));
+  on('#dwFrameBtn', 'click', () => { DW.showFrame = !DW.showFrame; dwSync(); dwDraw(); });
+  on('#dwSnap', 'change', e => { DW.snap = e.target.checked; }); on('#dwFillAll', 'change', e => { DW.fillAll = e.target.checked; });
+  el.querySelectorAll('[data-dwgap]').forEach(b => b.addEventListener('click', () => { DW.gap = +b.dataset.dwgap; dwSync(); }));
+  on('#dwNodeEnd', 'click', () => { DW.node = null; dwSync(); dwDraw(); });
   on('#dwColor', 'input', e => { DW.color = e.target.value; }); on('#dwFill', 'input', e => { DW.fill = e.target.value; });
   on('#dwW', 'input', e => { DW.width = +e.target.value; el.querySelector('#dwWV').textContent = DW.width; });
   on('#dwMag', 'input', e => { DW.mag = +e.target.value; el.querySelector('#dwMagV').textContent = DW.mag ? DW.mag + ' px' : 'tắt'; });
@@ -323,6 +373,7 @@ function dwDraw() {
   const cv = DW.cv, x = cv.getContext('2d'), V = DW.vw, px = DPR / V[0];
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#2a2b31'; x.fillRect(0, 0, cv.width, cv.height);
   x.setTransform(...V); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  if (DW.frame && DW.showFrame) { x.globalAlpha = 0.5; x.drawImage(DW.frame, 0, 0); x.globalAlpha = 1; }
   if (DW.ref) { const k = Math.min(W / DW.ref.width, H / DW.ref.height); x.globalAlpha = 0.35; x.drawImage(DW.ref, (W - DW.ref.width * k) / 2, (H - DW.ref.height * k) / 2, DW.ref.width * k, DW.ref.height * k); x.globalAlpha = 1; }
   const posed = DW.mode === 'pose';
   dwDrawDoc(x, DW.doc, DW.bones, posed ? DW.pose : null, { focus: DW.mode === 'draw' && DW.doc.layers.length > 1 ? DW.sel : null });
@@ -330,9 +381,11 @@ function dwDraw() {
   if (a && a.k === 'line' && a.pts.length) { x.lineCap = 'round'; x.lineJoin = 'round'; strokePath(x, a.pts); x.strokeStyle = DW.tool === 'shape' ? '#ff3b9a' : DW.color; x.lineWidth = DW.tool === 'shape' ? Math.max(2 * px, DW.width) : Math.max(1, DW.width); x.stroke(); }
   // ✋ points of the selected layer
   if (DW.mode === 'draw' && (DW.tool === 'edit' || DW.tool === 'pts')) {
-    const L = dwLayer(); if (L) for (const st of L.strokes) for (const q of st.pts) { x.beginPath(); x.arc(q.x, q.y, 3.5 * px, 0, Math.PI * 2); x.fillStyle = '#2f7bff'; x.fill(); }
+    const L = dwLayer(); if (L) for (const st of L.strokes) for (const q of st.pts) { const on = DW.psel && DW.psel.has(q); x.beginPath(); x.arc(q.x, q.y, (on ? 5 : 3.5) * px, 0, Math.PI * 2); x.fillStyle = on ? '#ff8a00' : q.k ? '#ff3b5a' : '#2f7bff'; x.fill(); }
+    if (a && a.k === 'plasso' && a.pts.length > 1) { x.setLineDash([6 * px, 5 * px]); x.strokeStyle = '#ff8a00'; x.lineWidth = 2 * px; x.beginPath(); a.pts.forEach((q, i) => i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y)); x.closePath(); x.stroke(); x.setLineDash([]); }
     if (a && a.k === 'pt' && DW.mag) { const q = a.hit.st.pts[a.hit.i]; x.beginPath(); x.arc(q.x, q.y, DW.mag * px, 0, Math.PI * 2); x.setLineDash([6 * px, 5 * px]); x.strokeStyle = 'rgba(255,138,0,.9)'; x.lineWidth = 2 * px; x.stroke(); x.setLineDash([]); }
   }
+  if (DW.mode === 'draw' && DW.node) { const st = DW.node.st; st.pts.forEach((q, i) => { x.beginPath(); x.arc(q.x, q.y, (i === 0 ? 8 : 5) * px, 0, Math.PI * 2); x.fillStyle = i === 0 ? '#34c759' : '#ff8a00'; x.fill(); x.lineWidth = 1.5 * px; x.strokeStyle = '#fff'; x.stroke(); }); }
   if (a && a.k === 'geo') { const g = dwGeoPts(DW.geo || 'rect', a.A, a.B); x.setLineDash([8 * px, 5 * px]); dwPath(x, g, (DW.geo || 'rect') !== 'line', (DW.geo || 'rect') !== 'oval'); x.strokeStyle = '#ff3b9a'; x.lineWidth = Math.max(2 * px, DW.width); x.stroke(); x.setLineDash([]); }
   if (a && a.k === 'erase') { x.beginPath(); x.arc(a.cur.x, a.cur.y, 14 * px, 0, Math.PI * 2); x.strokeStyle = '#ff3b5a'; x.lineWidth = 2 * px; x.stroke(); }
   // bones
@@ -374,19 +427,19 @@ function dwDown(e) {
   if (DW.mode === 'draw') {
     if (DW.tool === 'pen' || DW.tool === 'shape') { DW.act = { k: 'line', pts: [p] }; return; }
     if (DW.tool === 'geo') { DW.act = { k: 'geo', A: p, B: p }; return; }
+    if (DW.tool === 'node') { dwNodeDown(p); return; }
+    if (DW.tool === 'pick') { dwPick(p); return; }
     if (DW.tool === 'pts' || DW.tool === 'style') { dwPointTool(p); return; }
     if (DW.tool === 'erase') { DW.act = { k: 'erase', cur: p, snap, n: 0 }; dwPush(); dwEraseAt(p); dwDraw(); return; }
     const L = dwLayer(); if (!L) return;
-    if (DW.tool === 'fill') {
-      const st = [...L.strokes].reverse().find(s => s.closed && dwInPoly(p, s.pts)) || [...L.strokes].reverse().find(s => s.pts.length > 2 && dwInPoly(p, s.pts));
-      if (!st) { toast('Chạm vào bên trong 1 hình kín (◯ Hình kín, hoặc nét vẽ khép vòng) của lớp đang chọn'); return; }
-      dwPush(); st.closed = true; st.fill = DW.fill; dwSync(); dwDraw(); return;
-    }
+    if (DW.tool === 'fill') { dwRegionFill(p); return; }
     if (DW.tool === 'move') { dwPush(); DW.act = { k: 'lmove', last: p, L, snap }; return; }
     if (DW.tool === 'edit') {
       const tol = 26 * DPR / DW.vw[0]; let hit = null, bd = tol;
       for (const st of L.strokes) st.pts.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; hit = { st, i }; } });
-      if (!hit) return;
+      if (!hit) { DW.act = { k: 'plasso', pts: [p] }; return; }   // ⬚ round up several points (Moho's Transform Points)
+      if (DW.psel && DW.psel.has(hit.st.pts[hit.i])) { dwPush(); DW.act = { k: 'pt', hit, grab: [...DW.psel].map(q => ({ q, w: 1, x0: q.x, y0: q.y })), p0: p, snap, many: true }; dwDraw(); return; }
+      DW.psel = null;
       dwPush(); const q0 = hit.st.pts[hit.i], R = DW.mag * DPR / DW.vw[0], grab = [];
       for (const st of L.strokes) st.pts.forEach((q, i) => { const d = Math.hypot(q.x - q0.x, q.y - q0.y); const u = R > 0 ? 1 - d / R : 0, w = st === hit.st && i === hit.i ? 1 : u > 0 ? u * u * (3 - 2 * u) : 0; if (w > 0) grab.push({ q, w, x0: q.x, y0: q.y }); });
       DW.act = { k: 'pt', hit, grab, p0: p, snap }; dwDraw(); return;
@@ -422,8 +475,10 @@ function dwMove(e) {
   if (a.k === 'erase') { a.cur = p; dwEraseAt(p); dwDraw(); return; }
   if (a.k === 'pt') { const dx = p.x - a.p0.x, dy = p.y - a.p0.y; for (const g of a.grab) { g.q.x = g.x0 + dx * g.w; g.q.y = g.y0 + dy * g.w; } dwDraw(); return; }
   if (a.k === 'badd') { a.B = p; dwDraw(); return; }
+  if (a.k === 'plasso') { a.pts.push(p); dwDraw(); return; }
+  if (a.k === 'node') { const q = DW.node && DW.node.st.pts[a.i]; if (q) { q.x = p.x; q.y = p.y; } dwDraw(); return; }
   if (a.k === 'geo') { a.B = p; dwDraw(); return; }
-  if (a.k === 'lmove') { const dx = p.x - a.last.x, dy = p.y - a.last.y; a.last = p; for (const st of dwAllStrokes(a.L)) for (const q of st.pts) { q.x += dx; q.y += dy; } dwDraw(); return; }
+  if (a.k === 'lmove') { const dx = p.x - a.last.x, dy = p.y - a.last.y; a.last = p; for (const st of dwAllStrokes(a.L)) for (const q of dwStrokePts(st)) { q.x += dx; q.y += dy; } dwDraw(); return; }
   if (a.k === 'bmove') {
     const dx = p.x - a.last.x, dy = p.y - a.last.y; a.last = p;
     const bones = DW.bones, b = bones.find(x => x.id === a.bid); if (!b) return; const near = (x, y, X, Y) => Math.hypot(x - X, y - Y) < 0.5;
@@ -444,9 +499,12 @@ function dwUp(e) {
   if (DW.pts.size) return; DW.act = null; if (!a) return;
   if (a.k === 'line') {
     if (a.pts.length < 2) { dwDraw(); return; }
-    dwPush(); dwAddStroke(a.pts, { closed: DW.tool === 'shape', fill: DW.tool === 'shape' ? DW.fill : null }); dwSync(); dwDraw(); return;
+    dwPush(); dwAddStroke(a.pts, { closed: DW.tool === 'shape', fill: DW.tool === 'shape' ? DW.fill : null, simplify: true }); dwSync(); dwDraw(); return;
   }
   if (a.k === 'erase') { if (!a.n) { DW.undo.pop(); } dwSync(); dwDraw(); return; }
+  if (a.k === 'plasso') { const L = dwLayer(); DW.psel = null; if (L && a.pts.length > 2) { const set = new Set(); for (const st of L.strokes) for (const q of st.pts) if (dwInPoly(q, a.pts)) set.add(q); if (set.size) DW.psel = set; } dwDraw(); return; }
+  if (a.k === 'node') { const q = DW.node && DW.node.st.pts[a.i]; if (q && a.i > 0 && DW.snap !== false) { const s2 = dwSnapPt(q, DW.node.st); if (s2) Object.assign(q, s2); } dwSync(); dwDraw(); return; }
+  if (a.k === 'pt' && !a.many && !DW.mag && DW.snap !== false) { const q = a.hit.st.pts[a.hit.i], s2 = dwSnapPt(q, a.hit.st); if (s2) { q.x = s2.x; q.y = s2.y; } }
   if (a.k === 'geo') {
     if (Math.hypot(a.B.x - a.A.x, a.B.y - a.A.y) < 10 * DPR / DW.vw[0]) { dwDraw(); return; }
     let L = dwLayer(); dwPush(); if (!L) L = dwAddLayer();
@@ -512,10 +570,10 @@ document.querySelectorAll('.dwOpen').forEach(b => b.addEventListener('click', dw
 
 /* --- ✥ / ➖➕ the selected layer (every picture of it) --- */
 function dwScaleLayer(k) {
-  const L = dwLayer(); if (!L) return; const all = dwAllStrokes(L), pts = all.flatMap(st => st.pts); if (!pts.length) return;
+  const L = dwLayer(); if (!L) return; const all = dwAllStrokes(L), pts = all.flatMap(dwStrokePts); if (!pts.length) return;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; dwPush();
-  for (const st of all) { for (const q of st.pts) { q.x = cx + (q.x - cx) * k; q.y = cy + (q.y - cy) * k; } st.w = Math.max(0, Math.round(st.w * k * 10) / 10); }
+  for (const st of all) { for (const q of dwStrokePts(st)) { q.x = cx + (q.x - cx) * k; q.y = cy + (q.y - cy) * k; } st.w = Math.max(0, Math.round(st.w * k * 10) / 10); }
   dwDraw();
 }
 /* --- 😀 Mặt biểu cảm: a ready face layer with 6 expressions drawn as editable vector lines (original simple designs) --- */
@@ -602,6 +660,97 @@ function dwPointTool(p) {
   } else if (DW.ptm === 'smooth') {
     for (let pass = 0; pass < 2; pass++) { const P = st.pts.map(q => ({ ...q })), m = P.length; for (let i = 0; i < m; i++) { if (!st.closed && (i === 0 || i === m - 1)) continue; const a = P[(i - 1 + m) % m], b = P[(i + 1) % m]; st.pts[i].x = (a.x + 2 * P[i].x + b.x) / 4; st.pts[i].y = (a.y + 2 * P[i].y + b.y) / 4; } }
     delete st.pk;
-  } else if (DW.ptm === 'peak') { if (st.pk) delete st.pk; else st.pk = true; }
+  } else if (DW.ptm === 'peak') {
+    let bi = -1, dd = tol * 1.5; st.pts.forEach((q, i) => { const e = Math.hypot(q.x - p.x, q.y - p.y); if (e < dd) { dd = e; bi = i; } });
+    if (bi >= 0 && !st.pk) { const q = st.pts[bi]; if (q.k) delete q.k; else q.k = 1; }   // one point: sharp corner ↔ smooth (Moho's Curvature)
+    else if (st.pk) delete st.pk; else st.pk = true;
+  }
   dwSync(); dwDraw();
+}
+
+/* --- 🧲 Hút nét: a point near a point / line already drawn (any visible layer) lands exactly on it --- */
+function dwSnapPt(p, skip) {
+  if (!DW) return null; const R = 14 * DPR / DW.vw[0]; let best = null, bd = R;
+  for (const L of DW.doc.layers) { if (L.hide) continue; for (const st of L.strokes) { if (st === skip || !st.w) continue; for (const q of st.pts) { if (q === p) continue; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = { x: q.x, y: q.y }; } } } }
+  if (best) return best;
+  for (const L of DW.doc.layers) { if (L.hide) continue; for (const st of L.strokes) { if (st === skip || !st.w) continue; const d = dwDense(st.pts, st.closed, st.pk, 4); for (let i = 0; i < d.length - 1; i++) { const a = d[i], b = d[i + 1], vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1, t = clamp(((p.x - a.x) * vx + (p.y - a.y) * vy) / l2, 0, 1), X = a.x + vx * t, Y = a.y + vy * t, e = Math.hypot(X - p.x, Y - p.y); if (e < bd) { bd = e; best = { x: X, y: Y }; } } } }
+  return best;
+}
+/* --- ✚ Chấm điểm (Moho's Add Point): tap point after point; tap the first again = closed shape, the last again = done --- */
+function dwNodeDown(p) {
+  const tol = 22 * DPR / DW.vw[0], n = DW.node;
+  if (n && dwLayer() === n.L) {
+    const pts = n.st.pts, f = pts[0], z = pts[pts.length - 1];
+    if (pts.length > 2 && Math.hypot(f.x - p.x, f.y - p.y) < tol) { dwPush(); n.st.closed = true; if (DW.geoFill !== false) n.st.fill = DW.fill; DW.node = null; dwSync(); dwDraw(); return; }
+    if (Math.hypot(z.x - p.x, z.y - p.y) < tol) { DW.node = null; dwSync(); dwDraw(); return; }
+    dwPush(); const q = DW.snap !== false ? dwSnapPt(p, n.st) || p : p; pts.push({ x: q.x, y: q.y }); DW.act = { k: 'node', i: pts.length - 1 }; dwDraw(); return;
+  }
+  let L = dwLayer(); dwPush(); if (!L) L = dwAddLayer();
+  const q = DW.snap !== false ? dwSnapPt(p) || p : p, st = { id: dwId(), pts: [{ x: q.x, y: q.y }], c: DW.color, w: DW.width, closed: false, fill: null };
+  L.strokes.push(st); DW.node = { st, L }; DW.act = { k: 'node', i: 0 }; dwSync(); dwDraw();
+}
+/* --- 🪣 Tô vùng (like Moho / Animate's paint bucket): the area the lines close round the tap becomes a filled shape made of
+   points (it bends with the bones), with holes for what is inside (eyes…), placed above the older fills and under the lines.
+   Small gaps between lines are bridged (Bịt khe hở); an open area is reported instead of flooding the page. --- */
+function dwRegionFill(p) {
+  const L = dwLayer(); if (!L) return;
+  // tapping a fill already there recolours it (no second fill piled on top)
+  const inFill = st => st.closed && st.fill && dwInPoly(p, st.pts) && !(st.holes || []).some(h => dwInPoly(p, h));
+  const old = [...L.strokes].reverse().find(st => !st.w && inFill(st));
+  if (old) { if (old.fill !== DW.fill) { dwPush(); old.fill = DW.fill; dwDraw(); } return; }
+  const src = (DW.fillAll !== false ? DW.doc.layers.filter(l => !l.hide) : [L]).flatMap(l => dwStrokesOf(l)).filter(st => st.w > 0 || (st.closed && !st.fill));
+  if (!src.length) { toast('Chưa có nét nào bao quanh chỗ này'); return; }
+  let x0 = p.x, y0 = p.y, x1 = p.x, y1 = p.y; for (const st of src) for (const q of st.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  const pad = 30; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const sc = Math.min(2, 1000 / Math.max(x1 - x0, y1 - y0)), cw = Math.ceil((x1 - x0) * sc) + 2, ch = Math.ceil((y1 - y0) * sc) + 2, gap = DW.gap || 4;
+  const cv = makeCanvas(cw, ch), c = cv.getContext('2d'); c.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#000';
+  for (const st of src) { dwPath(c, st.pts, st.closed, st.pk); c.lineWidth = Math.max(st.w || 1, 1) + 2 * gap / sc; c.stroke(); }
+  const d = c.getImageData(0, 0, cw, ch).data; cv.width = 0;
+  const wall = new Uint8Array(cw * ch); for (let i = 0; i < wall.length; i++) wall[i] = d[i * 4 + 3] > 100 ? 1 : 0;
+  const sx = Math.round((p.x - x0) * sc), sy = Math.round((p.y - y0) * sc);
+  if (wall[sy * cw + sx]) { toast('Chạm vào bên trong vùng, không chạm lên nét'); return; }
+  const reg = new Uint8Array(cw * ch), stk = [sy * cw + sx]; reg[sy * cw + sx] = 1; let leak = false;
+  while (stk.length) { const k = stk.pop(), x = k % cw, y = (k - x) / cw; if (x === 0 || y === 0 || x === cw - 1 || y === ch - 1) { leak = true; break; } for (const n of [k - 1, k + 1, k - cw, k + cw]) if (!reg[n] && !wall[n]) { reg[n] = 1; stk.push(n); } }
+  if (leak) { toast('Vùng này còn hở nên không tô (tránh tô tràn). Nối kín các nét (bật 🧲 Hút nét) hoặc chọn Bịt khe hở: Lớn', 5000); return; }
+  // grow under the lines (the bridge made the area smaller), then trace its outline + holes
+  for (let r = 0; r < gap + 1; r++) { const g = reg.slice(); for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const k = y * cw + x; if (!reg[k] && (g[k - 1] || g[k + 1] || g[k - cw] || g[k + cw])) reg[k] = 1; } }
+  const loops = dwContours(reg, cw, ch).map(l => dwSimplify(l, 0.8).map(q => ({ x: x0 + q.x / sc, y: y0 + q.y / sc }))).filter(l => l.length > 3);
+  if (!loops.length) return;
+  const area = l => { let a = 0; for (let i = 0; i < l.length; i++) { const u = l[i], v = l[(i + 1) % l.length]; a += u.x * v.y - v.x * u.y; } return Math.abs(a / 2); };
+  loops.sort((a, b) => area(b) - area(a));
+  const st = { id: dwId(), pts: loops[0], c: DW.color, w: 0, closed: true, fill: DW.fill, pk: true };
+  const holes = loops.slice(1).filter(l => area(l) > 30); if (holes.length) st.holes = holes;
+  dwPush();
+  let at = 0; L.strokes.forEach((q, i) => { if (!q.w && q.fill) at = i + 1; });   // above the older fills, under the lines
+  L.strokes.splice(at, 0, st); dwSync(); dwDraw();
+}
+// outlines of a 0/1 mask (marching squares), every loop closed, in mask pixels
+function dwContours(m, w, h) {
+  const V = (x, y) => x >= 0 && y >= 0 && x < w && y < h ? m[y * w + x] : 0, W2 = 2 * w + 3, key = (x2, y2) => (y2 + 1) * W2 + x2 + 1, nb = new Map();
+  const link = (a, b) => { (nb.get(a) || nb.set(a, []).get(a)).push(b); (nb.get(b) || nb.set(b, []).get(b)).push(a); };
+  const T = { 1: [['l', 'b']], 2: [['b', 'r']], 3: [['l', 'r']], 4: [['t', 'r']], 5: [['l', 't'], ['b', 'r']], 6: [['b', 't']], 7: [['l', 't']], 8: [['t', 'l']], 9: [['t', 'b']], 10: [['t', 'r'], ['l', 'b']], 11: [['t', 'r']], 12: [['r', 'l']], 13: [['r', 'b']], 14: [['b', 'l']] };
+  for (let y = -1; y < h; y++) for (let x = -1; x < w; x++) {
+    const c = (V(x, y) ? 8 : 0) | (V(x + 1, y) ? 4 : 0) | (V(x + 1, y + 1) ? 2 : 0) | (V(x, y + 1) ? 1 : 0); if (!c || c === 15) continue;
+    const E = { t: key(2 * x + 1, 2 * y), r: key(2 * x + 2, 2 * y + 1), b: key(2 * x + 1, 2 * y + 2), l: key(2 * x, 2 * y + 1) };
+    for (const [a, b] of T[c]) link(E[a], E[b]);
+  }
+  const seen = new Set(), loops = [], pt = k => { const y2 = Math.floor(k / W2) - 1, x2 = k % W2 - 1; return { x: x2 / 2 + 0.5, y: y2 / 2 + 0.5 }; };
+  for (const k0 of nb.keys()) {
+    if (seen.has(k0)) continue; const loop = []; let prev = -1, k = k0;
+    for (let guard = 0; guard < 4e6; guard++) { seen.add(k); loop.push(pt(k)); const ns = nb.get(k) || [], nx = ns[0] !== prev && !(ns[0] === k0 && loop.length < 3) ? ns[0] : ns[1]; prev = k; k = nx; if (k === undefined || k === k0 || seen.has(k)) break; }
+    if (loop.length > 2) loops.push(loop);
+  }
+  return loops;
+}
+
+/* --- 💧 Hút màu: the drawing first, then the 🖼 reference picture, then the frame behind (its background) --- */
+function dwPick(p) {
+  const c = makeCanvas(1, 1), x = c.getContext('2d'), X = Math.floor(p.x), Y = Math.floor(p.y);
+  const at = draw => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 1, 1); x.setTransform(1, 0, 0, 1, -X, -Y); draw(); const d = x.getImageData(0, 0, 1, 1).data; return d[3] > 20 ? '#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('') : null; };
+  let col = at(() => dwDrawDoc(x, DW.doc, null, null));
+  if (!col && DW.ref) col = at(() => { const k = Math.min(W / DW.ref.width, H / DW.ref.height); x.drawImage(DW.ref, (W - DW.ref.width * k) / 2, (H - DW.ref.height * k) / 2, DW.ref.width * k, DW.ref.height * k); });
+  if (!col && DW.frame) col = at(() => x.drawImage(DW.frame, 0, 0));
+  if (!col) { toast('Chỗ này chưa có màu'); return; }
+  if (DW.pickTo === 'line') DW.color = col; else DW.fill = col;
+  dwSync(); toast(`💧 Đã lấy màu ${col} cho ${DW.pickTo === 'line' ? 'màu nét' : 'màu tô'}`, 1500);
 }

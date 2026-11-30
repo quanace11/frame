@@ -490,3 +490,4 @@ body.gon #lyrPanel, body.gon #ppbar [data-t=frames], body.gon #ppbar [data-tab=f
 #dwWrap .dw-sw.on{outline:3px solid #2f7bff;outline-offset:1px}
 @media (pointer:coarse){#dwWrap .dw-sw{width:38px;height:38px}}
 #dwWrap .dw-layer .rs-name{flex:1 1 100%}
+#dwWrap .dw-grp{min-width:34px;font-weight:600}
