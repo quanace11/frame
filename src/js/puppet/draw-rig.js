@@ -96,6 +96,12 @@ function dwSkinFn(layer, bones, mats) {
     return { x, y };
   };
 }
+/* 🔀 a layer with several pictures (like Moho's switch layer: a face laughing / crying / silly): L.vars = [{id, name, strokes}],
+   L.vi = the picture shown at rest / edited in the workshop (L.strokes points at it there, dwNorm); on the timeline the pose
+   field q.sw = {layerId: index} picks one per frame (holds until the next keyframe) */
+function dwStrokesOf(L, sw) { if (!L.vars || !L.vars.length) return L.strokes; const i = sw && sw[L.id] != null ? sw[L.id] : (L.vi || 0); return (L.vars[i] || L.vars[0]).strokes; }
+function dwNorm(doc) { for (const L of (doc && doc.layers) || []) if (L.vars && L.vars.length) { L.vi = clamp(L.vi || 0, 0, L.vars.length - 1); L.strokes = L.vars[L.vi].strokes; } return doc; }
+const dwAllStrokes = L => L.vars && L.vars.length ? L.vars.flatMap(v => v.strokes) : L.strokes;
 // draw a vector drawing, bones turned by ang ({boneId: degrees}; null = rest)
 function dwDrawDoc(ctx, doc, bones, ang, opt) {
   if (!doc || !doc.layers) return; opt = opt || {};
@@ -105,7 +111,7 @@ function dwDrawDoc(ctx, doc, bones, ang, opt) {
     if (L.hide && !opt.all) continue;
     const fn = mats ? dwSkinFn(L, bones, mats) : null, fade = opt.focus && opt.focus !== L.id;
     ctx.globalAlpha = fade ? 0.35 : 1;
-    for (const st of L.strokes) {
+    for (const st of dwStrokesOf(L, opt.sw)) {
       const pts = fn ? st.pts.map(fn) : st.pts;
       if (st.fill && st.closed && pts.length > 2) { dwPath(ctx, pts, true); ctx.fillStyle = st.fill; ctx.fill(); }
       if (st.w > 0) { dwPath(ctx, pts, st.closed); ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.stroke(); }
@@ -116,7 +122,7 @@ function dwDrawDoc(ctx, doc, bones, ang, opt) {
 // drawPuppet: a part drawn in the workshop (its pose q.b bends the drawing; ✎ Đặt xương shows the rest)
 function dwDrawPart(ctx, p, M, q) {
   ctx.save(); ctx.transform(...M);
-  dwDrawDoc(ctx, p.dv, skBones(p), skRestId === p.id ? null : skAngles(q));
+  dwDrawDoc(ctx, p.dv, skBones(p), skRestId === p.id ? null : skAngles(q), { sw: q && q.sw });
   ctx.restore();
 }
 // the drawing at rest as a picture (cropped): {c, x, y} or null when empty
@@ -134,7 +140,7 @@ function dwRaster(doc) {
 const dwLayer = () => DW && DW.doc.layers.find(l => l.id === DW.sel);
 const dwSnap = () => JSON.stringify({ d: DW.doc, b: DW.bones });
 function dwPush() { DW.undo.push(dwSnap()); if (DW.undo.length > DW_UNDO) DW.undo.shift(); DW.redo = []; DW.dirty = true; dwDraftSoon(); }
-function dwPutBack(s) { const o = JSON.parse(s); DW.doc = o.d; DW.bones = o.b; if (!dwLayer()) DW.sel = DW.doc.layers.length ? DW.doc.layers[DW.doc.layers.length - 1].id : null; }
+function dwPutBack(s) { const o = JSON.parse(s); DW.doc = dwNorm(o.d); DW.bones = o.b; if (!dwLayer()) DW.sel = DW.doc.layers.length ? DW.doc.layers[DW.doc.layers.length - 1].id : null; }
 function dwUndo() { if (!DW.undo.length) return; DW.redo.push(dwSnap()); dwPutBack(DW.undo.pop()); dwSync(); dwDraw(); dwDraftSoon(); }
 function dwRedo() { if (!DW.redo.length) return; DW.undo.push(dwSnap()); dwPutBack(DW.redo.pop()); dwSync(); dwDraw(); dwDraftSoon(); }
 let dwDraftT = null;
@@ -168,7 +174,7 @@ async function dwOpen(editRoot) {
     let d = null; try { d = await idbGet(DW_KEY); } catch (e) { d = null; }
     if (d && d.doc) { DW.doc = d.doc; DW.bones = d.bones || []; toast('Mở tiếp hình đang vẽ dở. 🗑 Bỏ hết để vẽ nhân vật khác', 3500); }
   }
-  if (!DW.doc.layers.length) { dwAddLayer('Thân'); }
+  dwNorm(DW.doc); if (!DW.doc.layers.length) { dwAddLayer('Thân'); }
   DW.sel = DW.doc.layers[DW.doc.layers.length - 1].id;
   dwBuild(); dwSync(); dwFit(); dwDraw();
 }
@@ -183,7 +189,7 @@ async function dwClose(done) {
   DW.el.remove(); DW = null; requestRender();
 }
 const DW_MODES = [['draw', '✏ Vẽ'], ['bone', '🦴 Xương'], ['pose', '🤸 Thử dáng']];
-const DW_TOOLS = [['pen', '✏ Bút', 'Vẽ nét (nét là các điểm, vẽ xong vẫn sửa được)'], ['shape', '◯ Hình kín', 'Vẽ 1 vòng kín, tự tô màu tô'], ['fill', '🪣 Tô', 'Chạm vào trong 1 hình kín để tô màu tô'], ['edit', '✋ Sửa điểm', 'Kéo 1 điểm của nét; 🧲 nam châm kéo mềm các điểm quanh nó'], ['erase', '🧽 Xoá nét', 'Chạm / quẹt qua nét để xoá']];
+const DW_TOOLS = [['pen', '✏ Bút', 'Vẽ nét (nét là các điểm, vẽ xong vẫn sửa được)'], ['shape', '◯ Hình kín', 'Vẽ 1 vòng kín, tự tô màu tô'], ['fill', '🪣 Tô', 'Chạm vào trong 1 hình kín để tô màu tô'], ['edit', '✋ Sửa điểm', 'Kéo 1 điểm của nét; 🧲 nam châm kéo mềm các điểm quanh nó'], ['erase', '🧽 Xoá nét', 'Chạm / quẹt qua nét để xoá'], ['move', '✥ Dời lớp', 'Kéo để dời cả lớp đang chọn (mọi hình của lớp)']];
 function dwBuild() {
   const el = document.createElement('div'); el.id = 'dwWrap';
   el.innerHTML = `<div class="rs-top"><b class="rs-title">✏️ Xưởng vẽ xương</b>
@@ -232,10 +238,11 @@ function dwSync() {
   el.querySelector('#dwHint').textContent = hint;
   let tools = '', props = '';
   if (DW.mode === 'draw') {
-    tools = DW_TOOLS.map(([k, l, t]) => `<button class="chip${DW.tool === k ? ' on' : ''}" data-dwt="${k}" title="${t}">${l}</button>`).join('');
+    tools = DW_TOOLS.map(([k, l, t]) => `<button class="chip${DW.tool === k ? ' on' : ''}" data-dwt="${k}" title="${t}">${l}</button>`).join('') + `<button class="chip" id="dwFace" title="Thêm lớp Mặt có sẵn 6 biểu cảm vẽ bằng nét (bình thường, cười, khóc, ngớ ngẩn, tức, ngạc nhiên), đặt lên đầu. Ngoài timeline chạm 1 mặt để đổi">😀 Mặt biểu cảm</button>`;
     props = `<div class="rs-row"><span class="lbl">Màu nét</span>${DW_COLS.map(c => `<button class="dw-sw${c === DW.color ? ' on' : ''}" data-dwc="${c}" style="background:${c}"></button>`).join('')}<label class="rs-col"><input type="color" id="dwColor" value="${DW.color}"></label></div>
       <div class="rs-row"><span class="lbl">Màu tô</span>${DW_COLS.map(c => `<button class="dw-sw${c === DW.fill ? ' on' : ''}" data-dwf="${c}" style="background:${c}"></button>`).join('')}<label class="rs-col"><input type="color" id="dwFill" value="${DW.fill}"></label></div>
       <div class="rs-row"><span class="lbl">Độ dày nét</span><input type="range" id="dwW" min="0" max="40" step="1" value="${DW.width}" style="flex:1"><span class="lbl" id="dwWV">${DW.width}</span></div>
+      <div class="rs-row"><span class="lbl">Cỡ lớp đang chọn</span><button class="chip" data-dwsc="0.9">➖</button><button class="chip" data-dwsc="1.1">➕</button></div>
       <div class="rs-row"><span class="lbl" title="Kéo 1 điểm thì các điểm trong vòng này đi theo, càng xa càng ít">🧲 Nam châm</span><input type="range" id="dwMag" min="0" max="200" step="5" value="${DW.mag}" style="flex:1"><span class="lbl" id="dwMagV">${DW.mag ? DW.mag + ' px' : 'tắt'}</span></div>`;
   } else if (DW.mode === 'bone') {
     tools = `<button class="chip${DW.btool === 'add' ? ' on' : ''}" data-dwb="add">✚ Thêm xương</button><button class="chip${DW.btool === 'move' ? ' on' : ''}" data-dwb="move">✋ Sửa xương</button><button class="chip" id="dwAuto" title="App tìm đầu, vai, khuỷu, hông, gối, bàn chân trong hình người đứng và đặt 11 xương">🪄 Tự đặt xương người</button>`;
@@ -253,7 +260,8 @@ function dwSync() {
   on('#dwColor', 'input', e => { DW.color = e.target.value; }); on('#dwFill', 'input', e => { DW.fill = e.target.value; });
   on('#dwW', 'input', e => { DW.width = +e.target.value; el.querySelector('#dwWV').textContent = DW.width; });
   on('#dwMag', 'input', e => { DW.mag = +e.target.value; el.querySelector('#dwMagV').textContent = DW.mag ? DW.mag + ' px' : 'tắt'; });
-  on('#dwAuto', 'click', dwAutoBones);
+  on('#dwAuto', 'click', dwAutoBones); on('#dwFace', 'click', dwAddFace);
+  el.querySelectorAll('[data-dwsc]').forEach(b => b.addEventListener('click', () => dwScaleLayer(+b.dataset.dwsc)));
   on('#dwBDel', 'click', () => { const b = DW.bones.find(x => x.id === DW.selB); if (!b) { toast('Chạm chọn 1 xương trước'); return; } dwPush(); DW.bones = DW.bones.filter(x => x !== b).map(x => x.par === b.id ? { ...x, par: b.par || null } : x); DW.selB = null; dwSync(); dwDraw(); });
   on('#dwBAll', 'click', () => { if (!DW.bones.length) return; dwPush(); DW.bones = []; DW.selB = null; DW.pose = {}; dwSync(); dwDraw(); });
   on('#dwIK', 'change', e => { DW.ik = e.target.checked; });
@@ -264,7 +272,8 @@ function dwSync() {
   const bopt = L => `<select data-dwbind="${L.id}" title="Lớp này đi theo xương nào"><option value="">🦴 Tự động</option>${DW.bones.map(b => `<option value="${b.id}"${L.bind === b.id ? ' selected' : ''}>${esc(b.n)}</option>`).join('')}</select>`;
   el.querySelector('#dwLayers').innerHTML = [...DW.doc.layers].reverse().map(L => `<div class="dw-layer${L.id === DW.sel ? ' on' : ''}" data-dwl="${L.id}">
     <span class="rs-name">${esc(L.name)} <small>(${L.strokes.length} nét)</small></span>
-    <button class="chip small" data-dwlh="${L.id}" title="Ẩn / hiện">${L.hide ? '🙈' : '👁'}</button><button class="chip small" data-dwlu="${L.id}" title="Lên trước">▲</button><button class="chip small" data-dwld="${L.id}" title="Ra sau">▼</button><button class="chip small" data-dwln="${L.id}" title="Đổi tên">✎</button><button class="chip small" data-dwlx="${L.id}" title="Xoá lớp">🗑</button>${DW.bones.length ? bopt(L) : ''}</div>`).join('');
+    <button class="chip small" data-dwlh="${L.id}" title="Ẩn / hiện">${L.hide ? '🙈' : '👁'}</button><button class="chip small" data-dwlu="${L.id}" title="Lên trước">▲</button><button class="chip small" data-dwld="${L.id}" title="Ra sau">▼</button><button class="chip small" data-dwln="${L.id}" title="Đổi tên">✎</button><button class="chip small" data-dwlx="${L.id}" title="Xoá lớp">🗑</button>${L.vars ? '' : `<button class="chip small" data-dwvs="${L.id}" title="Thêm hình khác cho lớp này (vd. mặt cười / khóc), ngoài timeline chọn hình cho từng frame">🔀</button>`}${DW.bones.length ? bopt(L) : ''}
+    ${L.vars ? `<div class="rs-row" style="width:100%;gap:4px">${L.vars.map((v, i) => `<button class="chip small${i === (L.vi || 0) ? ' on' : ''}" data-dwv="${L.id}:${i}">${esc(v.name)}</button>`).join('')}<button class="chip small" data-dwva="${L.id}" title="Thêm 1 hình (chép hình đang chọn)">＋</button><button class="chip small" data-dwvx="${L.id}" title="Bỏ hình đang chọn">🗑</button></div>` : ''}</div>`).join('');
   const lid = x => x.closest('[data-dwl]').dataset.dwl, idx = id => DW.doc.layers.findIndex(l => l.id === id);
   el.querySelectorAll('[data-dwl]').forEach(r => r.addEventListener('click', e => { if (e.target.closest('button,select')) return; DW.sel = r.dataset.dwl; dwSync(); dwDraw(); }));
   el.querySelectorAll('[data-dwlh]').forEach(b => b.addEventListener('click', () => { const L = DW.doc.layers[idx(lid(b))]; dwPush(); L.hide = !L.hide; dwSync(); dwDraw(); }));
@@ -275,6 +284,11 @@ function dwSync() {
     if (name) { dwPush(); L.name = name; dwSync(); }
   }));
   el.querySelectorAll('[data-dwlx]').forEach(b => b.addEventListener('click', () => { if (DW.doc.layers.length < 2) { toast('Cần ít nhất 1 lớp'); return; } dwPush(); DW.doc.layers.splice(idx(lid(b)), 1); if (!dwLayer()) DW.sel = DW.doc.layers[DW.doc.layers.length - 1].id; dwSync(); dwDraw(); }));
+  const layerOf = id => DW.doc.layers[idx(id)];
+  el.querySelectorAll('[data-dwv]').forEach(b => b.addEventListener('click', () => { const [id, i] = b.dataset.dwv.split(':'), L = layerOf(id); L.vi = +i; dwNorm(DW.doc); DW.sel = id; dwSync(); dwDraw(); }));
+  el.querySelectorAll('[data-dwvs]').forEach(b => b.addEventListener('click', () => { const L = layerOf(b.dataset.dwvs); dwPush(); L.vars = [{ id: dwId(), name: 'Hình 1', strokes: L.strokes }, { id: dwId(), name: 'Hình 2', strokes: dwClone(L.strokes) }]; L.vi = 1; dwNorm(DW.doc); DW.sel = L.id; dwSync(); dwDraw(); toast('Lớp này có 2 hình. Vẽ lại Hình 2 (vd. mặt khóc); ngoài timeline chọn hình cho từng frame', 4000); }));
+  el.querySelectorAll('[data-dwva]').forEach(b => b.addEventListener('click', () => { const L = layerOf(b.dataset.dwva); dwPush(); const c = dwClone(L.vars[L.vi || 0]); c.id = dwId(); c.name = 'Hình ' + (L.vars.length + 1); L.vars.push(c); L.vi = L.vars.length - 1; dwNorm(DW.doc); dwSync(); dwDraw(); }));
+  el.querySelectorAll('[data-dwvx]').forEach(b => b.addEventListener('click', () => { const L = layerOf(b.dataset.dwvx); if (L.vars.length < 2) { toast('Cần ít nhất 1 hình'); return; } dwPush(); L.vars.splice(L.vi || 0, 1); dwNorm(DW.doc); dwSync(); dwDraw(); }));
   el.querySelectorAll('[data-dwbind]').forEach(s => s.addEventListener('change', () => { const L = DW.doc.layers[idx(s.dataset.dwbind)]; dwPush(); L.bind = s.value || null; dwDraw(); }));
 }
 
@@ -344,6 +358,7 @@ function dwDown(e) {
       if (!st) { toast('Chạm vào bên trong 1 hình kín (◯ Hình kín, hoặc nét vẽ khép vòng) của lớp đang chọn'); return; }
       dwPush(); st.closed = true; st.fill = DW.fill; dwSync(); dwDraw(); return;
     }
+    if (DW.tool === 'move') { dwPush(); DW.act = { k: 'lmove', last: p, L, snap }; return; }
     if (DW.tool === 'edit') {
       const tol = 26 * DPR / DW.vw[0]; let hit = null, bd = tol;
       for (const st of L.strokes) st.pts.forEach((q, i) => { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; hit = { st, i }; } });
@@ -383,6 +398,7 @@ function dwMove(e) {
   if (a.k === 'erase') { a.cur = p; dwEraseAt(p); dwDraw(); return; }
   if (a.k === 'pt') { const dx = p.x - a.p0.x, dy = p.y - a.p0.y; for (const g of a.grab) { g.q.x = g.x0 + dx * g.w; g.q.y = g.y0 + dy * g.w; } dwDraw(); return; }
   if (a.k === 'badd') { a.B = p; dwDraw(); return; }
+  if (a.k === 'lmove') { const dx = p.x - a.last.x, dy = p.y - a.last.y; a.last = p; for (const st of dwAllStrokes(a.L)) for (const q of st.pts) { q.x += dx; q.y += dy; } dwDraw(); return; }
   if (a.k === 'bmove') {
     const dx = p.x - a.last.x, dy = p.y - a.last.y; a.last = p;
     const bones = DW.bones, b = bones.find(x => x.id === a.bid); if (!b) return; const near = (x, y, X, Y) => Math.hypot(x - X, y - Y) < 0.5;
@@ -437,7 +453,7 @@ function dwAutoBones() {
 /* --- ✓ Xong: into the project as a layer (new) or back into the same part (edit) --- */
 async function dwFinish() {
   if (!DW) return;
-  const doc = { layers: dwClone(DW.doc.layers) }, bones = dwClone(DW.bones), r = dwRaster(doc);
+  const doc = dwNorm({ layers: dwClone(DW.doc.layers) }), bones = dwClone(DW.bones), r = dwRaster(doc);
   if (!r) { toast('Chưa vẽ gì'); return; }
   if (DW.edit) {
     const p = ppPart(DW.edit); if (!p) { toast('Không còn layer này trong dự án'); await dwClose(true); return; }
@@ -461,3 +477,56 @@ async function dwFinish() {
 // the Ghép panel / menu buttons: the selected layer drawn here = edit it, else a new drawing
 function dwOpenAuto() { const sel = ppSel && ppPart(ppSel), root = sel && ppPart(ppCharOf(sel) || sel.id); dwOpen(root && root.dv ? root.id : null); }
 document.querySelectorAll('.dwOpen').forEach(b => b.addEventListener('click', dwOpenAuto));
+
+/* --- ✥ / ➖➕ the selected layer (every picture of it) --- */
+function dwScaleLayer(k) {
+  const L = dwLayer(); if (!L) return; const all = dwAllStrokes(L), pts = all.flatMap(st => st.pts); if (!pts.length) return;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; dwPush();
+  for (const st of all) { for (const q of st.pts) { q.x = cx + (q.x - cx) * k; q.y = cy + (q.y - cy) * k; } st.w = Math.max(0, Math.round(st.w * k * 10) / 10); }
+  dwDraw();
+}
+/* --- 😀 Mặt biểu cảm: a ready face layer with 6 expressions drawn as editable vector lines (original simple designs) --- */
+const DW_FACES = [['normal', '😐 Bình thường'], ['smile', '😀 Cười'], ['cry', '😭 Khóc'], ['silly', '🤪 Ngớ ngẩn'], ['angry', '😠 Tức'], ['wow', '😲 Ngạc nhiên']];
+function dwFaceStrokes(k, cx, cy, s) {
+  const ink = '#111111', mouth = '#7a1f2b', pink = '#ff6fa8', tear = '#5ab4ff', w = Math.max(3, s * 0.06), out = [];
+  const E = (x, y, rx, ry, n = 28) => { const p = []; for (let i = 0; i < n; i++) { const a = 2 * Math.PI * i / n; p.push({ x: cx + (x + rx * Math.cos(a)) * s, y: cy + (y + ry * Math.sin(a)) * s }); } return p; };
+  const A = (x, y, r, a0, a1, n = 18) => { const p = []; for (let i = 0; i <= n; i++) { const a = Math.PI * (a0 + (a1 - a0) * i / n); p.push({ x: cx + (x + r * Math.cos(a)) * s, y: cy + (y + r * Math.sin(a)) * s }); } return p; };
+  const L = pts => pts.map(([x, y]) => ({ x: cx + x * s, y: cy + y * s }));
+  const add = (pts, o) => out.push({ id: dwId(), pts, c: ink, w, closed: false, fill: null, ...o });
+  const dotEyes = r => { for (const sx of [-1, 1]) add(E(sx * 0.33, -0.08, r, r), { closed: true, fill: ink, w: 0 }); };
+  const roundEyes = (r, pr) => { for (const sx of [-1, 1]) { add(E(sx * 0.33, -0.1, r, r), { closed: true, fill: '#ffffff' }); add(E(sx * 0.33, -0.08, pr, pr), { closed: true, fill: ink, w: 0 }); } };
+  if (k === 'normal') { dotEyes(0.09); add(A(0, 0.05, 0.3, 0.3, 0.7)); }
+  else if (k === 'smile') { for (const sx of [-1, 1]) add(A(sx * 0.33, -0.02, 0.13, 1, 2)); add(A(0, 0.18, 0.36, 0, 1), { closed: true, fill: mouth }); add(E(0, 0.42, 0.15, 0.07), { closed: true, fill: pink, w: 0 }); }
+  else if (k === 'cry') { for (const sx of [-1, 1]) { add(A(sx * 0.33, -0.12, 0.13, 0, 1)); add(E(sx * 0.36, 0.22, 0.07, 0.2), { closed: true, fill: tear, c: '#2a7fd4', w: w * 0.5 }); } add(A(0, 0.58, 0.28, 1.1, 1.9), { closed: true, fill: mouth }); }
+  else if (k === 'silly') { add(E(-0.33, -0.1, 0.17, 0.17), { closed: true, fill: '#ffffff' }); add(E(-0.28, -0.06, 0.07, 0.07), { closed: true, fill: ink, w: 0 }); add(E(0.33, -0.06, 0.1, 0.1), { closed: true, fill: '#ffffff' }); add(E(0.36, -0.04, 0.045, 0.045), { closed: true, fill: ink, w: 0 }); add(E(0.12, 0.5, 0.1, 0.15), { closed: true, fill: pink, w: w * 0.6 }); add(A(0, 0.08, 0.34, 0.15, 0.85)); }
+  else if (k === 'angry') { add(L([[-0.55, -0.34], [-0.14, -0.2]]), { w: w * 1.4 }); add(L([[0.55, -0.34], [0.14, -0.2]]), { w: w * 1.4 }); dotEyes(0.08); add(A(0, 0.6, 0.3, 1.2, 1.8)); }
+  else if (k === 'wow') { for (const sx of [-1, 1]) add(A(sx * 0.33, -0.2, 0.2, 1.2, 1.8)); roundEyes(0.15, 0.06); add(E(0, 0.38, 0.12, 0.18), { closed: true, fill: mouth }); }
+  return out;
+}
+function dwAddFace() {
+  if (!DW) return;
+  const hb = DW.bones.find(b => b.id === 'head'); let cx, cy, s;
+  if (hb) { cx = hb.x + (hb.ex - hb.x) * 0.5; cy = hb.y + (hb.ey - hb.y) * 0.5; s = 0.55 * Math.hypot(hb.ex - hb.x, hb.ey - hb.y); }
+  else { const r = dwRaster(DW.doc); if (r) { cx = r.x + r.c.width / 2; s = Math.min(r.c.width, r.c.height) * 0.18; cy = r.y + s * 1.2; r.c.width = 0; } else { cx = W / 2; cy = H * 0.3; s = 120; } }
+  s = Math.max(30, s);
+  dwPush();
+  const L = { id: dwId(), name: 'Mặt', bind: hb ? 'head' : null, hide: false, strokes: [], vars: DW_FACES.map(([k, n]) => ({ id: dwId(), name: n, strokes: dwFaceStrokes(k, cx, cy, s) })), vi: 0 };
+  DW.doc.layers.push(L); dwNorm(DW.doc); DW.sel = L.id; DW.mode = 'draw'; DW.tool = 'move'; dwSync(); dwDraw();
+  toast(hb ? 'Đã thêm lớp Mặt có 6 biểu cảm, đi theo xương đầu. ✥ Dời lớp / ➖➕ để chỉnh cho vừa mặt' : 'Đã thêm lớp Mặt có 6 biểu cảm. ✥ Dời lớp / ➖➕ để đặt vào đầu (có xương 🪄 thì tự đặt lên đầu)', 5000);
+}
+/* --- 😀 Biểu cảm on the timeline: the Ghép panel row for a drawn layer with switch layers; one tap = this frame (or the ☑ frames) --- */
+function dwFaceSync() {
+  const row = document.getElementById('dwFaceRow'); if (!row) return;
+  const sel = S.pp && ppSel && ppPart(ppSel), p = sel && ppPart(ppCharOf(sel) || sel.id), Ls = p && p.dv ? p.dv.layers.filter(L => L.vars && L.vars.length > 1) : [];
+  if (!Ls.length || S.tool !== 'puppet') { row.style.display = 'none'; row.innerHTML = ''; return; }
+  const f = curFrame(), sw = (f && f.pp && f.pp[p.id] && f.pp[p.id].sw) || {}, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  row.style.display = '';
+  row.innerHTML = Ls.map(L => `<span class="lbl" title="Chạm 1 hình: frame này (hoặc các frame ☑ chọn nhiều) dùng hình đó, giữ tới keyframe sau"><b>😀 ${esc(L.name)}:</b></span>` + L.vars.map((v, i) => `<button class="chip small${(sw[L.id] != null ? sw[L.id] : (L.vi || 0)) === i ? ' on' : ''}" data-dwfs="${L.id}:${i}">${esc(v.name)}</button>`).join('')).join('');
+  row.querySelectorAll('[data-dwfs]').forEach(b => b.addEventListener('click', () => { const [lid, i] = b.dataset.dwfs.split(':'); dwFaceSet(p.id, lid, +i); }));
+}
+function dwFaceSet(rid, lid, i) {
+  const frames = msel.size ? S.frames.filter(f => msel.has(f.id)) : [curFrame()], multi = [];
+  for (const f of frames) { const before = ppState(f), q = ppQ(f, rid); q.sw = { ...(q.sw || {}), [lid]: i }; ppMarkKey(f, rid); multi.push(ppEntry(f, before, ppState(f))); markEdited(f); }
+  pushEntry(multi.length > 1 ? { multi } : multi[0]); ppRetween(); ppSyncBar(); updateFrameUI(); requestRender();
+}
