@@ -118,9 +118,22 @@ function ppDrawSoft(ctx, p, im, M, joints) {
 
 /* --- smooth playback (like a tween at full frame rate): while playing / exporting video, the puppet moves continuously
    from one frame's pose to the next instead of jumping, so 8 walk frames look like a fluid walk. Long frames hold their
-   pose and only blend in the last ~0.16 s. Frames with ease "hold" keep the snap. Lines, colours and drawings are not touched. --- */
+   pose and only blend in the last ~0.16 s. Lines, colours and drawings are not touched.
+   A character snaps (no blend, no streak) when its layer's segment has ease "hold" (per-layer `ppE` too), or when it is
+   placed somewhere else on the next frame while standing still before and after (pose to pose: A on one frame, B on the
+   next): only a running motion (walk, path, jump, tween) is smoothed. `ppSnapChar`. --- */
 const ppSmoothOn = () => !!(S.ppSmooth && S.pp && S.pp.parts.length && S.showPP);
-function ppEaseOf(i) { for (let k = i; k >= 0; k--) if (ppIsKey(S.frames[k])) return S.frames[k].ppEase || 'inout'; return 'inout'; }
+function ppSegEase(i, rid) { for (let k = i; k >= 0; k--) if (ppLayerKey(S.frames[k], rid)) return ppLayerEase(S.frames[k], rid); return 'inout'; }
+// where character rid stands on frame f: its root's dx/dy + the 〰 path offset
+const ppRootPos = (f, rid) => { const q = (f && f.pp && f.pp[rid]) || {}, m = (f && f.lip && f.lip.mv && f.lip.mv[rid]) || {}; return { x: (q.dx || 0) + (m.x || 0), y: (q.dy || 0) + (m.y || 0) }; };
+const ppMoved = (a, b, rid) => { const p = ppRootPos(a, rid), q = ppRootPos(b, rid); return Math.hypot(q.x - p.x, q.y - p.y) > 0.5; };
+// should character rid jump straight from frame i to the next frame (nx) instead of sliding?
+function ppSnapChar(i, nx, rid) {
+  if (ppSegEase(i, rid) === 'hold') return true;
+  const n = S.frames.length, f = S.frames[i]; if (!ppMoved(f, nx, rid)) return false;
+  const j = S.frames.indexOf(nx), pv = S.frames[Math.max(0, i - 1)], an = S.frames[Math.min(n - 1, (j < 0 ? i + 1 : j) + 1)];
+  return !ppMoved(pv, f, rid) && !ppMoved(nx, an, rid);   // still before and after: a deliberate cut to a new place
+}
 // monotone cubic through 4 samples (no overshoot on holds), u in 0..1 between y1 and y2
 function ppCubic(y0, y1, y2, y3, u) {
   const d0 = y1 - y0, d1 = y2 - y1, d2 = y3 - y2;
@@ -131,20 +144,22 @@ function ppCubic(y0, y1, y2, y3, u) {
 function ppPoseAt(i, tIn, wrap) {
   const n = S.frames.length, f = S.frames[i]; if (!f) return null;
   const at = k => wrap ? S.frames[((k % n) + n) % n] : S.frames[clamp(k, 0, n - 1)];
-  const nx = at(i + 1); if (!nx || nx === f || ppEaseOf(i) === 'hold') return f.pp;
+  const nx = at(i + 1); if (!nx || nx === f) return f.pp;
   const dur = Math.max(1, f.dur), T = Math.min(dur, 160), u = clamp((tIn * 1000 - (dur - T)) / T, 0, 1);
   if (u <= 0) return f.pp;
   const P = [at(i - 1).pp || {}, f.pp || {}, nx.pp || {}, at(i + 2).pp || {}], out = {};
   const ids = new Set([...Object.keys(P[1]), ...Object.keys(P[2])]);
+  let moved = false; const snap = new Map(), snapOf = id => { const p = ppPart(id), rid = (p && ppCharOf(p)) || id; if (!snap.has(rid)) snap.set(rid, ppSnapChar(i, nx, rid)); return snap.get(rid); };
   for (const id of ids) {
     const q = P.map(pp => pp[id] || {}), b = q[1], c = q[2], o = out[id] = { ...b };
+    if (snapOf(id)) continue; moved = true;
     // rotations: unwrap so 179° -> -179° goes the short way; a big jump (> 150°) is a deliberate cut, keep it
     let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
     o.r = ppCubic(r[0], r[1], r[2], r[3], u);
     for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
   }
-  return out;
+  return moved ? out : f.pp;
 }
 function drawPuppet(ctx, pose, lip) {
   if (!S.pp || !S.pp.parts.length) return;
@@ -1264,7 +1279,7 @@ const ppPoseFor0 = f => { if (!f) return f; let P = f.pp; if (f.lip && f.lip.mv)
 function ppLipAt(i, tIn) {
   const f = S.frames[i], nx = S.frames[i + 1], a = f.lip && f.lip.mv; if (!a || !nx) return f.lip;
   const b = (nx.lip && nx.lip.mv) || {}, dur = Math.max(1, f.dur), T = Math.min(dur, 160), u = clamp((tIn * 1000 - (dur - T)) / T, 0, 1); if (u <= 0) return f.lip;
-  const mv = {}; for (const id in a) { const p = a[id], q = b[id] || p; mv[id] = { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u }; }
+  const mv = {}; for (const id in a) { const p = a[id], q = b[id] || p; mv[id] = ppSnapChar(i, nx, id) ? p : { x: p.x + (q.x - p.x) * u, y: p.y + (q.y - p.y) * u }; }
   return { ...f.lip, mv };
 }
 // even spacing along the drawn line (with a little smoothing of hand jitter)
