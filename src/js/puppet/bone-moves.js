@@ -1,0 +1,72 @@
+/* ===== 🎬 Chuyển động mẫu cho xương (one tap: breathe, talk, wave, cheer, sway, dance) =====
+   For a layer with bones (🦴 Xương mềm on a picture, or a ✏️ Xưởng vẽ xương drawing) whose bones have the standard ids of
+   skHumanBones (hip, spine, head, armL/R, foreL/R, legL/R, shinL/R — 🪄 Tự đặt xương gives them). The frame being viewed is
+   split into N frames (frameCopyOf, so the background, texts and other characters stay) lasting `d` seconds at `fps`, and the
+   character's bone angles on each = its own pose on that frame + the move at that moment (so a posed character keeps its pose
+   and moves around it). The moves are periodic, so a long clip loops cleanly. One undo step (ppSnapStep).
+   Angles in degrees on screen (+ = clockwise): an arm hanging down turns outward with + on the left (L) and − on the right. */
+const BM_MOVES = {
+  breathe: ['🫁 Thở, đứng tự nhiên', 0.35, t => { const s = Math.sin(2 * Math.PI * t); return { spine: 1.5 * s, head: -1.5 * Math.sin(2 * Math.PI * t - 0.8), armL: 3 * s, armR: -3 * s, foreL: -2 * s, foreR: 2 * s }; }],
+  talk: ['🗣 Nói chuyện (tay khua)', 0.7, t => { const a = 2 * Math.PI * t, s = Math.sin(a), s2 = Math.sin(2 * a + 1); return { head: 4 * s2, spine: 2 * s, armL: 18 + 10 * s, foreL: -55 + 25 * Math.sin(a + 0.6), armR: -6 - 4 * s2, foreR: 6 }; }],
+  wave: ['👋 Vẫy tay chào', 1.6, t => { const s = Math.sin(2 * Math.PI * t); return { armR: -150 + 6 * s, foreR: -10 + 28 * s, head: 6 + 2 * s, spine: -2, armL: 4 }; }],
+  cheer: ['🙌 Cổ vũ, giơ 2 tay', 1.4, t => { const s = Math.sin(2 * Math.PI * t), c = Math.cos(2 * Math.PI * t); return { armL: 155 + 15 * s, armR: -155 + 15 * s, foreL: 15 * c, foreR: 15 * c, spine: 3 * s, head: -4 * s, legL: 3 * s, legR: 3 * s }; }],
+  sway: ['😄 Cười lắc lư', 1, t => { const s = Math.sin(2 * Math.PI * t); return { spine: 5 * s, head: -7 * Math.sin(2 * Math.PI * t - 0.6), armL: 8 + 6 * s, armR: -8 + 6 * s, foreL: -10, foreR: 10 }; }],
+  dance: ['💃 Nhảy lắc hông', 1, t => { const a = 2 * Math.PI * t, s = Math.sin(a); return { hip: 5 * s, spine: -11 * s, head: 6 * s, armL: 45 + 25 * Math.sin(a + 0.5), armR: -45 + 25 * Math.sin(a + 0.5), foreL: -40, foreR: 40, legL: -4 * s, legR: -4 * s, shinL: 6 + 6 * s, shinR: 6 - 6 * s }; }],
+};
+let bmOpt = { k: 'talk', d: 2, fps: 12, a: 1, sp: 1 };
+try { const o = JSON.parse(localStorage.getItem('fs-bonemoves') || 'null'); if (o && typeof o === 'object') bmOpt = { ...bmOpt, ...o }; } catch (e) { /* no storage */ }
+// angles of the move at time t (seconds), only for the bones this layer has; null = none of the standard bones
+function bmAngles(k, bones, t, a, sp) {
+  const mv = BM_MOVES[k]; if (!mv) return null; const raw = mv[2](t * mv[1] * (sp || 1)), ids = new Set(bones.map(b => b.id)), out = {}; let n = 0;
+  for (const id in raw) if (ids.has(id)) { out[id] = raw[id] * (a == null ? 1 : a); n++; }
+  return n ? out : null;
+}
+// split the viewed frame into the clip and pose the character on every piece (one undo step)
+async function bmApply(rid, o) {
+  const p = ppPart(rid), bones = skBones(p); if (!p || !bones.length) { toast('Layer này chưa có xương'); return false; }
+  if (!bmAngles(o.k, bones, 0.1, 1, 1)) { toast('Mẫu cần xương đặt bằng 🪄 Tự đặt xương (hông, lưng, đầu, tay, chân)', 4500); return false; }
+  const fps = clamp(o.fps || 12, 4, 30), step = Math.round(1000 / fps), n = clamp(Math.round((o.d || 2) * fps), 2, 600), at = S.cur, f0 = curFrame();
+  await ensureLoaded(f0);
+  const base = { ...((f0.pp && f0.pp[rid] && f0.pp[rid].b) || {}) };
+  await ppSnapStep(async () => {
+    f0.dur = step; const added = [];
+    for (let k = 1; k < n; k++) { const f = frameCopyOf(f0); f.dur = step; added.push(f); }
+    S.frames.splice(at + 1, 0, ...added); loaded.push(...added);
+    for (let k = 0; k < n; k++) {
+      const f = S.frames[at + k], P = { ...((f.pp) || {}) }, q = { ...(P[rid] || {}) }, mv = bmAngles(o.k, bones, k / fps, o.a, o.sp) || {}, b = { ...base };
+      for (const id in mv) b[id] = (base[id] || 0) + mv[id];
+      q.b = b; P[rid] = q; ppSetCharPose(f, rid, P, true);
+    }
+    return { addedFrames: added };
+  });
+  bmOpt = { ...bmOpt, ...o }; try { localStorage.setItem('fs-bonemoves', JSON.stringify(bmOpt)); } catch (e) { /* no storage */ }
+  if (playing) stopPlay(); playRangeOnce = [at, at + n - 1]; startPlay();
+  return true;
+}
+async function bmDialog() {
+  const p = typeof skTarget === 'function' ? skTarget() : null; if (!p) return;
+  if (!skBones(p).length) { toast('Layer này chưa có xương: bấm 🦴 Xương mềm → 🪄 Tự đặt xương trước', 4500); return; }
+  const f0 = curFrame(), o = { ...bmOpt, d: f0.dur >= 1000 ? Math.round(f0.dur / 500) / 2 : bmOpt.d };
+  const inp = 'style="width:72px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:inherit"';
+  let out = null;
+  const v = await modal({ title: '🎬 Chuyển động mẫu cho xương',
+    html: `<p>Frame ${S.cur + 1} được chia thành nhiều frame ngắn (giữ nền, chữ, nhân vật khác), nhân vật này chuyển động quanh dáng đang có. Lặp mượt nếu để dài.</p>
+      <div class="mrow" style="gap:6px;flex-wrap:wrap">${Object.entries(BM_MOVES).map(([k, m]) => `<button class="chip small${k === o.k ? ' on' : ''}" data-bmk="${k}">${m[0]}</button>`).join('')}</div>
+      <div class="mrow" style="gap:8px;align-items:center;margin-top:8px"><span class="lbl">Dài</span><input id="bmD" type="number" min="0.5" max="30" step="0.5" value="${o.d}" ${inp}><span class="lbl">giây</span><span class="lbl">·</span><input id="bmF" type="number" min="4" max="30" value="${o.fps}" ${inp}><span class="lbl">khung/giây</span></div>
+      <div class="mrow" style="gap:8px;align-items:center"><span class="lbl">Mạnh</span><input id="bmA" type="range" min="0.3" max="2" step="0.1" value="${o.a}" style="flex:1"><span class="lbl" id="bmAV"></span></div>
+      <div class="mrow" style="gap:8px;align-items:center"><span class="lbl">Nhanh</span><input id="bmS" type="range" min="0.4" max="2.5" step="0.1" value="${o.sp}" style="flex:1"><span class="lbl" id="bmSV"></span></div>`,
+    onOpen: ov => {
+      const lab = () => { ov.querySelector('#bmAV').textContent = Math.round(+ov.querySelector('#bmA').value * 100) + '%'; ov.querySelector('#bmSV').textContent = (+ov.querySelector('#bmS').value).toFixed(1) + '×'; };
+      ov.querySelectorAll('[data-bmk]').forEach(b => b.addEventListener('click', () => ov.querySelectorAll('[data-bmk]').forEach(x => x.classList.toggle('on', x === b))));
+      ov.querySelector('#bmA').addEventListener('input', lab); ov.querySelector('#bmS').addEventListener('input', lab); lab();
+    },
+    buttons: [{ label: 'Huỷ', value: null }, { label: '🎬 Tạo chuyển động', value: 1, primary: true, action: () => {
+      const q = s => document.querySelector(s), kb = q('[data-bmk].on');
+      out = { k: kb ? kb.dataset.bmk : 'talk', d: clamp(+q('#bmD').value || 2, 0.5, 30), fps: clamp(+q('#bmF').value || 12, 4, 30), a: +q('#bmA').value, sp: +q('#bmS').value };
+    } }],
+  });
+  if (!v || !out) return;
+  if (skMode) skToggle(skMode);
+  if (await bmApply(p.id, out)) toast(`🎬 Đã tạo ${Math.round(out.d * out.fps)} frame chuyển động. Đang phát thử…`, 3000);
+}
+{ const b = document.getElementById('bmBtn'); if (b) b.addEventListener('click', bmDialog); }
