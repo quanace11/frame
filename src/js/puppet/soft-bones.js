@@ -405,6 +405,18 @@ function skFitFigure(p) {
   return J;
 }
 const skJointsOk = J => !!J && ['L', 'R'].every(sd => J.head.y < J.neck.y && J.neck.y <= J.chest.y && J.chest.y < J.root.y && J.root.y < J['kn' + sd].y && J['kn' + sd].y < J['ft' + sd].y && J['sh' + sd].y < J.root.y);
+// the 11 bones of a standing person from fitted joints (piece coords): hip → back → head, arms, legs (left = left of the screen)
+function skHumanBones(J) {
+  const hgt = Math.max(J.ftL.y, J.ftR.y) - J.head.y || 100, r = J.root, mk = (id, n, a, b, par) => ({ id, n, x: a.x, y: a.y, ex: b.x, ey: b.y, par });
+  return [
+    mk('hip', 'Hông', r, { x: r.x, y: r.y + 0.07 * hgt }, null), mk('spine', 'Lưng', r, J.chest, 'hip'),
+    mk('legL', 'Đùi trái', J.hpL, J.knL, 'hip'), mk('shinL', 'Ống chân trái', J.knL, J.ftL, 'legL'),
+    mk('legR', 'Đùi phải', J.hpR, J.knR, 'hip'), mk('shinR', 'Ống chân phải', J.knR, J.ftR, 'legR'),
+    mk('head', 'Đầu', J.neck, J.head, 'spine'),
+    mk('armL', 'Tay trái', J.shL, J.elL, 'spine'), mk('foreL', 'Cẳng tay trái', J.elL, J.haL, 'armL'),
+    mk('armR', 'Tay phải', J.shR, J.elR, 'spine'), mk('foreR', 'Cẳng tay phải', J.elR, J.haR, 'armR'),
+  ];
+}
 function skAuto() {
   const p = skTarget(); if (!p) return;
   const f = curFrame(), P = ppPoseFor(f), M = ppMats(P)[p.id], src = makeCanvas(W, H), x = src.getContext('2d');
@@ -417,17 +429,8 @@ function skAuto() {
   if (!J && pts.length > 20) { try { J = rigAutoFit([{ id: 'img', pts }]); } catch (e) { J = null; } }
   src.width = 0;
   if (!J) { toast('Không tìm được dáng người trong ảnh. Dùng ✎ Đặt xương để tự kéo xương'); return; }
-  const li = mInv(M), L = k => mApply(li, J[k].x, J[k].y), hgt = Math.hypot(L('ftL').x - L('head').x, Math.max(L('ftL').y, L('ftR').y) - L('head').y) || 100;
-  const r = L('root'), mk = (id, n, a, b, par) => ({ id, n, x: a.x, y: a.y, ex: b.x, ey: b.y, par });
-  const hipT = { x: r.x, y: r.y + 0.07 * hgt };
-  const bones = [
-    mk('hip', 'Hông', r, hipT, null), mk('spine', 'Lưng', r, L('chest'), 'hip'),
-    mk('legL', 'Đùi trái', L('hpL'), L('knL'), 'hip'), mk('shinL', 'Ống chân trái', L('knL'), L('ftL'), 'legL'),
-    mk('legR', 'Đùi phải', L('hpR'), L('knR'), 'hip'), mk('shinR', 'Ống chân phải', L('knR'), L('ftR'), 'legR'),
-    mk('head', 'Đầu', L('neck'), L('head'), 'spine'),
-    mk('armL', 'Tay trái', L('shL'), L('elL'), 'spine'), mk('foreL', 'Cẳng tay trái', L('elL'), L('haL'), 'armL'),
-    mk('armR', 'Tay phải', L('shR'), L('elR'), 'spine'), mk('foreR', 'Cẳng tay phải', L('elR'), L('haR'), 'armR'),
-  ];
+  const li = mInv(M), JL = {}; for (const k in J) JL[k] = mApply(li, J[k].x, J[k].y);
+  const bones = skHumanBones(JL);
   skSelB = null; skSetBones(p, bones); histFlush();
   if (skMode !== 'edit') { skMode = 'edit'; skRestId = p.id; }
   skTool = 'move'; skSync(); ppSyncBar(); requestRender();
