@@ -146,7 +146,7 @@ function bwEdit(f, fn) {
 function bwToggle(on) {
   if (!S.pp || !S.pp.parts.length) { toast('Chưa có nhân vật / hình. Nhập ảnh (thành layer) hoặc cắt nhân vật trước'); return; }
   bwMode = on == null ? !bwMode : on;
-  if (bwMode) { ppPathMode = ppCutMode = ppPatchMode = false; ppPaint = null; jgMode = false; if (typeof jgSync === 'function') jgSync(); if (playing) stopPlay(); if (S.tool !== 'puppet') setTool('puppet'); }
+  if (bwMode) { ppPathMode = ppCutMode = ppPatchMode = false; ppPaint = null; jgMode = false; if (skMode) { skMode = null; skRestId = null; skSync(); } if (typeof jgSync === 'function') jgSync(); if (playing) stopPlay(); if (S.tool !== 'puppet') setTool('puppet'); }
   bwSync(); if (typeof ppSyncBar === 'function') ppSyncBar(); requestRender();
   if (bwMode) toast('Chạm lên người = cắm ghim, kéo ghim = uốn mềm. Bàn chân tự ghim đứng yên. Chạm lại 1 ghim = bỏ ghim', 5000);
 }

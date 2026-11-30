@@ -152,6 +152,7 @@ function render() {
   if (rig) renderRig(c, px);
   if (HC) hcDraw(c, px); else renderPP(c, f, px);
   bwDrawPins(c, f, px);
+  skDraw(c, f, px);
   if (f.gl) glEditTop(c, f);
   if (S.tool === 'fx' && TABS.fx === 'look') { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); drawFocusLines(c, f, S.cur, 0); drawFilter(c, f); c.restore(); }
   if (f.texts && f.texts.length) drawTexts(c, f, S.tool === 'fx' ? fxSel : null);
