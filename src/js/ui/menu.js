@@ -71,6 +71,7 @@ $('#menuBtn').addEventListener('click', () => {
   <button class="btn" data-m="logo">🏷 Dán logo lên áo (uốn theo áo, như Photoshop)</button>
   <button class="btn" data-m="img">🖼 Nhập ảnh (đồ theo / tách nhân vật / lấy nét)</button>
   <button class="btn" data-m="partlib">🧩 Kho bộ phận (đầu, thân, tay, chân để ghép nhanh)</button>
+  <button class="btn" data-m="drawrig">✏️ Xưởng vẽ xương (vẽ từng lớp bằng nét, gắn xương kiểu Moho)</button>
   <button class="btn" data-m="rigstudio">🦴 Xưởng ghép xương (ghép mảnh, gắn xương, vẽ lại mảnh)</button>
   <button class="btn" data-m="aichar">🤖 AI tạo nhân vật từ ảnh</button>
   <button class="btn" data-m="aifx">🪄 AI vẽ đẹp (làm sạch nét, tô màu, frame giữa)</button>
@@ -125,6 +126,7 @@ $('#menuBtn').addEventListener('click', () => {
       else if (m === 'open') $('#zipFile').click();
       else if (m === 'img') $('#imgFile').click();
       else if (m === 'rigstudio') rsOpen();
+      else if (m === 'drawrig') dwOpenAuto();
       else if (m === 'partlib') plDialog();
       else if (m === 'aichar') aiCharDialog();
       else if (m === 'aifx') aiFxDialog();
