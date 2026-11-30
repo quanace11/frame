@@ -36,7 +36,7 @@ async def main():
         pt = await pg.evaluate("""(() => { const st = dwLayer().strokes[0], n0 = st.pts.length; DW.ptm = 'add'; dwDown(__ev(347, 200)); dwUp(__ev(347, 200)); const n1 = st.pts.length;
             const q = st.pts.find(q => Math.abs(q.x - 347) < 2 && Math.abs(q.y - 200) < 2); DW.ptm = 'del'; dwDown(__ev(347, 200)); dwUp(__ev(347, 200)); const n2 = st.pts.length;
             DW.ptm = 'smooth'; const c0 = {...st.pts[0]}; dwDown(__ev(200, 300)); dwUp(__ev(200, 300)); const moved = Math.hypot(st.pts[0].x - c0.x, st.pts[0].y - c0.y), pk1 = !!st.pk;
-            DW.ptm = 'peak'; dwDown(__ev(200, 300)); dwUp(__ev(200, 300)); const pk2 = !!st.pk;
+            DW.ptm = 'peak'; const q0 = st.pts.reduce((a, q) => Math.hypot(q.x - 200, q.y - 300) < Math.hypot(a.x - 200, a.y - 300) ? q : a); dwDown(__ev(q0.x, q0.y)); dwUp(__ev(q0.x, q0.y)); const pk2 = !!q0.k;
             DW.tool = 'style'; DW.color = '#2f7bff'; DW.width = 14; dwDown(__ev(350, 300)); dwUp(__ev(350, 300));
             return [n0, n1, !!q, n2, Math.round(moved), pk1, pk2, st.c, st.w]; })()""")
         print('points [n0, +1, at tap, -1, corner moved by smooth, pk after smooth, pk after toggle, colour, width]', pt)

@@ -61,7 +61,7 @@ async def main():
         print('layers', names)
         # 🪣 fill: tap inside the body with a new colour
         await pg.evaluate("""(() => { DW.tool = 'fill'; DW.fill = '#3fb950'; DW.sel = DW.doc.layers[0].id; const r = DW.cv.getBoundingClientRect(), V = DW.vw; const e = {clientX: r.left + (V[0] * 540 + V[4]) / DPR, clientY: r.top + (V[3] * 900 + V[5]) / DPR, pointerId: 8}; dwDown(e); dwUp(e); })()""")
-        if await pg.evaluate("DW.doc.layers[0].strokes[0].fill") != '#3fb950': errs.append('🪣 did not fill the body')
+        if not await pg.evaluate("DW.doc.layers[0].strokes.some(s => s.fill === '#3fb950' && !s.w)"): errs.append('🪣 did not fill the body')
         # 🤸 pose preview: the arm (own layer, upper + forearm in ONE shape) bends at the elbow and stays one piece
         rest = await pg.evaluate(SHAPE, [None, 'Tay trái'])
         bent = await pg.evaluate(SHAPE, [{'armL': 50, 'foreL': 70}, 'Tay trái'])
