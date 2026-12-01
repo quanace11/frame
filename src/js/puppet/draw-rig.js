@@ -138,7 +138,59 @@ function dwSkinFn(layer, bones, mats, bk) {
 /* 🔀 a layer with several pictures (like Moho's switch layer: a face laughing / crying / silly): L.vars = [{id, name, strokes}],
    L.vi = the picture shown at rest / edited in the workshop (L.strokes points at it there, dwNorm); on the timeline the pose
    field q.sw = {layerId: index} picks one per frame (holds until the next keyframe) */
-function dwStrokesOf(L, sw) { if (!L.vars || !L.vars.length) return L.strokes; const i = sw && sw[L.id] != null ? sw[L.id] : (L.vi || 0); return (L.vars[i] || L.vars[0]).strokes; }
+function dwStrokesOf(L, sw, swm) {
+  if (!L.vars || !L.vars.length) return L.strokes;
+  const m = L.mo && swm && swm[L.id]; if (m) return dwMorph(L, m[0], m[1], m[2]);   // 〰 Chuyển dần: between 2 pictures
+  const i = sw && sw[L.id] != null ? sw[L.id] : (L.vi || 0); return (L.vars[i] || L.vars[0]).strokes;
+}
+/* --- 〰 Chuyển dần giữa 2 hình (like Moho's interpolated switch layer / point animation): the k-th line of picture A turns into
+   the k-th line of picture B. Same number of points (a picture made with ＋ Chép hình then edited) = the points move; otherwise
+   both lines are re-drawn with as many points along them (a loop starts where it matches best). A line only one picture has
+   pops at half way. Colours, widths and fills blend. Pairs are cached on the line objects (they are never edited in place
+   outside the workshop). --- */
+const dwMorphC = new WeakMap();
+function dwHexMix(a, b, t) {
+  if (!a || !b || a === b || a[0] !== '#' || b[0] !== '#' || a.length !== 7 || b.length !== 7) return t < 0.5 ? a : b;
+  const A = hexToRgb(a), B = hexToRgb(b); return '#' + A.map((v, k) => Math.round(v + (B[k] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function dwArcRes(d, n, closed) {   // n points evenly along polyline d
+  const pts = closed ? [...d, d[0]] : d, cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const L = cum[cum.length - 1] || 1, out = []; let j = 0;
+  for (let k = 0; k < n; k++) { const s = closed ? L * k / n : L * k / Math.max(1, n - 1); while (j < cum.length - 2 && cum[j + 1] < s) j++; const u = clamp((s - cum[j]) / ((cum[j + 1] - cum[j]) || 1), 0, 1); out.push({ x: pts[j].x + (pts[j + 1 < pts.length ? j + 1 : j].x - pts[j].x) * u, y: pts[j].y + (pts[j + 1 < pts.length ? j + 1 : j].y - pts[j].y) * u }); }
+  return out;
+}
+function dwMorphPair(a, b) {
+  let m = dwMorphC.get(a); if (!m) dwMorphC.set(a, m = new WeakMap()); let r = m.get(b); if (r) return r;
+  const same = a.pts.length === b.pts.length && !!a.pk === !!b.pk;
+  if (same) r = { same, pa: a.pts, pb: b.pts };
+  else {
+    const da = dwDense(a.pts, a.closed, a.pk, 4), db = dwDense(b.pts, b.closed, b.pk, 4), n = clamp(Math.max(da.length, db.length), 8, 160);
+    const pa = dwArcRes(da, n, a.closed); let pb = dwArcRes(db, n, b.closed);
+    if (a.closed) { let best = 0, bd = Infinity; for (let o = 0; o < n; o++) { let e = 0; for (let i = 0; i < n; i += 2) { const q = pb[(i + o) % n]; e += (q.x - pa[i].x) ** 2 + (q.y - pa[i].y) ** 2; } if (e < bd) { bd = e; best = o; } } pb = pb.map((_, i) => pb[(i + best) % n]); }
+    else { const fw = Math.hypot(pb[0].x - pa[0].x, pb[0].y - pa[0].y), bw = Math.hypot(pb[n - 1].x - pa[0].x, pb[n - 1].y - pa[0].y); if (bw < fw) pb = pb.slice().reverse(); }
+    r = { same, pa, pb };
+  }
+  m.set(b, r); return r;
+}
+function dwMorph(L, ia, ib, t) {
+  const A = (L.vars[ia] || L.vars[0]).strokes, B = (L.vars[ib] || L.vars[0]).strokes;
+  if (t <= 0 || A === B) return A; if (t >= 1) return B;
+  const out = [];
+  for (let k = 0; k < Math.max(A.length, B.length); k++) {
+    const a = A[k], b = B[k];
+    if (!a || !b || !!a.closed !== !!b.closed || a.pts.length < 2 || b.pts.length < 2) { const x = t < 0.5 ? a : b; if (x) out.push(x); continue; }
+    const { same, pa, pb } = dwMorphPair(a, b), near = t < 0.5 ? a : b;
+    const pts = pa.map((q, i) => {
+      const r = pb[i], o = { x: q.x + (r.x - q.x) * t, y: q.y + (r.y - q.y) * t }; if (!same) return o;
+      if (q.k && r.k) o.k = 1; else if (q.k || r.k || q.c != null || r.c != null) o.c = (q.k ? 0 : q.c ?? 1) + ((r.k ? 0 : r.c ?? 1) - (q.k ? 0 : q.c ?? 1)) * t;
+      if (q.p != null || r.p != null) o.p = (q.p ?? 1) + ((r.p ?? 1) - (q.p ?? 1)) * t; return o;
+    });
+    const st = { ...near, pts, c: dwHexMix(a.c, b.c, t), w: (a.w || 0) + ((b.w || 0) - (a.w || 0)) * t, fill: a.fill && b.fill ? dwHexMix(a.fill, b.fill, t) : near.fill, pk: same ? near.pk : !!(a.pk && b.pk) };
+    if (!same) { delete st.vw; delete st.holes; if (!st.pk) st.pts = pts.map(q => ({ ...q, k: 1 })); }
+    out.push(st);
+  }
+  return out;
+}
 function dwNorm(doc) { for (const L of (doc && doc.layers) || []) if (L.vars && L.vars.length) { L.vi = clamp(L.vi || 0, 0, L.vars.length - 1); L.strokes = L.vars[L.vi].strokes; } return doc; }
 const dwAllStrokes = L => L.vars && L.vars.length ? L.vars.flatMap(v => v.strokes) : L.strokes;
 // draw a vector drawing, bones turned by ang ({boneId: degrees}; null = rest)
@@ -155,15 +207,15 @@ function dwDrawDoc(ctx, doc, bones, ang, opt) {
     if (L.clip && base) {
       const T = ctx.getTransform(), off = dwOffscreen(ctx.canvas.width, ctx.canvas.height), o = off.getContext('2d');
       o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, off.width, off.height); o.setTransform(T); o.lineCap = 'round'; o.lineJoin = 'round';
-      dwDrawLayer(o, L, fn, opt.sw); o.globalCompositeOperation = 'destination-in'; dwDrawLayer(o, base.L, base.fn, opt.sw, true); o.globalCompositeOperation = 'source-over';
+      dwDrawLayer(o, L, fn, opt); o.globalCompositeOperation = 'destination-in'; dwDrawLayer(o, base.L, base.fn, opt, true); o.globalCompositeOperation = 'source-over';
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(off, 0, 0); ctx.restore(); continue;
     }
-    dwDrawLayer(ctx, L, fn, opt.sw); base = { L, fn };
+    dwDrawLayer(ctx, L, fn, opt); base = { L, fn };
   }
   ctx.restore();
 }
-function dwDrawLayer(ctx, L, fn, sw, maskOnly) {   // maskOnly: just the filled shapes, solid (the mask of a ✂ layer)
-  for (const st of dwStrokesOf(L, sw)) {
+function dwDrawLayer(ctx, L, fn, opt, maskOnly) {   // maskOnly: just the filled shapes, solid (the mask of a ✂ layer)
+  for (const st of dwStrokesOf(L, opt && opt.sw, opt && opt.swm)) {
     const pts = fn ? dwDense(st.pts, st.closed, st.pk, 14).map(fn) : st.pts, pk = fn ? true : st.pk;
     if (st.fill && st.closed && pts.length > 2) {
       dwPath(ctx, pts, true, pk);
@@ -181,7 +233,7 @@ function dwOffscreen(w, h) { if (!dwOffC) dwOffC = makeCanvas(w, h); if (dwOffC.
 // drawPuppet: a part drawn in the workshop (its pose q.b bends the drawing; ✎ Đặt xương shows the rest)
 function dwDrawPart(ctx, p, M, q) {
   ctx.save(); ctx.transform(...M);
-  dwDrawDoc(ctx, p.dv, skBones(p), skRestId === p.id ? null : skAngles(q), { sw: q && q.sw });
+  dwDrawDoc(ctx, p.dv, skBones(p), skRestId === p.id ? null : skAngles(q), { sw: q && q.sw, swm: q && q.swm });
   ctx.restore();
 }
 // the drawing at rest as a picture (cropped): {c, x, y} or null when empty
@@ -195,6 +247,7 @@ function dwRaster(doc) {
   return { c, x: x0, y: y0 };
 }
 
+const DW_DYN = [[0, 'Tắt'], [0.35, 'Ít'], [0.65, 'Vừa'], [1, 'Nhiều']];
 /* --- workshop state + undo --- */
 const dwLayer = () => DW && DW.doc.layers.find(l => l.id === DW.sel);
 const dwSnap = () => JSON.stringify({ d: DW.doc, b: DW.bones });
@@ -331,7 +384,9 @@ function dwSync() {
       <div class="rs-row"><span class="lbl" title="Kéo 1 điểm thì các điểm trong vòng này đi theo, càng xa càng ít">🧲 Nam châm</span><input type="range" id="dwMag" min="0" max="200" step="5" value="${DW.mag}" style="flex:1"><span class="lbl" id="dwMagV">${DW.mag ? DW.mag + ' px' : 'tắt'}</span></div>`;
   } else if (DW.mode === 'bone') {
     tools = `<button class="chip${DW.btool === 'add' ? ' on' : ''}" data-dwb="add">✚ Thêm xương</button><button class="chip${DW.btool === 'move' ? ' on' : ''}" data-dwb="move">✋ Sửa xương</button><button class="chip" id="dwAuto" title="App tìm đầu, vai, khuỷu, hông, gối, bàn chân trong hình người đứng và đặt 11 xương">🪄 Tự đặt xương người</button>`;
-    props = `<div class="rs-row"><button class="chip" id="dwBDel">🗑 Xoá xương đang chọn</button><button class="chip" id="dwBAll">🗑 Xoá hết xương</button><span class="lbl">${DW.bones.length} xương</span></div>`;
+    const sb = DW.bones.find(x => x.id === DW.selB);
+    props = `<div class="rs-row"><button class="chip" id="dwBDel">🗑 Xoá xương đang chọn</button><button class="chip" id="dwBAll">🗑 Xoá hết xương</button><span class="lbl">${DW.bones.length} xương</span></div>`
+      + (sb ? `<div class="rs-row"><span class="lbl" title="Như Bone dynamics của Moho: xương này tự lắc, trễ nhịp theo chuyển động của xương cha và cả người (tóc, đuôi, tai, vạt áo). Chạy khi phát / xuất video">🌀 Lắc theo (${String(sb.n || '').replace(/</g, '&lt;')})</span>${DW_DYN.map(([v, n]) => `<button class="chip small${(sb.dy || 0) === v ? ' on' : ''}" data-dwdy="${v}">${n}</button>`).join('')}</div>` : '<div class="rs-row"><span class="lbl">✋ Chạm 1 xương để chọn: 🗑 xoá, 🌀 cho tóc / đuôi / áo tự lắc theo</span></div>');
   } else {
     tools = `<label class="lbl"><input type="checkbox" id="dwIK"${DW.ik ? ' checked' : ''}> Kéo đầu tay / chân cả chuỗi (IK)</label><button class="chip" id="dwPoseReset">↺ Dáng gốc</button><button class="chip" id="dwWiggle" title="Lắc thử mọi khớp">🔄 Lắc thử</button>`;
     props = `<div class="rs-row"><span class="lbl">Mềm ở khớp</span><input type="range" id="dwSoft" min="0.4" max="3" step="0.1" value="${S.skSoft}" style="flex:1"></div>`;
@@ -361,6 +416,7 @@ function dwSync() {
   on('#dwAuto', 'click', dwAutoBones); on('#dwFace', 'click', dwAddFace);
   el.querySelectorAll('[data-dwsc]').forEach(b => b.addEventListener('click', () => dwScaleLayer(+b.dataset.dwsc)));
   on('#dwBDel', 'click', () => { const b = DW.bones.find(x => x.id === DW.selB); if (!b) { toast('Chạm chọn 1 xương trước'); return; } dwPush(); DW.bones = DW.bones.filter(x => x !== b).map(x => x.par === b.id ? { ...x, par: b.par || null } : x); DW.selB = null; dwSync(); dwDraw(); });
+  el.querySelectorAll('[data-dwdy]').forEach(b => b.addEventListener('click', () => { const v = +b.dataset.dwdy; dwPush(); DW.bones = DW.bones.map(x => x.id === DW.selB ? (v ? { ...x, dy: v } : (({ dy, ...r }) => (void dy, r))(x)) : x); dwSync(); dwDraw(); }));
   on('#dwBAll', 'click', () => { if (!DW.bones.length) return; dwPush(); DW.bones = []; DW.selB = null; DW.pose = {}; dwSync(); dwDraw(); });
   on('#dwIK', 'change', e => { DW.ik = e.target.checked; });
   on('#dwPoseReset', 'click', () => { DW.pose = {}; dwDraw(); });
@@ -682,12 +738,21 @@ function dwFaceSync() {
   if (!Ls.length || S.tool !== 'puppet') { row.style.display = 'none'; row.innerHTML = ''; return; }
   const f = curFrame(), sw = (f && f.pp && f.pp[p.id] && f.pp[p.id].sw) || {}, esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   row.style.display = '';
-  row.innerHTML = Ls.map(L => `<span class="lbl" title="Chạm 1 hình: frame này (hoặc các frame ☑ chọn nhiều) dùng hình đó, giữ tới keyframe sau"><b>😀 ${esc(L.name)}:</b></span>` + L.vars.map((v, i) => `<button class="chip small${(sw[L.id] != null ? sw[L.id] : (L.vi || 0)) === i ? ' on' : ''}" data-dwfs="${L.id}:${i}">${esc(v.name)}</button>`).join('')).join('');
+  row.innerHTML = Ls.map(L => `<span class="lbl" title="Chạm 1 hình: frame này (hoặc các frame ☑ chọn nhiều) dùng hình đó, giữ tới keyframe sau"><b>😀 ${esc(L.name)}:</b></span>` + L.vars.map((v, i) => `<button class="chip small${(sw[L.id] != null ? sw[L.id] : (L.vi || 0)) === i ? ' on' : ''}" data-dwfs="${L.id}:${i}">${esc(v.name)}</button>`).join('')
+    + `<button class="chip small${L.mo ? ' on' : ''}" data-dwmo="${L.id}" title="Bật: các frame tự chuyển giữa 2 keyframe đổi dần từ hình này sang hình kia (miệng cười dần thành khóc). Tắt: đổi ngay ở keyframe">〰 Chuyển dần</button>`).join('');
   row.querySelectorAll('[data-dwfs]').forEach(b => b.addEventListener('click', () => { const [lid, i] = b.dataset.dwfs.split(':'); dwFaceSet(p.id, lid, +i); }));
+  row.querySelectorAll('[data-dwmo]').forEach(b => b.addEventListener('click', () => dwMorphToggle(p.id, b.dataset.dwmo)));
+}
+// 〰 Chuyển dần on / off for one switch layer of a drawn character (a new drawing object: undo tự động keeps the old one)
+function dwMorphToggle(rid, lid) {
+  const p = ppPart(rid); if (!p || !p.dv) return;
+  p.dv = { ...p.dv, layers: p.dv.layers.map(L => L.id === lid ? { ...L, mo: L.mo ? 0 : 1 } : L) };
+  const on = p.dv.layers.find(L => L.id === lid).mo; scheduleSave(); dwFaceSync(); requestRender(); updateFrameUI();
+  toast(on ? '〰 Frame tự chuyển giữa 2 keyframe sẽ đổi dần hình (cần ít nhất 1 frame giữa 2 keyframe)' : 'Đổi hình ngay ở keyframe', 3000);
 }
 function dwFaceSet(rid, lid, i) {
   const frames = msel.size ? S.frames.filter(f => msel.has(f.id)) : [curFrame()], multi = [];
-  for (const f of frames) { const before = ppState(f), q = ppQ(f, rid); q.sw = { ...(q.sw || {}), [lid]: i }; ppMarkKey(f, rid); multi.push(ppEntry(f, before, ppState(f))); markEdited(f); }
+  for (const f of frames) { const before = ppState(f), q = ppQ(f, rid); q.sw = { ...(q.sw || {}), [lid]: i }; if (q.swm) { q.swm = { ...q.swm }; delete q.swm[lid]; } ppMarkKey(f, rid); multi.push(ppEntry(f, before, ppState(f))); markEdited(f); }
   pushEntry(multi.length > 1 ? { multi } : multi[0]); ppRetween(); ppSyncBar(); updateFrameUI(); requestRender();
 }
 
