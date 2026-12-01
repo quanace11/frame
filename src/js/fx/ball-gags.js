@@ -1,6 +1,6 @@
 /* ===== ⚽ Ball path + ⚡ one-tap gag combos: everything drawn in code (original), one undo step each ===== */
 SETTINGS_KEYS.push('ballOpt');
-S.ballOpt = { obj: 'ball', n: 8, ease: 'even', size: 1, hit: true, trail: true, sound: true, tobj: 'remote', crack: true };
+S.ballOpt = { obj: 'ball', n: 8, ease: 'even', size: 1, hit: true, trail: true, fire: false, sound: true, tobj: 'remote', crack: true };
 let ballMode = null, gagMode = null;
 // a plain football: white ball with dark patches that turn with `spin`; `sq` squashes it along angle `sqA`
 function aBall(x, cx, cy, r, spin = 0, sq = 0, sqA = 0) {
@@ -102,9 +102,13 @@ async function gagApply(i0, plan) {
 async function ballRun(pts) {
   const o = S.ballOpt, n = clamp(o.n | 0, 2, 60);
   if (!pts || pts.length < 2 || Math.hypot(pts[pts.length - 1].x - pts[0].x, pts[pts.length - 1].y - pts[0].y) < ballR()) { toast('Đường bay ngắn quá — kéo dài hơn một chút'); return; }
-  const P = ballPlan(pts, n, o.ease), opt = { r: ballR(), obj: o.obj, hit: o.hit, trail: o.trail, spin: pts[pts.length - 1].x >= pts[0].x ? 1 : -1 };
-  const r = await gagApply(S.cur, { n, pix: j => [ballItem(P, j, opt)], sfx: o.sound ? [[0, 'kick'], ...(n > 3 ? [[1, 'whoosh']] : []), ...(o.hit ? [[n - 1, 'bonk']] : [])] : [] });
-  toast(`⚽ Đã cho ${BALL_OBJS[o.obj].slice(2).toLowerCase()} bay qua ${r.n} frame${r.added ? ` (thêm ${r.added} frame mới)` : ''}${r.sfx.length ? ' + tiếng sút' : ''} — bấm Phát để xem, ↶ để làm lại`, 4000);
+  const P = ballPlan(pts, n, o.ease), opt = { r: ballR(), obj: o.obj, hit: o.hit, trail: o.trail && !o.fire, spin: pts[pts.length - 1].x >= pts[0].x ? 1 : -1 };
+  // 🔥 Lửa: a flame trail on every frame of the flight (f.fire, its own run), in the same undo step
+  const fid = newId(), fo = fiOptObj();
+  const r = await gagApply(S.cur, { n, pix: j => [ballItem(P, j, opt)],
+    fx: o.fire ? (j, f) => { f.fire = { ...fo, id: fid, x: Math.round(P[j].x), y: Math.round(P[j].y), r: Math.round(opt.r) }; f.playKey = ''; } : null,
+    sfx: o.sound ? [[0, 'kick'], ...(o.fire ? [[0, 'fire']] : []), ...(n > 3 ? [[1, 'whoosh']] : []), ...(o.hit ? [[n - 1, 'bonk']] : [])] : [] });
+  toast(`⚽ Đã cho ${BALL_OBJS[o.obj].slice(2).toLowerCase()} bay qua ${r.n} frame${r.added ? ` (thêm ${r.added} frame mới)` : ''}${o.fire ? ' + 🔥 lửa (đổi màu/độ dài ở tab 🌈 Hiệu ứng)' : ''}${r.sfx.length ? ' + tiếng sút' : ''} — bấm Phát để xem, ↶ để làm lại`, 4000);
 }
 // keep camera snaps sharp: a key on the frame before (its current view) so the zoom doesn't drift in slowly
 const camHold = (f, cb, i) => { if (!f.cam) f.cam = { ...cb[i] }; };
@@ -317,7 +321,7 @@ function ballSyncBar() {
   $('#ballGo').classList.toggle('on', !!ballMode); $('#ballN').value = o.n;
   document.querySelectorAll('[data-bobj]').forEach(b => b.classList.toggle('on', b.dataset.bobj === o.obj));
   document.querySelectorAll('[data-bease]').forEach(b => b.classList.toggle('on', b.dataset.bease === o.ease));
-  $('#ballHit').classList.toggle('on', !!o.hit); $('#ballTrail').classList.toggle('on', !!o.trail); $('#ballSnd').classList.toggle('on', !!o.sound); $('#ballSize').value = o.size;
+  $('#ballHit').classList.toggle('on', !!o.hit); $('#ballTrail').classList.toggle('on', !!o.trail); $('#ballFire').classList.toggle('on', !!o.fire); $('#ballSnd').classList.toggle('on', !!o.sound); $('#ballSize').value = o.size;
   document.querySelectorAll('[data-gag]').forEach(b => b.classList.toggle('active', b.dataset.gag === gagMode));
   document.querySelectorAll('[data-tobj]').forEach(b => b.classList.toggle('on', b.dataset.tobj === (o.tobj || 'remote'))); $('#thrCrack').classList.toggle('on', o.crack !== false);
   const pp = papOpt(); if ($('#papN')) { $('#papN').value = pp.n; document.querySelectorAll('[data-papk]').forEach(b => b.classList.toggle('on', +b.dataset.papk === pp.k)); $('#papWhite').classList.toggle('on', !!pp.white); $('#papSnd').classList.toggle('on', !!pp.snd); }
@@ -336,7 +340,7 @@ function ballWire() {
   $('#ballSize').addEventListener('input', e => { S.ballOpt.size = +e.target.value; saveSettings(); requestRender(); });
   document.querySelectorAll('[data-bobj]').forEach(b => b.addEventListener('click', () => { S.ballOpt.obj = b.dataset.bobj; saveSettings(); ballSyncBar(); }));
   document.querySelectorAll('[data-bease]').forEach(b => b.addEventListener('click', () => { S.ballOpt.ease = b.dataset.bease; saveSettings(); ballSyncBar(); requestRender(); }));
-  for (const [id, k] of [['#ballHit', 'hit'], ['#ballTrail', 'trail'], ['#ballSnd', 'sound']]) $(id).addEventListener('click', () => { S.ballOpt[k] = !S.ballOpt[k]; saveSettings(); ballSyncBar(); });
+  for (const [id, k] of [['#ballHit', 'hit'], ['#ballTrail', 'trail'], ['#ballFire', 'fire'], ['#ballSnd', 'sound']]) $(id).addEventListener('click', () => { S.ballOpt[k] = !S.ballOpt[k]; saveSettings(); ballSyncBar(); });
   document.querySelectorAll('[data-gag]').forEach(b => b.addEventListener('click', () => gagModeSet(b.dataset.gag)));
   document.querySelectorAll('[data-tobj]').forEach(b => b.addEventListener('click', () => { S.ballOpt.tobj = b.dataset.tobj; saveSettings(); ballSyncBar(); }));
   $('#thrCrack').addEventListener('click', () => { S.ballOpt.crack = !S.ballOpt.crack; saveSettings(); ballSyncBar(); });

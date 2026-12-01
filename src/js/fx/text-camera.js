@@ -1,7 +1,7 @@
 /* ========= Text, camera & effects ========= */
 let fxSel = null, fxCamPick = false;
-const fxState = f => JSON.parse(JSON.stringify({ texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash }));
-function fxSetState(f, st) { f.texts = JSON.parse(JSON.stringify(st.texts)); f.cam = st.cam ? { ...st.cam } : null; f.shake = st.shake; f.flash = st.flash; }
+const fxState = f => JSON.parse(JSON.stringify({ texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, fire: f.fire || null }));
+function fxSetState(f, st) { f.texts = JSON.parse(JSON.stringify(st.texts)); f.cam = st.cam ? { ...st.cam } : null; f.shake = st.shake; f.flash = st.flash; if (st.fire) f.fire = { ...st.fire }; else delete f.fire; }
 function fxEdit(fn) { const f = curFrame(), before = fxState(f); fn(f); pushEntry({ t: targetOf(f), fxe: true, before, after: fxState(f), bytes: 400 }); f.ver++; queueThumbFor(f); scheduleSave(); fxSyncBar(); requestRender(); }
 const fxFont = st => st === 'caption' ? '800 {s}px system-ui,-apple-system,sans-serif' : "{s}px Bangers, 'Impact', 'Arial Black', sans-serif";
 function fxLines(t) { return String(t.str || '').split('\n'); }
@@ -355,7 +355,7 @@ const SFX = {
   bonk: { label: 'Cốp', dur: 0.3 }, slap: { label: 'Bốp', dur: 0.25 }, bang: { label: 'Bùm', dur: 0.6 }, boom: { label: 'Nổ', dur: 1.2 }, crash: { label: 'Loảng xoảng', dur: 1.3 }, zap: { label: 'Điện giật', dur: 0.45 },
   splat: { label: 'Bẹp', dur: 0.35 }, poof: { label: 'Phụt khói', dur: 0.5 }, slide: { label: 'Huýt trượt', dur: 0.8 }, swirl: { label: 'Choáng vòng vòng', dur: 1.2 }, tweet: { label: 'Chim kêu', dur: 1.2 }, scuffle: { label: 'Đánh túi bụi', dur: 1.6 }, kick: { label: 'Sút bóng', dur: 0.3 },
   tvoff: { label: 'Tắt TV', dur: 0.9 }, tvon: { label: 'Bật TV', dur: 0.9 }, glitch: { label: 'Nhiễu rè', dur: 0.6 }, roar: { label: 'Hét giận', dur: 1.5 },
-  shutter: { label: 'Chụp ảnh', dur: 0.5 }, snaps: { label: 'Chụp liên tục', dur: 1.4 }
+  shutter: { label: 'Chụp ảnh', dur: 0.5 }, snaps: { label: 'Chụp liên tục', dur: 1.4 }, fire: { label: 'Lửa phừng', dur: 1.1 }
 };
 const sfxCache = {};
 async function sfxBuffer(kind) {
@@ -408,6 +408,11 @@ async function sfxBuffer(kind) {
   // camera shutter: mirror up click, a softer mirror down click, then the flash charging whine (snaps = several cameras at once)
   const shutter = (s, pk) => { hiss(s, 0.012, 'highpass', 3500, 0.9 * pk, 0.001); thump(s, 1400, 500, 0.35 * pk, 0.025); hiss(s + 0.06, 0.01, 'highpass', 2800, 0.5 * pk, 0.001); thump(s + 0.06, 900, 350, 0.2 * pk, 0.02); };
   if (kind === 'shutter') { shutter(0, 1); const o = osc('sine', 2200, 7000, 0.35), g = oc.createGain(); envAt(g, 0.1, 0.02, 0.04, 0.3); o.connect(g).connect(out); o.start(0.1); }
+  if (kind === 'fire') {   // a roaring whoosh (low noise opening up) + crackles
+    const n = noise(d), lp = oc.createBiquadFilter(), g = oc.createGain(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(450, 0); lp.frequency.exponentialRampToValueAtTime(2200, d * 0.25); lp.frequency.exponentialRampToValueAtTime(380, d);
+    g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.95, 0.07); g.gain.exponentialRampToValueAtTime(0.0001, d); n.connect(lp).connect(g).connect(out); n.start();
+    for (let k = 0; k < 16; k++) { const tt = 0.04 + Math.random() * (d - 0.2), c = noise(0.03), hp = oc.createBiquadFilter(), cg = oc.createGain(); hp.type = 'highpass'; hp.frequency.value = 2400; cg.gain.setValueAtTime(0.0001, tt); cg.gain.exponentialRampToValueAtTime(0.2 + Math.random() * 0.45, tt + 0.003); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03); c.connect(hp).connect(cg).connect(out); c.start(tt); }
+  }
   if (kind === 'snaps') { for (let i = 0; i < 8; i++) shutter(i * 0.15 + Math.random() * 0.08, 0.45 + Math.random() * 0.5); }
   const buf = await oc.startRendering(); sfxCache[kind] = buf; return buf;
 }
