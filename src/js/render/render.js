@@ -154,7 +154,7 @@ function render() {
   bwDrawPins(c, f, px);
   skDraw(c, f, px);
   if (f.gl) glEditTop(c, f);
-  if (f.fire) drawFireTop(c, f, S.cur, 0, false);   // 🔥 flame trail behind the ball
+  if (f.fire) drawFireTop(c, f, S.cur, 0, false, true);   // 🔥 flame trail behind the ball
   if (S.tool === 'fx' && TABS.fx === 'look') { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); drawFocusLines(c, f, S.cur, 0); drawFilter(c, f); c.restore(); }
   if (f.texts && f.texts.length) drawTexts(c, f, S.tool === 'fx' ? fxSel : null);
   if (S.safe) drawSafeZone(c, px);

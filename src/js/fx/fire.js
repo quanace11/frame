@@ -17,6 +17,10 @@ const FI_LENS = [[4, 'Ngắn'], [7, 'Vừa'], [11, 'Dài'], [16, 'Rất dài']];
 const FI_SIZES = [[0.8, 'Nhỏ'], [1.15, 'Vừa'], [1.6, 'To']];
 SETTINGS_KEYS.push('fireOpt'); S.fireOpt = { len: 11, sz: 1.15, c: 'fire', sp: 1, snd: 1 };
 let fiTap = null;   // 👆 Chạm vào bóng: {id, r} while the ball is tapped frame after frame
+let fiDrawOn = false;   // ✏️ Vẽ vệt lửa: the next drag (from the ball toward the tail) draws the trail's direction
+// a drawn trail (g.pts = offsets from the ball centre, drawn when len was g.pl): the offsets scaled by the length chosen now
+const fiPtsK = g => (g.len || 11) / (g.pl || g.len || 11);
+const fiPtsLen = g => { let L = 0, px = 0, py = 0; for (const [x, y] of g.pts) { L += Math.hypot(x - px, y - py); px = x; py = y; } return L * fiPtsK(g); };
 const fiOn = () => S.tool === 'fx' && TABS.fx === 'look' && !panelHidden.fx;
 const fiOptObj = () => { const o = S.fireOpt; return { len: o.len, sz: o.sz, c: o.c, sp: o.sp }; };
 // the run of frames around i that share this fire: [a, b]
@@ -58,7 +62,9 @@ function fiAnchor(i, tIn, smooth) {
 function fiSpine(i, tIn, smooth, A, Lmax) {
   const g = S.frames[i].fire, [a, b] = fiRun(i), st = frameStartTimes(), pts = [{ x: A.x, y: A.y }]; let acc = 0;
   const add = q => { if (!q || acc >= Lmax) return; const l = pts[pts.length - 1], d = Math.hypot(q.x - l.x, q.y - l.y); if (d < 0.5) return; if (acc + d > Lmax) { const u = (Lmax - acc) / d; q = { x: l.x + (q.x - l.x) * u, y: l.y + (q.y - l.y) * u }; } pts.push({ x: q.x, y: q.y }); acc += Math.min(d, Lmax - acc); };
-  if (smooth && g.L) {   // the in-between poses back in time (1/24 s steps, up to 1.2 s)
+  if (g.pts && g.pts.length) {   // ✏️ drawn by hand: the drawn line, moving with the ball
+    const k = fiPtsK(g); for (const [x, y] of g.pts) add({ x: A.x + x * k, y: A.y + y * k });
+  } else if (smooth && g.L) {   // the in-between poses back in time (1/24 s steps, up to 1.2 s)
     const T = st[i] - st[a] + tIn; let j = i;
     for (let k = 1; k <= 29 && acc < Lmax; k++) { const tau = T - k / 24; if (tau < 0) break; while (j > a && st[j] - st[a] > tau) j--; add(fiAnchor(j, tau - (st[j] - st[a]), true)); }
   } else for (let j = i - 1; j >= a && acc < Lmax; j--) add(fiAnchor(j, 0, false));
@@ -140,11 +146,11 @@ function fiFlames(ctx, sp, R, g, t) {
   ctx.restore();
 }
 // frame i at tIn seconds (smooth = 🌊 in-between poses of a followed layer), on top of the picture, inside the camera
-function drawFireTop(ctx, f, i, tIn, smooth) {
+function drawFireTop(ctx, f, i, tIn, smooth, still) {   // still = editing screen: the trail at full length (no grow-in)
   const g = f && f.fire; if (!g || !fiRun(i)) return;
   const A = fiAnchor(i, tIn || 0, smooth); if (!A || !(A.r > 1)) return;
   const [a] = fiRun(i), st = frameStartTimes(), t = st[i] - st[a] + (tIn || 0);
-  const Lmax = A.r * (g.len || 11) * clamp(0.35 + t / 0.2, 0, 1), sp = fiSpine(i, tIn || 0, smooth, A, Lmax);
+  const Lmax = (g.pts && g.pts.length ? fiPtsLen(g) : A.r * (g.len || 11)) * (still ? 1 : clamp(0.35 + t / 0.2, 0, 1)), sp = fiSpine(i, tIn || 0, smooth, A, Lmax);
   ctx.save();
   // a hole where the ball is: the flames show only round its back and sides
   ctx.beginPath(); ctx.rect(-W, -H, W * 3, H * 3); ctx.arc(A.x, A.y, A.r * 0.97, 0, Math.PI * 2); ctx.clip('evenodd');
@@ -180,10 +186,44 @@ function fiTapToggle() {
   fiTap = { id: g ? g.id : newId(), r: g ? g.r : Math.round(W * 0.05), n: 0 };
   fiSync(); requestRender(); toast('👆 Chạm vào giữa quả bóng (kéo ra tới mép bóng để đặt cỡ). Xong frame này thì tự sang frame sau', 4000);
 }
-function fiStart(p, base) { if (!fiTap) return false; action = { ...base, kind: 'fitap', p0: p, r: 0 }; requestRender(); return true; }
-function fiMove(p) { const a = action; a.r = Math.hypot(p.x - a.p0.x, p.y - a.p0.y); requestRender(); }
+function fiDrawToggle() {
+  fiDrawOn = !fiDrawOn; if (fiDrawOn) fiTap = null; fiSync(); requestRender();
+  if (fiDrawOn) toast('✏️ Đặt bút lên quả bóng rồi kéo về phía đuôi lửa (vẽ cong cũng được)', 4000);
+}
+// the drag is done: the line from the ball becomes the trail of this frame's fire run (each frame keeps its own ball spot),
+// or, no fire here yet, a new fire on the N frames from here with the ball where the drag started
+function fiDrawEnd(a) {
+  fiDrawOn = false;
+  const P = a.pts, p0 = P[0], f = curFrame(), run = fiRunIdx();
+  let L = 0; for (let k = 1; k < P.length; k++) L += Math.hypot(P[k].x - P[k - 1].x, P[k].y - P[k - 1].y);
+  const r0 = f.fire ? (fiAnchor(S.cur, 0, false) || f.fire).r : Math.round(ballR());
+  if (L < r0 * 1.5) { fiSync(); requestRender(); toast('Vệt ngắn quá: đặt bút lên bóng rồi kéo dài hơn về phía đuôi lửa', 3000); return; }
+  // every ~r/2 along the line, as offsets from where it started (≤ 40 points)
+  const step = Math.max(L / 40, r0 * 0.5), out = []; let acc = 0, next = step;
+  for (let k = 1; k < P.length; k++) {
+    const p = P[k - 1], q = P[k], d = Math.hypot(q.x - p.x, q.y - p.y);
+    while (d > 0 && acc + d >= next) { const u = (next - acc) / d; out.push([Math.round(p.x + (q.x - p.x) * u - p0.x), Math.round(p.y + (q.y - p.y) * u - p0.y)]); next += step; }
+    acc += d;
+  }
+  const e = P[P.length - 1]; out.push([Math.round(e.x - p0.x), Math.round(e.y - p0.y)]);
+  if (run.length) {
+    const A = fiAnchor(S.cur, 0, false), near = A && Math.hypot(A.x - p0.x, A.y - p0.y) < A.r * 2.5;
+    fiSetFrames(run, q => ({ ...q.fire, pts: out, pl: q.fire.len || 11, ...(near || q.fire.L ? {} : { x: Math.round(p0.x), y: Math.round(p0.y) }) }));
+    toast(`🔥 Đã đổi hướng vệt lửa ở frame ${run[0] + 1}–${run[run.length - 1] + 1} — bấm ↩ Theo đường bay để về như cũ`, 3500); return;
+  }
+  const idx = lkIdx(), id = newId(), o = fiOptObj();
+  fiSetFrames(idx, () => ({ ...o, id, x: Math.round(p0.x), y: Math.round(p0.y), r: r0, pts: out, pl: o.len }));
+  fiSound(S.frames[idx[0]]);
+  toast(`🔥 Vệt lửa ở frame ${idx[0] + 1}–${idx[idx.length - 1] + 1} — bấm ▶ Xem thử. Vẽ lại để đổi hướng`, 3500);
+}
+// ↩ Theo đường bay: forget the drawn line, the trail follows where the ball went again
+function fiAuto() { const idx = fiRunIdx(); if (!idx.length) return; fiSetFrames(idx, q => { const v = { ...q.fire }; delete v.pts; delete v.pl; return v; }); toast('🔥 Vệt lửa lại đi theo đường bóng bay', 2200); }
+function fiStart(p, base) {
+  if (fiDrawOn) { action = { ...base, kind: 'fitap', draw: true, pts: [p] }; requestRender(); return true; }
+  if (!fiTap) return false; action = { ...base, kind: 'fitap', p0: p, r: 0 }; requestRender(); return true; }
+function fiMove(p) { const a = action; if (a.draw) { const l = a.pts[a.pts.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3) a.pts.push(p); requestRender(); return; } a.r = Math.hypot(p.x - a.p0.x, p.y - a.p0.y); requestRender(); }
 async function fiEnd() {
-  const a = action; action = null; if (!fiTap) return;
+  const a = action; action = null; if (a.draw) { fiDrawEnd(a); return; } if (!fiTap) return;
   if (a.r >= W * 0.012) fiTap.r = Math.round(a.r);
   const f = curFrame(), first = !fiTap.n++;
   f.fire = { ...fiOptObj(), id: fiTap.id, x: Math.round(a.p0.x), y: Math.round(a.p0.y), r: fiTap.r }; f.ver++; f.playKey = '';
@@ -198,11 +238,12 @@ function fiOption(k, v) {
   S.fireOpt = { ...S.fireOpt, [k]: v }; saveSettings();
   const f = curFrame(); if (f && f.fire && k !== 'snd') fiSetFrames(fiRunIdx(), q => ({ ...q.fire, [k]: v })); else fiSync();
 }
-function fiOff() { const idx = fiRunIdx(); fiTap = null; if (!idx.length) { fiSync(); return; } fiSetFrames(idx, () => null); toast(`Đã tắt vệt lửa ở ${idx.length} frame`, 2000); }
+function fiOff() { const idx = fiRunIdx(); fiTap = null; fiDrawOn = false; if (!idx.length) { fiSync(); return; } fiSetFrames(idx, () => null); toast(`Đã tắt vệt lửa ở ${idx.length} frame`, 2000); }
 // editing screen (tab Hiệu ứng): where the ball is on each frame of the run, the tap being dragged
 function renderFireMarks(c, f, px) {
   if (!fiOn()) return;
   c.save(); c.lineWidth = 2.5 * px; c.strokeStyle = '#ff7b14'; c.fillStyle = '#ff7b14';
+  if (action && action.kind === 'fitap' && action.draw) { const P = action.pts; c.lineCap = c.lineJoin = 'round'; c.lineWidth = 5 * px; c.setLineDash([12 * px, 7 * px]); c.beginPath(); P.forEach((q, k) => k ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.stroke(); c.setLineDash([]); c.beginPath(); c.arc(P[0].x, P[0].y, 9 * px, 0, Math.PI * 2); c.fill(); c.restore(); return; }
   if (action && action.kind === 'fitap') { const a = action, r = a.r >= W * 0.012 ? a.r : fiTap ? fiTap.r : W * 0.05; c.setLineDash([10 * px, 6 * px]); c.beginPath(); c.arc(a.p0.x, a.p0.y, r, 0, Math.PI * 2); c.stroke(); c.restore(); return; }
   const run = fiRun(S.cur);
   if (run) {
@@ -218,11 +259,11 @@ function fiSync() {
   const f = curFrame(), g = f && f.fire, o = g || S.fireOpt;
   const on = (sel, key, val) => document.querySelectorAll(sel).forEach(b => b.classList.toggle('on', String(b.dataset[key]) === String(val)));
   on('[data-fic]', 'fic', o.c); on('[data-fil]', 'fil', o.len); on('[data-fis]', 'fis', o.sz);
-  $('#fiSp').classList.toggle('on', !!o.sp); $('#fiSnd').classList.toggle('on', !!S.fireOpt.snd); $('#fiTap').classList.toggle('on', !!fiTap);
+  $('#fiSp').classList.toggle('on', !!o.sp); $('#fiSnd').classList.toggle('on', !!S.fireOpt.snd); $('#fiTap').classList.toggle('on', !!fiTap); $('#fiDraw').classList.toggle('on', fiDrawOn); $('#fiAuto').style.display = g && g.pts ? '' : 'none';
   const r = g && fiRun(S.cur), root = g && g.L && ppPart(g.L);
-  $('#fiStat').textContent = fiTap ? `👆 Chạm vào giữa quả bóng ở frame ${S.cur + 1} (kéo ra mép bóng = cỡ bóng)`
+  $('#fiStat').textContent = fiDrawOn ? '✏️ Đặt bút lên quả bóng rồi kéo về phía đuôi lửa' : fiTap ? `👆 Chạm vào giữa quả bóng ở frame ${S.cur + 1} (kéo ra mép bóng = cỡ bóng)`
     : r ? `🔥 Vệt lửa ở frame ${r[0] + 1}–${r[1] + 1}${root ? ` · bám theo "${lyrName(root)}"` : ''} · đổi màu / dài / cỡ là áp cho cả đoạn`
-    : 'Chưa có lửa ở frame này: ⚽ bóng bay bằng Đường bay thì bật 🔥 Lửa ở tab ⚡ Combo; bóng là layer thì chọn nó rồi bấm 🎯; bóng tự vẽ thì bấm 👆';
+    : 'Chưa có lửa ở frame này: ⚽ bóng bay bằng Đường bay thì bật 🔥 Lửa ở tab ⚡ Combo; bóng là layer thì chọn nó rồi bấm 🎯; hoặc bấm ✏️ rồi kéo từ quả bóng ra phía sau';
 }
 // wiring of the 🔥 rows in tab 🌈 Hiệu ứng
 $('#fiCB').innerHTML = Object.entries(FI_COLS).map(([k, d]) => `<button class="chip small" data-fic="${k}">${d[0]} ${d[1]}</button>`).join('');
@@ -233,7 +274,9 @@ $('#fxbar').addEventListener('click', e => {
   if (d.fic) fiOption('c', d.fic); else if (d.fil) fiOption('len', +d.fil); else if (d.fis) fiOption('sz', +d.fis);
 });
 $('#fiLayer').addEventListener('click', fiFollowLayer);
-$('#fiTap').addEventListener('click', fiTapToggle);
+$('#fiTap').addEventListener('click', () => { fiDrawOn = false; fiTapToggle(); });
+$('#fiDraw').addEventListener('click', fiDrawToggle);
+$('#fiAuto').addEventListener('click', fiAuto);
 $('#fiOff').addEventListener('click', fiOff);
 $('#fiSp').addEventListener('click', () => { const f = curFrame(); fiOption('sp', (f.fire || S.fireOpt).sp ? 0 : 1); });
 $('#fiSnd').addEventListener('click', () => fiOption('snd', S.fireOpt.snd ? 0 : 1));

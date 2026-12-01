@@ -127,6 +127,31 @@ async def main():
         n3 = await pg.evaluate(FIRE, [2, 0, [box(W * 0.5 - 2.5 * 50 * 0.83, H * 0.5 + 2.5 * 50 * 0.55, 40)]])
         check('tapped trail goes back along the taps', n3[0] > 200)
         await pg.click('#fiTap'); check('tap mode off', await pg.evaluate("!fiTap"))
+        # ---------- ✏️ draw the trail's direction by hand ----------
+        # frame 2 has the tapped fire: draw straight UP from its ball → the whole run's trail goes up
+        await pg.evaluate("selectFrame(2)"); await pg.wait_for_timeout(300)
+        bx2, by2 = tp[2]['x'], tp[2]['y']
+        await pg.click('#fiDraw'); check('draw mode on', await pg.evaluate("fiDrawOn===true"))
+        await drag(line([bx2, by2], [bx2, by2 - 500], 15)); await pg.wait_for_timeout(300)
+        dr = await pg.evaluate("S.frames.slice(0,3).map(f=>f.fire)")
+        check('drawn line on every frame of the run, draw mode off', all(f.get('pts') and abs(f['pts'][-1][1] + 500) < 3 and abs(f['pts'][-1][0]) < 3 for f in dr) and not await pg.evaluate("fiDrawOn"))
+        up = await pg.evaluate(FIRE, [2, 0.5, [box(bx2, by2 - 150, 40), box(bx2 - 150, by2 + 60, 40)]])
+        print('drawn up: above / old direction', up)
+        check('flames go the drawn way (up), not along the taps', up[0] > 300 and up[1] == 0)
+        await pg.click('[data-fil="16"]')
+        check('length chip scales the drawn trail', abs(await pg.evaluate("fiPtsLen(S.frames[2].fire)") - 500 * 16 / 11) < 20)
+        await pg.click('[data-fil="11"]')
+        check('↩ shown for a drawn trail', await pg.evaluate("$('#fiAuto').style.display!=='none'"))
+        await pg.click('#fiAuto')
+        check('↩ Theo đường bay forgets the drawn line', await pg.evaluate("S.frames.slice(0,3).every(f=>f.fire && !f.fire.pts)"))
+        # a frame without fire: drawing makes a new fire there (N frames from here), ball where the drag started
+        await pg.evaluate("S.lookOpt.n = 2; selectFrame(5)"); await pg.wait_for_timeout(300)
+        await pg.click('#fiDraw'); await drag(line([W * 0.7, H * 0.4], [W * 0.3, H * 0.45], 15)); await pg.wait_for_timeout(300)
+        nf = await pg.evaluate("[S.frames[5].fire, S.frames[6].fire, S.frames[7].fire||null]")
+        check('new drawn fire on 2 frames', nf[0] and nf[1] and nf[0]['id'] == nf[1]['id'] and nf[2] is None and abs(nf[0]['x'] - W * 0.7) < 3 and nf[0]['pts'][-1][0] < -W * 0.35)
+        n5 = await pg.evaluate(FIRE, [5, 0.5, [box(W * 0.55, H * 0.41, 30), box(W * 0.85, H * 0.4, 30)]])
+        check('new drawn fire points left', n5[0] > 200 and n5[1] == 0)
+        await pg.screenshot(path='vet_lua_ve_tay.png')
         # ---------- saved + reloaded ----------
         await pg.evaluate("(async()=>{ await saveProject(); })()"); await pg.wait_for_timeout(800)
         await pg.reload(); await pg.wait_for_timeout(1800)
