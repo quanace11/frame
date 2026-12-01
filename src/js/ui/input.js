@@ -201,7 +201,7 @@ function fingerActs(e) {
   if (S.tool === 'fx') {
     if (ballMode || gagMode || camPresetMode || fxCamPick || fxHit(f, p)) return true;
     if (glOn() && (glPick || glHit(f, p))) return true;
-    if (fiOn() && fiTap) return true;
+    if (fiOn() && (fiTap || fiDrawOn)) return true;
     if (TABS.fx === 'cam' && !panelHidden.fx) { const b = camBox(camEditBox(S.cur)), tol = 30 * DPR / vs; return [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([sx, sy]) => Math.hypot(p.x - (b.cx + sx * b.hw), p.y - (b.cy + sy * b.hh)) <= tol) || (b.z > 1.001 && Math.abs(p.x - b.cx) < b.hw && Math.abs(p.y - b.cy) < b.hh); }
     return false;
   }
