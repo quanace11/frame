@@ -91,7 +91,7 @@ function lookSync() {
   if ($('#pnStat')) $('#pnStat').textContent = f.pan && panoOf(f) ? `Frame ${S.cur + 1}: ${panoOf(f).name}` : '';
   const on = [f.pan && panoOf(f) && '🌄 nền dài', f.bgs && `🏃 nền chạy ${BGS_DIRS[f.bgs.d][3].toLowerCase()}`, f.sl && `${SL_KINDS[f.sl.k][0]} đường ${SL_KINDS[f.sl.k][1].toLowerCase()}`, f.flt && `${FLT_KINDS[f.flt][0]} ${FLT_KINDS[f.flt][1].toLowerCase()}`].filter(Boolean);
   const sel = msel && msel.size > 1;
-  glSync();
+  glSync(); fiSync();
   $('#lkStat').textContent = `Frame ${S.cur + 1}: ${on.length ? on.join(', ') : 'chưa có hiệu ứng'} · Bấm nút = áp cho ${sel ? msel.size + ' frame đang chọn' : S.lookOpt.n + ' frame từ frame này'}`;
 }
 /* 📺 slow-motion replay (như phát lại bàn thắng trên TV): copies of the last N frames (or the multi-selected ones) are put right after them,
@@ -142,7 +142,7 @@ function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);
   ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy }, (f.shake || 0) + cf.sh, tsec, i);
   if (S.bgVideo) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
-  ctx.drawImage(baseImg, 0, 0, W, H); if (over) over(ctx); drawGlowTop(ctx, f, i, tInFrame); ctx.restore();
+  ctx.drawImage(baseImg, 0, 0, W, H); if (over) over(ctx); drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
   drawFocusLines(ctx, f, i, tInFrame); drawFilter(ctx, f);
   drawTexts(ctx, f, null, i, tInFrame);
   if (f.flash) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }

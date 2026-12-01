@@ -154,6 +154,7 @@ function render() {
   bwDrawPins(c, f, px);
   skDraw(c, f, px);
   if (f.gl) glEditTop(c, f);
+  if (f.fire) drawFireTop(c, f, S.cur, 0, false);   // 🔥 flame trail behind the ball
   if (S.tool === 'fx' && TABS.fx === 'look') { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); drawFocusLines(c, f, S.cur, 0); drawFilter(c, f); c.restore(); }
   if (f.texts && f.texts.length) drawTexts(c, f, S.tool === 'fx' ? fxSel : null);
   if (S.safe) drawSafeZone(c, px);
@@ -186,7 +187,7 @@ function render() {
     c.beginPath(); c.moveTo(q.x - 16 * px, q.y); c.lineTo(q.x + 16 * px, q.y); c.moveTo(q.x, q.y - 16 * px); c.lineTo(q.x, q.y + 16 * px); c.stroke(); c.restore();
   }
   if (ballMode) renderBallPath(c, px);
-  renderGlowBox(c, f, px);
+  renderGlowBox(c, f, px); renderFireMarks(c, f, px);
   renderWarpSel(c, px);
   if (lasso && lasso.length > 1) {
     c.lineWidth = 2 * px; c.setLineDash([8 * px, 6 * px]);
