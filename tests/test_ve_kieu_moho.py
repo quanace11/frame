@@ -33,10 +33,9 @@ async def main():
         tri = await pg.evaluate("""(() => { DW.sel = DW.doc.layers[0].id; const L = (a, b) => { const p = []; for (let t = 0; t <= 1.0001; t += 0.05) p.push({x: a[0] + (b[0] - a[0]) * t, y: a[1] + (b[1] - a[1]) * t}); dwPush(); return dwAddStroke(p, {simplify: true}); };
             const s1 = L([200, 700], [700, 700]), s2 = L([706, 704], [450, 1150]), s3 = L([447, 1156], [196, 705]);
             const c = []; for (let a = 0; a < 6.28; a += 0.2) c.push({x: 450 + 60 * Math.cos(a), y: 850 + 60 * Math.sin(a)}); dwPush(); dwAddStroke(c, {closed: true, c: '#111', w: 6});
-            const z = s => [s.pts[0], s.pts[s.pts.length - 1]]; const [a1, b1] = z(s1), [a2, b2] = z(s2), [a3, b3] = z(s3);
-            return [Math.hypot(b1.x - a2.x, b1.y - a2.y), Math.hypot(b2.x - a3.x, b2.y - a3.y), Math.hypot(b3.x - a1.x, b3.y - a1.y)]; })()""")
-        print('weld gaps', [round(v, 2) for v in tri])
-        if max(tri) > 0.01: errs.append('🧲 ends not welded: %s' % tri)
+            const st = DW.doc.layers[0].strokes.filter(s => s.w && !s.fill); return [st.length, st.length ? st[st.length - 2].closed : null, s1 === s2 && s2 === s3]; })()""")
+        print('3 welded lines → [line strokes, triangle closed, one stroke]', tri)
+        if tri[1] is not True or not tri[2]: errs.append('🧲 3 welded lines should join into one closed line: %s' % tri)
         n0 = await pg.evaluate("DW.doc.layers[0].strokes.length")
         await pg.evaluate("DW.tool = 'fill'; DW.fill = '#ffd23f'; DW.gap = 4; dwSync(); __tap(450, 1000)")
         fill = await pg.evaluate("(() => { const s = DW.doc.layers[0].strokes.find(s => s.fill === '#ffd23f'); return s ? [s.w, (s.holes || []).length, DW.doc.layers[0].strokes.indexOf(s)] : null; })()")
