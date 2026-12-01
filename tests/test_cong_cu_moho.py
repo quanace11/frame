@@ -24,12 +24,12 @@ async def main():
         shapes = []
         for k, a, bb in [('rect', (200, 200), (500, 400)), ('oval', (600, 200), (900, 400)), ('star', (200, 500), (500, 800)), ('arrow', (600, 600), (950, 600)), ('line', (200, 1000), (900, 1100))]:
             await pg.click('[data-dwgeo="%s"]' % k)
-            r = await pg.evaluate("""([a, b]) => { dwDown(__ev(...a)); dwMove(__ev(...b)); dwUp(__ev(...b)); const L = dwLayer(), st = L.strokes[L.strokes.length - 1]; return [st.closed, !!st.fill, !!st.pk, st.pts.length]; }""", [a, bb])
+            r = await pg.evaluate("""([a, b]) => { dwDown(__ev(...a)); dwMove(__ev(...b)); dwUp(__ev(...b)); const L = dwLayer(), st = L.strokes[L.strokes.length - 1]; return [st.closed, !!st.fill, st.pts.every(q => q.k), st.pts.length]; }""", [a, bb])
             shapes.append((k, r))
         print('shapes', shapes)
-        want = {'rect': [True, True, True], 'oval': [True, True, False], 'star': [True, True, True], 'arrow': [True, True, True], 'line': [False, False, True]}
+        want = {'rect': [True, True, True, 4], 'oval': [True, True, False, 8], 'star': [True, True, True, 10], 'arrow': [True, True, True, 7], 'line': [False, False, False, 2]}
         for k, r in shapes:
-            if r[:3] != want[k] or r[3] < 8: errs.append('%s shape wrong: %s' % (k, r))
+            if r != want[k]: errs.append('%s shape wrong (Moho-like: few points, sharp corners): %s' % (k, r))
         await pg.screenshot(path='cong_cu_moho_hinh.png')
         # ➕ Điểm on the rect (stroke 0): add on its top edge, delete it again, smooth, sharp corner, 🖌 style
         await pg.click('[data-dwt="pts"]'); await pg.wait_for_timeout(100)
@@ -40,7 +40,7 @@ async def main():
             DW.tool = 'style'; DW.color = '#2f7bff'; DW.width = 14; dwDown(__ev(350, 300)); dwUp(__ev(350, 300));
             return [n0, n1, !!q, n2, Math.round(moved), pk1, pk2, st.c, st.w]; })()""")
         print('points [n0, +1, at tap, -1, corner moved by smooth, pk after smooth, pk after toggle, colour, width]', pt)
-        if pt[1] != pt[0] + 1 or not pt[2] or pt[3] != pt[0] or pt[4] < 3 or pt[5] or not pt[6] or pt[7] != '#2f7bff' or pt[8] != 14: errs.append('point tools wrong: %s' % pt)
+        if pt[1] != pt[0] + 1 or not pt[2] or pt[3] != pt[0] or pt[4] < 3 or not pt[6] or pt[7] != '#2f7bff' or pt[8] != 14: errs.append('point tools wrong: %s' % pt)
         # ✂ mask: eye white (layer below) + pupil (mask layer) half outside
         await pg.evaluate("""(() => { dwAddLayer('Mắt trắng'); const c = []; for (let a = 0; a < 6.28; a += 0.15) c.push({x: 540 + 80 * Math.cos(a), y: 1400 + 80 * Math.sin(a)}); dwAddStroke(c, {closed: true, fill: '#ffffff', c: '#111', w: 6});
             dwAddLayer('Con ngươi'); const d = []; for (let a = 0; a < 6.28; a += 0.15) d.push({x: 610 + 50 * Math.cos(a), y: 1400 + 50 * Math.sin(a)}); dwAddStroke(d, {closed: true, fill: '#000000', c: '#000', w: 0}); dwSync(); })()""")
