@@ -850,7 +850,7 @@ function dwRegionFill(p) {
   const inFill = st => st.closed && st.fill && dwInPoly(p, st.pts) && !(st.holes || []).some(h => dwInPoly(p, h));
   const old = [...L.strokes].reverse().find(st => !st.w && inFill(st));
   const all = DW.fillAll !== false; let gap = DW.gap || 4, r = null;
-  for (const g of [...new Set([gap, Math.min(gap, 2), 1, 0])]) { r = dwFillShape(L, p, g, all); gap = g; if (r !== 'wall') break; }   // a small area: smaller bridges until the tap is inside it
+  for (const g of [...new Set([gap, Math.min(gap, 2), 1, 0])]) { r = dwFillShape(L, p, g, all); gap = g; if (r !== 'wall') break; }   // only a tiny area clogged by the bridge itself gets a smaller one
   // a small area drawn later inside a big fill (an eye on the face) gets its own fill; the same area = recolour it
   if (old && !(r && typeof r === 'object' && dwArea(r.pts) < 0.8 * dwArea(old.pts))) { if (old.fill !== DW.fill) { dwPush(); old.fill = DW.fill; dwDraw(); } return; }
   if (r === 'none') { toast('Chưa có nét nào bao quanh chỗ này'); return; }
@@ -866,26 +866,51 @@ function dwRegionFill(p) {
 }
 const dwArea = l => { let a = 0; for (let i = 0; i < l.length; i++) { const u = l[i], v = l[(i + 1) % l.length]; a += u.x * v.y - v.x * u.y; } return Math.abs(a / 2); };
 // the area round point p closed by the lines (this layer or every visible layer): {pts, holes} | 'leak' | 'wall' | 'none'
+// Like Moho's paint bucket: the lines are drawn as they look (pressure widths too) and made `gap` px fatter to bridge small gaps;
+// the area flooded from the tap then grows back under the lines up to their centre lines, so no white sliver is left between
+// the fill and a thin part of a line, and nothing leaks out past it. A tap on a line (or in the bridged band next to it) starts
+// from the nearest free point instead of making the bridge smaller (that let the fill run into the next area).
 function dwFillShape(L, p, gap, all) {
   const src = (all ? DW.doc.layers.filter(l => !l.hide) : [L]).flatMap(l => dwStrokesOf(l)).filter(st => st.w > 0 || (st.closed && !st.fill));
   if (!src.length) return 'none';
-  let x0 = p.x, y0 = p.y, x1 = p.x, y1 = p.y; for (const st of src) for (const q of st.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
-  const pad = 30; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
-  const sc = Math.min(3, 1400 / Math.max(x1 - x0, y1 - y0)), cw = Math.ceil((x1 - x0) * sc) + 2, ch = Math.ceil((y1 - y0) * sc) + 2;
-  const cv = makeCanvas(cw, ch), c = cv.getContext('2d'); c.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#000';
-  for (const st of src) { dwPath(c, st.pts, st.closed, st.pk); c.lineWidth = Math.max(st.w || 1, 1) + 2 * gap / sc; c.stroke(); }
-  const d = c.getImageData(0, 0, cw, ch).data; cv.width = 0;
-  const wall = new Uint8Array(cw * ch); for (let i = 0; i < wall.length; i++) wall[i] = d[i * 4 + 3] > 100 ? 1 : 0;
-  const sx = Math.round((p.x - x0) * sc), sy = Math.round((p.y - y0) * sc);
-  if (wall[sy * cw + sx]) return 'wall';
-  const reg = new Uint8Array(cw * ch), stk = [sy * cw + sx]; reg[sy * cw + sx] = 1;
+  let x0 = p.x, y0 = p.y, x1 = p.x, y1 = p.y, wMax = 1; for (const st of src) { wMax = Math.max(wMax, (st.w || 1) * (st.vw ? 1.75 : 1)); for (const q of st.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } }
+  const pad = 30 + wMax + gap * 1.5; x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
+  const sc = Math.min(2, 1000 / Math.max(x1 - x0, y1 - y0)), cw = Math.ceil((x1 - x0) * sc) + 2, ch = Math.ceil((y1 - y0) * sc) + 2, N = cw * ch;
+  const cv = makeCanvas(cw, ch), c = cv.getContext('2d'); c.lineCap = 'round'; c.lineJoin = 'round';
+  const raster = thin => {   // lines as drawn (thin = only their centre lines) → 0/1 mask
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cw, ch); c.setTransform(sc, 0, 0, sc, -x0 * sc, -y0 * sc); c.strokeStyle = c.fillStyle = '#000';
+    for (const st of src) {
+      if (st.vw && !thin && st.w > 0) { dwVarLine(c, { ...st, c: '#000', w: Math.max(st.w, 1.5 / sc) }, null); continue; }
+      dwPath(c, st.pts, st.closed, st.pk); c.lineWidth = thin ? 1.5 / sc : Math.max(st.w || 1, 1.5 / sc); c.stroke();
+    }
+    const d = c.getImageData(0, 0, cw, ch).data, m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = d[i * 4 + 3] > 90 ? 1 : 0; return m;
+  };
+  const vis = raster(false), mid = raster(true); cv.width = 0;
+  const dil = (m, r) => {   // square dilation by r px (2 running-window passes)
+    if (r <= 0) return m.slice(); const t = new Uint8Array(N), o = new Uint8Array(N);
+    for (let y = 0; y < ch; y++) { let n = 0; const row = y * cw; for (let x = -r; x < cw; x++) { const a = x + r, b = x - r - 1; if (a < cw && m[row + a]) n++; if (b >= 0 && m[row + b]) n--; if (x >= 0) t[row + x] = n > 0 ? 1 : 0; } }
+    for (let x = 0; x < cw; x++) { let n = 0; for (let y = -r; y < ch; y++) { const a = y + r, b = y - r - 1; if (a < ch && t[a * cw + x]) n++; if (b >= 0 && t[b * cw + x]) n--; if (y >= 0) o[y * cw + x] = n > 0 ? 1 : 0; } }
+    return o;
+  };
+  const g = Math.max(gap ? 1 : 0, Math.round(gap * 1.5 * sc)), wall = dil(vis, g);   // the bridge in drawing px (Vừa = 6 px each side), whatever the size of the area
+  let sx = Math.round((p.x - x0) * sc), sy = Math.round((p.y - y0) * sc);
+  if (wall[sy * cw + sx]) {   // on a line / in the bridged band: the nearest free point (not across the line: the side the tap is on)
+    let best = null, bd = Infinity; const R = g + Math.ceil(wMax * sc / 2) + 3;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const x = sx + dx, y = sy + dy, d = dx * dx + dy * dy; if (x < 1 || y < 1 || x >= cw - 1 || y >= ch - 1 || d >= bd || wall[y * cw + x]) continue; bd = d; best = [x, y]; }
+    if (!best) return 'wall';
+    [sx, sy] = best;
+  }
+  const reg = new Uint8Array(N), stk = [sy * cw + sx]; reg[sy * cw + sx] = 1;
   while (stk.length) { const k = stk.pop(), x = k % cw, y = (k - x) / cw; if (x === 0 || y === 0 || x === cw - 1 || y === ch - 1) return 'leak'; for (const n of [k - 1, k + 1, k - cw, k + cw]) if (!reg[n] && !wall[n]) { reg[n] = 1; stk.push(n); } }
-  for (let r = 0; r < gap + 1; r++) { const g = reg.slice(); for (let y = 1; y < ch - 1; y++) for (let x = 1; x < cw - 1; x++) { const k = y * cw + x; if (!reg[k] && (g[k - 1] || g[k + 1] || g[k - cw] || g[k + cw])) reg[k] = 1; } }
-  const loops = dwContours(reg, cw, ch).map(l => dwSimplify(l, 1.2).map(q => ({ x: x0 + q.x / sc, y: y0 + q.y / sc }))).filter(l => l.length > 3);
+  // grow back (8 neighbours = the same square as the bridge): through the bridged band to the line's edge, then under the line up to its centre line
+  const grow = (steps, ok) => { let front = []; for (let k = cw; k < N - cw; k++) if (reg[k] && (!reg[k - 1] || !reg[k + 1] || !reg[k - cw] || !reg[k + cw])) front.push(k);   // only the edge grows
+    for (let s = 0; s < steps && front.length; s++) { const nx = []; for (const k of front) { const x = k % cw; for (const n of [x > 0 ? k - 1 : -1, x < cw - 1 ? k + 1 : -1, k - cw, k + cw, x > 0 ? k - cw - 1 : -1, x < cw - 1 ? k - cw + 1 : -1, x > 0 ? k + cw - 1 : -1, x < cw - 1 ? k + cw + 1 : -1]) if (n >= 0 && n < N && !reg[n] && ok(n)) { reg[n] = 1; nx.push(n); } } front = nx; } };
+  grow(g + 1, n => !vis[n] || !mid[n]);
+  grow(Math.ceil(wMax * sc / 2) + 2, n => vis[n] && !mid[n]);
+  const loops = dwContours(reg, cw, ch).map(l => dwSimplify(l, 0.7).map(q => ({ x: x0 + q.x / sc, y: y0 + q.y / sc }))).filter(l => l.length > 3);
   if (!loops.length) return null;
-  const area = dwArea;
-  loops.sort((a, b) => area(b) - area(a));
-  return { pts: loops[0], holes: loops.slice(1).filter(l => area(l) > 30) };
+  loops.sort((a, b) => dwArea(b) - dwArea(a));
+  return { pts: loops[0], holes: loops.slice(1).filter(l => dwArea(l) > 30) };
 }
 // after the lines changed: every fill made by 🪣 is made again from its tap point (an area that opened keeps its old shape)
 function dwRefill() {

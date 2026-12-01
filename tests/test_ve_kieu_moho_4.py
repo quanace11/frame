@@ -46,7 +46,28 @@ async def main():
             const round = st.pts.slice(0, 5).every(q => !q.k && q.c === 2); dwUndo(); const s2 = DW.doc.layers[0].strokes.find(s => s.w > 0); return [sharp, round, s2.pts.slice(0, 5).every(q => q.k)]; })()""")
         print('curvature [sharp, round, undo]', cv)
         if cv != [True, True, True]: errs.append('〰 curvature wrong: %s' % cv)
-        await pg.evaluate("dwDraw()"); await pg.screenshot(path='ve_kieu_moho_4.png')
+        # 🪣 pressure lines: the fill reaches under the thin parts (no white sliver) and stays inside; a tap right next to a line
+        # (in the bridged band) keeps the bridge, so it does not run through the 6 px gap into the other half
+        sl = await pg.evaluate("""(() => { const L = dwAddLayer(); DW.sel = L.id; DW.fillAll = false; DW.gap = 4; DW.snap = false;
+            const pen = (pts, w) => L.strokes.push({ id: dwId(), pts: pts.map((q, i) => ({ x: q.x, y: q.y, p: 0.25 + 1.5 * (0.15 + 0.7 * Math.abs(Math.sin(i * 0.7))) })), c: '#111111', w, closed: false, fill: null, vw: 1 });
+            const arc = (a0, a1) => Array.from({length: 21}, (_, i) => { const a = a0 + (a1 - a0) * i / 20; return { x: 500 + 250 * Math.cos(a), y: 1300 + 250 * Math.sin(a) }; });
+            pen(arc(0.01, 2.08), 10); pen(arc(2.11, 4.17), 10); pen(arc(4.2, 6.27), 10); pen([{x: 256, y: 1360}, {x: 500, y: 1365}, {x: 738, y: 1360}], 8);
+            DW.color = DW.fill = '#ff8800'; dwRegionFill({ x: 500, y: 1200 }); DW.color = DW.fill = '#3366ff'; dwRegionFill({ x: 500, y: 1371 });
+            const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); for (const l of DW.doc.layers) if (l !== L) l.hide = true; dwDrawDoc(x, DW.doc, null, null); for (const l of DW.doc.layers) l.hide = false;
+            const d = x.getImageData(0, 0, W, H).data; let white = 0, over = 0, orangeLow = 0;
+            for (let y = 1040; y < 1560; y++) for (let X = 240; X < 760; X++) { const r = Math.hypot(X - 500, y - 1300), k = (y * W + X) * 4, wh = d[k] > 235 && d[k + 1] > 235 && d[k + 2] > 235;
+              if (r < 248 && wh) white++; if (r > 254 && Math.max(d[k], d[k + 1], d[k + 2]) - Math.min(d[k], d[k + 1], d[k + 2]) > 80) over++; if (y > 1380 && r < 230 && d[k] > 200 && d[k + 2] < 100) orangeLow++; }
+            return [white, over, orangeLow, L.strokes.filter(s => !s.w).length]; })()""")
+        print('pressure fill [white inside, outside, orange in the bottom half, fills]', sl)
+        if sl[0] > 40 or sl[1] > 10 or sl[2] > 0 or sl[3] != 2: errs.append('🪣 fill with pressure lines wrong: %s' % sl)
+        gp = await pg.evaluate("""(() => { const L = dwAddLayer(); DW.sel = L.id; DW.fillAll = false; DW.gap = 4;
+            L.strokes.push({ id: dwId(), pts: [{x: 100, y: 100}, {x: 500, y: 100}, {x: 500, y: 400}, {x: 100, y: 400}], c: '#111111', w: 6, closed: true, fill: null, pk: true });
+            L.strokes.push({ id: dwId(), pts: [{x: 100, y: 250}, {x: 488, y: 250}], c: '#111111', w: 6, closed: false, fill: null, pk: true });   // ends 6 px before the right wall
+            DW.color = DW.fill = '#3366ff'; dwRegionFill({ x: 300, y: 256 }); const f = L.strokes.find(s => !s.w);
+            return f ? [Math.round(Math.min(...f.pts.map(q => q.y))), Math.round(Math.max(...f.pts.map(q => q.y))), f.gap] : null; })()""")
+        print('tap next to a line [top, bottom, bridge]', gp)
+        if not gp or gp[0] < 240 or gp[1] < 390 or gp[2] != 4: errs.append('🪣 tap next to a line should fill only its side, keeping the bridge: %s' % gp)
+        await pg.evaluate("DW.doc.layers.forEach((l, i) => l.hide = i !== DW.doc.layers.length - 2); dwDraw()"); await pg.screenshot(path='ve_kieu_moho_4.png'); await pg.evaluate("DW.doc.layers.forEach(l => l.hide = false)")
         print('ERR', errs)
         await b.close()
 asyncio.run(main())
