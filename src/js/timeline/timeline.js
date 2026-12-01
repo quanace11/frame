@@ -130,6 +130,7 @@ function updateFrameUI() {
 }
 async function selectFrame(i) {
   if (i < 0 || i >= S.frames.length) return;
+  if (playing) stopPlay();   // picking a frame to edit ends playback (a looping preview hid every edit made meanwhile)
   if (stroke) strokeEnd();
   commitFloating();
   motionClose(); rigClose(); S.cur = i; vsel.clear(); updVecBar();
