@@ -63,6 +63,7 @@ $('#menuBtn').addEventListener('click', () => {
   <button class="btn primary" data-m="video">🎬 Xuất video (MP4)</button>
   <button class="btn" data-m="gif">🖼 Xuất GIF / ảnh PNG</button>
   <button class="btn" data-m="cover">📸 Ảnh bìa Shorts (chữ to)</button>
+  <button class="btn" data-m="fxclear">🧹 Gỡ hiệu ứng (1 frame / nhiều frame / cả phim)</button>
   <button class="btn" data-m="scenes">🎬 Cảnh: chia phim dài, dời cả cảnh</button>
   <button class="btn primary" data-m="export">⬇ Xuất ZIP (gửi Claude)</button>
   <button class="btn" data-m="open">📂 Mở dự án từ ZIP</button>
@@ -117,6 +118,7 @@ $('#menuBtn').addEventListener('click', () => {
       else if (m === 'gif') exportImagesDialog();
       else if (m === 'cover') coverDialog();
       else if (m === 'scenes') shotsDialog();
+      else if (m === 'fxclear') fxcDialog();
       else if (m === 'projects') projectsDialog();
       else if (m === 'sync') syncDialog();
       else if (m === 'mbox') mboxDialog();
