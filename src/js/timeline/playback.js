@@ -1,7 +1,7 @@
 /* ========= Playback ========= */
 let playIdx = 0, playTimer = null, playT0 = 0, playFT0 = 0, playAC = null, playStopAudio = () => {};
 // preview speed (1, 0.5, 0.25: slow motion to check the movement) and play range ([a, b] from the multi-selected frames, or null = whole film)
-var playSpeed = 1, playRange = null;
+var playSpeed = 1, playRange = null, playPreview = false;   // playPreview: a one-off ▶ Xem thử (playRangeOnce) plays once, never loops
 const pNow = () => performance.now() * playSpeed;   // virtual clock: all playback times are measured on it, so slow motion keeps everything in step
 function playRangeGet() { if (!msel || msel.size < 2) return null; const idx = S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0); return idx.length >= 2 ? [idx[0], idx[idx.length - 1]] : null; }
 // voice clips: S.audio.voice is the first one (older projects have only that), S.audio.voices the extra ones (2 players can talk)
@@ -58,10 +58,10 @@ async function startPlay() {
   if (stroke) strokeEnd(); commitFloating(); motionClose(); rigClose();
   $('#saveState').textContent = 'Đang chuẩn bị phát…';
   await buildPlayCache(); setSaveState();
-  playing = true; playRange = playRangeOnce || playRangeGet(); playRangeOnce = null; trSrc = playTrSrc;
+  playing = true; playPreview = !!playRangeOnce; playRange = playRangeOnce || playRangeGet(); playRangeOnce = null; trSrc = playTrSrc;
   playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
   playT0 = pNow() - frameStartTimes()[playIdx] * 1000; playAudioFrom(playIdx);
-  if (playRange) toast(`Phát đoạn frame ${playRange[0] + 1}–${playRange[1] + 1}` + (S.loop ? ' (lặp)' : ''), 1600);
+  if (playRange) toast(`Phát đoạn frame ${playRange[0] + 1}–${playRange[1] + 1}` + (S.loop && !playPreview ? ' (lặp)' : ''), 1600);
   if (playSpeed !== 1) toast(`Phát chậm ${playSpeed === 0.5 ? '½' : '¼'}× (tắt tiếng) — bấm 1× để về tốc độ thật`, 2200);
   if (vtOn()) vtPlayTick(frameStartTimes()[playIdx], playSpeed);
   else if (S.bgVideo && bgVid.ready) { const v = bgVid.el; try { v.currentTime = bgVideoTimeAt(playIdx); v.playbackRate = playSpeed; } catch (e) {} v.muted = !S.bgVideo.audio || playSpeed !== 1; v.volume = S.bgVideo.vol ?? 0.7; v.play().catch(() => {}); }
@@ -76,7 +76,7 @@ function step() {
   playTimer = setTimeout(() => {
     playIdx++;
     const a = playRange ? playRange[0] : 0, last = playRange ? Math.min(playRange[1], S.frames.length - 1) : S.frames.length - 1;
-    if (playIdx > last) { if (S.loop) { playIdx = a; playT0 = pNow() - frameStartTimes()[a] * 1000; playAudioFrom(a); if (S.bgVideo && bgVid.ready && !vtOn()) { try { bgVid.el.currentTime = bgVideoTimeAt(a); } catch (e) {} } } else { stopPlay(); return; } }
+    if (playIdx > last) { if (S.loop && !playPreview) { playIdx = a; playT0 = pNow() - frameStartTimes()[a] * 1000; playAudioFrom(a); if (S.bgVideo && bgVid.ready && !vtOn()) { try { bgVid.el.currentTime = bgVideoTimeAt(a); } catch (e) {} } } else { stopPlay(); return; } }
     step();
   }, f.dur / playSpeed);
 }
@@ -88,3 +88,5 @@ function stopPlay() {
   requestRender(); scrubDraw();
 }
 
+// a button of the Ghép panel / Dòng layer pressed while playing: stop first, so the pose change shows (and lands on the frame on screen)
+['#ppbar', '#lg'].forEach(sel => { const el = $(sel); if (el) el.addEventListener('pointerdown', e => { if (playing && e.target.closest('button, input, select, canvas')) stopPlay(); }, true); });
