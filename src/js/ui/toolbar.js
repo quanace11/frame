@@ -210,6 +210,7 @@ $('#fxFlash').addEventListener('click', () => fxEdit(f => { f.flash = !f.flash; 
 $('#txIn').addEventListener('change', e => txSetAnim('an', e.target.value));
 $('#txLp').addEventListener('change', e => txSetAnim('lp', e.target.value));
 $('#txOut').addEventListener('change', e => txSetAnim('ao', e.target.value));
+$('#txCnt').addEventListener('change', e => txSetAnim('cnt', e.target.value ? +e.target.value : ''));
 $('#txPrev').addEventListener('click', txPreview);
 $('#beatSnap').addEventListener('click', beatSnap);
 $('#beatFit').addEventListener('click', beatFitDialog);
