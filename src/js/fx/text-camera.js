@@ -12,6 +12,14 @@ const fxBoxes = new Map();
 const TX_IN = { '': 'Không', pop: '💥 Bật ra', type: '⌨ Gõ từng chữ', up: '⬆ Bay lên', drop: '⬇ Rơi nảy', zoom: '🔍 Thu từ to', spin: '🌀 Xoay vào', fade: '🌫 Hiện dần' };
 const TX_LP = { '': 'Không', shake: '〰 Rung', pulse: '💓 Đập nhịp', float: '☁ Bồng bềnh', wiggle: '↔ Lắc lư' };
 const TX_OUT = { '': 'Không', fade: '🌫 Mờ đi', shrink: '🔻 Thu nhỏ', up: '⬆ Bay đi' };
+// 🔢 Đếm số: the first number in the text runs up from 0 (t.c0) to itself in t.cnt seconds from the start of the run (goal tallies, views...)
+const TX_CNT = { '': 'Không', 1: '🔢 Đếm 1 giây', 2: '🔢 Đếm 2 giây', 3: '🔢 Đếm 3 giây', 5: '🔢 Đếm 5 giây' };
+const TX_NUM = /\d[\d.,]*/;
+const txNumOf = t => { const m = String(t.str || '').match(TX_NUM); return m ? +m[0].replace(/[.,]/g, '') : null; };
+// the text with its number replaced by v, keeping the thousands separator the user typed ("1.000" / "1,000")
+function txNumStr(t, v) {
+  return String(t.str || '').replace(TX_NUM, m => { const sep = (m.match(/[.,]/) || [''])[0], s = String(Math.round(v)); return sep ? s.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : s; });
+}
 function txRun(i, id) {
   const n = S.frames.length, has = k => (S.frames[k].texts || []).some(x => x.id === id);
   let a = i, b = i; while (a > 0 && has(a - 1)) a--; while (b < n - 1 && has(b + 1)) b++; return [a, b];
@@ -21,8 +29,9 @@ const txInDur = t => t.an === 'type' ? clamp(txChars(t) * 0.06, 0.3, 2.5) : ({ p
 const backOut = u => { const c = 1.9; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 // how text t looks at time tIn into frame i: {k scale, a alpha, dx, dy, r degrees, ch = visible characters or -1}
 function txAnim(t, i, tIn) {
-  const o = { k: 1, a: 1, dx: 0, dy: 0, r: 0, ch: -1 }; if (!t.an && !t.lp && !t.ao) return o;
+  const o = { k: 1, a: 1, dx: 0, dy: 0, r: 0, ch: -1 }; if (!t.an && !t.lp && !t.ao && !t.cnt) return o;
   const T = frameStartTimes(), [a, b] = txRun(i, t.id), tau = T[i] + tIn, u0 = tau - T[a], left = T[b + 1] - tau, s = t.size || 90;
+  if (t.cnt) { const n = txNumOf(t); if (n != null) { const u = clamp(u0 / (+t.cnt || 2), 0, 1); o.num = lerp(+t.c0 || 0, n, EASE.out(u)); if (u < 1) o.k *= 1 + 0.06 * Math.abs(Math.sin(u0 * 28)); } }
   if (t.an) {
     const d = txInDur(t), u = clamp(u0 / d, 0, 1), e = EASE.out(u);
     if (t.an === 'pop') { o.k = Math.max(0, backOut(u)); o.a = Math.min(1, u * 3); }
@@ -51,8 +60,9 @@ function txAnim(t, i, tIn) {
 function txWins(T) {
   const out = [], seen = new Set();
   S.frames.forEach((f, i) => (f.texts || []).forEach(t => {
-    if ((!t.an && !t.lp && !t.ao) || seen.has(t.id + ':' + i)) return;
+    if ((!t.an && !t.lp && !t.ao && !t.cnt) || seen.has(t.id + ':' + i)) return;
     const [a, b] = txRun(i, t.id); for (let k = a; k <= b; k++) seen.add(t.id + ':' + k);
+    if (t.cnt) out.push({ t0: T[a], t1: T[a] + (+t.cnt || 2) + 0.05 });
     if (t.lp) { out.push({ t0: T[a], t1: T[b + 1] }); return; }
     if (t.an) out.push({ t0: T[a], t1: T[a] + txInDur(t) + 0.05 });
     if (t.ao) out.push({ t0: T[b + 1] - 0.45, t1: T[b + 1] });
@@ -63,7 +73,7 @@ function drawTexts(ctx, f, selId, fi, tIn) {
   for (const t of (f.texts || [])) {
     const A = fi != null && !trSkip ? txAnim(t, fi, tIn || 0) : null;
     if (A && (A.a <= 0.003 || A.k <= 0.003 || A.ch === 0)) continue;
-    const lines = fxLines(t), s = t.size || 90, lh = s * 1.05;
+    const lines = A && A.num != null ? fxLines({ str: txNumStr(t, A.num) }) : fxLines(t), s = t.size || 90, lh = s * 1.05;
     ctx.save(); ctx.translate(t.x, t.y); ctx.rotate((t.rot || 0) * DEG);
     if (A) { ctx.translate(A.dx, A.dy); if (A.r) ctx.rotate(A.r * DEG); if (A.k !== 1) ctx.scale(A.k, A.k); if (A.a < 1) ctx.globalAlpha *= A.a; }
     ctx.font = fxFont(t.style).replace('{s}', s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -232,7 +242,7 @@ function camBadges() {
 function fxSyncBar() { updateWaves(); lgSync(); camBadges(); trBadges(); trSyncBar(); ghostSync(); lookSync();
   const bar = $('#fxbar'), show = S.tool === 'fx' && !panelHidden.fx; bar.hidden = !show; updPanelPill(); if (!show) return;
   const f = curFrame(), t = (f.texts || []).find(x => x.id === fxSel);
-  ['#fxEditTxt', '#fxSize', '#fxRot', '#fxDelTxt', '#fxKeep', '#fxColorTxt', '#txIn', '#txLp', '#txOut', '#txPrev'].forEach(id => $(id).disabled = !t);
+  ['#fxEditTxt', '#fxSize', '#fxRot', '#fxDelTxt', '#fxKeep', '#fxColorTxt', '#txIn', '#txLp', '#txOut', '#txCnt', '#txPrev'].forEach(id => $(id).disabled = !t);
   txSyncBar(t);
   document.querySelectorAll('[data-fxs]').forEach(b => b.classList.toggle('on', t ? t.style === b.dataset.fxs : fxNewStyle === b.dataset.fxs));
   if (t) { $('#fxSize').value = t.size || 90; $('#fxRot').value = t.rot || 0; }
@@ -256,8 +266,9 @@ function fxSyncBar() { updateWaves(); lgSync(); camBadges(); trBadges(); trSyncB
 }
 function txSyncBar(t) {
   const fill = (id, L) => { const el = $(id); if (!el.options.length) el.innerHTML = Object.entries(L).map(([k, v]) => `<option value="${k}">${v}</option>`).join(''); };
-  fill('#txIn', TX_IN); fill('#txLp', TX_LP); fill('#txOut', TX_OUT);
-  $('#txIn').value = t ? t.an || '' : ''; $('#txLp').value = t ? t.lp || '' : ''; $('#txOut').value = t ? t.ao || '' : '';
+  fill('#txIn', TX_IN); fill('#txLp', TX_LP); fill('#txOut', TX_OUT); fill('#txCnt', TX_CNT);
+  $('#txIn').value = t ? t.an || '' : ''; $('#txLp').value = t ? t.lp || '' : ''; $('#txOut').value = t ? t.ao || '' : ''; $('#txCnt').value = t ? String(t.cnt || '') : '';
+  $('#txCnt').disabled = !t || txNumOf(t) == null;
   if (!t) { $('#txInfo').textContent = 'Chạm 1 chữ trên khung để chọn'; return; }
   const [a, b] = txRun(S.cur, t.id); $('#txInfo').textContent = a === b ? 'chữ này chỉ ở 1 frame (dùng Giữ cho, hoặc 🗂 Dòng layer: kéo đầu thanh vàng 🔤 để kéo dài)' : `chữ ở frame ${a + 1}–${b + 1}`;
 }
@@ -267,7 +278,7 @@ function txSetAnim(key, val) {
   const [a, b] = txRun(S.cur, t.id);
   for (let k = a; k <= b; k++) { const g = S.frames[k], x = (g.texts || []).find(y => y.id === t.id); if (!x) continue; if (val) x[key] = val; else delete x[key]; g.ver++; }
   scheduleSave(); fxSyncBar(); requestRender();
-  if (val) toast('Bấm ▶ Xem thử (hoặc Phát) để thấy chữ chuyển động', 2000);
+  if (val) toast(key === 'cnt' ? 'Số trong chữ sẽ chạy từ 0 lên. Bấm ▶ Xem thử để xem' : 'Bấm ▶ Xem thử (hoặc Phát) để thấy chữ chuyển động', 2000);
 }
 let playRangeOnce = null;   // a play range for one preview (▶ Xem thử), else the multi-selection
 function txPreview() {
