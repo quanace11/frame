@@ -32,6 +32,8 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>Camera</button>
     <button class="tool" id="lyrBtn" title="🗂 Layer như Adobe Animate: mỗi nhân vật / ảnh là 1 layer, kéo ≡ để đổi ai đứng trước, ẩn, khoá">
       <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>Layer</button>
+    <button class="tool" id="pmBtn" title="🦴 Bảng dáng như Bone &amp; Pose Manager của Moho: kho dáng dùng chung (Bước đi, Chống cằm…), áp cho cả người hoặc chỉ tay/chân 1 bên, lật, trộn theo %">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M12 7v7"/><path d="M12 9l-5 3"/><path d="M12 9l5-2"/><path d="M12 14l-4 6"/><path d="M12 14l3 6"/></svg>Dáng</button>
     <button class="tool" data-tool="pick" title="Hút màu (I)">
       <svg viewBox="0 0 24 24"><path d="M14 4.5l5.5 5.5"/><path d="M17 7.5 7 17.5l-3 1 1-3 10-10"/><path d="M15.5 3.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-1.5 1.5-5-5z"/></svg>Hút màu</button>
     <button class="tool" id="importBtn" title="Nhập ảnh: ảnh mờ để đồ, tách nhân vật, chuyển thành nét">
@@ -367,6 +369,16 @@
     </div>
     <div id="flipNav" title="Lật frame ngay trên khung vẽ"><button id="fnPrev" title="Frame trước (giữ để lật xem nhanh rồi thả ra quay lại)">◀</button><span id="fnLbl">1/1</span><button id="fnNext" title="Frame sau (giữ để lật xem nhanh)">▶</button><button id="fnAdd" title="Frame trống mới ngay sau, bật Onion để đồ theo frame này (giữ lâu: nhân bản frame này để sửa tiếp)">＋</button></div>
     <div id="playHint" hidden>Đang phát — chạm vào khung để dừng</div>
+    <div id="pmPanel" hidden>
+      <div class="pmHead" title="Kéo thanh này để dời bảng"><b>🦴 Bảng dáng</b><span class="lbl">chạm dáng = áp</span><button id="pmClose" title="Đóng">✕</button></div>
+      <div class="pmRow"><button class="chip small" data-pmc="all">Tất cả</button><button class="chip small" data-pmc="body">Cả người</button><button class="chip small" data-pmc="arm">Tay</button><button class="chip small" data-pmc="leg">Chân</button><button class="chip small" data-pmc="head">Đầu</button></div>
+      <input id="pmFind" placeholder="🔍 Tìm dáng…" autocomplete="off">
+      <div id="pmList"></div>
+      <div class="pmRow"><span class="lbl">Áp cho phần:</span><span id="pmGroups" class="pmRow"></span></div>
+      <div class="pmRow"><button class="chip small" data-pms="L" title="Bật/tắt cả tay + chân bên trái">Bật/Tắt trái</button><button class="chip small" data-pms="R" title="Bật/tắt cả tay + chân bên phải">Bật/Tắt phải</button><button class="chip small" id="pmMir" title="Áp dáng lật trái ↔ phải (tay trái làm thành tay phải)">↔ Lật</button></div>
+      <div class="pmRow"><span class="lbl" title="100% = đúng dáng đã lưu; nhỏ hơn = trộn giữa dáng đang có và dáng đã lưu">Mức dáng</span><input type="range" id="pmAmt" min="5" max="100" step="5" value="100"><b id="pmAmtV" class="lbl">100%</b></div>
+      <div class="pmFoot"><span id="pmWhere" class="lbl"></span><button id="pmSave" title="Lưu dáng của nhân vật đang chọn ở frame này (chỉ các phần đang bật) vào kho dùng chung">＋ Lưu</button><button id="pmRen" title="Đổi tên dáng đang chọn">✎</button><button id="pmDel" title="Xoá dáng đang chọn khỏi kho">🗑</button></div>
+    </div>
     <div id="lyrPanel" hidden>
       <div class="lyrHead"><b>🗂 Layer</b><span class="lbl">trên = đứng trước</span><button id="lyrClose" title="Đóng">✕</button></div>
       <div id="lyrList"></div>
@@ -513,6 +525,7 @@
 <script src="js/puppet/bone-moves.js"></script>
 <script src="js/puppet/bone-dyn.js"></script>
 <script src="js/puppet/char-acts.js"></script>
+<script src="js/puppet/pose-manager.js"></script>
 <script src="js/project/projects.js"></script>
 <script src="js/project/sync.js"></script>
 <script src="js/fx/text-camera.js"></script>
