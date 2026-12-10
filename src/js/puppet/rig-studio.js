@@ -152,6 +152,7 @@ function rsMasks() {
 }
 function rsAutoBone() {
   if (!RS.pcs.length) { toast('Chưa có mảnh nào'); return 0; }
+  if (!RS.edit && rsSheetLike()) { const n = rsAssemble(); if (n) { RS.assembled = rsRoots().length - 1; return n; } }
   const { masks, w, h, k } = rsMasks();
   const roots = rsRoots(); if (roots.length < 2) { rsGuessRoles(); return 0; }
   const size = r => [r, ...rsDesc(r.id)].reduce((m, q) => m + masks.get(q).n, 0);
@@ -217,6 +218,104 @@ function rsGuessRoles(masks) {
     const sub = { armL: 'foreL', armR: 'foreR', legL: 'shinL', legR: 'shinR' }[c.role], gk = rsKids(c.id);
     if (sub && gk.length === 1) give(gk[0], sub);
   }
+}
+/* --- 🧩 Tự ráp: a parts SHEET (every piece drawn apart: head, body, arms, legs, like an AI "puppet parts sheet") is put
+   together by itself: head on the neck, arms at the shoulders, forearms under the sleeves, legs at the hips, shins under
+   the thighs, with bones + roles. Small pieces (eyes, mouths, text) stay loose to be dragged onto the face. --- */
+function rsProf(p) {   // per row of the piece's own pixels: [left, right] (or null), top / bottom row, size
+  const a = rsAlpha(p.c), w = p.c.width, h = p.c.height, rows = []; let t = -1, b = -1, n = 0, mw = 0;
+  for (let y = 0; y < h; y++) {
+    let l = -1, r = -1;
+    for (let x = 0; x < w; x++) if (a[y * w + x] > 60) { if (l < 0) l = x; r = x; n++; }
+    rows.push(l < 0 ? null : [l, r]); if (l >= 0) { if (t < 0) t = y; b = y; mw = Math.max(mw, r - l + 1); }
+  }
+  return { rows, t, b, h: b - t + 1, n, mw };
+}
+function rsRowAt(P, y) {   // the nearest drawn row to y
+  y = Math.round(clamp(y, P.t, P.b));
+  for (let d = 0; d < P.h; d++) { const r = P.rows[y + d] || P.rows[y - d]; if (r) return r; }
+  return [0, 0];
+}
+const rsRowMid = (P, y) => { const r = rsRowAt(P, y); return (r[0] + r[1]) / 2; };
+const rsRowW = (P, y) => { const r = rsRowAt(P, y); return r[1] - r[0] + 1; };
+function rsSheetLike() {   // pieces lie apart (nothing big overlaps): a sheet, not a character put together by hand
+  if (rsRoots().length < 3) return false;
+  const big = RS.pcs.filter(p => !p.parent), { masks } = rsMasks(), mx = Math.max(...big.map(p => masks.get(p).n));
+  const B = big.filter(p => masks.get(p).n > mx * 0.03);
+  if (B.length < 3) return false;
+  for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+    const a = masks.get(B[i]), b = masks.get(B[j]); let c = 0;
+    for (let k = 0; k < a.m.length; k++) if (a.m[k] && b.m[k]) c++;
+    if (c > Math.min(a.n, b.n) * 0.03) return false;
+  }
+  return true;
+}
+function rsAssemble() {
+  const all = RS.pcs.filter(p => !p.parent && !p.r && !p.fl); if (all.length < 3) return 0;
+  const P = new Map(all.map(p => [p, rsProf(p)])), area = p => P.get(p).n * p.s * p.s, mx = Math.max(...all.map(area));
+  const big = all.filter(p => area(p) > mx * 0.03).sort((a, b) => area(b) - area(a));
+  const box = p => { const Q = P.get(p), m = rsA(p), a = mApply(m, 0, Q.t), b = mApply(m, p.c.width, Q.b + 1); return { l: a.x, t: a.y, r: b.x, b: b.y, w: b.x - a.x, h: b.y - a.y, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 }; };
+  const round = p => { const q = box(p); return q.h / q.w > 0.6 && q.h / q.w < 1.6; };
+  let head = null, torso = big[0]; const B1 = big[1];
+  if (B1 && round(big[0]) && area(B1) > area(big[0]) * 0.3 && box(big[0]).cy < box(B1).cy) { head = big[0]; torso = B1; }
+  else if (B1 && round(B1) && area(B1) > area(big[0]) * 0.2 && box(B1).cy < box(big[0]).cy) head = B1;
+  // a shin with a big shoe is not long: below the body a piece only has to be a bit taller than wide
+  const T = box(torso), low = p => box(p).t > T.b - T.h * 0.05;
+  const limbs = big.filter(p => p !== head && p !== torso && box(p).h > box(p).w * (low(p) ? 0.8 : 1.3));
+  const legs = limbs.filter(low), arms = limbs.filter(p => !legs.includes(p));
+  // arms: columns (upper above fore); a short piece over a long one in a column = a spare sleeve, left loose
+  const cols = [];
+  for (const p of arms.sort((a, b) => box(a).cx - box(b).cx)) {
+    const c = cols.find(k => Math.abs(box(k[0]).cx - box(p).cx) < Math.max(box(k[0]).w, box(p).w) * 0.8);
+    if (c) c.push(p); else cols.push([p]);
+  }
+  const armSets = cols.map(c => { c.sort((a, b) => box(a).t - box(b).t); if (c.length > 1 && box(c[c.length - 1]).h > box(c[c.length - 2]).h * 1.9) return [c[c.length - 1]]; return c.slice(-2); });
+  // legs: a piece with a shoe (wider at the bottom than at the top) is a shin
+  const shoe = p => { const Q = P.get(p); return rsRowW(Q, Q.b - Q.h * 0.08) > rsRowW(Q, Q.t + Q.h * 0.15) * 1.15; };
+  let legSets;
+  if (legs.length >= 4) {
+    const sh = legs.filter(shoe).sort((a, b) => box(a).cx - box(b).cx), th = legs.filter(p => !shoe(p)).sort((a, b) => box(a).cx - box(b).cx);
+    legSets = sh.length === th.length ? th.map((t, i) => [t, sh[i]]) : legs.sort((a, b) => box(a).cx - box(b).cx).map(p => [p]);
+  } else legSets = legs.sort((a, b) => box(a).cx - box(b).cx).map(p => [p]);
+  // where things join, in the torso's / piece's own pixels
+  const TQ = P.get(torso), at = (p, u, v) => mApply(rsA(p), u, v);
+  const put = (p, lx, ly, W) => { const cur = at(p, lx, ly); p.x += W.x - cur.x; p.y += W.y - cur.y; };
+  const link = (c, par, lx, ly, role) => { c.parent = par.id; c.jx = lx; c.jy = ly; c.role = role; c.name = PP_ROLES[role] || c.name; };
+  const yS = TQ.t + TQ.h * 0.16, rS = rsRowAt(TQ, yS), Wt = TQ.mw, yH = TQ.b - TQ.h * 0.1, rH = rsRowAt(TQ, yH);
+  const sideOf = (i, n) => n < 2 ? (i ? 'R' : 'L') : (i === 0 ? 'L' : 'R');
+  let z = 0; const zs = new Map();
+  armSets.slice(0, 2).forEach((set, i) => {
+    const s = armSets.length === 1 ? (box(set[0]).cx < T.cx ? 'L' : 'R') : sideOf(i, armSets.length);
+    const up = set[0], Q = P.get(up), jy = Q.t + Math.min(Q.h * 0.18, rsRowW(Q, Q.t + Q.h * 0.1) * 0.5), jx = rsRowMid(Q, jy);
+    const sh = at(torso, s === 'L' ? rS[0] + Wt * 0.1 : rS[1] - Wt * 0.1, yS);
+    put(up, jx, jy, sh); link(up, torso, jx, jy, 'arm' + s); zs.set(up, 2);
+    if (set[1]) {
+      const fo = set[1], F = P.get(fo), fy = F.t + Math.min(F.h * 0.12, rsRowW(F, F.t + F.h * 0.06) * 0.45), fx = rsRowMid(F, fy);
+      const by = Q.b - Math.min(Q.h * 0.12, rsRowW(Q, Q.b - Q.h * 0.06) * 0.45);
+      put(fo, fx, fy, at(up, rsRowMid(Q, by), by)); link(fo, up, fx, fy, 'fore' + s); zs.set(fo, 1);
+    }
+  });
+  legSets.slice(0, 2).forEach((set, i) => {
+    const s = legSets.length === 1 ? (box(set[0]).cx < T.cx ? 'L' : 'R') : sideOf(i, legSets.length);
+    const th = set[0], Q = P.get(th), jy = Q.t + Math.min(Q.h * 0.15, rsRowW(Q, Q.t + Q.h * 0.08) * 0.45), jx = rsRowMid(Q, jy);
+    const hip = at(torso, s === 'L' ? rH[0] + (rH[1] - rH[0]) * 0.27 : rH[1] - (rH[1] - rH[0]) * 0.27, yH);
+    put(th, jx, jy, hip); link(th, torso, jx, jy, 'leg' + s); zs.set(th, 4);
+    if (set[1]) {
+      const sn = set[1], F = P.get(sn), fy = F.t + Math.min(F.h * 0.1, rsRowW(F, F.t + F.h * 0.05) * 0.35), fx = rsRowMid(F, fy);
+      const by = Q.b - Math.min(Q.h * 0.15, rsRowW(Q, Q.b - Q.h * 0.06) * 0.5);
+      put(sn, fx, fy, at(th, rsRowMid(Q, by), by)); link(sn, th, fx, fy, 'shin' + s); zs.set(sn, 3);
+    }
+  });
+  if (head) {
+    const Q = P.get(head), jy = Q.b - Q.h * 0.06, jx = rsRowMid(Q, Q.b - Q.h * 0.03);
+    const bottom = at(head, jx, Q.b), neck = at(torso, rsRowMid(TQ, TQ.t + TQ.h * 0.03), TQ.t + TQ.h * 0.11);
+    head.x += neck.x - bottom.x; head.y += neck.y - bottom.y; link(head, torso, jx, jy, 'head'); zs.set(head, 6);
+  }
+  torso.role = 'torso'; torso.name = PP_ROLES.torso; zs.set(torso, 5);
+  // depth: forearms < upper arms < shins < thighs < body < head < the small loose pieces (as they were)
+  const order = [...RS.pcs].sort((a, b) => (zs.has(a) ? zs.get(a) : 7) - (zs.has(b) ? zs.get(b) : 7) || a.z - b.z);
+  order.forEach(p => { p.z = z++; });
+  return zs.size - 1;
 }
 /* --- ✓ Xong: bake every piece into a part picture at its place in the frame --- */
 function rsBake(c, M) {
@@ -651,9 +750,9 @@ function rsSync() {
   el.querySelector('#rsHint').textContent = RS.cut ? 'Khoanh quanh phần cần tách khỏi mảnh đang chọn (vd. cẳng tay khỏi cánh tay). Esc = thôi.' : RS_HINT[RS.mode];
   const t = el.querySelector('#rsTools'), M = RS.mode;
   let h = '';
-  if (M === 'arrange') h = `<button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
+  if (M === 'arrange') h = `<button class="chip" data-rsa="auto" title="Tấm mảnh rời (đầu, thân, tay, chân vẽ cách nhau): tự ráp vào nhau + gắn xương. Mảnh đã ghép chồng lên nhau: tự gắn xương">🧩 Tự ráp</button><button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
     <label class="lbl"><input type="checkbox" id="rsWhite" ${RS.white ? 'checked' : ''}> bỏ giấy trắng</label><label class="lbl"><input type="checkbox" id="rsSplit" ${RS.split ? 'checked' : ''}> mỗi khúc rời = 1 mảnh</label>${RS.edit ? '' : '<button class="chip" data-rsa="clear" title="Bỏ hết mảnh trong xưởng (hoàn tác được)">🗑 Bỏ hết</button>'}`;
-  else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
+  else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân. Tấm mảnh rời (chưa ghép) thì tự ráp trước">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
   else if (M === 'paint') h = ['brush:🖌 Bút', 'erase:⌫ Tẩy', 'fill:🪣 Đổ màu', 'pick:💧 Hút màu'].map(s => { const [k, l] = s.split(':'); return `<button class="chip${RS.tool === k ? ' on' : ''}" data-rst="${k}">${l}</button>`; }).join('') +
     `<label class="lbl rs-col">Màu <input type="color" id="rsCol" value="${/^#[0-9a-f]{6}$/i.test(S.color) ? S.color : '#000000'}"></label><label class="lbl">Cỡ <input type="range" id="rsSize" min="1" max="80" value="${RS.size}"></label>`;
   else h = `<button class="chip${RS.wig ? ' on' : ''}" data-rsa="wig">🔄 Lắc thử mọi khớp</button><button class="chip" data-rsa="rest">↺ Dáng gốc</button>`;
@@ -708,7 +807,7 @@ async function rsBtn(k) {
 function rsAct(k) {
   if (k === 'cut') { if (!RS.sel) { toast('Chạm chọn mảnh cần tách trước'); return; } RS.cut = !RS.cut; rsSync(); rsDraw(); return; }
   if (k === 'clear') { if (!RS.pcs.length) return; rsPush(); RS.pcs = []; RS.sel = null; rsChanged(); toast('Đã bỏ hết mảnh (↶ để lấy lại)'); return; }
-  if (k === 'auto') { rsPush(); const n = rsAutoBone(); rsChanged(); toast(n ? `Đã gắn ${n} mảnh. Kiểm tra từng khớp, kéo chấm xanh nếu lệch; sai mảnh cha thì kéo lại từ mảnh con sang mảnh đúng` : 'Mọi mảnh đã gắn rồi (đã đoán vai trò cho mảnh chưa có)', 4500); return; }
+  if (k === 'auto') { rsPush(); RS.assembled = null; const n = rsAutoBone(); rsChanged(); if (RS.assembled != null) { toast(`🧩 Đã tự ráp ${n} mảnh vào thân (đầu, tay, chân) và gắn xương.${RS.assembled ? ` Còn ${RS.assembled} mảnh nhỏ (mắt, miệng…) chưa gắn: kéo vào mặt rồi bấm 🪄 lần nữa, hoặc 🗑 bỏ đi.` : ''} 🤸 Thử để xem khớp`, 6500); return; } toast(n ? `Đã gắn ${n} mảnh. Kiểm tra từng khớp, kéo chấm xanh nếu lệch; sai mảnh cha thì kéo lại từ mảnh con sang mảnh đúng` : 'Mọi mảnh đã gắn rồi (đã đoán vai trò cho mảnh chưa có)', 4500); return; }
   if (k === 'unlink') { const p = rsPc(RS.sel); if (!p || !p.parent) return; if (RS.edit && p.id === RS.edit) return; rsEdit(q => { q.parent = null; }); return; }
   if (k === 'unall') { rsPush(); for (const p of RS.pcs) if (!(RS.edit && p.id === RS.edit)) p.parent = RS.edit || null; rsChanged(); return; }
   if (k === 'wig') { rsWiggle(); return; }
