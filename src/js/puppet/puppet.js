@@ -16,6 +16,11 @@ function ppMats(pose) {
     const L = ax ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy)), ax), mT(-p.px, -p.py))
       : mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS((q.sx == null ? 1 : q.sx) * (q.fl ? -1 : 1), q.sy == null ? 1 : q.sy)), mT(-p.px, -p.py));
     const par = p.parent && guard < 20 && parts.find(x => x.id === p.parent), jo = par && p.role && ppAltJoint(par, pose, p.role);
+    if (par && q.ws) {   // 🚶 turn + stretch measured against the character root, not the parent (a shortened thigh must not squash the shin)
+      let rt = par, g = 0; while (rt.parent && g++ < 20) { const u = parts.find(x => x.id === rt.parent); if (!u) break; rt = u; }
+      const PM = get(par, guard + 1), RM = get(rt, guard + 1), pv = mApply(PM, p.px + (q.dx || 0) + (jo ? jo.x : 0), p.py + (q.dy || 0) + (jo ? jo.y : 0));
+      M[p.id] = mMul(mMul(mMul(mMul(mT(pv.x, pv.y), [RM[0], RM[1], RM[2], RM[3], 0, 0]), mR((q.r || 0) * DEG)), mS(q.sx == null ? 1 : q.sx, q.sy == null ? 1 : q.sy)), mT(-p.px, -p.py)); return M[p.id];
+    }
     M[p.id] = par ? mMul(get(par, guard + 1), jo ? mMul(mT(jo.x, jo.y), L) : L) : L; return M[p.id];
   };
   parts.forEach(p => get(p)); return M;
@@ -917,6 +922,7 @@ function ppLerpPose(A, B, t) {
   for (const id of ids) {
     const a = (A && A[id]) || {}, b = (B && B[id]) || {};
     out[id] = { r: lerpA(a.r || 0, b.r || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t), sx: lerp(a.sx == null ? 1 : a.sx, b.sx == null ? 1 : b.sx, t), sy: lerp(a.sy == null ? 1 : a.sy, b.sy == null ? 1 : b.sy, t), fl: t < 0.5 ? a.fl : b.fl, h: t < 0.5 ? a.h : b.h, v: t < 1 ? a.v : b.v };
+    if (a.ws || b.ws) out[id].ws = t < 0.5 ? a.ws : b.ws;
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
   }
@@ -1445,6 +1451,8 @@ async function ppWalk(dir, to) {   // to = {x, y}: walk there (🎯 Kéo tới c
   const mine = S.pp.parts.filter(p => ppCharOf(p) === charId).map(p => p.id);
   const tor = S.pp.parts.find(p => p.role === 'torso' && ppCharOf(p) === charId), hgt = tor ? Math.max(200, tor.c.height * 2.2) : bh;
   const fl0 = !!(f0.pp && f0.pp[charId] && f0.pp[charId].fl), dir0 = ppDir;
+  // a 3/4 drawing turns to face the way it walks (the picture faces gaitView().facing when not flipped)
+  const fc = G ? gaitView(G).facing : 0, flW = fc ? fc * d < 0 : fl0;
   const x = j => j < n ? d * D * j / (n - 1) : j < n + hold || settle ? d * D : d * D * (1 - (j - n - hold + 1) / n);
   const yOf = j => dyTo * Math.min(1, j / Math.max(1, n - 1));
   histFlush(); const hb = histSnap();
@@ -1452,19 +1460,20 @@ async function ppWalk(dir, to) {   // to = {x, y}: walk there (🎯 Kéo tới c
   const added = []; const last = S.frames[S.frames.length - 1]; await ensureLoaded(last);
   while (i0 + N > S.frames.length + added.length) added.push(frameCopyOf(last));
   if (added.length) { S.frames.push(...added); loaded.push(...added); }
-  ppDir = d * (fl0 ? -1 : 1);
+  ppDir = d * (flW ? -1 : 1); gaitFlip = flW;
   try {
     for (let j = 0; j < N; j++) {
       const f = S.frames[i0 + j], turned = back && j >= n + 1, stand = (back && j >= n && j < n + hold) || (settle && j >= n);
+      gaitFlip = turned ? !flW : flW;
       const P = stand ? ppClone(f0.pp) : ppPresetPose(kind, j % K.cyc, K.cyc, f0.pp, hgt);
       f.pp = { ...(f.pp || {}) }; for (const id of mine) if (P[id]) f.pp[id] = { ...P[id] };
-      f.pp[charId] = { ...(f.pp[charId] || {}), fl: turned ? !fl0 : fl0 };
+      f.pp[charId] = { ...(f.pp[charId] || {}), fl: turned ? !flW : flW };
       ppLayerSetKey(f, charId, true);   // only this character's layer: another character's tween on these frames stays
       f.dur = stand ? 120 : K.dur;
       ppMvEdit(f, mv => { mv[charId] = { x: Math.round((base.x + x(j)) * 10) / 10, y: Math.round((base.y + yOf(j)) * 10) / 10 }; });
       f.ver++; queueThumbFor(f);
     }
-  } finally { ppDir = dir0; }
+  } finally { ppDir = dir0; gaitFlip = false; }
   // frames after it keep the end position (otherwise the character would jump back)
   const end = S.frames[i0 + N - 1].lip.mv[charId];
   for (let i = i0 + N; i < S.frames.length; i++) ppMvEdit(S.frames[i], mv => { mv[charId] = { ...end }; });
@@ -1480,6 +1489,7 @@ async function ppWalk(dir, to) {   // to = {x, y}: walk there (🎯 Kéo tới c
 }
 document.querySelectorAll('[data-walk]').forEach(b => b.addEventListener('click', () => ppWalk(+b.dataset.walk)));
 // 🎯 Kéo tới chỗ mới: drag on the frame from the character to where it should walk to (only the drag's start → end counts)
+{ const wv = $('#walkView'); wv.value = S.walkView || 'auto'; wv.addEventListener('change', () => { S.walkView = wv.value; saveSettings(); }); }
 $('#walkTo').addEventListener('click', () => {
   if (!S.pp || !S.pp.parts.length) { toast('Chưa có nhân vật ghép'); return; }
   ppWalkPick = !ppWalkPick; ppPathMode = ppCutMode = ppPatchMode = false; ppPaint = null; if (S.tool !== 'puppet') setTool('puppet'); ppSyncBar();
