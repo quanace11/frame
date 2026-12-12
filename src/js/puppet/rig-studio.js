@@ -651,7 +651,7 @@ function rsSync() {
   el.querySelector('#rsHint').textContent = RS.cut ? 'Khoanh quanh phần cần tách khỏi mảnh đang chọn (vd. cẳng tay khỏi cánh tay). Esc = thôi.' : RS_HINT[RS.mode];
   const t = el.querySelector('#rsTools'), M = RS.mode;
   let h = '';
-  if (M === 'arrange') h = `<button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
+  if (M === 'arrange') h = `${RS.edit ? '' : '<button class="chip on" data-rsa="build" title="Mảnh vẽ rời (đầu, thân, tay trên, cẳng tay, đùi, ống chân) tự ghép thành người đứng, có khớp vai, khuỷu, hông, gối; hình mẫu nhỏ bị bỏ, thiếu tay/chân bên kia thì nhân đôi">🧍 Tự ghép thành người</button>'}<button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
     <label class="lbl"><input type="checkbox" id="rsWhite" ${RS.white ? 'checked' : ''}> bỏ giấy trắng</label><label class="lbl"><input type="checkbox" id="rsSplit" ${RS.split ? 'checked' : ''}> mỗi khúc rời = 1 mảnh</label>${RS.edit ? '' : '<button class="chip" data-rsa="clear" title="Bỏ hết mảnh trong xưởng (hoàn tác được)">🗑 Bỏ hết</button>'}`;
   else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
   else if (M === 'paint') h = ['brush:🖌 Bút', 'erase:⌫ Tẩy', 'fill:🪣 Đổ màu', 'pick:💧 Hút màu'].map(s => { const [k, l] = s.split(':'); return `<button class="chip${RS.tool === k ? ' on' : ''}" data-rst="${k}">${l}</button>`; }).join('') +
@@ -711,6 +711,7 @@ function rsAct(k) {
   if (k === 'auto') { rsPush(); const n = rsAutoBone(); rsChanged(); toast(n ? `Đã gắn ${n} mảnh. Kiểm tra từng khớp, kéo chấm xanh nếu lệch; sai mảnh cha thì kéo lại từ mảnh con sang mảnh đúng` : 'Mọi mảnh đã gắn rồi (đã đoán vai trò cho mảnh chưa có)', 4500); return; }
   if (k === 'unlink') { const p = rsPc(RS.sel); if (!p || !p.parent) return; if (RS.edit && p.id === RS.edit) return; rsEdit(q => { q.parent = null; }); return; }
   if (k === 'unall') { rsPush(); for (const p of RS.pcs) if (!(RS.edit && p.id === RS.edit)) p.parent = RS.edit || null; rsChanged(); return; }
+  if (k === 'build') { rsAssemble(); return; }
   if (k === 'wig') { rsWiggle(); return; }
   if (k === 'rest') { RS.wig = false; cancelAnimationFrame(RS.wigF); RS.pose = {}; rsSync(); rsDraw(); }
 }
