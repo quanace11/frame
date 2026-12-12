@@ -158,7 +158,7 @@ function abortAction() {
   if (action.kind === 'pprot' || action.kind === 'ppmove' || action.kind === 'ppik') { ppSetState(curFrame(), action.before); requestRender(); }
   if (action.kind === 'hcjoint' && action.r) action.r.jm = action.jm0 || null;
   if (action.kind === 'hcpaint' && HC && action.before) { hcPaintUndo(action.before); requestRender(); }
-  if (action.kind === 'hclasso' || action.kind === 'ppcut' || action.kind === 'pppatch' || action.kind === 'pppath') { lasso = null; lassoOpen = false; requestRender(); }
+  if (action.kind === 'hclasso' || action.kind === 'ppcut' || action.kind === 'pppatch' || action.kind === 'pppath' || action.kind === 'ppwalkto') { lasso = null; lassoOpen = false; requestRender(); }
   if ((action.kind === 'fxmove' || action.kind.startsWith('cam')) && action.before) { fxSetState(curFrame(), action.before); fxSyncBar(); requestRender(); }
   if ((action.kind === 'labpaint' || action.kind === 'lablasso') && ppSetup) { lasso = null; if (ppSetup.undo.length) ppSetup.hand = ppSetup.undo.pop(); ppLabOverlay(ppSetup); requestRender(); }
   action = null;
@@ -206,7 +206,7 @@ function fingerActs(e) {
     return false;
   }
   if (S.tool === 'puppet' && S.pp && !rig && !motion) {
-    if (ppPathMode || jgMode) return true;
+    if (ppPathMode || ppWalkPick || jgMode) return true;
     if (bwMode) return bwHitPin(p, f) || !!ppHit(p, ppPoseFor(f));
     if (skMode) return true;   // 🦴 Xương mềm: a finger poses / places bones
     if ((ppPaint || ppJEOn()) && ppPrevHit(p, f)) return true;
