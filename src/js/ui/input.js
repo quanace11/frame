@@ -230,7 +230,7 @@ function gestureEnd() {
   const g = gesture; gesture = null; if (!g) return;
   // a beginner without a stylus drags one finger to draw and the drawing only slides: say how to draw with a finger (once)
   if (g.max === 1 && g.moved && !penSeen && !fingerHinted && !S.fingerDraw && ['brush', 'eraser', 'lasso'].includes(S.tool)) { fingerHinted = true; toast('1 ngón tay dùng để kéo khung vẽ. Không có bút? Vào ☰ Menu → bật “Ngón tay cũng vẽ”', 5000); }
-  if (!g.moved && performance.now() - g.t0 < 400) { if (g.max === 2) undo(); else if (g.max >= 3) redo(); else if (g.max === 1 && S.tool === 'fill') fingerTap(g); }
+  if (!g.moved && performance.now() - g.t0 < 400) { if (g.max === 2) undo(); else if (g.max === 3) redo(); else if (g.max >= 4) startPlay(); else if (g.max === 1 && S.tool === 'fill') fingerTap(g); }
 }
 view.addEventListener('pointerdown', e => {
   e.preventDefault();

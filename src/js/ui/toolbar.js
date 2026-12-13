@@ -345,10 +345,10 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && k === 'y') { e.preventDefault(); redo(); return; }
   if (e.ctrlKey || e.metaKey) return;
   const map = { b: 'brush', e: 'eraser', g: 'fill', l: 'lasso', i: 'pick', v: 'vedit', p: 'puppet', t: 'fx' };
-  if ((k === 'delete' || k === 'backspace') && vsel.size) { vecDelete(); return; }
+  if ((k === 'delete' || k === 'backspace') && vsel.size && !e.shiftKey) { vecDelete(); return; }
   if (map[k]) setTool(map[k]);
-  else if (k === 'arrowleft') selectFrame(S.cur - 1);
-  else if (k === 'arrowright') selectFrame(S.cur + 1);
+  else if (k === 'arrowleft' && !e.shiftKey) selectFrame(S.cur - 1);
+  else if (k === 'arrowright' && !e.shiftKey) selectFrame(S.cur + 1);
   else if (k === ' ') { e.preventDefault(); startPlay(); }
   else if (k === 'enter' && floating) commitFloating();
   else if (k === 'escape' && rig) rigClose();
