@@ -186,14 +186,14 @@ async function fscToKho(rec, name, u8, rx, say) {
     const id = 'ch' + Date.now().toString(36);
     await idbPut('char:' + id, rec);
     L.unshift({ id, name, t: Date.now(), n: rec.parts.length, thumb: new Blob([u8], { type: 'image/png' }), ...(rx ? { rx } : {}) });
-    for (const o of L.splice(CHAR_LIB_MAX)) { try { await idbDel('char:' + o.id); } catch (e) {} }
+    for (const o of L.splice(CHAR_LIB_MAX)) await charDelRecs(o);
     await idbPut(CHAR_LIB_KEY, L);
     if (say) toast(`💾 Đã lưu "${name}" vào 🧍 Kho nhân vật`, 3000);
     return { id, had: false };
   } catch (e) { toast('Chưa lưu được vào kho (bộ nhớ máy đầy?)'); return null; }
 }
 async function charLibRemove(id) {
-  try { await idbPut(CHAR_LIB_KEY, (await charLib()).filter(e => e.id !== id)); await idbDel('char:' + id); } catch (e) {}
+  try { const L = await charLib(), e = L.find(x => x.id === id); await idbPut(CHAR_LIB_KEY, L.filter(x => x.id !== id)); if (e) await charDelRecs(e); } catch (e) {}
 }
 async function fscImageDialog(bmp, name, opt) {
   const c = makeCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0);
