@@ -46,7 +46,7 @@ async def main():
         poses0 = await pg.evaluate(POSES % R); ids0 = await pg.evaluate("S.pp.parts.map(p=>p.id).join()")
         # through the UI: 🧍 Kho → 📋 → 🔄 Cập nhật lên v2
         await pg.evaluate("charLibDialog(); 0"); await pg.wait_for_timeout(600)
-        ok(await pg.locator('.ch-item .cmNew').count() == 1, 'kho shows "có bản mới" on the outdated hồ sơ')
+        ok(await pg.locator('.ch-item [data-a=upd]').count() == 1, 'kho shows 🔄 Cập nhật on the outdated hồ sơ')
         await pg.click('.ch-item[data-id=%s] [data-a=prof]' % (await pg.evaluate('window._tb'))); await pg.wait_for_timeout(600)
         await pg.screenshot(path='ho_so_nhan_vat.png')
         ok(await pg.locator('.cmVer').count() == 2 and await pg.locator('[data-up]').count() == 1, 'hồ sơ lists 2 versions and the update button')
@@ -65,7 +65,8 @@ async def main():
         ok(await pg.evaluate("charLib().then(async L=>{const c=L.find(x=>x.id===window._cl), o=L.find(x=>x.id===window._tb); return c.name==='Tiểu Bạch (bản sao)' && c.from===window._tb && c.v===1 && o.v===2 && c.voice==='nam trẻ, nói nhanh' && !!(await idbGet('char:'+c.id))})"), 'clone is its own hồ sơ, original untouched')
         await pg.evaluate("cmPromote(window._tb,1)"); await pg.wait_for_timeout(600)
         ok(await pg.evaluate("charLib().then(L=>{const e=L.find(x=>x.id===window._tb); return e.v===3 && e.vers.length===3 && e.vers[0].note==='Lấy lại từ v1'})"), 'old version promoted to v3, nothing deleted')
-        await pg.evaluate("cmApply(ppRoots()[0].id, window._tb)"); await pg.wait_for_timeout(1200)
+        await pg.evaluate("charLibDialog(); 0"); await pg.wait_for_timeout(600)
+        await pg.click('.ch-item[data-id=%s] [data-a=upd]' % (await pg.evaluate('window._tb'))); await pg.wait_for_timeout(1500)
         ok(await pg.evaluate(f"!{HEADPX % R} && ppRoots()[0].cm.v===3"), 'update to v3 = the v1 head again')
         # --- link survives save + reload; a project saved before hồ sơ (no cm/cmp) still opens
         tb = await pg.evaluate("window._tb")
