@@ -41,7 +41,7 @@ function helpHtml() {
 <li><b>Thanh tua</b> (ngay trên dòng frame): kéo ngón tay dọc thanh để lật nhanh qua các frame. Mỗi ô dài bằng thời gian frame đó hiện.</li>
 <li><b>Giữ hình − N khung +</b>: thêm/bớt 1 khung cho frame (vẽ "đôi" ở 12fps = mỗi hình giữ 2 khung). Chạm số để đổi fps. <b>1×</b> cạnh nút Lặp = phát chậm ½× / ¼× để soi. ☑ Chọn nhiều → <b>▶ Phát đoạn</b> = chỉ phát đoạn đã chọn.</li>
 <li><b>✨ Vẽ giữa</b>: vẽ dáng đầu ở 1 frame, dáng cuối ở frame sau → quay lại frame đầu → ✨ Vẽ giữa: app tự tạo các frame chuyển tiếp (Đều / Chậm dần / Nhanh dần). Nét vector vẽ lại ở frame sau được tự ghép đôi theo chỗ và hình dạng (không cần Nhân bản frame). Bật <b>✏️ Nét bút thường cũng chuyển dần</b> để nét vẽ bằng bút (lớp Nhân vật) cũng chuyển dần.</li>
-<li><b>Phím tắt</b>: , . = frame trước/sau · F5 = giữ thêm 1 khung (Shift+F5 bớt) · F6 = nhân bản frame · F7 = frame trống · Enter/Space = phát.</li>
+<li><b>Phím tắt</b>: bấm <b>?</b> (hoặc ☰ Menu → ⌨ Phím tắt) để xem hết. Hay dùng: , . = frame trước/sau · D = nhân bản frame · N = frame trống · Space = phát · [ ] = cỡ bút · K = keyframe · chạm 2/3/4 ngón = hoàn tác / làm lại / phát.</li>
 <li>Làm chuyển động nhanh: <b>Nhân bản frame</b> → <b>Chọn vùng</b> khoanh tay/đầu → kéo, chỉnh <b>Xoay/Cỡ</b> → <b>Xong</b>.</li>
 <li>Khung giữ lâu (punchline): đặt <b>Thời lượng frame</b> 2–3 giây.</li>
 <li><b>Menu → Xuất ZIP</b> rồi gửi cho Claude dựng video. Bài tự lưu trên máy này, nhưng nên xuất ZIP để sao lưu.</li>
@@ -78,6 +78,7 @@ $('#menuBtn').addEventListener('click', () => {
   <button class="btn" data-m="aifx">🪄 AI vẽ đẹp (làm sạch nét, tô màu, frame giữa)</button>
   <button class="btn" data-m="aikey">🔑 Key Gemini (AI)</button>
   <button class="btn" data-m="help">❓ Hướng dẫn</button>
+  <button class="btn" data-m="keys">⌨ Phím tắt & cử chỉ (bấm ?)</button>
   <button class="btn" data-m="tovec">✏️ Nét pixel lớp Nhân vật → nét vector</button>
   <button class="btn" data-m="delall" style="color:var(--danger)">🗑 Xoá hết frame</button>
   <button class="btn" data-m="new916">＋ Dự án mới 9:16 (Shorts)</button>
@@ -111,6 +112,7 @@ $('#menuBtn').addEventListener('click', () => {
       else if (m === 'update') checkUpdate();
       else if (m === 'install') installDialog();
       else if (m === 'fullscr') fullscreenToggle();
+      else if (m === 'keys') scDialog();
       else if (m === 'logo') lwOpen();
       else if (m === 'scene') sceneDialog();
       else if (m === 'vidframes') $('#vidFramesFile').click();
