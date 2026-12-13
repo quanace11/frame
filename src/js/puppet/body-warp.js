@@ -109,7 +109,8 @@ function bwDraw(ctx, rid, parts, pose, M, drawOne, o) {
   if (cw < 2 || ch < 2 || cw * ch > 8e6) return false;
   let cv = bwBuf.get(rid); if (!cv) { cv = makeCanvas(cw, ch); bwBuf.set(rid, cv); } else if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
   const bx = cv.getContext('2d'); bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, cw, ch); bx.setTransform(s, 0, 0, s, -x0 * s, -y0 * s);
-  for (const p of parts) drawOne(bx, p);
+  const rig = parts.filter(ppPgRigid);   // 🛡 not bent: drawn after, moved + turned with the warp at its joint
+  for (const p of parts) if (!rig.includes(p)) drawOne(bx, p);
   bx.setTransform(1, 0, 0, 1, 0, 0);
   // the grid over the box (a bit past it so a pulled edge still has room), rest in buffer pixels, moved in world coords
   const NX = 12, NY = clamp(Math.round(NX * bh / bw), 8, 32), G = [], src = { c: cv, x: 0, y: 0 };
@@ -120,6 +121,7 @@ function bwDraw(ctx, rid, parts, pose, M, drawOne, o) {
     for (const tr of [[0, 1, 2], [0, 2, 3]]) { const Mx = ppAffine3(tr.map(k => q[k][0]), tr.map(k => q[k][1])); if (Mx) ppPolyDraw(ctx, Mx, tr.map(k => q[k][0]), src, 1); }
   }
   ctx.restore();
+  for (const p of rig) { const R = ppPgRigidMat(ppPgTop(p), M, (x, y) => bwMLS(pins, x, y)); ctx.save(); if (R) ctx.transform(...R); drawOne(ctx, p); ctx.restore(); }
   return true;
 }
 
