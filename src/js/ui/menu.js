@@ -17,7 +17,7 @@ function helpHtml() {
 <li><b>🎬 Tạo chuyển động</b> (trong Sửa nét): chọn nét tay/chân/miệng → chọn kiểu Vẫy, Nhép miệng, Nhún, Lắc → xem thử → Tạo. Muốn vừa vẫy tay vừa nói: tạo vẫy tay trước, quay lại frame đầu, chọn miệng, chọn "Áp lên các frame sau có sẵn".</li>
 <li><b>🦴 Xương & biểu cảm</b> (trong Sửa nét): app tự gắn bộ xương, kéo chấm cho khớp; gán Mắt/Miệng/Lông mày (hoặc Tự đoán); chọn Thân (đi, chạy, nhảy, lăn lộn, vẫy tay, ăn mừng, ngã, thở) và/hoặc Mặt (chớp mắt, nói, cười, khóc, gào thét, giận, ngạc nhiên, buồn) → Tạo frame.</li>
 <li><b>🔑 Keyframe</b>: chỉ cần đặt tư thế ở vài frame chính (🔑), các frame ∿ ở giữa app tự tính và tự cập nhật khi bạn sửa keyframe. Chọn kiểu chuyển (mượt, nảy, vượt đà…).</li>
-<li><b>Kéo tay chân (IK)</b>: kéo bàn tay/bàn chân, cánh tay tự gập theo. <b>Tư thế</b>: chọn tư thế có sẵn (⭐) hoặc lưu tư thế của bạn. <b>↔ Lật nhân vật</b>: quay hướng.</li>
+<li><b>Kéo tay chân</b> (IK): kéo bàn tay/bàn chân, cánh tay tự gập theo. <b>Tư thế</b>: chọn tư thế có sẵn (⭐) hoặc lưu tư thế của bạn. <b>↔ Lật nhân vật</b>: quay hướng.</li>
 <li><b>✎ Vẽ lại mảnh</b> (tab Tạo dáng hoặc Mảnh & hình): chạm chọn mảnh (vd. giày, ống chân) rồi vẽ bằng 🖌 Bút, ⌫ Tẩy, 🪣 Đổ màu, 💧 Hút màu. Vẽ ra ngoài mép mảnh được (mảnh tự to ra). Sửa 1 lần là mọi frame đều đổi, mảnh vẫn cử động theo khớp. ↶ hoặc chạm 2 ngón = hoàn tác.</li>
 <li><b>Hình của mảnh</b>: mỗi mảnh có nhiều hình (miệng há/ngậm, mắt mở/nhắm, tay xoè/nắm) — ＋ Nhập hình (ảnh AI), ⧉ Nhân bản rồi ✎ Vẽ lại mảnh để sửa; chạm hình nhỏ để đổi ở frame đang xem. Mẫu Nói/Chớp mắt tự đổi hình nếu có.</li>
 <li><b>Nhiều nhân vật</b>: nhập ảnh nhân vật thứ 2 → Nhân vật ghép → chọn ＋ Thêm nhân vật. Mẫu và tư thế áp cho nhân vật đang chọn.</li>
