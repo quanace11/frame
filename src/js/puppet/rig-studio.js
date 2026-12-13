@@ -331,7 +331,6 @@ async function rsOpen(editRoot) {
     RS.sel = rid;
   } else await rsDraftLoad();
   rsBuild(); rsSync(); rsFit(); rsDraw();
-  if (!RS.pcs.length) toast('＋ Ảnh mảnh: chọn ảnh các bộ phận (đầu, thân, tay, chân…) trên nền trắng, chọn nhiều ảnh cùng lúc được', 5000);
 }
 async function rsClose(done, clearDraft) {
   if (!RS) return;
@@ -373,13 +372,14 @@ function rsBuild() {
   <button class="chip" id="rsUndo" title="Hoàn tác (trong xưởng)">↶</button><button class="chip" id="rsRedo" title="Làm lại">↷</button>
   <button class="chip" id="rsAdd" title="Nhập ảnh các bộ phận (chọn nhiều ảnh được). Giấy trắng quanh hình tự bỏ, mỗi khúc rời thành 1 mảnh">＋ Ảnh mảnh</button>
   <button class="chip on" id="rsDone">✓ Xong</button><button class="chip" id="rsClose" title="Đóng xưởng (mảnh đang ghép dở vẫn được giữ)">✕</button></div>
-<div class="rs-main"><canvas id="rsCv"></canvas><div class="rs-zoom"><button class="chip" data-rsz="-1">−</button><button class="chip" data-rsz="0">⛶</button><button class="chip" data-rsz="1">＋</button></div></div>
+<div class="rs-main"><canvas id="rsCv"></canvas><button class="rs-empty" id="rsEmpty" hidden>＋ Chọn ảnh các bộ phận<small>đầu, thân, tay, chân… vẽ rời trên nền trắng · chọn nhiều ảnh cùng lúc được</small></button><div class="rs-zoom"><button class="chip" data-rsz="-1">−</button><button class="chip" data-rsz="0">⛶</button><button class="chip" data-rsz="1">＋</button></div></div>
 <div class="rs-side"><div class="rs-hint" id="rsHint"></div><div class="rs-tools" id="rsTools"></div><div class="rs-props" id="rsProps"></div><div class="rs-strip" id="rsStrip"></div></div>
 <input type="file" id="rsFile" accept="image/*" multiple hidden>`;
   document.body.append(el); RS.el = el; RS.cv = el.querySelector('#rsCv');
   el.querySelectorAll('[data-rsm]').forEach(b => b.addEventListener('click', () => rsMode(b.dataset.rsm)));
   el.querySelector('#rsUndo').addEventListener('click', rsUndo); el.querySelector('#rsRedo').addEventListener('click', rsRedo);
   el.querySelector('#rsAdd').addEventListener('click', () => el.querySelector('#rsFile').click());
+  el.querySelector('#rsEmpty').addEventListener('click', () => el.querySelector('#rsFile').click());   // big button while the workshop is empty
   el.querySelector('#rsFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; rsImportFiles(fs); });
   el.querySelector('#rsDone').addEventListener('click', rsFinish);
   el.querySelector('#rsClose').addEventListener('click', () => rsClose(false));
@@ -644,6 +644,7 @@ const RS_HINT = {
   pose: 'Kéo tay / chân để gập thử quanh khớp (chỉ xem thử, không lưu). Khớp chưa đúng thì sang 🦴 Xương kéo chấm khớp.'
 };
 function rsSync() {
+  { const b = RS && RS.el && RS.el.querySelector('#rsEmpty'); if (b) b.hidden = !!RS.pcs.length; }
   if (!RS || !RS.el) return; const el = RS.el, sel = rsPc(RS.sel);
   el.querySelectorAll('[data-rsm]').forEach(b => b.classList.toggle('on', b.dataset.rsm === RS.mode));
   el.querySelector('#rsUndo').disabled = !RS.undo.length; el.querySelector('#rsRedo').disabled = !RS.redo.length;
