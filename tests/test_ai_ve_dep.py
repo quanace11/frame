@@ -59,19 +59,19 @@ async def main():
         await pg.evaluate('undo()'); await pg.wait_for_timeout(100)
 
         # ---- 🪄 AI vẽ đẹp: no key → message, no request
-        await pg.click('#aiFxBtn'); await pg.wait_for_timeout(300); await pg.screenshot(path='ai_fx_dialog.png')
+        await pg.evaluate("document.getElementById('aiFxBtn').click()"); await pg.wait_for_timeout(300); await pg.screenshot(path='ai_fx_dialog.png')
         await pg.click('#axGo'); print('no key msg', 'Chưa có key' in await pg.inner_text('#axErr'), len(reqs) == 0)
         await pg.click('.dlg .btns >> text=Đóng'); await pg.wait_for_timeout(200)
         await pg.evaluate("localStorage.setItem('fs-gemini-key','TEST-KEY-xyz')")
         # empty frame → message
         await pg.evaluate("(async()=>{await addFrame();})()"); await pg.wait_for_timeout(200)
-        await pg.click('#aiFxBtn'); await pg.wait_for_timeout(300); await pg.click('#axGo'); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.getElementById('aiFxBtn').click()"); await pg.wait_for_timeout(300); await pg.click('#axGo'); await pg.wait_for_timeout(200)
         print('empty frame msg', 'Frame còn trống' in await pg.inner_text('#axErr'), len(reqs) == 0)
         await pg.click('.dlg .btns >> text=Đóng'); await pg.wait_for_timeout(200)
         await pg.evaluate("undo()"); await pg.evaluate("selectFrame(0)"); await pg.wait_for_timeout(200)
         # ✨ clean the sketch on frame 1
         sketch = await pg.evaluate("inkN(S.frames[0].canvas)")
-        await pg.click('#aiFxBtn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.getElementById('aiFxBtn').click()"); await pg.wait_for_timeout(300)
         await pg.click('#axGo'); await pg.wait_for_function("document.getElementById('axBusy').hidden && !document.getElementById('axPut').disabled", timeout=20000)
         rq = reqs[-1]; parts = rq['body']['contents'][0]['parts']; imgs = [x for x in parts if 'inline_data' in x]
         print('key only in header', rq['headers'].get('x-goog-api-key') == 'TEST-KEY-xyz' and 'TEST-KEY' not in rq['url'])
@@ -89,7 +89,7 @@ async def main():
         print('one undo brings the sketch back', await pg.evaluate("inkN(S.frames[0].canvas)") == sketch)
 
         # ---- 🎨 colour only: lines stay, colour goes to Màu
-        await pg.click('#aiFxBtn'); await pg.wait_for_timeout(300); await pg.click('[data-ax=color]'); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.getElementById('aiFxBtn').click()"); await pg.wait_for_timeout(300); await pg.click('[data-ax=color]'); await pg.wait_for_timeout(200)
         print('replace option hidden for colour', await pg.evaluate("document.getElementById('axRepRow').hidden"))
         await pg.click('#axGo'); await pg.wait_for_function("document.getElementById('axBusy').hidden && !document.getElementById('axPut').disabled", timeout=20000)
         await pg.click('#axPut'); await pg.wait_for_timeout(300); await pg.evaluate("commitFloating()"); await pg.wait_for_timeout(200)
@@ -97,7 +97,7 @@ async def main():
         await pg.evaluate("undo()"); await pg.wait_for_timeout(200)
 
         # ---- 🎞 AI in-between: both key frames sent, a new frame goes between them
-        await pg.click('#aiFxBtn'); await pg.wait_for_timeout(300); await pg.click('[data-ax=ib]'); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.getElementById('aiFxBtn').click()"); await pg.wait_for_timeout(300); await pg.click('[data-ax=ib]'); await pg.wait_for_timeout(300)
         print('two key frames shown', await pg.evaluate("!document.getElementById('axSrcB').hidden"))
         await pg.click('#axGo'); await pg.wait_for_function("document.getElementById('axBusy').hidden && !document.getElementById('axPut').disabled", timeout=20000)
         parts = reqs[-1]['body']['contents'][0]['parts']

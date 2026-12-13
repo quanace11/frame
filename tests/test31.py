@@ -29,7 +29,7 @@ async def main():
         await pg.route('https://generativelanguage.googleapis.com/**', handle)
         await pg.goto('http://localhost:8800/index.html'); await pg.wait_for_timeout(1000)
         await pg.click('text=Bắt đầu vẽ')
-        await pg.click('#aiCharBtn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.getElementById('aiCharBtn').click()"); await pg.wait_for_timeout(300)
         await pg.screenshot(path='ai_dialog.png')
         # no key yet → clear message, no request sent
         await pg.click('#aiGoBtn'); print('no key msg', 'Chưa có key' in await pg.inner_text('#aiErr'), 'requests', len(reqs))
@@ -94,7 +94,7 @@ async def main():
         # library persists after reload; delete works
         await pg.reload(); await pg.wait_for_timeout(1000)
         if await pg.is_visible('text=Bắt đầu vẽ'): await pg.click('text=Bắt đầu vẽ')
-        await pg.click('#aiCharBtn'); await pg.wait_for_timeout(400)
+        await pg.evaluate("document.getElementById('aiCharBtn').click()"); await pg.wait_for_timeout(400)
         n = await pg.locator('.ai-item').count(); await pg.click('.ai-item [data-a=del] >> nth=0'); await pg.wait_for_timeout(300)
         print('persisted + delete', n, '->', await pg.locator('.ai-item').count())
         print('key kept after reload', 'Đã có key' in await pg.inner_text('#aiKeyState'))

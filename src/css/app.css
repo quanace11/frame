@@ -186,6 +186,7 @@ body:not([data-tool=brush]) #shapeBtn,body:not([data-tool=brush]) #clipBtn,body:
 #tlGrip{position:absolute;left:50%;top:-14px;transform:translateX(-50%);z-index:4;width:220px;height:28px;border-radius:14px;background:var(--panel);border:1px solid var(--line);box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;color:var(--muted);font-size:11px}
 #tlGrip i{display:block;width:72px;height:6px;border-radius:3px;background:var(--line)}
 #tlGrip:hover i,#tlGrip.on i{background:var(--accent)} #tlGrip.on{color:var(--accent)}
+#tlGrip span{display:none} #tlGrip.on span{display:block}   /* the % only while dragging: at rest it looked like a second zoom bar */
 #tlGrip span{min-width:38px;background:var(--panel);border-radius:8px;padding:0 4px;text-align:center;font-variant-numeric:tabular-nums}
 /* Collapsible regions: each one folds into a small floating button on the stage */
 #app.hide-rail #rail,#app.hide-top #top,#app.hide-tl #tl{display:none}
@@ -347,6 +348,14 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
   #app{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"rail top" "rail stage" "rail tl"}
   #tl,#top,#tlBar{min-width:0}
 }
+/* Portrait tablet: the frame bar's buttons on ONE scrolling row too (they took 3-4 rows = ~150 px of drawing area),
+   the actions used all the time first; rarely used ones (thời lượng nhanh, Xoá hết…) are a swipe away */
+@media (orientation:portrait){
+  #tlBar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)} #tlBar::-webkit-scrollbar{display:none}
+  #tlBar > *{flex:none}
+  #playBtn,#loopBtn{order:-3} #dupBtn,#addBtn,#pasteBtn,#ibBtn,#moveL,#moveR{order:-2} #lgBtn,#atlBtn,#tlHide{order:-1}
+  #tlBar .spacer{display:none}
+}
 @media (orientation:landscape) and (max-height:900px){
   #rail{display:grid;width:118px;grid-template-columns:repeat(2,52px);grid-auto-rows:min-content;align-content:start;gap:3px;padding:6px 5px}
   #rail .tool{width:52px} #rail .rail-sep{grid-column:1/-1}
@@ -366,7 +375,9 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
   #favAddBtn{min-width:40px}
   .layer .eye{min-width:40px}
 }
-#delAllBtn{margin-left:12px}   /* keep "Xoá hết" a little apart from "Xoá" so a finger does not hit the wrong one */
+#delAllBtn{margin-left:12px}
+/* 🪄 AI vẽ đẹp / 🤖 AI nhân vật need a paid Gemini key: off the top bar (still in Menu) so the bar has room for tools that work offline */
+#aiFxBtn,#aiCharBtn{display:none}   /* keep "Xoá hết" a little apart from "Xoá" so a finger does not hit the wrong one */
 /* the rail scrolls when the screen is short (iPad portrait): Menu stays pinned at its bottom instead of hiding below the fold */
 #rail > #menuBtn{position:sticky;bottom:-8px;z-index:1;background:var(--panel);box-shadow:0 -10px 12px -6px var(--panel)}
 /* 🗂 Layer panel + − 100% + on narrow / portrait screens: smaller, and under the tool panels at the bottom */
