@@ -1,7 +1,22 @@
 /* ===== 🧍 character library: save a cut-out character once (pieces, pivots, roles, mouth/eye pictures), drop it into any project =====
-   IndexedDB: "char-lib" = [{id, name, t, n, thumb: Blob, rx?}] (newest first), "char:<id>" = {w, h, parts: [{…part, png, alts: [{png, dx, dy}]}], pose?}
-   (rx = nhận qua 📮 / 📥: khoá chống lưu trùng; pose = dáng lúc gửi, theo id mảnh cũ) */
-const CHAR_LIB_KEY = 'char-lib', CHAR_LIB_MAX = 60;
+   IndexedDB: "char-lib" = [{id, name, t, n, thumb: Blob, rx?, v?, vers?, note?, voice?, from?}] (newest first), "char:<id>" = {w, h, parts: [{…part, png, alts: [{png, dx, dy}]}], pose?, thumb?}
+   (rx = nhận qua 📮 / 📥: khoá chống lưu trùng; pose = dáng lúc gửi, theo id mảnh cũ)
+   📋 Hồ sơ gốc (Character Master, char-master.js): mỗi mục kho là 1 hồ sơ có phiên bản. "char:<id>" = bản đang dùng (v),
+   bản cũ ở "char:<id>@<v>"; vers = [{v, t, n, note}] mới trước. Kho cũ (không có v/vers) = v1, đọc được như trước.
+   Nhân vật thêm vào dự án nhớ hồ sơ của nó: mảnh gốc cm = {id, v}, mỗi mảnh cmp = id mảnh trong hồ sơ (lưu qua ppPartMeta). */
+const CHAR_LIB_KEY = 'char-lib', CHAR_LIB_MAX = 60, CHAR_VER_MAX = 30;
+const charVer = e => (e && e.v) || 1;
+const charVers = e => e.vers && e.vers.length ? e.vers : [{ v: charVer(e), t: e.t, n: e.n }];
+// the record of one version of a kho entry (current version when v is left out)
+async function charRecOf(id, v) {
+  const e = (await charLib()).find(x => x.id === id); if (!e) return null;
+  try { return (await idbGet(!v || v === charVer(e) ? 'char:' + id : `char:${id}@${v}`)) || null; } catch (err) { return null; }
+}
+// delete every record of a kho entry (current + older versions)
+async function charDelRecs(e) {
+  try { await idbDel('char:' + e.id); } catch (err) {}
+  for (const x of charVers(e)) if (x.v !== charVer(e)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) {} }
+}
 async function charLib() { try { return (await idbGet(CHAR_LIB_KEY)) || []; } catch (e) { return []; } }
 const charBaseName = n => String(n || '').replace(/ \((NV\d+|kho)\)$/, '');
 // the pieces of the character that holds part p, parents before children
@@ -17,33 +32,72 @@ function charThumb(parts, size = 160) {
 async function charLibSave() {
   const sel = ppPart(ppSel); if (!sel) { toast('Chạm chọn một mảnh của nhân vật cần lưu'); return; }
   const parts = charParts(sel), root = parts.find(q => !q.parent) || parts[0];
-  let name = charBaseName(root.name); if (/^(Thân|Đầu|Hình \d+|Cả ảnh)?$/.test(name)) name = '';
-  const v = await modal({ title: '💾 Lưu vào Kho nhân vật', html: `<p>Lưu <b>${parts.length} mảnh</b> (khớp, vai trò, hình mắt/miệng) để thêm vào dự án khác chỉ bằng 1 chạm.</p><label class="lbl">Tên nhân vật<br><input id="chName" maxlength="40" value="${escHtml(name || 'Nhân vật ' + ((await charLib()).length + 1))}" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px"></label>`,
-    buttons: [{ label: 'Huỷ', value: null }, { label: '💾 Lưu', primary: true, action: () => { name = $('#chName').value.trim() || 'Nhân vật'; } , value: true }] });
+  const L0 = await charLib(), mine = root.cm && L0.find(e => e.id === root.cm.id);
+  let name = mine ? mine.name : charBaseName(root.name); if (/^(Thân|Đầu|Hình \d+|Cả ảnh)?$/.test(name)) name = '';
+  let note = '';
+  const inp = 'width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px';
+  const verBtn = mine ? [{ label: `💾 Phiên bản mới v${charVer(mine) + 1}`, primary: true, value: 'ver', action: () => { note = $('#chNote').value.trim(); } }] : [];
+  const v = await modal({ title: '💾 Lưu vào Kho nhân vật', html: `<p>Lưu <b>${parts.length} mảnh</b> (khớp, vai trò, hình mắt/miệng) để thêm vào dự án khác chỉ bằng 1 chạm.</p>
+${mine ? `<p class="cmSaveMine">Nhân vật này thuộc hồ sơ <b>${escHtml(mine.name)}</b> (đang là v${charVer(mine)}). <b>Phiên bản mới</b> giữ lại các bản cũ trong 📋 Hồ sơ; <b>Nhân vật mới</b> tạo hồ sơ riêng.</p>
+<label class="lbl">Ghi chú phiên bản (tuỳ chọn)<br><input id="chNote" maxlength="80" placeholder="vd. áo mới, sửa mắt" style="${inp}"></label><br>` : ''}
+<label class="lbl">Tên nhân vật${mine ? ' (khi lưu thành nhân vật mới)' : ''}<br><input id="chName" maxlength="40" value="${escHtml(name || 'Nhân vật ' + (L0.length + 1))}" style="${inp}"></label>`,
+    buttons: [{ label: 'Huỷ', value: null }, { label: mine ? '🧍 Nhân vật mới' : '💾 Lưu', primary: !mine, action: () => { name = $('#chName').value.trim() || 'Nhân vật'; }, value: true }, ...verBtn] });
   if (!v) return;
-  await charLibStore(parts, name);
+  if (v === 'ver') await charLibStore(parts, mine.name, { into: mine.id, note });
+  else await charLibStore(parts, name);
 }
-// save the pieces of one character into the kho under this name (true = saved)
-async function charLibStore(parts, name) {
-  const ids = new Set(parts.map(q => q.id));
+// the id a piece has inside its 📋 hồ sơ (pieces added from the kho keep the kho's id in cmp)
+const charRid = q => q.cmp || q.id;
+// save the pieces of one character into the kho under this name; opt.into = add a new version to that hồ sơ.
+// The character in the project is linked to the hồ sơ (cm/cmp) unless opt.link === false. Returns {id, v} (null = failed).
+async function charLibStore(parts, name, opt = {}) {
+  const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
-  const rec = { w: W, h: H, parts: parts.map(q => ({ ...ppPartMeta(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? q.parent : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
-  const id = 'ch' + Date.now().toString(36), thumb = await toBlob(charThumb(parts));
-  try {
-    await idbPut('char:' + id, rec);
-    const L = await charLib(); L.unshift({ id, name, t: Date.now(), n: parts.length, thumb });
-    for (const old of L.splice(CHAR_LIB_MAX)) { try { await idbDel('char:' + old.id); } catch (e) {} }
-    await idbPut(CHAR_LIB_KEY, L);
-  } catch (e) { console.error(e); toast('Chưa lưu được vào kho (bộ nhớ máy đầy?)'); return false; }
-  toast(`Đã lưu "${name}" vào 🧍 Kho nhân vật — mở dự án khác rồi bấm 🧍 Kho nhân vật để thêm`, 4000);
-  return true;
+  const thumb = await toBlob(charThumb(parts));
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, cm: null, cmp: null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note });
+  if (!out) return null;
+  if (opt.link !== false) charLink(parts, out.id, out.v);
+  toast(opt.into ? `Đã lưu phiên bản v${out.v} của "${name}" — bản cũ vẫn ở 📋 Hồ sơ` : `Đã lưu "${name}" vào 🧍 Kho nhân vật — mở dự án khác rồi bấm 🧍 Kho nhân vật để thêm`, 4000);
+  return out;
 }
-async function charLibAdd(id) {
-  let rec = null; try { rec = await idbGet('char:' + id); } catch (e) {}
-  return !!(await charAddRec(rec));
+// write a record into the kho: a new hồ sơ, or (o.into) the next version of one (the version it replaces is kept as char:<id>@<v>)
+async function charPutRec(rec, o) {
+  const t = Date.now(), L = await charLib();
+  try {
+    const e = o.into && L.find(x => x.id === o.into);
+    if (e) {
+      const v0 = charVer(e), v = Math.max(v0, ...charVers(e).map(x => x.v)) + 1, cur = await idbGet('char:' + e.id);
+      if (cur) await idbPut(`char:${e.id}@${v0}`, cur);
+      await idbPut('char:' + e.id, rec);
+      const vers = [{ v, t, n: o.n, ...(o.note ? { note: o.note } : {}) }, ...charVers(e)];
+      for (const x of vers.splice(CHAR_VER_MAX)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) {} }
+      Object.assign(e, { v, vers, t, n: o.n, thumb: o.thumb || e.thumb });
+      L.splice(L.indexOf(e), 1); L.unshift(e);
+      await idbPut(CHAR_LIB_KEY, L);
+      return { id: e.id, v };
+    }
+    const id = 'ch' + t.toString(36) + Math.random().toString(36).slice(2, 5);
+    await idbPut('char:' + id, rec);
+    L.unshift({ id, name: o.name, t, n: o.n, thumb: o.thumb, v: 1, vers: [{ v: 1, t, n: o.n, ...(o.note ? { note: o.note } : {}) }], ...(o.extra || {}) });
+    for (const old of L.splice(CHAR_LIB_MAX)) await charDelRecs(old);
+    await idbPut(CHAR_LIB_KEY, L);
+    return { id, v: 1 };
+  } catch (e) { console.error(e); toast('Chưa lưu được vào kho (bộ nhớ máy đầy?)'); return null; }
+}
+// remember which hồ sơ (and version) a character in the project comes from. Not an undo step of its own.
+function charLink(parts, id, v) {
+  histFlush();
+  const ids = new Set(parts.map(q => q.id));
+  for (const q of parts) { q.cmp = charRid(q); if (!q.parent || !ids.has(q.parent)) q.cm = { id, v }; else delete q.cm; }
+  histRebase(); scheduleSave();
+}
+async function charLibAdd(id, v) {
+  const L = await charLib(), e = L.find(x => x.id === id), rec = await charRecOf(id, v);
+  return !!(await charAddRec(rec, e ? { id, v: v || charVer(e) } : null));
 }
 // add a saved character record ({w, h, parts}) to this project as a new layer; returns {old part id → new id} (null = failed)
-async function charAddRec(rec) {
+async function charAddRec(rec, link) {
   if (!rec || !rec.parts || !rec.parts.length) { toast('Không đọc được nhân vật này'); return null; }
   if (playing) stopPlay();
   let idMap = null;
@@ -60,6 +114,8 @@ async function charAddRec(rec) {
       for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) {} }
       parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
+    if (link) for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (q.parent) delete q.cm; else q.cm = { ...link }; }
+    else for (const q of parts) { delete q.cm; delete q.cmp; }
     ppPushChar(parts);   // like a freshly cut character: it appears from the frame being edited on
     // a character sent from another device (📮) keeps the pose it was sent in, on the frames where it shows
     if (rec.pose) for (let i = S.cur; i < S.frames.length; i++) {
@@ -76,7 +132,7 @@ async function charLibDialog() {
   if (ppSetup) { toast('Đang cắt nhân vật — xong bước cắt rồi mở kho'); return; }
   const urls = [];
   const sel = S.pp && ppPart(ppSel);
-  modal({ title: '🧍 Kho nhân vật của tôi', html: `<p style="margin-top:0">Chạm một nhân vật để thêm vào dự án này (xuất hiện từ frame đang chọn). Nhân vật lưu trên máy này, dùng được ở mọi dự án.</p>
+  modal({ title: '🧍 Kho nhân vật của tôi', html: `<p style="margin-top:0">Chạm một nhân vật để thêm vào dự án này (xuất hiện từ frame đang chọn). Nhân vật lưu trên máy này, dùng được ở mọi dự án. 📋 = hồ sơ gốc: thông tin, phiên bản, nhân bản.</p>
 ${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu nhân vật chứa mảnh đang chọn">💾 Lưu nhân vật đang chọn</button></div>' : ''}
 <div id="chList" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"></div>`, buttons: [{ label: 'Đóng', value: null }], onOpen: (ov, close) => {
     ov.querySelector('.dlg').classList.add('wide');
@@ -86,10 +142,11 @@ ${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu n
       if (!L.length) { el.innerHTML = '<span class="lbl" style="font-size:14px">Chưa có nhân vật nào. Cắt một nhân vật ghép, chọn một mảnh của nó rồi bấm 💾 Lưu.</span>'; return; }
       for (const e of L) {
         const d = document.createElement('div'); d.className = 'ch-item'; d.dataset.id = e.id;
-        d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:112px';
+        d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:144px';
         const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
-        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:112px;height:120px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.n} mảnh</div><div style="display:flex;gap:4px"><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
+        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? '<div class="cmNew" style="font-size:12px;color:var(--accent)">🔄 Có bản mới hơn bản trong dự án</div>' : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
         d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); if (await charLibAdd(e.id)) await ppAskNew(ppCharOf(ppPart(ppSel))); });
+        d.querySelector('[data-a=prof]').addEventListener('click', async () => { ov.style.display = 'none'; const k = await cmProfileDialog(e.id); if (k) { close(null); return; } ov.style.display = ''; if (ov.isConnected) show(); });
         d.querySelector('[data-a=ren]').addEventListener('click', async () => {
           const L2 = await charLib(), it = L2.find(x => x.id === e.id); if (!it) return;
           ov.style.display = 'none'; let nn = null;
@@ -102,7 +159,7 @@ ${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu n
           const ok = await modal({ title: `Xoá "${e.name}" khỏi kho?`, html: '<p>Chỉ xoá trong kho. Nhân vật đã thêm vào các dự án vẫn còn nguyên.</p>', buttons: [{ label: 'Huỷ', value: false }, { label: 'Xoá', value: true, cls: 'danger' }] });
           ov.style.display = '';
           if (!ok) return;
-          const L2 = (await charLib()).filter(x => x.id !== e.id); await idbPut(CHAR_LIB_KEY, L2); try { await idbDel('char:' + e.id); } catch (err) {} show();
+          const L2 = (await charLib()).filter(x => x.id !== e.id); await idbPut(CHAR_LIB_KEY, L2); await charDelRecs(e); show();
         });
         el.append(d);
       }
