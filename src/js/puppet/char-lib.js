@@ -54,7 +54,7 @@ async function charLibStore(parts, name, opt = {}) {
   const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, cm: null, cmp: null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, cm: null, cmp: null, vw: null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);

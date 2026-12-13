@@ -43,6 +43,7 @@ async function cmApplyRec(rootId, rec, link) {
       if (q) {
         const keep = { id: q.id, z: q.z }; for (const k of ['lname', 'lh', 'lk']) if (q[k]) keep[k] = q[k];
         if (m === mRoot) {
+          if (q.vw) keep.vw = q.vw;   // 🔄 views are this project's own
           keep.parent = q.parent || null; keep.cm = link ? { ...link } : q.cm; if (!keep.cm) delete keep.cm;
           const own = (q.sets || []).filter(s => !(m.sets || []).some(x => x.id === s.id));   // 👕😀 sets made in this project stay
           if (own.length || m.sets) keep.sets = [...(m.sets || []), ...own];
