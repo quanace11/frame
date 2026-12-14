@@ -34,12 +34,13 @@ async def main():
             ok(f'{W}: new layers stand side by side', len(set(cx)) == 3 and min(abs(a-b) for i,a in enumerate(cx) for b in cx[i+1:]) > 150, cx)
             await pg.click('#lgBtn'); await pg.wait_for_timeout(400)
             ok(f'{W}: Dòng layer folds the frame pictures', await pg.evaluate("document.getElementById('tl').classList.contains('collapsed')"))
-            pr = await pg.evaluate("(()=>{const s=stage.getBoundingClientRect(),p=document.getElementById('ppbar').getBoundingClientRect(),l=document.getElementById('lyrPanel').getBoundingClientRect();return {sw:s.width,sh:s.height,pl:p.left-s.left,pw:p.width,ph:p.height,lr:l.right-s.left}})()")
+            pr = await pg.evaluate("(()=>{const s=stage.getBoundingClientRect(),p=document.getElementById('ppbar').getBoundingClientRect(),l=document.getElementById('lyrPanel').getBoundingClientRect();return {sw:s.width,sh:s.height,pl:p.left-s.left,pr:p.right-s.left,pw:p.width,ph:p.height,ll:l.hidden||!l.width?s.width:l.left-s.left}})()")
             # the frame on screen: height in css px
             fh = await pg.evaluate('H*vs/DPR'); fx = await pg.evaluate('[vtx/DPR, (W*vs+vtx)/DPR]')
             if land:
-                ok('landscape: Ghép docks on the right', pr['pl'] > pr['sw'] * 0.6 and pr['ph'] > pr['sh'] * 0.8, pr)
-                ok('landscape: frame sits between the panels', fx[0] >= pr['lr'] - 2 and fx[1] <= pr['pl'] + 2, [fx, pr])
+                # Giao diện 4/5: Bảng bên (Thuộc tính · Layer · Kho) is the right column, so Ghép docks on the left
+                ok('landscape: Ghép docks on the left', pr['pr'] < pr['sw'] * 0.4 and pr['ph'] > pr['sh'] * 0.8, pr)
+                ok('landscape: frame sits between the panels', fx[0] >= pr['pr'] - 2 and fx[1] <= pr['ll'] + 2, [fx, pr])
             ok(f'{W}: frame keeps a usable size', fh > pr['sh'] * (0.85 if land else 0.45), [fh, pr['sh']])
             # a finger on the corner handle (outside the picture) scales instead of panning
             rid = await pg.evaluate('ppSel'); d2s = lambda x,y: pg.evaluate('([x,y])=>[(x*vs+vtx)/DPR,(y*vs+vty)/DPR]',[x,y])

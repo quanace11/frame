@@ -87,7 +87,7 @@ function onionTint(f, col) {
 /* ========= Render ========= */
 let playing = false, playCanvas = null;
 function render() {
-  rq = false;
+  rq = false; sdTick();   // bảng bên: tab Thuộc tính theo dáng đang sửa
   const c = vctx;
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   c.fillStyle = '#0f1013'; c.fillRect(0, 0, view.width, view.height);

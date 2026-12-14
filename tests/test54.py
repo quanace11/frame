@@ -47,6 +47,7 @@ async def main():
         await draw([(400, 400), (400, 400)]); await draw([(800, 400), (800, 400)]); await pg.wait_for_timeout(100)
         assert await pg.evaluate(f"({COLA})([400,400])") == 255 and await pg.evaluate(f"({COLA})([800,400])") == 255
         await pg.click('.tool[data-tool=vedit]'); await pg.click('[data-vdm=move]')
+        await pg.wait_for_timeout(300)   # Sửa nét: the options bar + Sửa nét bar change height, the frame refits 60 ms later
         await draw([(300, 400), (300, 400)]); assert await pg.evaluate("[...vsel].join()") == 'Q'
         await draw([(300, 420), (350, 520), (300, 620)])
         old, new, other = [await pg.evaluate(f"({COLA})({q})") for q in ([400, 330], [400, 580], [800, 400])]

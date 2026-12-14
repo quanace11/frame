@@ -32,8 +32,6 @@
       <svg viewBox="0 0 24 24"><path d="M4 6V4h12v2M10 4v13M7 17h6"/><path d="M17 11l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.4-2.5 1.4.5-2.8-2-2 2.8-.4z" fill="currentColor"/></svg>Chữ & FX</button>
     <button class="tool" id="camToolBtn" title="🎥 Camera của phim: zoom vào mặt, đẩy vào, lia máy (kéo khung camera trên hình, kéo góc để phóng to/thu nhỏ)">
       <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>Camera</button>
-    <button class="tool" id="lyrBtn" title="🗂 Layer như Adobe Animate: mỗi nhân vật / ảnh là 1 layer, kéo ≡ để đổi ai đứng trước, ẩn, khoá">
-      <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>Layer</button>
     <button class="tool" id="importBtn" title="Nhập ảnh: ảnh mờ để đồ, tách nhân vật, chuyển thành nét">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Nhập ảnh</button>
     <button class="tool gon-only" id="sendBtn" title="📤 Gửi nhân vật đang chọn sang máy khác (📮 Hộp thư hoặc chia sẻ file)">
@@ -92,12 +90,12 @@
     <button class="chip small" id="symBtn" title="Vẽ đối xứng: nét vẽ bên này tự hiện ở bên kia (mặt, thân nhân vật)">⇋ Đối xứng</button>
     <button class="chip small" id="snapBtn" title="Hút nét: vẽ lệch sẽ tự kéo vào nét cũ gần nhất (nét frame này, frame trước khi bật Onion, ảnh mờ)" aria-label="Hút nét"><b class="tico">🧲</b><span class="tlbl"> Hút nét</span></button>
     <button class="chip small" id="pressBtn" title="Nét thay đổi theo lực nhấn bút">Lực nhấn</button>
-    <button class="chip small on" id="wizBtn" title="Trợ lý làm video từng bước">🚀 Làm nhanh</button><button class="chip small" id="aiFxBtn" title="AI vẽ đẹp: làm sạch nét phác, tô màu, vẽ frame giữa (Google Gemini, dùng key của bạn)">🪄 AI vẽ đẹp</button><button class="chip small" id="aiCharBtn" title="AI tạo nhân vật hoạt hình từ ảnh chụp (Google Gemini, dùng key của bạn)">🤖 AI nhân vật</button><button class="chip small" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay">🎨 Kho hình</button>
+    <button class="chip small on" id="wizBtn" title="Trợ lý làm video từng bước">🚀 Làm nhanh</button><button class="chip small" id="aiFxBtn" title="AI vẽ đẹp: làm sạch nét phác, tô màu, vẽ frame giữa (Google Gemini, dùng key của bạn)">🪄 AI vẽ đẹp</button><button class="chip small" id="aiCharBtn" title="AI tạo nhân vật hoạt hình từ ảnh chụp (Google Gemini, dùng key của bạn)">🤖 AI nhân vật</button>
     </div>
     </div>
     <span class="spacer"></span>
     <div id="topRight">
-    <button class="chip small" id="projBtn" title="Danh sách dự án">📁 Dự án</button><span id="saveState"></span><button class="chip small" id="syncState" hidden title="Đồng bộ giữa các máy">☁</button><button class="chip small" id="menuBtn" title="Menu">
+    <button class="chip small" id="projBtn" title="Danh sách dự án">📁 Dự án</button><span id="saveState"></span><button class="chip small" id="syncState" hidden title="Đồng bộ giữa các máy">☁</button><button class="chip small" id="lyrBtn" title="Bảng bên: Thuộc tính · Layer · Kho (Y)" aria-label="Bảng bên"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg><span class="sdBtnL">Bảng</span></button><button class="chip small" id="menuBtn" title="Menu">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
     <button class="chip small hidebtn" id="topHide" title="Thu gọn thanh này thành 1 nút nhỏ để vùng vẽ rộng hơn" aria-label="Thu gọn thanh trên">▴</button>
     </div>
@@ -373,10 +371,20 @@
     </div>
     <div id="flipNav" title="Lật frame ngay trên khung vẽ"><button id="fnPrev" title="Frame trước (giữ để lật xem nhanh rồi thả ra quay lại)">◀</button><span id="fnLbl">1/1</span><button id="fnNext" title="Frame sau (giữ để lật xem nhanh)">▶</button><button id="fnAdd" title="Frame trống mới ngay sau, bật Onion để đồ theo frame này (giữ lâu: nhân bản frame này để sửa tiếp)">＋</button></div>
     <div id="playHint" hidden>Đang phát — chạm vào khung để dừng</div>
-    <div id="lyrPanel" hidden>
-      <div class="lyrHead"><b>🗂 Layer</b><span class="lbl">trên = đứng trước</span><button id="lyrClose" title="Đóng">✕</button></div>
-      <div id="lyrList"></div>
-      <div class="lyrFoot"><button id="lyrAdd" title="Nhập ảnh thành layer mới">＋ Ảnh</button><button id="lyrUp" title="Đưa layer đang chọn lên trước">▲</button><button id="lyrDown" title="Đưa layer đang chọn ra sau">▼</button><button id="lyrRen" title="Đổi tên layer">✎</button><button id="lyrCut" title="✂ Cắt layer đang chọn thành nhân vật: khoanh từng bộ phận ngay trên layer này">✂</button><button id="lyrDel" title="Xoá layer đang chọn">🗑</button></div>
+    <div id="lyrPanel" hidden data-tab="layer">
+      <div class="lyrHead sdTabs" role="tablist"><button class="sdTab" data-sd="props" role="tab">Thuộc tính</button><button class="sdTab" data-sd="layer" role="tab">Layer</button><button class="sdTab" data-sd="kho" role="tab">Kho</button><button id="lyrClose" title="Đóng bảng" aria-label="Đóng bảng">✕</button></div>
+      <div class="sdPane" data-pane="props" id="sdProps"></div>
+      <div class="sdPane" data-pane="layer">
+        <div class="sdHint">Trên = đứng trước. Kéo ≡ để đổi chỗ</div>
+        <div id="lyrList"></div>
+        <div class="lyrFoot"><button id="lyrAdd" title="Nhập ảnh thành layer mới">＋ Ảnh</button><button id="lyrUp" title="Đưa layer đang chọn lên trước">▲</button><button id="lyrDown" title="Đưa layer đang chọn ra sau">▼</button><button id="lyrRen" title="Đổi tên layer">✎</button><button id="lyrCut" title="✂ Cắt layer đang chọn thành nhân vật: khoanh từng bộ phận ngay trên layer này">✂</button><button id="lyrDel" title="Xoá layer đang chọn">🗑</button></div>
+      </div>
+      <div class="sdPane" data-pane="kho" id="sdKho">
+        <button class="sdKhoI" data-kho="char"><b>🧍</b><span>Kho nhân vật<small>Nhân vật đã lưu, dùng chung mọi dự án</small></span></button>
+        <button class="sdKhoI" data-kho="part"><b>🧩</b><span>Kho bộ phận<small>Đầu, thân, tay, chân để đổi nhanh</small></span></button>
+        <button class="chip small sdKhoI" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay"><b>🎨</b><span>Kho hình<small>Hiệu ứng động, mắt, miệng, tay</small></span></button>
+        <button class="sdKhoI" data-kho="scene"><b>🏞</b><span>Nền vẽ sẵn<small>Phòng, lớp học, phố, sân bóng…</small></span></button>
+      </div>
     </div>
   </main>
 
@@ -556,6 +564,7 @@
 <script src="js/ui/pickers.js"></script>
 <script src="js/ui/tool-groups.js"></script>
 <script src="js/ui/options-bar.js"></script>
+<script src="js/ui/side-panel.js"></script>
 <script src="js/ui/modal.js"></script>
 <script src="js/project/persistence.js"></script>
 <script src="js/project/zip.js"></script>

@@ -12,7 +12,7 @@ function optCtx() {
 }
 // nút trong "Thêm…" theo ngữ cảnh (nút thật được dời vào hộp rồi trả về #moreHold khi đóng, như 🖼 Nền ▾)
 const OPT_MORE = { draw: ['symBtn', 'snapBtn', 'pressBtn'], erase: ['symBtn', 'pressBtn'], vedit: ['pressBtn'], ppd: ['pressBtn'] };
-const OPT_ALWAYS = ['wizBtn', 'assetBtn'];
+const OPT_ALWAYS = ['wizBtn'];
 function optSync() {
   const top = document.getElementById('top'); if (!top) return;
   const c = optCtx(); if (top.dataset.ctx !== c) { top.dataset.ctx = c; if (popEl && popEl.classList.contains('morePop')) closePop(); }
@@ -28,7 +28,7 @@ function optMorePop() {
   const d = openPop(btn, `<div class="more-h">Thêm tuỳ chọn</div>${rows}`, 'morePop');
   d.querySelectorAll('.more-row').forEach(r => r.prepend($('#' + r.dataset.k)));
   d._onClose = () => d.querySelectorAll('.more-row > button').forEach(b => hold.append(b));
-  // bật/tắt (Đối xứng, Hút nét, Lực nhấn) để hộp mở cho thấy trạng thái mới; mở hộp khác (Làm nhanh, Kho hình) thì đóng
+  // bật/tắt (Đối xứng, Hút nét, Lực nhấn) để hộp mở cho thấy trạng thái mới; mở hộp khác (Làm nhanh) thì đóng
   d.addEventListener('click', e => { const b = e.target.closest('.more-row > button'); if (b && OPT_ALWAYS.includes(b.id)) setTimeout(closePop, 0); });
 }
 $('#moreBtn').addEventListener('click', optMorePop);
