@@ -59,14 +59,14 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 ### Thứ tự làm
 1 Đồ thị chuyển động → 2 Hạt → 3 Xuất thêm định dạng → 4 Dự án mẫu → 5 Phụ đề → 6 Biến hình nét → 7 Xương thông minh (bản nhỏ).
 
-### 1. 📈 Đồ thị chuyển động (curve editor) — ✓ PR này (ease-curve.js, test_do_thi_chuyen_dong)
+### 1. 📈 Đồ thị chuyển động (curve editor) — ✓ PR #152 (ease-curve.js, test_do_thi_chuyen_dong)
 - **Mục tiêu:** chỉnh tốc độ giữa 2 keyframe bằng đường cong, thay vì chỉ chọn kiểu có sẵn.
 - **Giao diện:** trong bảng keyframe đang có, cạnh chỗ chọn kiểu ease, thêm nút "📈 Tự chỉnh". Mở một bảng trượt từ dưới lên: hàng trên là 6 nút mẫu to (Đều, Chậm dần, Nhanh dần, Mềm 2 đầu, Nảy, Vượt rồi lùi); bên dưới là ô vuông ~240 px có đường cong và 2 chấm kéo được (chấm ≥ 40 px); một chấm tròn chạy lặp theo đường cong để xem thử. Nút "Dùng cho mọi keyframe đã chọn".
 - **Dữ liệu:** `f.ppEase` hiện là chuỗi (vd. `'inout'`). Cho phép thêm dạng `{ c: [x1, y1, x2, y2] }` (cubic-bezier) và 2 tên mới `'bounce'`, `'over'`. Chuỗi cũ giữ nguyên nghĩa.
 - **Cách làm:** tìm 1 hàm duy nhất đang đổi `ppEase` thành hệ số t (keyframes.js) và mở rộng ở đó, để phát, xuất video và ảnh nhỏ cùng dùng. Giải bezier bằng Newton 5 bước + chia đôi dự phòng.
 - **Xong khi:** phát và video xuất ra giống nhau; dự án cũ không đổi; undo được.
 
-### 2. 🌧 Hạt (mưa, tuyết, bụi, confetti, tia sao)
+### 2. 🌧 Hạt (mưa, tuyết, bụi, confetti, tia sao) — ✓ PR này (particles.js, test_hat)
 - **Mục tiêu:** thả hiệu ứng hạt lên một đoạn frame.
 - **Giao diện:** thêm 1 nhóm trong bảng 🌈 Hiệu ứng đang có: 5 ô mẫu có hình xem trước, 3 thanh kéo (Số lượng, Tốc độ, Hướng gió), nút "Áp cho cả cảnh". Chấm nhỏ trên ảnh frame báo frame có hạt.
 - **Dữ liệu:** field frame mới `f.pt = { k, n, sp, wind, seed }`.
