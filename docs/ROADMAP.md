@@ -5,6 +5,7 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 ## Thứ tự làm hiện tại
 
 **Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm (Quan chốt 2026-12-14): **ngay sau đợt 1, trước đợt 2**.
+  - ✓ 1/5 Menu: PR này (`ui/icons.js` bộ icon SVG, `ui/menu.js` 7 nhóm, Cài đặt gập, bảng từ đề xuất trong `docs/ui-rules.md`, `tests/test_menu_nhom.py`).
 
 1. **Brief 7 tính năng** (mục II bên dưới), làm trước theo đúng thứ tự trong brief:
    sửa nhỏ → 1 📈 Đồ thị chuyển động → 2 🌧 Hạt → 3 📤 Xuất thêm định dạng → 4 🧩 Dự án mẫu + phân cảnh → 5 💬 Phụ đề từng chữ → 6 🔀 Biến hình nét → 7 🧠 Xương thông minh.
@@ -98,7 +99,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Cách làm:** lấy mẫu lại 2 nét về cùng N điểm theo độ dài, xoay điểm bắt đầu của nét kín cho khớp nhất, nội suy vị trí, độ dày và màu. Frame giữa tạo bằng `frameCopyOf` + `insertFrames` (1 bước undo). Xem `vector/motion.js` để dùng lại phần nội suy đã có.
 - **Giới hạn bản 1:** 1 nét ↔ 1 nét; khác số nét thì báo bằng `toast`.
 
-### 7. 🧠 Xương thông minh (bản nhỏ) — ✓ PR này (smart-bones.js, test_xuong_thong_minh)
+### 7. 🧠 Xương thông minh (bản nhỏ) — ✓ PR #158 (smart-bones.js, test_xuong_thong_minh)
 - **Mục tiêu:** xoay 1 xương điều khiển là nhiều mảnh tự đổi theo (vd. quay đầu, gập khuỷu tay đẹp).
 - **Giao diện:** trong 🦴 Xưởng ghép xương thêm tab "🧠 Thông minh". Trình tự 3 bước có số: (1) chọn mảnh điều khiển; (2) "Đặt dáng đầu" tại góc hiện tại; (3) xoay tới góc cuối, chỉnh các mảnh khác, bấm "Đặt dáng cuối". Sau đó có thanh trượt thử 0–100%. Danh sách các xương thông minh có nút bật/tắt và xoá.
 - **Dữ liệu:** `S.pp.smart = [{ id, name, ctl: partId, a0, a1, d: { partId: { dx, dy, rot, sx, sy, alt } } }]`, lưu cùng dự án, ZIP và Kho nhân vật.

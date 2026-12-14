@@ -76,7 +76,7 @@ git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, 
 | `import/` | `import-dialog` (Nhập ảnh, sửa tay vùng tách nền) |
 | `video/` | `video-track` (nền video, 🎞 ghép theo video) · `video-frames` (🎬 video → frame) |
 | `scenes/` | `scene-lib` (🏞 nền vẽ sẵn, nền bóng đá) |
-| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `modal` · `panel-tabs` · `wizard` · `menu` · `shortcuts` (⌨ bảng phím tắt) |
+| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `modal` · `panel-tabs` · `wizard` · `icons` (bộ icon SVG nét đơn `uiIcon`) · `menu` (nhóm Tệp/Sửa/Xem/Chèn/Nhân vật/Xuất/Trợ giúp: `MENU_GROUPS` + `menuRun`, Cài đặt gập trong `<details>`) · `shortcuts` (⌨ bảng phím tắt) |
 | `app/` | `init` · `pwa` (cập nhật) |
 
 ## Bản đồ code (chi tiết từng tính năng; tìm theo tiêu đề `/* ===== ... */` trong file tương ứng)
