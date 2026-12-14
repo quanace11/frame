@@ -10,7 +10,8 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 3. Sau đó **brief đợt 3** (mục III-b): 17 → 18 → 19 → 20 → 21 → 22 → 23 → 24 → 25 → 26.
 4. Sau đó **brief đợt 4** (mục III-c): 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34 → 35 → 36.
 5. Sau đó **brief đợt 5** (mục III-d): 37 → 38 → 39 → 40 → 41 → 42 → 43 → 44 → 45 → 46. Ghi chú: 43 phần góc nhìn đã có ở A3 (🔄 Góc nhìn, PR #150); 46 cần khoá Gemini trả phí (hiện khoá của Quan chưa dùng được) nên làm sau cùng, luôn có lối chia cảnh bằng tay.
-6. Rồi làm tiếp **lộ trình Võ Lâm** (mục I), bắt đầu từ B1.
+6. Sau đó **brief đợt 6** (mục III-e): 47 → 48 → 49 → 50 → 51 → 52 → 53 → 54 → 55 → 56.
+7. Rồi làm tiếp **lộ trình Võ Lâm** (mục I), bắt đầu từ B1.
 
 B1 mới ở bước đọc code, chưa viết dòng nào, nên dừng ở đó và làm brief trước.
 
@@ -416,6 +417,85 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Mục tiêu:** dán kịch bản → có sẵn khung video để điền hình.
 - **Giao diện:** Dự án mới → "🤖 Từ kịch bản": dán chữ → AI trả về danh sách cảnh (lời thoại, số giây, gợi ý góc máy, chữ trên màn hình). Người dùng sửa từng thẻ rồi bấm "Tạo": app dựng các cảnh trống đúng thời lượng, có sẵn chữ và ghi chú cảnh (dùng mục 4 và mục 10).
 - **Ràng buộc:** cần mạng và khoá của người dùng nên phải là TUỲ CHỌN; không có khoá thì app vẫn đầy đủ, và có lối "chia cảnh bằng tay" (mỗi dòng trống = 1 cảnh). Nói rõ trên giao diện rằng kịch bản sẽ được gửi tới Google. Yêu cầu AI trả về JSON và kiểm tra kỹ trước khi dùng; chữ từ AI chỉ đưa vào trang bằng `textContent`...
+
+
+---
+
+## III-e. Brief đợt 6: 10 tính năng trau chuốt hình ảnh, hỗ trợ vẽ, chữ và âm thanh (nguyên văn của Quan, 2026-12-14; làm SAU đợt 5)
+
+Áp dụng "0. Luật chung" (đợt 1) và "Nguyên tắc dễ dùng" (đợt 2). Mỗi mục: đọc code liên quan trước; đã có thì báo lại và chỉ làm phần thiếu.
+⭐ = ít công, hiệu quả rõ.
+
+### Thứ tự làm
+N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  P (chữ, âm thanh, đồ hoạ): 53 ⭐ → 54 → 55 ⭐.  Q (quy trình): 56.
+
+### N. Trau chuốt hình ảnh
+
+#### 47. ⭐ Bóng dưới chân + viền quanh nhân vật
+- **Kiểm tra trước:** tôi chỉ thấy bóng trong `fx/transitions.js` và `render.js`; viền có trong công cụ vẽ, không thấy viền cho cả nhân vật.
+- **Mục tiêu:** nhân vật "đứng" trên nền thay vì trôi lơ lửng, và nổi bật trên nền rối (kiểu nhãn dán viền trắng hay gặp ở Shorts).
+- **Giao diện:** chọn nhân vật → bảng thuộc tính → 2 công tắc: "Bóng dưới chân" (thanh kéo Đậm/Nhạt, Rộng/Hẹp; kéo vạch đất trên khung vẽ) và "Viền" (màu + độ dày).
+- **Cách làm:** bóng = elip mờ tại vạch đất, tự nhỏ và nhạt đi khi nhân vật nhảy lên (dùng khoảng cách từ điểm thấp nhất của nhân vật tới vạch đất). Viền = vẽ cả nhân vật ra canvas tạm, làm dày hình bóng rồi tô màu, đặt phía sau. Cache theo tư thế vì làm dày hình tốn thời gian.
+- **Dữ liệu:** thuộc tính của nhân vật trong frame (để bật/tắt theo cảnh), mặc định tắt.
+
+#### 48. 💨 Vệt chuyển động cho mọi thứ
+- **Kiểm tra trước:** đã có vệt lửa sau bóng (`fx/fire.js`) và vệt trong `ball-gags.js`, `look.js`. Chỉ mở rộng, không viết lại.
+- **Mục tiêu:** tay vung, chân đá, nhân vật lao đi đều có vệt kiểu hoạt hình.
+- **Giao diện:** chọn mảnh hoặc hình → "💨 Vệt": 3 kiểu (Vạch tốc độ · Bóng mờ kéo dài · Nhoè theo hướng) + độ dài. Công tắc "Chỉ hiện khi chuyển động nhanh" (mặc định bật) để không phải bật/tắt theo từng frame.
+- **Cách làm:** tốc độ = khoảng cách vị trí giữa frame trước và frame này; dưới ngưỡng thì không vẽ. Tính thuần từ dữ liệu frame nên tua và xuất ra giống nhau.
+
+#### 49. 🐢 Quay chậm và tua nhanh một đoạn
+- **Kiểm tra trước:** `timeline/playback.js` và `look.js` có nhắc; xác định đó là tốc độ phát thử hay tốc độ thật trong video.
+- **Mục tiêu:** quay chậm cú sút, tua nhanh đoạn đi bộ.
+- **Giao diện:** chọn nhiều frame → "🐢 Tốc độ": 0,25× · 0,5× · 2× · 4×, hoặc kéo đường tốc độ để chậm dần rồi nhanh lại. Âm thanh trong đoạn: chọn "Giữ nguyên / Đổi theo".
+- **Cách làm:** quay chậm = tăng `dur` và, với nhân vật ghép, chèn frame nội suy tư thế (dùng phần tween/vẽ giữa đã có) để không bị giật. Frame vẽ tay không nội suy được: chỉ giữ hình lâu hơn và nói rõ điều đó. 1 bước undo.
+
+#### 50. 🌫 Làm mờ nền (tách lớp bằng độ nét)
+- **Kiểm tra trước:** `blur` chỉ thấy trong xử lý ảnh và nhập ảnh.
+- **Giao diện:** trong bảng nền của frame: thanh kéo "Mờ nền" 0–100; nút ◆ để đổi dần theo thời gian (vd. nền mờ dần khi nhân vật bắt đầu nói). Kết hợp được với độ sâu ở mục 26.
+- **Cách làm:** làm mờ 1 lần rồi cache theo (nền, mức mờ); KHÔNG làm mờ lại mỗi frame. Kiểm tra `ctx.filter` có chạy trên Safari của iPad không; nếu không, tự làm mờ bằng cách thu nhỏ rồi phóng to nhiều lần.
+
+### O. Hỗ trợ vẽ
+
+#### 51. 🪞 Vẽ đối xứng + lưới, thước, đường phối cảnh
+- **Kiểm tra trước:** `draw/strokes.js` có nhắc tới mirror; xác định đã có vẽ đối xứng trực tiếp chưa.
+- **Giao diện:** 1 nút "📏 Trợ giúp vẽ" mở 4 công tắc: Đối xứng (trục dọc kéo và xoay được; vẽ bên này bên kia hiện ngay) · Lưới (cỡ ô) · Thước (kéo từ mép khung ra đường gióng, nét vẽ hút vào) · Phối cảnh 1 điểm (kéo điểm tụ; nét thẳng tự hướng về điểm tụ).
+- **Cách làm:** đường trợ giúp chỉ vẽ trên lớp giao diện, không vào ảnh, không vào video. Đối xứng: mỗi nét sinh thêm nét soi gương, cả hai nằm trong CÙNG 1 bước undo.
+
+#### 52. 🎞 Bảng thời gian kiểu hoạt hình (giữ hình, vẽ theo 2)
+- **Kiểm tra trước:** `ui/menu.js` có nhắc; mỗi frame đã có `dur`.
+- **Mục tiêu:** người vẽ tay chỉnh nhịp nhanh theo cách của nghề: "theo 1", "theo 2", "theo 3".
+- **Giao diện:** chọn nhiều frame → 3 nút to "Theo 1 · Theo 2 · Theo 3" (đặt thời lượng mỗi hình bằng 1, 2, 3 nhịp của fps dự án). Kéo mép phải của 1 frame trên dòng thời gian để giữ hình lâu hơn, có nhãn số nhịp. Chế độ xem "Bảng": mỗi hàng 1 frame, cột là ảnh nhỏ · số nhịp · ghi chú, sửa số ngay trong bảng.
+- **Cách làm:** chỉ đổi `dur`; tất cả trong 1 bước undo.
+
+### P. Chữ, âm thanh, đồ hoạ
+
+#### 53. ⭐ Nhập font chữ của riêng mình
+- **Kiểm tra trước:** tôi không thấy `FontFace` hay chỗ chọn font; app nhúng sẵn 1 font Bangers trong `css/fonts.css`.
+- **Mục tiêu:** mỗi kênh có kiểu chữ riêng, và dùng được font hiển thị đủ dấu tiếng Việt.
+- **Giao diện:** trong công cụ Chữ: danh sách font (font có sẵn + "＋ Thêm font…" chọn file .ttf/.otf/.woff2). Mỗi font hiện bằng chính kiểu chữ đó với câu thử có dấu ("Tiếng Việt ổn không?"). Xoá font bằng chạm giữ.
+- **Cách làm:** lưu file font trong IndexedDB theo máy, nạp bằng `new FontFace(tên, dữ liệu)` khi mở app, vẫn chạy offline. Chữ lưu `font: tên`. Dự án mở trên máy chưa có font đó: dùng font mặc định và báo 1 lần. Font đi kèm trong ZIP xuất ra và trong ☁ đồng bộ; nhắc người dùng chỉ dùng font họ có quyền dùng.
+- **Chú ý khi xuất video:** phải chờ `document.fonts.ready` trước khi vẽ frame đầu tiên, nếu không chữ ra sai font.
+
+#### 54. 🎤 Đổi giọng (cao, trầm, robot, vang)
+- **Kiểm tra trước:** `fx/text-camera.js` có nhắc tới pitch; xem đã áp cho clip giọng nói chưa.
+- **Mục tiêu:** 1 người lồng tiếng được nhiều nhân vật.
+- **Giao diện:** chạm clip giọng nói → "🎤 Đổi giọng": 6 nút (Gốc · Trẻ con · Ông già · Sóc chuột · Robot · Trong hang) + thanh kéo mức độ; nghe thử ngay; "Dùng" tạo clip mới, clip gốc vẫn giữ để quay lại.
+- **Cách làm:** xử lý trước bằng `OfflineAudioContext` thành buffer mới (không xử lý lúc phát, để lúc xuất giống lúc nghe). Đổi cao độ mà giữ nguyên độ dài cần thuật toán ghép đoạn chồng lấn (tự viết, không thư viện); bản 1 có thể chấp nhận đổi cả độ dài và nói rõ trên giao diện. Nhép miệng phải tính lại theo clip mới.
+
+#### 55. ⭐ Đồ hoạ thông tin có sẵn (bảng tỉ số, đồng hồ, thanh tiến độ, bộ đếm)
+- **Kiểm tra trước:** không thấy bảng tỉ số, đồng hồ đếm hay thanh tiến độ.
+- **Mục tiêu:** video bóng đá và video "đếm ngược", "top 5" cần các thứ này liên tục.
+- **Giao diện:** trong Kho hình thêm nhóm "📊 Đồ hoạ": Bảng tỉ số (2 tên đội, 2 màu, 2 số) · Đồng hồ trận đấu · Đếm ngược · Thanh tiến độ video (tự chạy theo độ dài video) · Bộ đếm số (chạy từ A tới B) · Nhãn "Top N". Chạm để đặt vào frame; sửa nội dung ngay trên khung; số đổi theo thời gian bằng keyframe (vd. tỉ số 0–0 thành 1–0 đúng lúc bóng vào lưới).
+- **Cách làm:** mỗi đồ hoạ là 1 hàm vẽ bằng code nhận `(thông số, thời gian)`, cùng kiểu với asset trong `assets/asset-lib.js`. Lưu là 1 đối tượng có thông số, không phải ảnh, nên sửa lại được.
+- **Ràng buộc:** không dùng logo, tên hay màu nhận diện của giải đấu và đội bóng thật; người dùng tự gõ tên.
+
+### Q. Quy trình
+
+#### 56. 🕘 Bảng lịch sử thao tác + ghi chú trên frame
+- **Kiểm tra trước:** không thấy danh sách các bước hoàn tác; `undoStack` đã có sẵn (tối đa 400 bước).
+- **Giao diện:** chạm giữ nút ↶ → danh sách các bước gần đây, mỗi dòng có tên dễ hiểu ("Vẽ nét", "Dời tay trái", "Đổi thời lượng") và giờ; chạm 1 dòng để quay về đúng lúc đó (các bước sau mờ đi, chạm lại để làm lại). Ghi chú: chạm giữ 1 frame → "📝 Ghi chú"; frame có ghi chú hiện chấm vàng; danh sách mọi ghi chú trong Menu, chạm để nhảy tới.
+- **Cách làm:** mỗi `pushEntry` thêm 1 nhãn chữ (tham số tuỳ chọn, mặc định "Chỉnh sửa") để không phải sửa hết mọi chỗ gọi ngay. Nhảy nhiều bước = gọi undo/redo đã có nhiều lần, không viết cơ chế mới. Ghi chú là field frame mới `f.note`, không hiện trong video.
 
 
 ---
