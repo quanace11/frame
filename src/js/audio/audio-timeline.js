@@ -28,6 +28,7 @@ function atlClips() {
   const rows = []; let y = ATL_RUL;
   for (const [k, label] of ATL_TRK) {
     const cs = clips.filter(o => o.kind === k).sort((a, b) => a.st - b.st), ends = [];
+    if (k === 'pip' && !cs.length) continue;   // 📺 row only when there is a picture-in-picture clip (keeps the bar short)
     for (const o of cs) { let l = ends.findIndex(e => e <= o.st + 1e-3); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = o.st + o.len; o.lane = l; }
     const n = Math.max(1, ends.length); cs.forEach(o => { o.y = y + o.lane * ATL_LANE; });
     rows.push({ k, label, y, n }); y += n * ATL_LANE;
