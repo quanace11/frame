@@ -87,9 +87,9 @@ async function syncDecode(j, pid, getBin) {
   };
   return { rec: await walk(j), blobs };
 }
-async function syncWriteLocal(pid, rec, blobs, item) {
+async function syncWriteLocal(pid, rec, blobs, item) {   // old blobs go, except those a 🕘 auto-save point still uses (history.js)
   const db = await idbOpen();
-  await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); st.delete(blobRange(pid)); for (const [k, v] of blobs) st.put(v, k); st.put(rec, 'project:' + pid); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); });
+  await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv'); const h = st.get(histKey(pid)); h.onsuccess = () => { const keep = histKeptKeys(h.result), r = st.getAllKeys(blobRange(pid)); r.onsuccess = () => { for (const k of r.result) if (!keep.has(k)) st.delete(k); for (const [k, v] of blobs) st.put(v, k); st.put(rec, 'project:' + pid); }; }; tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); });
   const L = await projIndex(), it = L.find(x => x.id === pid), row = { id: pid, name: item.name, updated: item.updated, frames: item.frames, thumb: item.thumb || '' };
   if (it) Object.assign(it, row); else L.push(row); await idbPut('projects', L);
 }
