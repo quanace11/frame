@@ -136,6 +136,7 @@ function drawFrameBase(ctx, f, bg, live) {
 const ppLiveOver = (i, tIn, wrap) => ctx => { const f = S.frames[i]; jgClock = (f.lip && (f.lip.jg || f.lip.bw)) ? jgTime(f.lip) + tIn : null; dynAt = { i, tIn }; try { drawPuppet(ctx, ppPoseAt(i, tIn, wrap), bwLipAt(i, tIn, ppLipAt(i, tIn))); } finally { jgClock = null; dynAt = null; } if (S.showVec && f.vec && f.vec.length) drawVec(ctx, f.vec); };
 function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   if (!(!trSkip && S.frames.some(f => f.tr || f.tre) && trRender(ctx, i, baseImg, tsec, tInFrame, vid, over, frameStartTimes()))) drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over);
+  drawSubs(ctx, tsec);   // 💬 word subtitles (subtitles.js), on the film clock
   drawLogo(ctx);   // 🏷 Logo kênh on top of everything
 }
 function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {

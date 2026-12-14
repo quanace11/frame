@@ -99,7 +99,7 @@ const histJSON = v => JSON.stringify(v, (k, x) => histBig(x) ? histId(x) : x);
 const H_FKEYS = ['dur', 'bgId', 'pp', 'ppKey', 'ppK', 'ppE', 'ppEase', 'texts', 'cam', 'shake', 'flash', 'lip', 'scene', 'tr', 'tre', 'ghost', 'bgs', 'sl', 'flt', 'gl', 'pan', 'fire', 'pt', 'sn'];
 const histFrameStr = f => JSON.stringify(H_FKEYS.map(k => f[k] === undefined ? null : f[k]));
 const histPartCopy = p => ({ ...p, alts: (p.alts || []).map(a => ({ ...a })) });
-const audioCopy = A => A ? { ...A, music: A.music ? { ...A.music } : A.music, musics: (A.musics || []).map(x => ({ ...x })), voice: A.voice ? { ...A.voice } : A.voice, voices: (A.voices || []).map(x => ({ ...x })), sfx: (A.sfx || []).map(x => ({ ...x })) } : null;
+const audioCopy = A => A ? { ...A, music: A.music ? { ...A.music } : A.music, musics: (A.musics || []).map(x => ({ ...x })), voice: A.voice ? { ...A.voice } : A.voice, voices: (A.voices || []).map(x => ({ ...x })), sfx: (A.sfx || []).map(x => ({ ...x })), subs: A.subs ? JSON.parse(JSON.stringify(A.subs)) : A.subs } : null;
 function histSnap() {
   const A = S.audio;
   const g = {
