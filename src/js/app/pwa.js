@@ -7,7 +7,7 @@ let swReg = null, swUpdating = false;
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
   navigator.serviceWorker.register('./sw.js').then(reg => {
     swReg = reg;
-    const ask = w => { if (!w) return; modal({ title: '✨ Có bản cập nhật mới', html: '<p>Tải lại để dùng bản mới? Bài của bạn đã được tự lưu.</p>', buttons: [{ label: 'Để sau', value: false }, { label: 'Tải lại ngay', value: true, primary: true }] }).then(ok => { if (ok) { if (saveT) { clearTimeout(saveT); saveProject(); } swUpdating = true; w.postMessage('skipWaiting'); setTimeout(() => location.reload(), 2500); } }); };
+    const ask = w => { if (!w) return; modal({ title: '✨ Có bản cập nhật mới', html: '<p>Tải lại để dùng bản mới? Bài của bạn đã được tự lưu.</p>', buttons: [{ label: 'Để sau', value: false }, { label: 'Tải lại ngay', value: true, primary: true }] }).then(async ok => { if (!ok) return; const pm = progress('Đang lưu bài trước khi tải lại…'); try { if (stroke) strokeEnd(); commitFloating(); await saveNow(); } catch (e) { console.error(e); } pm.close(); swUpdating = true; w.postMessage('skipWaiting'); setTimeout(() => location.reload(), 2500); }); };
     if (reg.waiting && navigator.serviceWorker.controller) ask(reg.waiting);
     reg.addEventListener('updatefound', () => { const w = reg.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) ask(w); }); });
     setInterval(() => reg.update().catch(() => {}), 30 * 60 * 1000);

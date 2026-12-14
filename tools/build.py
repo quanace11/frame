@@ -80,10 +80,31 @@ MANIFEST = {"name": "Frame Studio", "short_name": "Frame Studio", "description":
 # ---------- service worker ----------
 SW = """// Frame Studio service worker — version {V}
 const VERSION = '{V}';
-const CORE = 'fs-core-' + VERSION, RUNTIME = 'fs-runtime';
+const CORE = 'fs-core-' + VERSION, RUNTIME = 'fs-runtime-{RV}';
+// big files kept in RUNTIME (onnxruntime .wasm + AI models): name -> size in this build. The cache name carries
+// the onnxruntime version + a fingerprint of these files, so an upgrade gets a fresh cache instead of mixing a
+// new ort.wasm.min.js with an old .wasm forever. Files that did not change are carried over (same size) on activate.
+const RUNTIME_SIZES = {RS};
 const CORE_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './ort.wasm.min.js', './ort-wasm-simd-threaded.mjs'];
 self.addEventListener('install', e => {{ e.waitUntil(caches.open(CORE).then(c => c.addAll(CORE_FILES))); }});
-self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('fs-core-') && k !== CORE).map(k => caches.delete(k)))).then(() => self.clients.claim())); }});
+async function carryRuntime(keys) {{
+  const olds = keys.filter(k => (k === 'fs-runtime' || k.startsWith('fs-runtime-')) && k !== RUNTIME);
+  if (!olds.length) return;
+  const dst = await caches.open(RUNTIME);
+  for (const k of olds) {{
+    try {{
+      const c = await caches.open(k);
+      for (const req of await c.keys()) {{
+        const name = new URL(req.url).pathname.split('/').pop(), want = RUNTIME_SIZES[name];
+        if (!want || await dst.match(req, {{ ignoreSearch: true }})) continue;
+        const r = await c.match(req); if (!r) continue;
+        const b = await r.clone().blob(); if (b.size === want) await dst.put(req, r);
+      }}
+    }} catch (e) {{}}
+    await caches.delete(k);
+  }}
+}}
+self.addEventListener('activate', e => {{ e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('fs-core-') && k !== CORE).map(k => caches.delete(k))).then(() => carryRuntime(keys))).then(() => self.clients.claim())); }});
 self.addEventListener('message', e => {{ if (e.data === 'skipWaiting') self.skipWaiting(); }});
 self.addEventListener('fetch', e => {{
   const req = e.request; if (req.method !== 'GET') return;
@@ -110,6 +131,18 @@ def place(src, dst):
     try: os.link(src, dst)
     except OSError: shutil.copy2(src, dst)
 
+def runtime_id():
+    """name of the service-worker cache for the big files: onnxruntime version + fingerprint of the files kept there"""
+    import hashlib, re
+    head = open(os.path.join(ROOT, 'vendor/onnxruntime/ort.wasm.min.js'), encoding='utf-8', errors='ignore').read(400)
+    m = re.search(r'v(\d+\.\d+\.\d+)', head); ort = m.group(1) if m else '0'
+    sizes = {}
+    for d in ('vendor/onnxruntime', 'models'):
+        for f in sorted(os.listdir(os.path.join(ROOT, d))):
+            if f.endswith('.wasm') or re.search(r'migan|u2netp', f): sizes[f] = os.path.getsize(os.path.join(ROOT, d, f))
+    fp = hashlib.sha1(json.dumps(sizes, sort_keys=True).encode()).hexdigest()[:8]
+    return {'RV': 'ort' + ort + '-' + fp, 'RS': json.dumps(sizes)}
+
 def main():
     html, js = build_html()
     if '--check' in sys.argv and shutil.which('node'):
@@ -119,7 +152,7 @@ def main():
         if r.returncode: sys.exit('build: JS syntax error\n' + r.stderr)
     os.makedirs(os.path.join(DIST, 'icons'), exist_ok=True)
     open(os.path.join(DIST, 'index.html'), 'w', encoding='utf-8').write(html + '\n')
-    open(os.path.join(DIST, 'sw.js'), 'w', encoding='utf-8').write(SW.format(V=VERSION))
+    open(os.path.join(DIST, 'sw.js'), 'w', encoding='utf-8').write(SW.format(V=VERSION, **runtime_id()))
     json.dump(MANIFEST, open(os.path.join(DIST, 'manifest.webmanifest'), 'w', encoding='utf-8'), ensure_ascii=False, indent=2)
     icon(192).save(os.path.join(DIST, 'icons/icon-192.png')); icon(512).save(os.path.join(DIST, 'icons/icon-512.png'))
     icon(512, True).save(os.path.join(DIST, 'icons/icon-maskable-512.png')); icon(180, True).convert('RGB').save(os.path.join(DIST, 'icons/apple-touch-icon.png'))
