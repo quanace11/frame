@@ -15,7 +15,7 @@ function setTool(t) {
   if (t !== 'fx') { fxCamPick = false; ballMode = null; gagMode = null; ballSyncBar(); }
   updVecBar(); ppSyncBar(); fxSyncBar(); updPanelPill(); updBrushBtn(); syncSizeOp(); requestRender();
   document.querySelectorAll('.tool[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t)); tgSync(t);
-  document.body.dataset.tool = t; syncLassoBar(); hcSync();
+  document.body.dataset.tool = t; optSync(); syncLassoBar(); hcSync();
   $('#dropBtn').hidden = !(t === 'fill' || t === 'pick'); $('#dropBtn').classList.toggle('on', t === 'pick'); dropBtnLabel();
 }
 function setLayer(l) {

@@ -17,7 +17,7 @@ async def main():
         # every animated item renders every frame without throwing and draws something
         bad = await pg.evaluate('''(()=>{const bad=[];for(const [c,C] of Object.entries(ASSET_CATS)){if(!C.anim)continue;for(const k of Object.keys(C.items)){for(let t=0;t<assetAnimN(c,k);t++){const cv=assetRender(c,k,0.5,{...assetOpt,t});const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i])n++;if(n<20)bad.push(c+'/'+k+'#'+t);}}}return bad;})()''')
         print('empty frames', bad); assert not bad
-        await pg.click('#assetBtn'); await pg.wait_for_timeout(300)
+        await pg.click('#moreBtn'); await pg.click('#assetBtn'); await pg.wait_for_timeout(300)
         await pg.click('[data-acat="fight"]'); await pg.click('[data-aloop="2"]')
         await pg.evaluate("document.querySelectorAll('#aGrid button')[0].click()"); await pg.wait_for_timeout(300)
         await pg.screenshot(path='a_anim_place.png')

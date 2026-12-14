@@ -51,18 +51,14 @@
     <div class="grp" id="histGrp"><button aria-label="Hoàn tác" class="tbtn" id="undoBtn" title="Hoàn tác (chạm 2 ngón)">
       <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button aria-label="Làm lại" class="tbtn" id="redoBtn" title="Làm lại (chạm 3 ngón)">
       <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></div>
-    <div class="grp">
+    <div id="topOpts">
+    <button class="chip small" id="brushBtn" title="Chọn loại bút, kiểu tẩy, độ chống run tay"><span id="brushName">Bút tròn</span> ▾</button>
+    <div class="grp" id="sizeGrp">
       <span class="lbl sizeL" title="Bút và tẩy nhớ cỡ riêng: đổi cỡ tẩy không làm đổi cỡ bút">Cỡ bút</span><button class="stp" data-stp="size" data-d="-1" title="Nhỏ hơn (giữ để giảm liên tục)" aria-label="Giảm cỡ">−</button><input type="range" id="sizeIn" class="sizeR" min="0" max="1000" step="1" title="Cỡ nét: kéo sang trái để chỉnh nét nhỏ thật mịn"><button class="stp" data-stp="size" data-d="1" title="To hơn (giữ để tăng liên tục)" aria-label="Tăng cỡ">+</button><button class="val sizeV stpv" id="sizeVal" data-pop="size" title="Bấm để chọn nhanh cỡ nét"></button>
     </div>
-    <div class="grp">
+    <div class="grp" id="opGrp">
       <span class="lbl" title="Độ đậm của loại bút / kiểu tẩy đang chọn. Mỗi loại bút nhớ độ đậm riêng">Độ đậm</span><button class="stp" data-stp="op" data-d="-1" title="Nhạt hơn 5%" aria-label="Giảm độ đậm">−</button><input type="range" id="opIn" class="opR" min="5" max="100" step="1"><button class="stp" data-stp="op" data-d="1" title="Đậm hơn 5%" aria-label="Tăng độ đậm">+</button><button class="val opV stpv" id="opVal" data-pop="op" title="Bấm để chọn nhanh độ đậm"></button>
     </div>
-    <button class="chip small" id="brushBtn" title="Chọn loại bút, kiểu tẩy, độ chống run tay"><span id="brushName">Bút tròn</span> ▾</button>
-    <button class="chip small" id="shapeBtn" title="Vẽ hình nhanh: đường thẳng, chữ nhật, hình tròn. Mẹo: vẽ tự do rồi giữ yên bút một chút cũng tự thành đường thẳng / hình tròn">✏ Tự do</button>
-    <button class="chip small" id="symBtn" title="Vẽ đối xứng: nét vẽ bên này tự hiện ở bên kia (mặt, thân nhân vật)">⇋ Đối xứng</button>
-    <button class="chip small" id="clipBtn" title="Chỉ vẽ lên chỗ đã có nét/màu ở lớp đang chọn: tô bóng, đổi màu nét mà không lem ra ngoài" aria-label="Vẽ trong vùng"><b class="tico">🔒</b><span class="tlbl"> Vẽ trong vùng</span></button>
-    <button class="chip small" id="pressBtn" title="Nét thay đổi theo lực nhấn bút">Lực nhấn</button>
-    <button class="chip small" id="snapBtn" title="Hút nét: vẽ lệch sẽ tự kéo vào nét cũ gần nhất (nét frame này, frame trước khi bật Onion, ảnh mờ)" aria-label="Hút nét"><b class="tico">🧲</b><span class="tlbl"> Hút nét</span></button>
     <div class="grp" id="palette">
       <button id="curColor" title="Bảng màu đầy đủ: chọn màu tuỳ ý, mã màu, màu vừa dùng"></button>
       <button class="chip small" id="dropBtn" hidden title="Dò màu: chạm vào bất kỳ chỗ nào trên hình để lấy đúng màu đó, rồi đổ màu (máy tính: giữ Alt + bấm)">💧 Dò màu</button>
@@ -71,29 +67,40 @@
       <span id="favSw"></span>
       <button class="chip small" id="favAddBtn" title="Màu hay dùng: thêm màu đang chọn, hút màu từ hình để thêm, hoặc về màu mặc định. Giữ lâu 1 ô màu để thay hoặc bỏ màu đó" aria-label="Thêm màu hay dùng">＋</button>
     </div>
-    <div class="grp">
+    <div class="grp" id="layerGrp">
       <div class="layer" id="layerBg"><button class="name" data-layer="bg">Nền</button><button class="eye" data-eye="bg" title="Ẩn/hiện">👁</button></div>
       <div class="layer" id="layerCol"><button class="name" data-layer="col" title="Lớp màu nằm dưới nét: Đổ màu tô vào đây, nên tẩy nét không làm mất hay loang màu">Màu</button><button class="eye" data-eye="col" title="Ẩn/hiện">👁</button></div>
       <div class="layer on" id="layerChar"><button class="name" data-layer="char">Nhân vật</button><button class="eye" data-eye="char" title="Ẩn/hiện">👁</button></div>
       <div class="layer" id="layerPP"><button class="name" id="ppLayerBtn" title="Nhân vật ghép từ mảnh ảnh">Ghép</button><button class="eye" data-eye="pp" title="Ẩn/hiện">👁</button></div>
       <div class="layer" id="layerVec"><button class="name" data-layer="vec" title="Lớp nét vector: chỉnh sửa được từng nét">Nét</button><button class="eye" data-eye="vec" title="Ẩn/hiện">👁</button></div>
+      <div class="grp" id="refGrp" hidden>
+        <div class="layer" id="layerRef"><button class="name" id="refEditBtn" title="Chỉnh vị trí/cỡ/độ mờ ảnh mờ">Ảnh mờ</button><button class="eye" id="refEye" title="Ẩn/hiện">👁</button></div>
+      </div>
+      <button class="chip small" id="bgMenuBtn" title="Nền của frame này: nền mới, nền video, tách nền">🖼 Nền ▾</button>
+      <div id="bgHold" hidden>
+        <button class="chip small" id="newBgBtn" title="Cho frame này một nền trống riêng (cảnh mới)">Nền mới</button>
+        <button class="chip small" id="bgVidBtn" title="Dùng một đoạn video làm nền phía sau nhân vật">🎞 Nền video</button>
+        <button class="chip small" id="vidFramesBtn" title="Thêm video: ghép theo video (cắt, nối, đổi chỗ như phần mềm dựng phim) hoặc tách thành từng frame để vẽ đè lên">🎬 Thêm video</button>
+        <button class="chip small" id="splitBgBtn" title="Tách nền thành bản sao riêng để sửa mà không ảnh hưởng frame khác">Tách nền</button>
+        <span id="bgInfo"></span>
+      </div>
     </div>
-    <button class="chip small" id="bgMenuBtn" title="Nền của frame này: nền mới, nền video, tách nền">🖼 Nền ▾</button>
-    <div id="bgHold" hidden>
-      <button class="chip small" id="newBgBtn" title="Cho frame này một nền trống riêng (cảnh mới)">Nền mới</button>
-      <button class="chip small" id="bgVidBtn" title="Dùng một đoạn video làm nền phía sau nhân vật">🎞 Nền video</button>
-      <button class="chip small" id="vidFramesBtn" title="Thêm video: ghép theo video (cắt, nối, đổi chỗ như phần mềm dựng phim) hoặc tách thành từng frame để vẽ đè lên">🎬 Thêm video</button>
-      <button class="chip small" id="splitBgBtn" title="Tách nền thành bản sao riêng để sửa mà không ảnh hưởng frame khác">Tách nền</button>
-      <span id="bgInfo"></span>
+    <button class="chip small" id="shapeBtn" title="Vẽ hình nhanh: đường thẳng, chữ nhật, hình tròn. Mẹo: vẽ tự do rồi giữ yên bút một chút cũng tự thành đường thẳng / hình tròn">✏ Tự do</button>
+    <button class="chip small" id="clipBtn" title="Chỉ vẽ lên chỗ đã có nét/màu ở lớp đang chọn: tô bóng, đổi màu nét mà không lem ra ngoài" aria-label="Vẽ trong vùng"><b class="tico">🔒</b><span class="tlbl"> Vẽ trong vùng</span></button>
+    <button class="chip small" id="moreBtn" title="Thêm tuỳ chọn của công cụ này" aria-haspopup="true"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>Thêm…</button>
+    <div id="moreHold" hidden>
+    <button class="chip small" id="symBtn" title="Vẽ đối xứng: nét vẽ bên này tự hiện ở bên kia (mặt, thân nhân vật)">⇋ Đối xứng</button>
+    <button class="chip small" id="snapBtn" title="Hút nét: vẽ lệch sẽ tự kéo vào nét cũ gần nhất (nét frame này, frame trước khi bật Onion, ảnh mờ)" aria-label="Hút nét"><b class="tico">🧲</b><span class="tlbl"> Hút nét</span></button>
+    <button class="chip small" id="pressBtn" title="Nét thay đổi theo lực nhấn bút">Lực nhấn</button>
+    <button class="chip small on" id="wizBtn" title="Trợ lý làm video từng bước">🚀 Làm nhanh</button><button class="chip small" id="aiFxBtn" title="AI vẽ đẹp: làm sạch nét phác, tô màu, vẽ frame giữa (Google Gemini, dùng key của bạn)">🪄 AI vẽ đẹp</button><button class="chip small" id="aiCharBtn" title="AI tạo nhân vật hoạt hình từ ảnh chụp (Google Gemini, dùng key của bạn)">🤖 AI nhân vật</button><button class="chip small" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay">🎨 Kho hình</button>
     </div>
-    <div class="grp" id="refGrp" hidden>
-      <div class="layer" id="layerRef"><button class="name" id="refEditBtn" title="Chỉnh vị trí/cỡ/độ mờ ảnh mờ">Ảnh mờ</button><button class="eye" id="refEye" title="Ẩn/hiện">👁</button></div>
     </div>
     <span class="spacer"></span>
-    <button class="chip small on" id="wizBtn" title="Trợ lý làm video từng bước">🚀 Làm nhanh</button><button class="chip small" id="aiFxBtn" title="AI vẽ đẹp: làm sạch nét phác, tô màu, vẽ frame giữa (Google Gemini, dùng key của bạn)">🪄 AI vẽ đẹp</button><button class="chip small" id="aiCharBtn" title="AI tạo nhân vật hoạt hình từ ảnh chụp (Google Gemini, dùng key của bạn)">🤖 AI nhân vật</button><button class="chip small" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay">🎨 Kho hình</button>
+    <div id="topRight">
     <button class="chip small" id="projBtn" title="Danh sách dự án">📁 Dự án</button><span id="saveState"></span><button class="chip small" id="syncState" hidden title="Đồng bộ giữa các máy">☁</button><button class="chip small" id="menuBtn" title="Menu">
       <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
     <button class="chip small hidebtn" id="topHide" title="Thu gọn thanh này thành 1 nút nhỏ để vùng vẽ rộng hơn" aria-label="Thu gọn thanh trên">▴</button>
+    </div>
   </header>
 
   <main id="stage">
@@ -548,6 +555,7 @@
 <script src="js/ui/toolbar.js"></script>
 <script src="js/ui/pickers.js"></script>
 <script src="js/ui/tool-groups.js"></script>
+<script src="js/ui/options-bar.js"></script>
 <script src="js/ui/modal.js"></script>
 <script src="js/project/persistence.js"></script>
 <script src="js/project/zip.js"></script>
