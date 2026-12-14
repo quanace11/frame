@@ -210,7 +210,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 
 ### D. An toàn bài vẽ và trợ giúp
 
-#### 17. 🗑 Thùng rác + bản lưu tự động trên máy
+#### 17. 🗑 Thùng rác + bản lưu tự động trên máy — ✓ PR (trash-backup.js, test_thung_rac; thùng rác là danh sách riêng `trash` thay cho cờ `del` trong `projects` để ☁ đồng bộ không phải đổi; mốc chép blob theo nội dung `bkb:` vì khoá blob cũ bị ghi đè khi sửa frame)
 - **Kiểm tra trước:** tôi không thấy thùng rác hay nhắc sao lưu. Lịch sử bản cũ hiện chỉ có khi bật ☁ đồng bộ.
 - **Mục tiêu:** xoá nhầm dự án hoặc làm hỏng bài vẫn lấy lại được, không cần GitHub.
 - **Giao diện:** trong 📁 Dự án thêm tab "🗑 Thùng rác" (giữ 30 ngày, nút Lấy lại / Xoá hẳn). Trong mỗi dự án: "🕘 Bản trước" liệt kê các mốc tự lưu (mỗi 10 phút có thay đổi, giữ 10 mốc gần nhất) kèm ảnh nhỏ và giờ; lấy lại thành DỰ ÁN MỚI, không ghi đè. Nếu 7 ngày chưa Xuất ZIP: 1 dòng nhắc nhẹ, bấm là xuất.

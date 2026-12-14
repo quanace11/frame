@@ -54,7 +54,7 @@ function helpHtml() {
 const MENU_GROUPS = [
   ['Tệp', [
     ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
-    ['tpl', 'template', 'Dự án mới từ mẫu'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
+    ['tpl', 'template', 'Dự án mới từ mẫu'], ['open', 'open', 'Mở từ ZIP'], ['bk', 'clock', 'Bản trước'], ['trashbin', 'trash', 'Thùng rác'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
     ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật']]],
   ['Sửa', [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['fxclear', 'broom', 'Gỡ hiệu ứng'],
@@ -104,6 +104,8 @@ async function menuRun(m) {
   else if (m === 'board') storyboardDialog();
   else if (m === 'fxclear') fxcDialog();
   else if (m === 'projects') projectsDialog();
+  else if (m === 'bk') bkDialog();
+  else if (m === 'trashbin') trashDialog();
   else if (m === 'sync') syncDialog();
   else if (m === 'mbox') mboxDialog();
   else if (m === 'fscin') fscPickFiles();

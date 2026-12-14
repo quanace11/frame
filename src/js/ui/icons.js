@@ -15,6 +15,7 @@ const UI_ICONS = {
   broom: 'M14 3l-4 9|M6 12h8l2 9H4z|M8 16v5|M12 16v5',
   vector: 'M5 19C9 5 15 19 19 5|M5 19h.01|M19 5h.01',
   trash: 'M4 7h16|M9 7V4h6v3|M6 7l1 13h10l1-13',
+  clock: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z|M12 7v5l3 2',
   onion: 'M8 5h10v14H8z|M5 8v13h10',
   safe: 'M4 4h16v16H4z|M4 9h16|M4 15h16|M9 4v16|M15 4v16',
   full: 'M4 9V4h5|M15 4h5v5|M20 15v5h-5|M9 20H4v-5',
