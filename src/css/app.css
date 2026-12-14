@@ -652,3 +652,41 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 /* màn ngang: mọi nút của thanh trên xếp nối tiếp như chữ (Dự án/Menu đi theo ở cuối, sát phải), để khối Dự án…Menu không giữ
    cả 1 cột bên phải ở mọi hàng (thanh bút ở 1280 px tràn thành 3 hàng) */
 @media (orientation:landscape){ #top{flex-wrap:wrap} #topOpts{display:contents} #topRight{align-self:center} }
+/* ===== Giao diện 4/5: bảng bên (#lyrPanel, side-panel.js) = 3 tab Thuộc tính · Layer · Kho =====
+   màn ngang: cột bên phải (bảng Ghép dời sang trái ở màn ngang rộng); màn dọc: tấm trượt từ dưới, các bảng công cụ nằm trên nó */
+#lyrBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px;margin-right:4px}
+#lyrPanel{left:auto;right:10px;top:10px;bottom:10px;width:290px;max-height:none}
+#lyrPanel .sdTabs{gap:4px;padding:6px}
+#lyrPanel .sdTab{flex:1;min-width:0;height:42px;font-size:13px;white-space:nowrap;padding:0 4px;background:transparent;color:var(--muted);border:1px solid transparent}
+#lyrPanel .sdTab.on{background:var(--panel2);color:var(--text);border-color:var(--accent);font-weight:600}
+.sdPane{display:none;flex:1 1 auto;min-height:0;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+#lyrPanel[data-tab=props] .sdPane[data-pane=props],#lyrPanel[data-tab=layer] .sdPane[data-pane=layer],#lyrPanel[data-tab=kho] .sdPane[data-pane=kho]{display:flex}
+.sdPane[data-pane=layer] #lyrList{min-height:0}
+.sdHint,.sdNote{font-size:11px;color:var(--muted);padding:4px 10px;line-height:1.35}
+.sdGrp{border-bottom:1px solid var(--line);padding:2px 8px 8px}
+.sdGrp > summary{min-height:40px;display:flex;align-items:center;font-size:13px;font-weight:600;cursor:pointer;list-style:none;gap:6px}
+.sdGrp > summary::before{content:'▸';color:var(--muted);transition:transform .15s} .sdGrp[open] > summary::before{transform:rotate(90deg)}
+.sdGrp > summary::-webkit-details-marker{display:none}
+.sdRow{display:flex;align-items:center;gap:8px;min-height:44px}
+.sdL{flex:1;font-size:13px;color:var(--muted)}
+.sdNum,.sdIn{min-width:96px;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;display:inline-flex;align-items:center;justify-content:flex-end;font-size:15px;font-variant-numeric:tabular-nums;background:var(--panel2);color:var(--text);box-sizing:border-box}
+.sdNum{cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.sdNum.on{border-color:var(--accent)}
+.sdIn{width:96px;text-align:right}
+#lyrPanel .sdKey{min-width:42px;height:42px;font-size:18px;background:transparent;color:var(--muted)}
+#lyrPanel .sdKey.on{color:var(--accent)}
+#sdKho{padding:6px;gap:6px}
+#lyrPanel .sdKhoI{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:8px 12px;text-align:left;border-radius:12px;font-size:14px;white-space:normal}
+.sdKhoI b{font-size:22px;font-weight:400} .sdKhoI span{display:flex;flex-direction:column;gap:2px} .sdKhoI small{font-size:11px;color:var(--muted)}
+#stage:has(#lyrPanel:not([hidden])) #zoomBox{right:310px}
+@media (min-width:1100px) and (orientation:landscape){
+  #ppbar{right:auto;left:10px}
+  #stage:has(#ppbar:not([hidden]):not(.mini)) #zoomBox{right:10px}
+  #stage:has(#lyrPanel:not([hidden])) #zoomBox{right:310px}
+}
+@media (orientation:portrait){
+  #lyrPanel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:38%;border-radius:16px 16px 0 0;border-bottom:0}
+  #stage:has(#lyrPanel:not([hidden])) #zoomBox{right:auto}
+  #ppbar,#fxbar,#rigbar,#motionbar{bottom:calc(var(--sheetH,0px) + 10px)}
+  #flipNav{bottom:calc(var(--sheetH,0px) + 20px)}
+}

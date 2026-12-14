@@ -65,7 +65,7 @@ async def main():
                 await pg.click(sel); await pg.wait_for_timeout(400); chk('top ' + sel)
                 await pg.evaluate(CLOSE_ALL); await pg.keyboard.press('Escape')
             # "Thêm…" of the options bar: Làm nhanh + Kho hình live there now
-            for sel in ['#wizBtn', '#assetBtn']:
+            for sel in ['#wizBtn']:
                 await pg.evaluate("closePop(); setTool('brush')")
                 await pg.click('#moreBtn'); await pg.wait_for_timeout(200); await pg.click(sel); await pg.wait_for_timeout(400); chk('more ' + sel)
                 await pg.evaluate(CLOSE_ALL); await pg.keyboard.press('Escape')

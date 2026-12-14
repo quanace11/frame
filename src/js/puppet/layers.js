@@ -124,14 +124,15 @@ async function imgToLayer(img, col, name) {
   p.z = S.pp && S.pp.parts.length ? Math.max(...S.pp.parts.map(q => q.z)) + 1 : 0;
   await encodePart(p); ppPushChar([p]);
   lyrShowNew(p);
-  toast(`Đã thành layer "${name}" — kéo để dời, kéo 8 chấm vuông để phóng to/thu nhỏ, nút tròn để xoay. 🗂 Layer để đặt trước/sau`, 5000);
+  toast(`Đã thành layer "${name}" — kéo để dời, kéo 8 chấm vuông để phóng to/thu nhỏ, nút tròn để xoay. Bảng → Layer để đặt trước/sau`, 5000);
   await ppAskNew(p.id);
   return p;
 }
 function lyrShowNew(p) {
   ppSel = p.id; ppDrag = 'box'; ppPaint = null; S.showPP = true; updateToggles();
   if (S.tool !== 'puppet') setTool('puppet');
-  if (!S.lyrOpen) { S.lyrOpen = true; saveSettings(); }
+  // màn dọc: bảng bên là tấm trượt từ dưới, mở tự động thì cùng bảng Ghép che gần hết khung vẽ
+  if ((!S.lyrOpen || S.sideTab !== 'layer') && !matchMedia('(orientation:portrait)').matches) sdOpen('layer');
   S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); ppSyncBar(); lyrSync(true); scheduleSave(); requestRender();
 }
 
@@ -142,6 +143,7 @@ function lyrSync(force) {
   const pan = $('#lyrPanel'), btn = $('#lyrBtn'); if (!pan) return;
   if (btn) btn.classList.toggle('on', !!S.lyrOpen);
   pan.hidden = !S.lyrOpen; if (!S.lyrOpen) return;
+  sdApply();   // bảng bên: tab đang mở (side-panel.js)
   const order = lyrOrder(), sel = ppPart(ppSel), selRoot = S.tool === 'puppet' && sel ? (ppCharOf(sel) || sel.id) : null;
   const sig = JSON.stringify([order.map(r => [r.id, lyrName(r), r.lh, r.lk]), selRoot, S.tool, S.layer, S.showVec, S.showChar, S.showCol, S.showBg, S.showPP]);
   if (!force && sig === lyrSig) return; lyrSig = sig;
