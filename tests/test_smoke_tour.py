@@ -34,7 +34,10 @@ async def main():
                 if pe: errs.append(f'{nm} {where}: {pe[:2]}'); pe.clear()
             # 1. rail tools + their tabs
             for t in await pg.evaluate("[...document.querySelectorAll('#rail .tool[data-tool]')].map(e=>e.dataset.tool)"):
-                await pg.click(f'#rail .tool[data-tool="{t}"]'); await pg.wait_for_timeout(250); chk('tool ' + t)
+                if await pg.is_visible(f'#rail .tool[data-tool="{t}"]'): await pg.click(f'#rail .tool[data-tool="{t}"]')
+                else:   # tool groups (Đổ màu / Hút màu): the other member is picked from the hold popover
+                    await pg.click(f'#rail .tool[data-grp]:not(.gHide)', button='right'); await pg.click(f'.tgPop .tgI[data-t="{t}"]')
+                await pg.wait_for_timeout(250); chk('tool ' + t)
                 tabs = await pg.evaluate("[...document.querySelectorAll('[data-tabs] .tabb')].filter(e=>e.offsetParent).map(e=>e.parentElement.dataset.tabs+':'+e.dataset.t)")
                 for tb in tabs:
                     g, k = tb.split(':')

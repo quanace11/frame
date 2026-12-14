@@ -18,8 +18,10 @@
       <svg viewBox="0 0 24 24"><path d="M4 20c2.8 0 4.6-1.6 4.6-3.8 0-1.5-1.2-2.6-2.6-2.6C4.4 13.6 4 15.4 4 20z"/><path d="M8.2 14.2 19.5 3.5l1 1L9.8 15.8"/></svg>Bút</button>
     <button class="tool" data-tool="eraser" title="Tẩy (E)">
       <svg viewBox="0 0 24 24"><path d="M15.5 4.5l4 4-10 10H5.5l-2-2z"/><path d="M10 10l4 4"/><path d="M9 20h11"/></svg>Tẩy</button>
-    <button class="tool" data-tool="fill" title="Đổ màu (G)">
+    <button class="tool" data-tool="fill" data-grp="fill" title="Đổ màu (G). Giữ để chọn Hút màu">
       <svg viewBox="0 0 24 24"><path d="M4.5 11.5l7-7 7 7-7 7z"/><path d="M4.5 11.5h14"/><path d="M20.5 15.5c0 1.6 1 2.4 1 3.4a1 1 0 0 1-2 0c0-1 1-1.8 1-3.4z"/></svg>Đổ màu</button>
+    <button class="tool gHide" data-tool="pick" data-grp="fill" title="Hút màu (I). Giữ để chọn Đổ màu">
+      <svg viewBox="0 0 24 24"><path d="M14 4.5l5.5 5.5"/><path d="M17 7.5 7 17.5l-3 1 1-3 10-10"/><path d="M15.5 3.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-1.5 1.5-5-5z"/></svg>Hút màu</button>
     <button class="tool" data-tool="lasso" title="Chọn vùng (L)">
       <svg viewBox="0 0 24 24"><ellipse cx="12" cy="9" rx="8" ry="5.5" stroke-dasharray="3 2.5"/><path d="M8 13.5c-1 2-.5 4 1.5 4.5 1.5.4 1.5 2 .5 3"/></svg>Chọn vùng</button>
     <button class="tool" data-tool="vedit" title="Sửa nét vector (V)">
@@ -32,39 +34,23 @@
       <svg viewBox="0 0 24 24"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3z"/></svg>Camera</button>
     <button class="tool" id="lyrBtn" title="🗂 Layer như Adobe Animate: mỗi nhân vật / ảnh là 1 layer, kéo ≡ để đổi ai đứng trước, ẩn, khoá">
       <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5z"/><path d="M3 12.5l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>Layer</button>
-    <button class="tool" data-tool="pick" title="Hút màu (I)">
-      <svg viewBox="0 0 24 24"><path d="M14 4.5l5.5 5.5"/><path d="M17 7.5 7 17.5l-3 1 1-3 10-10"/><path d="M15.5 3.5a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3l-1.5 1.5-5-5z"/></svg>Hút màu</button>
     <button class="tool" id="importBtn" title="Nhập ảnh: ảnh mờ để đồ, tách nhân vật, chuyển thành nét">
       <svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 2.5-2.5L20 19"/></svg>Nhập ảnh</button>
     <button class="tool gon-only" id="sendBtn" title="📤 Gửi nhân vật đang chọn sang máy khác (📮 Hộp thư hoặc chia sẻ file)">
       <svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>Gửi</button>
     <button class="tool gon-only" id="mailBtn" title="📮 Hộp thư: nhận nhân vật / ảnh từ máy khác">
       <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3 8 9 6 9-6"/></svg>Hộp thư<b id="mailBadge" class="mbadge" hidden>0</b></button>
-    <div class="rail-sep"></div>
-    <button class="tool" id="undoBtn" title="Hoàn tác (chạm 2 ngón)">
-      <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Hoàn tác</button>
-    <button class="tool" id="redoBtn" title="Làm lại (chạm 3 ngón)">
-      <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>Làm lại</button>
-    <div class="rail-sep"></div>
-    <button class="tool" id="onionBtn" title="Onion skin: chạm để bật/tắt, giữ để chọn số frame trước/sau">
-      <svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2.5 2"/></svg>Onion</button>
-    <button class="tool" id="fitBtn" title="Vừa khung">
-      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vừa khung</button>
-    <button class="tool" id="safeBtn" title="Vùng an toàn Shorts/TikTok: chỗ bị chữ, nút like, mô tả che khi đăng (Z). Bấm lần nữa để thêm lưới 1/3">
-      <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8" y="6" width="7" height="10" stroke-dasharray="2 1.5"/></svg>An toàn</button>
-    <button class="tool" id="rotBtn" title="Xoay khung vẽ 90° (hoặc xoay bằng 2 ngón)">
-      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>Xoay 90°</button>
-    <button class="tool" id="focusBtn" title="Ẩn công cụ để vẽ toàn màn hình">
-      <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5"/></svg>Ẩn công cụ</button>
     <button class="tool gon-only" id="gonExit" title="Tắt 📱 chế độ gọn: hiện lại đủ công cụ">
       <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Đủ công cụ</button>
-    <button class="tool" id="menuBtn" title="Menu">
-      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
+    <div class="rail-sep"></div>
     <button class="tool" id="railHide" title="Thu thanh công cụ thành 1 nút nhỏ để vùng vẽ rộng hơn">
       <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/><path d="M20 4v16"/></svg>Thu gọn</button>
   </nav>
 
   <header id="top">
+    <div class="grp" id="histGrp"><button aria-label="Hoàn tác" class="tbtn" id="undoBtn" title="Hoàn tác (chạm 2 ngón)">
+      <svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button aria-label="Làm lại" class="tbtn" id="redoBtn" title="Làm lại (chạm 3 ngón)">
+      <svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button></div>
     <div class="grp">
       <span class="lbl sizeL" title="Bút và tẩy nhớ cỡ riêng: đổi cỡ tẩy không làm đổi cỡ bút">Cỡ bút</span><button class="stp" data-stp="size" data-d="-1" title="Nhỏ hơn (giữ để giảm liên tục)" aria-label="Giảm cỡ">−</button><input type="range" id="sizeIn" class="sizeR" min="0" max="1000" step="1" title="Cỡ nét: kéo sang trái để chỉnh nét nhỏ thật mịn"><button class="stp" data-stp="size" data-d="1" title="To hơn (giữ để tăng liên tục)" aria-label="Tăng cỡ">+</button><button class="val sizeV stpv" id="sizeVal" data-pop="size" title="Bấm để chọn nhanh cỡ nét"></button>
     </div>
@@ -105,14 +91,20 @@
     </div>
     <span class="spacer"></span>
     <button class="chip small on" id="wizBtn" title="Trợ lý làm video từng bước">🚀 Làm nhanh</button><button class="chip small" id="aiFxBtn" title="AI vẽ đẹp: làm sạch nét phác, tô màu, vẽ frame giữa (Google Gemini, dùng key của bạn)">🪄 AI vẽ đẹp</button><button class="chip small" id="aiCharBtn" title="AI tạo nhân vật hoạt hình từ ảnh chụp (Google Gemini, dùng key của bạn)">🤖 AI nhân vật</button><button class="chip small" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay">🎨 Kho hình</button>
-    <button class="chip small" id="projBtn" title="Danh sách dự án">📁 Dự án</button><span id="saveState"></span><button class="chip small" id="syncState" hidden title="Đồng bộ giữa các máy">☁</button>
+    <button class="chip small" id="projBtn" title="Danh sách dự án">📁 Dự án</button><span id="saveState"></span><button class="chip small" id="syncState" hidden title="Đồng bộ giữa các máy">☁</button><button class="chip small" id="menuBtn" title="Menu">
+      <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
     <button class="chip small hidebtn" id="topHide" title="Thu gọn thanh này thành 1 nút nhỏ để vùng vẽ rộng hơn" aria-label="Thu gọn thanh trên">▴</button>
   </header>
 
   <main id="stage">
     <canvas id="view"></canvas>
     <button class="chip on" id="traceCut" hidden title="Cắt hình vừa đồ thành nhân vật có xương, theo từng mảnh và khớp của nhân vật mờ bên dưới">✂ Cắt hình đồ thành nhân vật</button>
-    <div id="zoomBox"><button id="zoomOut" title="Thu nhỏ khung nhìn" aria-label="Thu nhỏ">−</button><button id="zoomLbl" title="Chạm để vừa khung"></button><button id="zoomIn" title="Phóng to khung nhìn" aria-label="Phóng to">+</button></div>
+    <div id="zoomBox"><button id="zoomOut" title="Thu nhỏ khung nhìn" aria-label="Thu nhỏ">−</button><button id="zoomLbl" title="Chạm để vừa khung"></button><button id="zoomIn" title="Phóng to khung nhìn" aria-label="Phóng to">+</button><i class="zbSep"></i><button aria-label="Onion" class="vbtn" id="onionBtn" title="Onion skin: chạm để bật/tắt, giữ để chọn số frame trước/sau">
+      <svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2.5 2"/></svg></button><button aria-label="Vừa khung" class="vbtn" id="fitBtn" title="Vừa khung">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button aria-label="An toàn" class="vbtn" id="safeBtn" title="Vùng an toàn Shorts/TikTok: chỗ bị chữ, nút like, mô tả che khi đăng (Z). Bấm lần nữa để thêm lưới 1/3">
+      <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8" y="6" width="7" height="10" stroke-dasharray="2 1.5"/></svg></button><button aria-label="Xoay 90°" class="vbtn" id="rotBtn" title="Xoay khung vẽ 90° (hoặc xoay bằng 2 ngón)">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><button aria-label="Ẩn công cụ" class="vbtn" id="focusBtn" title="Ẩn công cụ để vẽ toàn màn hình">
+      <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5"/></svg></button></div>
     <div id="lassobar" hidden>
       <button class="chip small" data-selm="pic" title="Nét vẽ + màu + nét vector trong vòng khoanh, không lấy nền">👤 Cả hình</button><button class="chip small" data-selm="part" title="Chỉ lấy mảng nằm gọn trong vòng (tóc, mặt…). Mảng lòi ra ngoài nhiều như TV, áo, nền thì để lại">🧩 Từng mảng</button><button class="chip small" data-selm="warp" title="Khoanh 1 chỗ rồi kéo để uốn nét + màu (vd. kéo lông mày xuống cho mặt tức giận), như Nhiều chấm: trong vòng = chấm vàng đi theo, ngoài = chấm xanh đứng yên">🫳 Kéo uốn</button><button class="chip small" data-selm="layer" title="Chỉ lấy 1 lớp: Nhân vật, Màu, Nét hoặc Nền">📄 1 lớp</button><button class="chip small" data-selm="all" title="Mọi thứ trong vòng, kể cả hình ở lớp Nền">🔲 Cả nền</button>
       <span id="lassoLayers" hidden><span class="lbl">Lớp</span><button class="chip small" data-sell="char">Nhân vật</button><button class="chip small" data-sell="col">Màu</button><button class="chip small" data-sell="vec">Nét</button><button class="chip small" data-sell="bg">Nền</button></span>
@@ -555,6 +547,7 @@
 <script src="js/ui/input.js"></script>
 <script src="js/ui/toolbar.js"></script>
 <script src="js/ui/pickers.js"></script>
+<script src="js/ui/tool-groups.js"></script>
 <script src="js/ui/modal.js"></script>
 <script src="js/project/persistence.js"></script>
 <script src="js/project/zip.js"></script>

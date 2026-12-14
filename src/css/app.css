@@ -397,8 +397,6 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
 #delAllBtn{margin-left:12px}
 /* 🪄 AI vẽ đẹp / 🤖 AI nhân vật need a paid Gemini key: off the top bar (still in Menu) so the bar has room for tools that work offline */
 #aiFxBtn,#aiCharBtn{display:none}   /* keep "Xoá hết" a little apart from "Xoá" so a finger does not hit the wrong one */
-/* the rail scrolls when the screen is short (iPad portrait): Menu stays pinned at its bottom instead of hiding below the fold */
-#rail > #menuBtn{position:sticky;bottom:-8px;z-index:1;background:var(--panel);box-shadow:0 -10px 12px -6px var(--panel)}
 /* 🗂 Layer panel + − 100% + on narrow / portrait screens: smaller, and under the tool panels at the bottom */
 @media (orientation:portrait),(max-width:900px){
   #lyrPanel{width:215px;max-height:42%}
@@ -578,3 +576,44 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 .sbGhost{position:fixed;z-index:9999;width:110px;pointer-events:none;opacity:.85;transform:rotate(-3deg)}
 /* 🔀 Biến hình nét (morph.js) */
 #mfBar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#1e2a3a;border:2px solid #3ec1d3;color:#fff;font-size:15px;box-shadow:0 6px 20px #0008;max-width:94vw}
+
+/* ===== Giao diện 2/5: thanh công cụ (docs/ui-rules.md) ===== */
+/* rail tool groups: one slot, last-used member shown, corner mark = hold for more */
+#rail .tool.gHide{display:none}
+#rail .tool[data-grp]{position:relative}
+#rail .tool[data-grp]::after{content:"";position:absolute;right:5px;top:5px;border:4px solid transparent;border-right-color:currentColor;border-top-color:currentColor;opacity:.6}
+.pop.tgPop{padding:8px;min-width:190px}
+.tgList{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.tgI{display:flex;align-items:center;gap:10px;min-height:44px;border:0;border-radius:10px;background:var(--panel2);color:var(--text);padding:0 12px;font-size:15px;cursor:pointer;text-align:left}
+.tgI.on{background:var(--accent);color:var(--accent-ink)}
+.tgI span{flex:1}.tgI kbd{font-size:12px;opacity:.6;font-family:inherit}
+.tgI svg,#histGrp .tbtn svg,#zoomBox .vbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Hoàn tác / Làm lại at the top-left of the options bar */
+#histGrp{gap:4px}
+#histGrp .tbtn{min-width:44px;height:42px;border:0;border-radius:10px;background:var(--panel2);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#histGrp .tbtn:active{background:var(--accent);color:var(--accent-ink)}
+#histGrp .tbtn[disabled]{opacity:.35}
+/* view buttons beside − 100% + */
+#zoomBox .zbSep{width:1px;align-self:stretch;margin:4px 2px;background:var(--line)}
+#zoomBox .vbtn{display:flex;align-items:center;justify-content:center;padding:0}
+#zoomBox .vbtn.on{background:var(--accent);color:var(--accent-ink)}
+#menuBtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;vertical-align:-4px;margin-right:4px}
+.tipName{position:fixed;z-index:60;background:#111;color:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:13px;pointer-events:none;white-space:nowrap;box-shadow:0 4px 14px #0009}
+/* the narrow bar (≤ 1400 px) keeps the names "Cỡ bút" / "Độ đậm" as a small caption under the number, so ↶ ↷ fit on the first row */
+@media (max-width:1400px){
+  #top .grp:has(> .stpv){position:relative}
+  #top .grp:has(> .stpv) > .lbl{position:absolute;right:0;bottom:1px;width:48px;font-size:9px;line-height:1;text-align:center;pointer-events:none;white-space:nowrap;margin:0}
+  #top .grp > .stpv{padding-bottom:9px}
+}
+/* − 100% + and the view buttons stand in one column at the edge of the drawing area (bottom-right; portrait: top-left),
+   beside the frame and beside the Chữ & FX / Ghép panels instead of under them */
+#zoomBox{flex-direction:column}
+#zoomBox .zbSep{width:auto;height:1px;align-self:stretch;margin:2px 4px}
+#zoomBox #zoomLbl{min-width:42px;font-size:11px;padding:0 2px}
+/* portrait: a bar along the top of the drawing area (Sửa nét, Chọn vùng, ảnh mờ) would cover the column: it moves to the bottom-left */
+@media (orientation:portrait),(max-width:900px){
+  #stage:is(:has(#vecbar:not([hidden])),:has(#selbar:not([hidden])),:has(#lassobar:not([hidden])),:has(#refbar:not([hidden]))) #zoomBox{top:auto;bottom:10px}
+}
+/* the colour row wraps inside the bar: with Đổ màu's extra buttons (Dò màu, Tô theo frame trước, Bịt khe) it was wider than
+   an iPad in portrait and pushed the whole app sideways (thanh công cụ trái ra ngoài màn hình) */
+#top #palette{flex-wrap:wrap;max-width:100%;min-width:0}
