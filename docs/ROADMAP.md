@@ -254,13 +254,13 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 
 ### F. Animation
 
-#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa) — ✓ (auto-alive.js, test_tu_song_dong; `p.alive` trên mảnh gốc, chỉ cộng lúc phát/xuất 🌊 nên khung sửa đứng yên; chớp mắt cần mảnh Mắt (đổi sang hình Nhắm nếu là mắt từ 👀 Kho hình); nút ở tab Tạo frame + hàng ở Thuộc tính)
+#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa) — ✓ PR #182 (auto-alive.js, test_tu_song_dong; `p.alive` trên mảnh gốc, chỉ cộng lúc phát/xuất 🌊 nên khung sửa đứng yên; chớp mắt cần mảnh Mắt (đổi sang hình Nhắm nếu là mắt từ 👀 Kho hình); nút ở tab Tạo frame + hàng ở Thuộc tính)
 - **Kiểm tra trước:** đã có chớp mắt/biểu cảm ở `rig.js`, `bone-moves.js`; kiểm tra xem đã tự động cho cả đoạn chưa.
 - **Mục tiêu:** nhân vật đứng yên không bị "chết": 1 công tắc là có sức sống.
 - **Giao diện:** chọn nhân vật → "😌 Tự sống động": 3 công tắc (Chớp mắt · Thở · Đung đưa nhẹ) + mức Ít/Vừa/Nhiều. Áp cho đoạn frame đang chọn hoặc cả cảnh.
 - **Cách làm:** lớp cộng thêm lúc vẽ, tính từ thời gian + `seed` (như Hạt ở đợt 1), KHÔNG ghi keyframe, nên không làm rối dòng thời gian và tắt là hết. Chớp mắt ngẫu nhiên 2–5 giây nhưng cố định theo seed.
 
-#### 25. 🎭 Mặt nạ layer (Moho: masking)
+#### 25. 🎭 Mặt nạ layer (Moho: masking) — ✓ (layer-mask.js, test_mat_na_layer; `clipTo` cả layer (nút 🎭 trên dòng 🗂 Layer = chỉ hiện bên trong layer ngay dưới, dòng thụt vào + vạch nối) hoặc từng mảnh trong cùng nhân vật (hàng 🎭 ở Thuộc tính); 🧍 Kho đổi id theo; layer đích ẩn thì layer bị che cũng ẩn)
 - **Kiểm tra trước:** có nhiều chỗ dùng `clip()` nhưng tôi không chắc đã có mặt nạ do người dùng đặt.
 - **Mục tiêu:** con ngươi chỉ hiện trong lòng trắng mắt; bóng đổ chỉ hiện trên thân; logo chỉ hiện trên áo.
 - **Giao diện:** trong 🗂 Layer, kéo một layer vào dưới layer khác rồi bấm "🎭 Chỉ hiện bên trong"; layer con thụt vào và có vạch nối. Chạm lần nữa để bỏ.

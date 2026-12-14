@@ -146,12 +146,12 @@ function lyrSync(force) {
   pan.hidden = !S.lyrOpen; if (!S.lyrOpen) return;
   sdApply();   // bảng bên: tab đang mở (side-panel.js)
   const order = lyrOrder(), sel = ppPart(ppSel), selRoot = S.tool === 'puppet' && sel ? (ppCharOf(sel) || sel.id) : null;
-  const sig = JSON.stringify([order.map(r => [r.id, lyrName(r), r.lh, r.lk]), selRoot, S.tool, S.layer, S.showVec, S.showChar, S.showCol, S.showBg, S.showPP]);
+  const sig = JSON.stringify([order.map(r => [r.id, lyrName(r), r.lh, r.lk, r.clipTo]), selRoot, S.tool, S.layer, S.showVec, S.showChar, S.showCol, S.showBg, S.showPP]);
   if (!force && sig === lyrSig) return; lyrSig = sig;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const drawRow = ([k, ic, nm, show]) => `<div class="lyr draw${S.tool !== 'puppet' && S.tool !== 'fx' && S.layer === k ? ' on' : ''}" data-ld="${k}"><span class="lic">${ic}</span><span class="lnm">${nm}</span><button class="leye" data-lde="${k}" title="Ẩn/hiện">${S[show] ? '👁' : '🚫'}</button></div>`;
-  const ppRow = r => `<div class="lyr pp${r.id === selRoot ? ' on' : ''}${r.lh ? ' off' : ''}" data-lr="${r.id}"><span class="lgrip" title="Kéo lên/xuống để đổi trước/sau">≡</span><span class="lic">${lyrParts(r.id).length > 1 ? '🧍' : '🖼'}</span><span class="lnm">${esc(lyrName(r))}</span>`
-    + `<button class="leye" data-lre="${r.id}" title="Ẩn/hiện layer ở mọi frame">${r.lh ? '🚫' : '👁'}</button><button class="llock" data-lrk="${r.id}" title="Khoá: không chọn trúng khi chạm khung vẽ">${r.lk ? '🔒' : '🔓'}</button></div>`;
+  const ppRow = r => `<div class="lyr pp${r.id === selRoot ? ' on' : ''}${r.lh ? ' off' : ''}${r.clipTo && ppPart(r.clipTo) ? ' clip' : ''}" data-lr="${r.id}"><span class="lgrip" title="Kéo lên/xuống để đổi trước/sau">≡</span><span class="lic">${lyrParts(r.id).length > 1 ? '🧍' : '🖼'}</span><span class="lnm">${esc(lyrName(r))}</span>`
+    + `<button class="leye" data-lre="${r.id}" title="Ẩn/hiện layer ở mọi frame">${r.lh ? '🚫' : '👁'}</button><button class="llock" data-lrk="${r.id}" title="Khoá: không chọn trúng khi chạm khung vẽ">${r.lk ? '🔒' : '🔓'}</button>${lmRowBtn(r)}</div>`;
   const list = drawRow(LYR_DRAW[0]) + (order.length ? order.map(ppRow).join('') : '<div class="lyr empty">Chưa có layer ảnh/nhân vật — bấm ＋ Ảnh</div>') + LYR_DRAW.slice(1).map(drawRow).join('');
   $('#lyrList').innerHTML = list;
   const has = !!selRoot;
