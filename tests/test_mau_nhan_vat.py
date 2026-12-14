@@ -63,9 +63,10 @@ async def main():
         # 💧 tap the preview: adds the colour under the finger (a new one)
         await pg.click('#csBtn'); await pg.wait_for_timeout(700)
         n0 = await pg.evaluate(f"{R}.cs.sw.length")
-        await pg.evaluate(f"(() => {{ const r = {R}; r.cs = {{ ...r.cs, sw: r.cs.sw.filter(w => w.k !== '{k}') }}; }})()")
         bx = await pg.evaluate("(() => { const r = document.querySelector('#csPrev').getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })()")
         hit = await pg.evaluate(f"(() => {{ const s = csShot({R}.id, true), b = csBox(s), d = s.getContext('2d').getImageData(0, 0, s.width, s.height).data, wh = (x, y) => {{ const i = (y * s.width + x) * 4; return d[i + 3] > 250 && d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240; }}; for (let y = b.y + 10; y < b.y + b.h - 10; y += 2) for (let x = b.x + 10; x < b.x + b.w - 10; x += 2) {{ let ok = true; for (let v = -8; v <= 8 && ok; v += 2) for (let u = -8; u <= 8 && ok; u += 2) ok = wh(x + u, y + v); if (ok) return [(x + 0.5 - b.x) / b.w, (y + 0.5 - b.y) / b.h]; }} return null; }})()")
+        await pg.evaluate(f"(() => {{ const r = {R}; r.cs = {{ ...r.cs, sw: r.cs.sw.filter(w => !csNear(hexToRgb(w.f), [255, 255, 255])) }}; }})()")
+        n0 = await pg.evaluate(f"{R}.cs.sw.length") + 1
         if hit:
             await pg.mouse.click(bx[0] + hit[0] * bx[2], bx[1] + hit[1] * bx[3]); await pg.wait_for_timeout(400)
         check('💧 tap on the preview adds the shirt colour again', bool(hit) and await pg.evaluate(f"{R}.cs.sw.length") == n0, (hit, n0))
@@ -75,10 +76,11 @@ async def main():
         # 🧍 Kho + reload
         check('colours saved with the character in 🧍 Kho', await pg.evaluate(f"(async () => {{ const e = await charLibStore(charParts({R}), 'Áo xanh'); const r = await idbGet('char:' + e.id); return r.parts.some(q => q.cs && q.cs.vs && q.cs.vs.length === 1); }})()"))
         check('find: Màu nhân vật', await pg.evaluate("fdSearch('mau nhan vat').some(f => f.id === 'charstyles')"))
-        await pg.evaluate(f"(() => {{ const r = {R}; csSetColor(r, r.cs.sw[r.cs.sw.length - 1].k, '#22aa44'); }})()")
+        await pg.evaluate(f"(() => {{ const r = {R}; csSetColor(r, r.cs.sw[0].k, '#22aa44'); }})()")
+        await pg.wait_for_timeout(300); cp = await pg.evaluate(TC + "(1)"); sp = await pg.evaluate(f"JSON.stringify({R}.cs.sw)")
         await pg.evaluate("saveProject()"); await pg.wait_for_timeout(900); await pg.reload(); await pg.wait_for_timeout(1500)
-        c5 = await pg.evaluate(TC + "(1)")
-        check('kept after reload', c5[1] > c5[0] + 40, c5)
+        c5 = await pg.evaluate(TC + "(1)"); s5 = await pg.evaluate(f"JSON.stringify({R}.cs.sw)")
+        check('kept after reload', s5 == sp and '#22aa44' in s5.lower() and all(abs(c5[i] - cp[i]) < 6 for i in range(3)), (cp, c5, sp, s5))
         print('FAILS', fails)
         print('ERR', errs if not fails else errs + fails); await b.close()
 asyncio.run(main()); srv.kill()
