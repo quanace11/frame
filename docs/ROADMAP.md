@@ -127,7 +127,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 
 ### A. Dễ dùng
 
-#### 8. 🎛 Bảng thuộc tính theo ngữ cảnh (như Properties của Animate)
+#### 8. 🎛 Bảng thuộc tính theo ngữ cảnh (như Properties của Animate) — ✓ (props-panel.js, test_bang_thuoc_tinh)
 - **Vấn đề:** mỗi tính năng có bảng riêng, người mới không biết chỉnh ở đâu.
 - **Mục tiêu:** chạm vào thứ gì thì MỘT bảng hiện đúng các thuộc tính của thứ đó.
 - **Giao diện:** một bảng cố định (bên phải ở màn ngang, trượt từ dưới ở màn dọc), tiêu đề đổi theo thứ đang chọn:

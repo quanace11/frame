@@ -56,14 +56,14 @@ async def main():
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
             # Thuộc tính: nothing chosen = the frame
             await pg.click('.sdTab[data-sd=props]'); await pg.wait_for_timeout(150)
-            check(f'{nm}: no layer chosen = frame properties', await pg.evaluate("[...document.querySelectorAll('#sdProps .sdNum')].map(e=>e.dataset.k).join()") == 'dur')
+            check(f'{nm}: no layer chosen = frame properties', await pg.evaluate("[...document.querySelectorAll('#sdProps .sdNum')].map(e=>e.dataset.k).join()") == 'dur,cz')   # + 🎥 Camera (tính năng 8)
             d0 = await pg.evaluate('curFrame().dur'); await drag(pg, '.sdNum[data-k=dur]', 50)
             check(f'{nm}: drag the duration sideways', abs(await pg.evaluate('curFrame().dur') - d0 - 500) < 30)
             # a layer
             await pg.evaluate(FIG); await pg.wait_for_timeout(500); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
             await pg.evaluate("sdOpen('props')"); await pg.wait_for_timeout(200)
-            check(f'{nm}: layer chosen = its X, Y, size, turn', await pg.evaluate("[...document.querySelectorAll('#sdProps .sdNum')].map(e=>e.dataset.k).join()") == 'x,y,s,r,dur')
-            check(f'{nm}: ◆ beside each animatable number', await pg.evaluate("document.querySelectorAll('#sdProps .sdKey').length") == 4)
+            check(f'{nm}: layer chosen = its X, Y, size, turn', await pg.evaluate("[...document.querySelectorAll('#sdProps .sdNum')].map(e=>e.dataset.k).join()") == 'x,y,s,r,dur,cz')
+            check(f'{nm}: ◆ beside each animatable number', await pg.evaluate("document.querySelectorAll('#sdProps .sdKey').length") == 5)   # x y s r + camera
             x0 = await pg.evaluate('(curFrame().pp[ppSel]||{}).dx||0'); await drag(pg, '.sdNum[data-k=x]', 40)
             check(f'{nm}: drag X moves the layer', abs(await pg.evaluate('curFrame().pp[ppSel].dx') - x0 - 80) < 6)
             await pg.evaluate('undo()'); await pg.wait_for_timeout(200)
