@@ -229,7 +229,7 @@
       </div></div>
       <div id="ppPoseSec">
         <div id="ppJointBar" class="mrow" hidden><span class="lbl"><b>🔧 Sửa khớp:</b> hình về dáng gốc. Kéo chấm xanh = dời khớp. <b id="ppJEName"></b></span>
-          <button class="chip small" id="ppJEWig" title="Tay, chân, đầu lắc qua lại quanh khớp để xem chỗ nào bị hở / xé hình">🔄 Thử cử động</button><button class="chip small" id="ppJERound" title="Khớp đang chọn: mảnh nằm sau có thêm 1 đĩa tròn cùng màu dưới hình, mảnh nằm trước được bo tròn đầu, nên xoay không lộ khe">◯ Bo tròn khớp này</button><button class="chip small" id="ppJERoundAll" title="Bo tròn mọi khớp tay, chân của nhân vật">◯ Mọi khớp tay chân</button><button class="chip small" id="ppJEPaint" title="Tự vẽ chỗ khớp lên mảnh (vd. vẽ tròn đầu gối) bằng bút, màu, cỡ đang chọn. Lúc vẽ, tay chân đứng yên">✎ Vẽ chỗ khớp</button><button class="chip small" id="ppJEErase">⌫ Tẩy</button>
+          <button class="chip small" id="ppJEWig" title="Tay, chân, đầu lắc qua lại quanh khớp để xem chỗ nào bị hở / xé hình">🔄 Thử cử động</button><button class="chip small" id="ppJERound" title="Khớp đang chọn: mảnh nằm sau có thêm 1 đĩa tròn cùng màu dưới hình, mảnh nằm trước được bo tròn đầu, nên xoay không lộ khe">◯ Bo tròn khớp này</button><button class="chip small" id="ppJERoundAll" title="Bo tròn mọi khớp tay, chân của nhân vật">◯ Mọi khớp tay chân</button><button class="chip small" id="jlBtn" title="Khớp đang chọn chỉ xoay trong 1 khoảng góc: kéo 2 nút tròn xanh trên cung để đặt góc nhỏ nhất / lớn nhất. Bấm lần nữa = bỏ giới hạn">📐 Giới hạn góc</button><button class="chip small" id="jlAuto" title="Tự đặt cho cả nhân vật: khuỷu tay, đầu gối chỉ gập 1 phía, đầu xoay ít">📐 Tự đặt cả người</button><button class="chip small" id="ppJEPaint" title="Tự vẽ chỗ khớp lên mảnh (vd. vẽ tròn đầu gối) bằng bút, màu, cỡ đang chọn. Lúc vẽ, tay chân đứng yên">✎ Vẽ chỗ khớp</button><button class="chip small" id="ppJEErase">⌫ Tẩy</button>
           <button class="chip small" id="ppJEUndo" title="Hoàn tác (hoặc chạm 2 ngón)">↶</button><button class="chip small" id="ppJERedo">↷</button><span style="flex:1"></span><button class="chip small on" id="ppJEDone">✓ Xong</button></div>
         <div id="ppPaintBar" class="mrow" hidden><span class="lbl"><b>✎ Vẽ lại mảnh:</b></span><select id="ppPaintPart" class="chip small" title="Mảnh đang sửa"></select>
           <button class="chip small" data-ppt="sel" title="Chạm vào mảnh cần sửa (vd. giày, ống chân)">👆 Chọn mảnh</button><button class="chip small" data-ppt="brush" title="Vẽ bằng bút, màu, cỡ và độ đậm đang chọn ở thanh trên">🖌 Bút</button><button class="chip small" data-ppt="erase">⌫ Tẩy</button><button class="chip small" data-ppt="fill" title="Chạm vào 1 vùng trong mảnh để đổ màu đang chọn">🪣 Đổ màu</button><button class="chip small" data-ppt="pick" title="Chạm vào mảnh để lấy màu ở chỗ đó">💧 Hút màu</button>
@@ -539,6 +539,7 @@
 <script src="js/puppet/gestures.js"></script>
 <script src="js/puppet/keyframes.js"></script>
 <script src="js/puppet/ik.js"></script>
+<script src="js/puppet/joint-limits.js"></script>
 <script src="js/puppet/poses.js"></script>
 <script src="js/puppet/layers.js"></script>
 <script src="js/puppet/layer-timeline.js"></script>
