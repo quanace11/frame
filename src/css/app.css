@@ -469,6 +469,13 @@ body.gon #lyrPanel, body.gon #ppbar [data-t=frames], body.gon #ppbar [data-tab=f
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-tools,:is(#rsWrap,#pnWrap,#dwWrap) .rs-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-props{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:8px}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-tools .chip,:is(#rsWrap,#pnWrap,#dwWrap) .rs-props .chip{min-height:42px;min-width:42px}
+#rsWrap .smStep{display:flex;flex-wrap:wrap;align-items:center;gap:6px;width:100%;padding:4px 6px;border-radius:10px;opacity:.55}
+#rsWrap .smStep.on{opacity:1;background:rgba(47,123,255,.14)}#rsWrap .smStep.done{opacity:.85}
+#rsWrap .smN{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2f7bff;color:#fff;font-size:14px}
+#rsWrap .smStep.done .smN{background:#34c759}
+#rsWrap .smTools,#rsWrap .smList,#rsWrap .smTest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;width:100%}
+#rsWrap .smItem{display:flex;gap:4px;align-items:center}#rsWrap .smItem.on>.chip:first-child{outline:2px solid #ff3b9a}
+#rsWrap .smTest input{width:160px}
 :is(#rsWrap,#pnWrap,#dwWrap) select{min-height:40px;max-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-name{font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-col input{width:44px;height:40px;border:0;background:none;padding:0;vertical-align:middle}

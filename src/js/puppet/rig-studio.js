@@ -35,10 +35,11 @@ const rsRoots = () => RS.pcs.filter(p => !p.parent);
 const rsShift = (p, dx, dy) => { p.ax += dx; p.ay += dy; if (p.jx != null) { p.jx += dx; p.jy += dy; } p.ao = { x: p.ao.x + dx, y: p.ao.y + dy }; };
 // posed matrices (🤸 Thử): every piece turns round its own joint, children follow; elsewhere the pieces lie as placed
 function rsMats() {
-  const P = {}, by = new Map(RS.pcs.map(p => [p.id, p])), pose = RS.mode === 'pose' ? RS.pose : {};
+  const P = {}, by = new Map(RS.pcs.map(p => [p.id, p])), pose = RS.mode === 'pose' ? RS.pose : RS.mode === 'smart' ? smRsView() : {};
   const get = (p, g = 0) => {
     if (P[p.id]) return P[p.id];
-    const J = rsJD(p), a = (pose[p.id] || 0) * DEG; let L = a ? mMul(mMul(mT(J.x, J.y), mR(a)), mT(-J.x, -J.y)) : [1, 0, 0, 1, 0, 0];
+    const q = pose[p.id], o = typeof q === 'number' ? { r: q } : q || {}, J = rsJD(p), a = (o.r || 0) * DEG, sc = o.s != null ? o.s : o.sx != null ? o.sx : 1;   // 🧠 also moves + sizes
+    let L = a || o.dx || o.dy || sc !== 1 ? mMul(mMul(mMul(mT(J.x + (o.dx || 0), J.y + (o.dy || 0)), mR(a)), mS(sc, sc)), mT(-J.x, -J.y)) : [1, 0, 0, 1, 0, 0];
     const par = p.parent && g < 40 && by.get(p.parent); if (par) L = mMul(get(par, g + 1), L);
     return (P[p.id] = L);
   };
@@ -56,9 +57,9 @@ function rsHit(pt, skip) {
 }
 const rsCorners = (M, c) => [[0, 0], [c.width, 0], [c.width, c.height], [0, c.height]].map(([u, v]) => mApply(M, u, v));
 /* --- undo inside the workshop (piece fields + canvas refs: a canvas is never changed in place) --- */
-const rsSnap = () => ({ pcs: RS.pcs.map(p => ({ ...p, ao: { ...p.ao } })), sel: RS.sel });
+const rsSnap = () => ({ pcs: RS.pcs.map(p => ({ ...p, ao: { ...p.ao } })), sel: RS.sel, smart: RS.smart });
 function rsPush() { RS.undo.push(rsSnap()); if (RS.undo.length > RS_UNDO) RS.undo.shift(); RS.redo.length = 0; RS.dirty = true; }
-function rsPutBack(g) { RS.pcs = g.pcs.map(p => ({ ...p, ao: { ...p.ao } })); RS.sel = rsPc(g.sel) ? g.sel : null; rsChanged(); }
+function rsPutBack(g) { RS.pcs = g.pcs.map(p => ({ ...p, ao: { ...p.ao } })); RS.sel = rsPc(g.sel) ? g.sel : null; RS.smart = g.smart || []; if (!RS.smart.some(x => x.id === RS.smSel)) { RS.smSel = null; RS.smT = null; } rsChanged(); }
 function rsUndo() { if (!RS.undo.length) { toast('Không còn gì để hoàn tác'); return; } RS.redo.push(rsSnap()); rsPutBack(RS.undo.pop()); }
 function rsRedo() { if (!RS.redo.length) return; RS.undo.push(rsSnap()); rsPutBack(RS.redo.pop()); }
 function rsChanged() { rsSync(); rsDraw(); rsDraftSoon(); }
@@ -298,6 +299,7 @@ async function rsFinish() {
       }
       ppRenormZ();
     }
+    smRsSave(rootId);   // 🧠 smart bones onto the root, keyed by the baked parts
     const savedParts = RS.edit ? null : S.pp.parts.filter(q => (ppCharOf(q) || q.id) === rootId);
     const wasEdit = !!RS.edit;
     rsClose(true, !wasEdit);
@@ -329,7 +331,9 @@ async function rsOpen(editRoot) {
         parent: q.parent, jx: q.px - q.ox, jy: q.py - q.oy, z: q.z, src: q.id, ao: { x: 0, y: 0 }, alts: q.alts && q.alts.length ? q.alts : null });
     }
     RS.sel = rid;
-  } else await rsDraftLoad();
+  }
+  smRsInit(RS.edit);
+  if (!RS.edit) await rsDraftLoad();
   rsBuild(); rsSync(); rsFit(); rsDraw();
   if (!RS.pcs.length) toast('＋ Ảnh mảnh: chọn ảnh các bộ phận (đầu, thân, tay, chân…) trên nền trắng, chọn nhiều ảnh cùng lúc được', 5000);
 }
@@ -351,7 +355,7 @@ async function rsDraftSave() {
   try {
     if (!RS.pcs.length) { await idbPut(RS_KEY, null); return; }
     const pcs = []; for (const p of RS.pcs) { const { c, alts, ...m } = p; pcs.push({ ...m, png: await toBlob(c) }); void alts; }
-    await idbPut(RS_KEY, { t: Date.now(), pcs });
+    await idbPut(RS_KEY, { t: Date.now(), pcs, smart: RS.smart || [] });
   } catch (e) { console.warn('rig-studio draft', e); }
 }
 async function rsDraftLoad() {
@@ -360,11 +364,11 @@ async function rsDraftLoad() {
   for (const m of d.pcs) {
     try { const bmp = await createImageBitmap(m.png), c = makeCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); const { png, ...q } = m; void png; RS.pcs.push({ ...q, c, alts: null, src: null }); } catch (e) { console.warn(e); }
   }
-  rsN = RS.pcs.length;
+  rsN = RS.pcs.length; if (Array.isArray(d.smart)) RS.smart = d.smart.filter(s => rsPc(s.ctl));
   if (RS.pcs.length) toast(`Mở tiếp ${RS.pcs.length} mảnh đang ghép dở. 🗑 Bỏ hết để làm nhân vật khác`, 3500);
 }
 /* --- screen --- */
-const RS_MODES = [['arrange', '✋ Ghép'], ['bone', '🦴 Xương'], ['paint', '✎ Vẽ'], ['pose', '🤸 Thử']];
+const RS_MODES = [['arrange', '✋ Ghép'], ['bone', '🦴 Xương'], ['paint', '✎ Vẽ'], ['pose', '🤸 Thử'], ['smart', '🧠 Thông minh']];
 function rsBuild() {
   const el = document.createElement('div'); el.id = 'rsWrap';
   el.innerHTML = `<div class="rs-top"><b class="rs-title">🦴 Xưởng ghép xương</b>
@@ -423,12 +427,13 @@ function rsDraw() {
   x.fillStyle = '#eef0f4'; const g = 40; for (let yy = 0; yy < H; yy += g) for (let xx = ((yy / g) % 2) * g; xx < W; xx += g * 2) x.fillRect(xx, yy, g, g);
   const paintFoc = RS.mode === 'paint' && sel;
   for (const p of [...RS.pcs].sort((a, b) => a.z - b.z)) {
-    x.save(); x.globalAlpha = paintFoc && p !== sel ? 0.35 : 1; x.transform(...M[p.id]); x.drawImage(p.c, 0, 0); x.restore();
+    const im = RS.mode === 'smart' ? smRsImg(p, smRsView()[p.id]) : { c: p.c, x: 0, y: 0 };
+    x.save(); x.globalAlpha = paintFoc && p !== sel ? 0.35 : 1; x.transform(...M[p.id]); x.drawImage(im.c, im.x, im.y); x.restore();
   }
   if (paintFoc) { x.save(); x.transform(...M[sel.id]); x.drawImage(sel.c, 0, 0); x.restore(); }
   x.lineCap = 'round'; x.lineJoin = 'round';
   // bones: parent joint → child joint (leaf: joint → middle of the piece)
-  const bones = RS.mode === 'bone' || RS.mode === 'pose', faint = RS.mode === 'arrange';
+  const bones = RS.mode === 'bone' || RS.mode === 'pose' || RS.mode === 'smart', faint = RS.mode === 'arrange';
   if (bones || faint) {
     x.globalAlpha = faint ? 0.45 : 1;
     for (const p of RS.pcs) {
@@ -485,6 +490,8 @@ function rsDown(e) {
   } else if (RS.mode === 'pose') {
     const h = rsHit(pt);
     if (h) { const { P } = rsMats(), J = mApply(P[h.id], ...Object.values(rsJD(h))); RS.sel = h.id; RS.act = { k: 'rot', p: h, J, a0: Math.atan2(pt.y - J.y, pt.x - J.x), b0: RS.pose[h.id] || 0 }; rsSync(); rsDraw(); return; }
+  } else if (RS.mode === 'smart') {
+    if (smRsDown(pt)) return;
   } else if (RS.mode === 'paint') {
     if (!sel) { const h = rsHit(pt); if (h) { RS.sel = h.id; rsSync(); rsDraw(); toast('Đang vẽ lên ' + h.name, 1800); } return; }
     if (rsPaintStart(sel, pt)) return;
@@ -513,6 +520,7 @@ function rsMove(e) {
   }
   if (a.k === 'joint') { const l = mApply(mInv(rsA(a.p)), pt.x, pt.y); a.p.jx = l.x; a.p.jy = l.y; a.moved = 1; rsDraw(); return; }
   if (a.k === 'link') { a.cur = pt; rsDraw(); return; }
+  if (a.k === 'smr' || a.k === 'smm') { smRsMove(a, pt); return; }
   if (a.k === 'rot') { const an = Math.atan2(pt.y - a.J.y, pt.x - a.J.x); RS.pose[a.p.id] = a.b0 + (an - a.a0) / DEG; rsDraw(); return; }
   if (a.k === 'lasso') { const l = a.pts[a.pts.length - 1]; if (Math.hypot(pt.sx - l.sx, pt.sy - l.sy) > 3 * DPR) a.pts.push(pt); rsDraw(); return; }
   if (a.k === 'paint') { rsPaintMove(a, pt); }
@@ -526,7 +534,7 @@ function rsUp(e) {
   if (a.k === 'pan') { if (a.tap && Math.hypot(e.clientX - a.tap.x, e.clientY - a.tap.y) < 8 && RS.mode !== 'paint') { RS.sel = null; rsSync(); } rsDraw(); return; }
   if (a.k === 'move' || a.k === 'joint') { if (!a.moved || (a.k === 'move' && a.moved < 3 * DPR)) { if (a.k === 'move') for (const [q, x0, y0] of a.grp) { q.x = x0; q.y = y0; } RS.undo.pop(); } rsChanged(); return; }
   if (a.k === 'knob') { rsChanged(); return; }
-  if (a.k === 'rot') { rsDraw(); return; }
+  if (a.k === 'rot' || a.k === 'smr' || a.k === 'smm') { rsDraw(); return; }
   if (a.k === 'link') {
     const t = a.cur && Math.hypot(pt.sx - a.p0.sx, pt.sy - a.p0.sy) > 14 * DPR ? rsHit(pt, a.p) : null;
     if (t) rsLink(a.p, t, a.p0);
@@ -641,7 +649,8 @@ const RS_HINT = {
   arrange: 'Kéo mảnh để ghép (mảnh đã gắn vào nó đi cùng). Nút tròn ⟳ = xoay + phóng to/thu nhỏ. 2 ngón = zoom / dời khung, chạm 2 ngón = hoàn tác.',
   bone: 'Kéo TỪ mảnh con (đặt ngón ở chỗ khớp, vd. vai) SANG mảnh cha (thân) để gắn xương. Kéo chấm xanh để dời khớp. Chấm vàng = mảnh gốc.',
   paint: 'Vẽ lên mảnh đang chọn bằng bút + màu đang chọn (chọn mảnh ở dải dưới). Vẽ ra ngoài mép được, mảnh tự to ra.',
-  pose: 'Kéo tay / chân để gập thử quanh khớp (chỉ xem thử, không lưu). Khớp chưa đúng thì sang 🦴 Xương kéo chấm khớp.'
+  pose: 'Kéo tay / chân để gập thử quanh khớp (chỉ xem thử, không lưu). Khớp chưa đúng thì sang 🦴 Xương kéo chấm khớp.',
+  smart: 'Xương thông minh: xoay 1 mảnh (vd. cẳng tay) thì mảnh khác tự đổi theo (bắp tay phồng, áo nhăn). Làm theo 3 bước dưới. Kéo mảnh = xoay quanh khớp.'
 };
 function rsSync() {
   if (!RS || !RS.el) return; const el = RS.el, sel = rsPc(RS.sel);
@@ -656,8 +665,9 @@ function rsSync() {
   else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
   else if (M === 'paint') h = ['brush:🖌 Bút', 'erase:⌫ Tẩy', 'fill:🪣 Đổ màu', 'pick:💧 Hút màu'].map(s => { const [k, l] = s.split(':'); return `<button class="chip${RS.tool === k ? ' on' : ''}" data-rst="${k}">${l}</button>`; }).join('') +
     `<label class="lbl rs-col">Màu <input type="color" id="rsCol" value="${/^#[0-9a-f]{6}$/i.test(S.color) ? S.color : '#000000'}"></label><label class="lbl">Cỡ <input type="range" id="rsSize" min="1" max="80" value="${RS.size}"></label>`;
+  else if (M === 'smart') { smRsTools(t); h = null; }
   else h = `<button class="chip${RS.wig ? ' on' : ''}" data-rsa="wig">🔄 Lắc thử mọi khớp</button><button class="chip" data-rsa="rest">↺ Dáng gốc</button>`;
-  t.innerHTML = h;
+  if (h !== null) t.innerHTML = h;
   t.querySelectorAll('[data-rsa]').forEach(b => b.addEventListener('click', () => rsAct(b.dataset.rsa)));
   t.querySelectorAll('[data-rst]').forEach(b => b.addEventListener('click', () => { RS.tool = b.dataset.rst; rsSync(); }));
   const on = (id, ev, fn) => { const x = t.querySelector(id); if (x) x.addEventListener(ev, fn); };

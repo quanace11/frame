@@ -92,13 +92,13 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Cách làm:** bản 1 KHÔNG nhận dạng giọng nói (Web Speech API cần mạng và không đọc được file âm thanh). Dò khoảng lặng bằng năng lượng âm thanh (dữ liệu của `audio/waveform.js`). Nhận dạng tự động bằng model ONNX là bản 2, cần chủ dự án duyệt vì model nặng.
 - **Xong khi:** phụ đề có trong MP4 xuất ra, khớp thời gian với lúc phát.
 
-### 6. 🔀 Biến hình nét (shape morph) — ✓ PR này (morph.js, test_bien_hinh_net)
+### 6. 🔀 Biến hình nét (shape morph) — ✓ PR #157 (morph.js, test_bien_hinh_net)
 - **Mục tiêu:** một nét vector ở frame A chuyển mượt thành nét ở frame B.
 - **Giao diện:** ở công cụ Sửa nét: chọn nét ở frame A → nút "🔀 Biến thành…" → app nhảy sang frame đích, chạm nét đích → chọn số frame giữa (2–12) → xem thử → "Tạo".
 - **Cách làm:** lấy mẫu lại 2 nét về cùng N điểm theo độ dài, xoay điểm bắt đầu của nét kín cho khớp nhất, nội suy vị trí, độ dày và màu. Frame giữa tạo bằng `frameCopyOf` + `insertFrames` (1 bước undo). Xem `vector/motion.js` để dùng lại phần nội suy đã có.
 - **Giới hạn bản 1:** 1 nét ↔ 1 nét; khác số nét thì báo bằng `toast`.
 
-### 7. 🧠 Xương thông minh (bản nhỏ)
+### 7. 🧠 Xương thông minh (bản nhỏ) — ✓ PR này (smart-bones.js, test_xuong_thong_minh)
 - **Mục tiêu:** xoay 1 xương điều khiển là nhiều mảnh tự đổi theo (vd. quay đầu, gập khuỷu tay đẹp).
 - **Giao diện:** trong 🦴 Xưởng ghép xương thêm tab "🧠 Thông minh". Trình tự 3 bước có số: (1) chọn mảnh điều khiển; (2) "Đặt dáng đầu" tại góc hiện tại; (3) xoay tới góc cuối, chỉnh các mảnh khác, bấm "Đặt dáng cuối". Sau đó có thanh trượt thử 0–100%. Danh sách các xương thông minh có nút bật/tắt và xoá.
 - **Dữ liệu:** `S.pp.smart = [{ id, name, ctl: partId, a0, a1, d: { partId: { dx, dy, rot, sx, sy, alt } } }]`, lưu cùng dự án, ZIP và Kho nhân vật.
