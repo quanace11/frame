@@ -241,7 +241,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** kéo 2 góc trên của mỗi clip để to dần/nhỏ dần. Một công tắc "🔉 Tự hạ nhạc khi có lời" + mức hạ. Đường âm lượng vẽ đè lên sóng âm.
 - **Cách làm:** tính đường âm lượng thành 1 hàm dùng chung cho cả lúc phát (Web Audio gain) và lúc xuất video, để nghe thử giống file xuất.
 
-#### 22. 🎬 Clip video như một layer (cắt, tốc độ, hình trong hình)
+#### 22. 🎬 Clip video như một layer (cắt, tốc độ, hình trong hình) — ✓ PR này (video/pip.js, test_hinh_trong_hinh; dòng 📺 trên 🎚, khung 4 chấm + nút xoay trên khung, tốc độ 0.5/1/2×, bo góc, viền, tắt tiếng; bản 1: 1 đoạn hiện cùng lúc, file ≤ 200 MB)
 - **Kiểm tra trước:** `video/video-track.js` hiện dùng video làm NỀN và tách thành frame.
 - **Mục tiêu:** đặt đoạn video thật cạnh hoạt hình (vd. video phản ứng ở góc, nhân vật hoạt hình bình luận).
 - **Giao diện:** video là 1 dòng riêng trên dòng thời gian: kéo 2 đầu để cắt, chạm giữ → Tách đôi / Tốc độ (0.5×, 1×, 2×) / Tắt tiếng. Trên khung vẽ: kéo, phóng, xoay bằng khung 8 chấm như hình khác; chọn bo góc và viền.

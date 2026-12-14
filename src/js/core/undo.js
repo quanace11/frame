@@ -107,9 +107,9 @@ function histSnap() {
     pp: S.pp ? { parts: S.pp.parts.slice(), meta: S.pp.parts.map(histPartCopy) } : null,
     rig: S.rig ? JSON.stringify(S.rig) : null,
     audio: audioCopy(A),
-    bgVideo: vidCopy(S.bgVideo), ref: { ...REF }, poses: (S.poses || []).slice(), panos: (S.panos || []).slice(), marks: (S.marks || []).slice()
+    bgVideo: vidCopy(S.bgVideo), ref: { ...REF }, poses: (S.poses || []).slice(), panos: (S.panos || []).slice(), marks: (S.marks || []).slice(), pip: pipCopy(S.pip)
   };
-  g.sig = histJSON([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks]);
+  g.sig = histJSON([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks, g.pip]);
   g.fm = new Map(g.frames.map(f => [f, histFrameStr(f)]));
   return g;
 }
@@ -167,6 +167,7 @@ async function histApply(sn, key) {
   S.rig = G.rig ? JSON.parse(G.rig) : null;
   S.audio = audioCopy(G.audio); atlSel = null;
   S.bgVideo = vidCopy(G.bgVideo); if (vidChanged) bgVideoSetup();
+  S.pip = pipCopy(G.pip); pipSetup();
   Object.assign(REF, G.ref); updateRefUI();
   S.poses = G.poses.slice(); S.marks = (G.marks || []).slice();
   S.panos = (G.panos || []).slice(); panoGc(); S.frames.forEach(f => { if (f.pan) f.playKey = ''; });

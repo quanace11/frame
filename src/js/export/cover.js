@@ -108,7 +108,7 @@ async function exportVideo() {
       try { vid.currentTime = (S.bgVideo.offset || 0) % (vid.duration || 1); } catch (e) {}
       await new Promise(r => { vid.onseeked = r; setTimeout(r, 800); });
     }
-    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio();
+    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
     if (vid && S.bgVideo.audio) { try { const src = ac.createMediaElementSource(vid), g = ac.createGain(); g.gain.value = S.bgVideo.vol ?? 0.7; src.connect(g).connect(dest); } catch (e) { console.error(e); } }
     if (hasAudio) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: VX_BITRATE }), chunks = [];
@@ -128,13 +128,13 @@ async function exportVideo() {
         if (t >= total + 0.15) { resolve(); return; }
         let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
         if (i !== bmpI) { bmp.close && bmp.close(); bmp = nextP && i === bmpI + 1 ? await nextP : await createImageBitmap(blobs[i]); bmpI = i; nextP = blobs[i + 1] ? createImageBitmap(blobs[i + 1]) : null; }
-        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); drawFrameFx(ox, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null);
+        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); pipPlayTick(t); drawFrameFx(ox, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null);
         msg(`Đang quay ${t.toFixed(1)} / ${total.toFixed(1)} giây`);
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
-    rts.done(); rec.stop(); stopAudio(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0;
+    rts.done(); rec.stop(); stopAudio(); pipPauseAll(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0;
     ov.remove();
     if (cancelled) { toast('Đã huỷ xuất video'); return; }
     const blob = new Blob(chunks, { type: mime.split(';')[0] });
