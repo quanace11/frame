@@ -32,6 +32,7 @@ const FEATURES = [
   { id: 'cam', e: '🎥', name: 'Camera', desc: 'Zoom, lia máy, cận cảnh.', kw: 'camera zoom lia can canh may quay', ...fdFX('cam') },
   { id: 'music', e: '🎵', name: 'Nhạc nền', desc: 'Thêm nhạc cho phim.', kw: 'nhac am thanh music bai hat', ...fdFX('audio', '#fxMusicPick') },
   { id: 'voice', e: '🎤', name: 'Lồng tiếng / giọng nói', desc: 'Thêm câu thoại, nhân vật nhép miệng theo.', kw: 'long tieng giong noi thoai nhep mieng voice', ...fdFX('audio', '#fxVoicePick') },
+  { id: 'rec', e: '🎙', name: 'Thu giọng bằng micro', desc: 'Nói vào micro trong lúc phim phát, thành 1 câu thoại.', kw: 'thu am ghi am micro long tieng record', run: () => recDialog(), at: '#fxVoiceRec' },
   { id: 'atl', e: '🎚', name: 'Dòng âm thanh', desc: 'Kéo, cắt, nối nhạc và giọng theo thời gian.', kw: 'dong am thanh timeline cat noi nhac', ...fdClick('#atlBtn') },
   { id: 'gag', e: '⚽', name: 'Bóng & combo', desc: 'Đường bay của bóng, combo hài 1 chạm.', kw: 'bong da combo sut gag', ...fdFX('gag') },
   { id: 'trans', e: '🎞', name: 'Chuyển cảnh', desc: 'Mờ dần, lau, đẩy… giữa 2 frame.', kw: 'chuyen canh transition mo dan', ...fdFX('trans') },

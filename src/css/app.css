@@ -789,3 +789,12 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .lsnHd{font-size:12px;opacity:.75;margin-bottom:4px}
 .lsnTx{font-size:15px;margin-bottom:8px}
 .lsnBtns{display:flex;gap:8px;justify-content:flex-end}
+/* 🎙 Thu giọng (record.js): hộp nằm dưới đáy, không che khung vẽ */
+.ov.recOv{background:transparent;align-items:flex-end;pointer-events:none}
+.recOv .recDlg{pointer-events:auto;max-width:min(640px,96vw);width:100%}
+#recWave{width:100%;height:64px;background:var(--panel2);border-radius:8px;display:block;margin:8px 0}
+.recRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.recTime{font-variant-numeric:tabular-nums;font-weight:700;min-width:48px}
+.recBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.recCd{font-size:40px;font-weight:800;color:var(--accent)}
+.recBtns .btn.dng{background:#e5484d;color:#fff}
