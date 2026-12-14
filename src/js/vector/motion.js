@@ -28,7 +28,7 @@ function motionVec(vec, k, m) {
   for (const st of vec) {
     if (st.id.endsWith(LIP) && m.ids.has(st.id.slice(0, -LIP.length))) continue;   // regenerate lips
     if (!m.ids.has(st.id)) { out.push(st); continue; }
-    const s2 = { id: st.id, c: st.c, w: st.w, a: st.a, pts: st.pts.map(q => ({ x: q.x, y: q.y })) };
+    const s2 = { id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ x: q.x, y: q.y })) };
     if (m.type === 'swing') {
       const A = m.amp * Math.PI / 180 * Math.sin(t), soft = m.soft / 100;
       for (const q of s2.pts) {

@@ -128,7 +128,7 @@ function ibPairs(va, vb) {
   return { pairs: out, onlyA: va.filter(st => !pa.has(st)), onlyB: vb.filter(st => !pb.has(st)), auto: out.filter(p => p.auto).length };
 }
 function ibVec(va, vb, t, P) {
-  P = P || ibPairs(va, vb); const out = [], copy = s => ({ id: s.id, c: s.c, w: s.w, a: s.a, pts: s.pts.map(q => ({ x: q.x, y: q.y })) });
+  P = P || ibPairs(va, vb); const out = [], copy = s => ({ id: s.id, c: s.c, w: s.w, a: s.a, ...vecXtra(s), pts: s.pts.map(q => ({ x: q.x, y: q.y })) });
   const order = new Map((va || []).map((s, k) => [s, k]));
   const items = P.pairs.slice().sort((x, y) => order.get(x.sa) - order.get(y.sa));
   for (const { sa, sb, rev, rot } of items) {
@@ -137,6 +137,7 @@ function ibVec(va, vb, t, P) {
     if (rot) { const o = Math.round(rot * n) % n, L = B.slice(0, n - 1); B = Array.from({ length: n }, (_, k) => L[(k + o) % (n - 1)]); }   // closed loop: last point = first
     const st = { id: sa.id, c: ibLerpCol(sa.c, sb.c, t), w: sa.w + (sb.w - sa.w) * t, pts: A.map((q, k) => ({ x: q.x + (B[k].x - q.x) * t, y: q.y + (B[k].y - q.y) * t })) };
     if (sa.a != null || sb.a != null) st.a = (sa.a ?? 1) + ((sb.a ?? 1) - (sa.a ?? 1)) * t;
+    if (rot == null) Object.assign(st, vecXtra(t < 0.5 ? sa : sb));   // ⬛ shape: keep corners / closed / fill
     out.push(st);
   }
   if (t < 0.5) for (const sa of P.onlyA) out.push(copy(sa)); else for (const sb of P.onlyB) out.push(copy(sb));

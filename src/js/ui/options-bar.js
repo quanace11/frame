@@ -7,7 +7,7 @@ function optCtx() {
     let pp = null; try { pp = ppPaint; } catch (e) { pp = null; }   // part-paint.js chưa nạp
     return pp === 'brush' || pp === 'erase' ? 'ppd' : pp === 'fill' || pp === 'pick' ? 'ppf' : 'pp';
   }
-  return t === 'brush' ? 'draw' : t === 'eraser' ? 'erase' : t === 'fill' || t === 'pick' ? 'fill'
+  return t === 'shape' ? 'shape' : t === 'brush' ? 'draw' : t === 'eraser' ? 'erase' : t === 'fill' || t === 'pick' ? 'fill'
     : t === 'lasso' || t === 'vedit' || t === 'fx' ? t : 'other';
 }
 // nút trong "Thêm…" theo ngữ cảnh (nút thật được dời vào hộp rồi trả về #moreHold khi đóng, như 🖼 Nền ▾)

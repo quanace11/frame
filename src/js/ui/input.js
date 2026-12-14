@@ -50,6 +50,7 @@ function startAction(e, isTouch) {
   if (refEdit) { action = { ...base, kind: 'refmove', last: p }; return; }
   if (floating) { if (floating.c && floatXbStart(p, base)) return; action = { ...base, kind: 'move', last: p }; $('#selbar').classList.add('peek'); return; }
   if (S.tool === 'vedit') { vecStart(p, base); return; }
+  if (S.tool === 'shape') { shStart(p, base); return; }   // ⬛ Hình (shapes.js)
   if (S.layer === 'vec' && (S.tool === 'brush' || S.tool === 'eraser')) {
     if (!S.showVec) { toast('Lớp Nét đang ẩn — bấm 👁 để hiện'); return; }
     if (S.tool === 'brush') { snapPrepare(); const sp0 = snapPoint(p); action = { ...base, kind: 'vdraw', pts: [sp0], sp: sp0 }; requestRender(); }
@@ -85,7 +86,8 @@ function moveAction(e) {
   else if (action.kind === 'lasso') {
     const p = toDoc(e, action.rect), l = lasso[lasso.length - 1];
     if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); }
-  } else if (action.kind.startsWith('v')) {
+  } else if (action.kind.startsWith('sh')) shMove(toDoc(e, action.rect), e);
+  else if (action.kind.startsWith('v')) {
     for (const ev of list) vecMove(toDoc(ev, action.rect));
   } else if (action.kind === 'cammove' || action.kind === 'camsize' || action.kind === 'camdraw') {
     const p = toDoc(e, action.rect), f = curFrame(), b = action.b;
@@ -137,6 +139,7 @@ function endAction() {
   else if (action.kind === 'fxmove') { const f = curFrame(); pushEntry({ t: targetOf(f), fxe: true, before: action.before, after: fxState(f), bytes: 400 }); f.ver++; scheduleSave(); }
   else if (action.kind.startsWith('hc')) hcEnd();
   else if (action.kind.startsWith('pp') && action.kind !== 'ppjoint') ppEnd();
+  else if (action.kind.startsWith('sh')) { shEnd(); return; }
   else if (action.kind.startsWith('v')) vecEnd();
   else if (action.kind === 'lablasso') { const poly = lasso; lasso = null; if (ppSetup) { ppLabLasso(ppSetup, poly); ppLabSyncBar(); } requestRender(); }
   else if (action.kind === 'labpaint') { if (ppSetup) ppLabSyncBar(); }
@@ -152,6 +155,8 @@ function abortAction() {
   if (action.kind === 'pick') pickLoupe(null);
   if (action.kind === 'lasso' || action.kind === 'vlasso') { lasso = null; requestRender(); }
   if (action.kind === 'warp') warpEnd(true);
+  if (action.kind === 'shgrad') curFrame().vec = action.before;
+  if (action.kind.startsWith('sh')) requestRender();
   glAbort();
   if (action.kind === 'ballpath' && ballMode) { ballMode.pts = null; requestRender(); }
   if (action.kind === 'vbend' || action.kind === 'vmove' || action.kind === 'verase' || action.kind === 'vmulti' || action.kind === 'vxform') { if (action.col) colLiftAbort(curFrame(), action.col); curFrame().vec = action.before; if (action.kind === 'vmulti' && action.polyBase) vpoly = action.polyBase; requestRender(); }
@@ -192,7 +197,7 @@ let penSeen = false, fingerHinted = false;
 function fingerActs(e) {
   const f = curFrame(); if (!f || !f.canvas) return false;
   const p = toDoc(e, view.getBoundingClientRect());
-  if (S.tool === 'pick') return true;   // 💧 Dò màu: the finger picks (drag to see the colour, lift to take it)
+  if (S.tool === 'pick' || S.tool === 'shape') return true;   // ⬛ Hình: a finger drags a shape. 💧 Dò màu: the finger picks (drag to see the colour, lift to take it)
   // the 8 handles + rotate knob of a ⬚ box stick out past the picture: a finger on them works the box instead of panning
   if (floating) { const k = floating.c && xbHit(floatXbox(), p, true); return !!k && k !== 'in'; }
   if (HC && S.tool === 'puppet') return !!hcHitJoint(p);
@@ -240,6 +245,7 @@ view.addEventListener('pointerdown', e => {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (action) {
       if (action.touch && performance.now() - action.t0 < 350) { abortAction(); gesture = null; gestureBase(); }
+      else if (action.kind === 'shape') shSecond();   // ⬛ 2nd finger = keep it square / round
       return; // pen is drawing: ignore palm
     }
     if (gesture) { gestureBase(); return; }
