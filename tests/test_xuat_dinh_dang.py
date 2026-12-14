@@ -64,9 +64,10 @@ async def main():
         check('Theo frame: 1 picture per frame, 0.5 s each', g0[2] == 4 and g0[3] == 200 and g0[0] == 320)
         check('old 🖼 Xuất GIF goes through the same encoder', await pg.evaluate("exportGif.toString().includes('xfGif')"))
         # ---------- Huỷ ----------
-        await pg.evaluate("for (let i = 0; i < 4; i++) S.frames[i].pt = { k: 'rain', n: 160, sp: 1, wind: 0, seed: 9 }; window._r = 'run'; void xfGif(720, 15, false).then(b => window._r = b)")
-        await pg.wait_for_selector('#xfStop', timeout=5000); await pg.wait_for_timeout(300)
-        await pg.click('#xfStop'); await pg.wait_for_function("window._r !== 'run'", timeout=15000)
+        await pg.evaluate("for (let i = 0; i < 4; i++) S.frames[i].pt = { k: 'rain', n: 160, sp: 1, wind: 0, seed: 9 }; window._r = 'run'; void xfGif(720, 30, false).then(b => window._r = b)")
+        # tap Huỷ as soon as it shows: on a busy machine a short GIF could finish (and close the dialog) before a later tap
+        await pg.wait_for_selector('#xfStop', timeout=5000)
+        await pg.evaluate("document.getElementById('xfStop') && document.getElementById('xfStop').click()"); await pg.wait_for_function("window._r !== 'run'", timeout=15000)
         check('Huỷ returns nothing, closes the dialog, app free', await pg.evaluate("window._r === null && !document.querySelector('#xfProg') && !exportBusy && !document.querySelector('.ov')"))
         # ---------- PNG through the dialog ----------
         await pg.evaluate("window._got = []; void exportVideoAsk()"); await pg.wait_for_timeout(300)

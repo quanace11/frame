@@ -47,7 +47,7 @@ git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, 
 - **Ưu tiên tablet:**
   - Pointer Events: bút có lực nhấn và chống chạm lòng bàn tay.
   - Cử chỉ: 2 ngón để zoom, pan và xoay; chạm 2 ngón = hoàn tác, chạm 3 ngón = làm lại.
-  - Nút bấm tối thiểu 42–44 px. Hỗ trợ cả màn hình ngang và dọc. Màn hình cảm ứng (`@media (pointer:coarse)` cuối `app.css`) tự nới chip/chấm màu/nút mắt lên ~40 px, kể cả khi chưa bật 👆 Nút to. Menu ghim ở đáy thanh công cụ khi thanh phải cuộn; ở màn ngang thấp, nút frame hay dùng được đưa lên đầu hàng bằng CSS `order`. Hộp thoại `modal()` đóng bằng Esc. `tests/test_ux_tablet.py`.
+  - Nút bấm tối thiểu 42–44 px. Hỗ trợ cả màn hình ngang và dọc. Màn hình cảm ứng (`@media (pointer:coarse)` cuối `app.css`) tự nới chip/chấm màu/nút mắt lên ~40 px, kể cả khi chưa bật 👆 Nút to. Menu nằm ở thanh trên (bên phải), ↶ ↷ ở đầu thanh trên, nút xem (Onion, Vừa khung, An toàn, Xoay, Ẩn công cụ) thành cột cạnh − 100% + (`tests/test_thanh_cong_cu.py`); ở màn ngang thấp, nút frame hay dùng được đưa lên đầu hàng bằng CSS `order`. Hộp thoại `modal()` đóng bằng Esc. `tests/test_ux_tablet.py`.
 - **Không dùng `alert`/`confirm`.** Dùng `modal()`, `toast()`, `progress()`.
 - **Bộ nhớ:** frame được giải phóng theo LRU (`MAX_LOADED`) xuống PNG trong IndexedDB. Luôn `await ensureLoaded(f)` trước khi đọc `f.canvas`. Nền nạp lười (vd. nền của frame tách từ video) cũng được giải phóng theo LRU riêng (`loadedBg`, `MAX_BG`), nên cũng phải `await ensureLoaded(bgOf(f))` trước khi đọc `bg.canvas` của frame không phải frame đang xem.
 - **Undo:** mọi chỉnh sửa đi qua `pushEntry(...)`, với puppet là `ppEntry`/`ppEdit`. Thay đổi pixel phải ghi `bytes`.
@@ -76,7 +76,7 @@ git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, 
 | `import/` | `import-dialog` (Nhập ảnh, sửa tay vùng tách nền) |
 | `video/` | `video-track` (nền video, 🎞 ghép theo video) · `video-frames` (🎬 video → frame) |
 | `scenes/` | `scene-lib` (🏞 nền vẽ sẵn, nền bóng đá) |
-| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `modal` · `panel-tabs` · `wizard` · `icons` (bộ icon SVG nét đơn `uiIcon`) · `menu` (nhóm Tệp/Sửa/Xem/Chèn/Nhân vật/Xuất/Trợ giúp: `MENU_GROUPS` + `menuRun`, Cài đặt gập trong `<details>`) · `shortcuts` (⌨ bảng phím tắt) |
+| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `tool-groups` (công cụ chung 1 ô `data-grp`: hiện cái dùng lần cuối `tgSync`, giữ / chuột phải = `tgOpen`; giữ nút chỉ có icon trong `#histGrp`/`#zoomBox` = hiện tên `.tipName`) · `modal` · `panel-tabs` · `wizard` · `icons` (bộ icon SVG nét đơn `uiIcon`) · `menu` (nhóm Tệp/Sửa/Xem/Chèn/Nhân vật/Xuất/Trợ giúp: `MENU_GROUPS` + `menuRun`, Cài đặt gập trong `<details>`) · `shortcuts` (⌨ bảng phím tắt) |
 | `app/` | `init` · `pwa` (cập nhật) |
 
 ## Bản đồ code (chi tiết từng tính năng; tìm theo tiêu đề `/* ===== ... */` trong file tương ứng)
