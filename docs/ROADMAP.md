@@ -359,7 +359,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 
 ### J. Xuất và kiểm tra
 
-#### 37. ✅ Kiểm tra trước khi xuất + xem như trên điện thoại
+#### 37. ✅ Kiểm tra trước khi xuất + xem như trên điện thoại — ✓ PR này (export/preflight.js, test_kiem_tra_xuat; ô ✅ Kiểm tra đầu hộp 🎬 Xuất video, luật = 1 hàm trong `PF_RULES`, `PF_SHORTS_MAX` = 180 giây (Shorts 3 phút), có 🔴 thì hỏi Sửa lại / Vẫn xuất, 📱 `pfPhone`)
 - **Kiểm tra trước:** tôi không thấy bước kiểm tra nào trước khi xuất. Vùng an toàn Shorts đã có ở `render/render.js`.
 - **Mục tiêu:** bắt lỗi dễ thấy trước khi mất vài phút xuất rồi mới phát hiện.
 - **Giao diện:** khi bấm Xuất, hiện danh sách ngắn, mỗi dòng có nút "Tới chỗ đó":
