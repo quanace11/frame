@@ -137,7 +137,11 @@ function openPop(anchor, html, cls = '') {
   document.body.append(d); popEl = d;
   const r = anchor.getBoundingClientRect(), pw = d.offsetWidth, ph = d.offsetHeight;
   d.style.left = clamp(r.left, 8, Math.max(8, innerWidth - pw - 8)) + 'px';
-  d.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, innerHeight - ph - 8) : r.bottom + 6) + 'px';
+  // too tall for the space below: scroll inside it when there is a usable amount of room, so the popover never covers its
+  // own button (tapping the button again must close it); only very low anchors move the popover up
+  const below = innerHeight - r.bottom - 14;
+  if (r.bottom + 6 + ph > innerHeight - 8 && below >= 300) { d.style.maxHeight = below + 'px'; d.style.overflowY = 'auto'; d.style.top = r.bottom + 6 + 'px'; }
+  else d.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, innerHeight - ph - 8) : r.bottom + 6) + 'px';
   // listen right away: the tap that opened the popover is already past its pointerdown (a timer here let a quick tap on the
   // canvas just after opening draw a line instead of closing the popover)
   document.addEventListener('pointerdown', popOutside, true);
