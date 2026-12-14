@@ -63,7 +63,7 @@ function xfRowHtml() {
   const o = S.xfOpt, ch = (attr, obj, cur) => Object.entries(obj).map(([k, v]) => `<button class="chip small${String(k) === String(cur) ? ' on' : ''}" data-${attr}="${k}">${v}</button>`).join('');
   return `<div class="mrow" id="xfRow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl"><b>Định dạng</b></span>${ch('xff', XF_FMTS, o.fmt)}</div>
     <div class="mrow" id="xfGifRow" style="display:${o.fmt === 'gif' ? 'flex' : 'none'};gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl">Cỡ ngang</span>${ch('xfw', { 480: '480', 720: '720' }, o.gw)}<span class="lbl" style="margin-left:6px">Khung/giây</span>${ch('xfr', XF_FPS, o.fps)}</div>
-    <p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>`;
+    <p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>${xrRowHtml()}`;
 }
 function xfNote(fmt) {
   return fmt === 'gif' ? '<span id="xfEst">Đang ước tính dung lượng…</span> · GIF không có tiếng, lặp mãi.'
@@ -81,19 +81,22 @@ function xfWire(ov) {
     ov.querySelector('#xfGifRow').style.display = o.fmt === 'gif' ? 'flex' : 'none';
     ov.querySelector('#xfNote').innerHTML = xfNote(o.fmt);
     const pb = ov.querySelector('.btns .btn.primary'); if (pb) pb.textContent = XF_BTN[o.fmt];
+    const xr = ov.querySelector('#xrRow'); if (xr) xr.style.display = o.fmt === 'mp4' ? 'flex' : 'none';   // 📐 aspect.js
+    ov.dispatchEvent(new Event('xf-fmt'));
     if (o.fmt === 'gif') xfEstimate(o).then(t => { const e = ov.querySelector('#xfEst'); if (t && e) e.textContent = t; }).catch(e => console.warn(e));
   };
   const set = (k, v) => { S.xfOpt = { ...S.xfOpt, [k]: v }; saveSettings(); upd(); };
   ov.querySelectorAll('[data-xff]').forEach(b => b.addEventListener('click', () => set('fmt', b.dataset.xff)));
   ov.querySelectorAll('[data-xfw]').forEach(b => b.addEventListener('click', () => set('gw', +b.dataset.xfw)));
   ov.querySelectorAll('[data-xfr]').forEach(b => b.addEventListener('click', () => set('fps', +b.dataset.xfr)));
-  upd();
+  upd(); xrWire(ov);
 }
 // the main button of the export dialog was tapped
 async function xfRun() {
   const o = S.xfOpt;
   if (o.fmt === 'gif') { await fontsReady(); return xfGif(o.gw, o.fps); }
   if (o.fmt === 'png') { await fontsReady(); return exportPngSeq(); }
+  const ars = xrOpt().ars; if (ars.length > 1 || ars[0] !== 'src') return xrQueue(ars);   // 📐 several ratios / another ratio
   return exportVideo();
 }
 // GIF at a fixed fps (or the frames' own timing when fps = 0); returns the blob (also delivered), null when stopped

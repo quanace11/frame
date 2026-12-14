@@ -813,3 +813,14 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #zdCols .zdCard img{width:44px;height:44px}
 #zdCols .zdArr{display:flex;gap:2px}
 #zdCols .zdArr .chip{min-width:42px;min-height:42px;padding:0}
+/* 📐 Nhiều tỉ lệ + hàng đợi xuất (aspect.js) */
+.xrRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.xrMore{display:flex;flex-direction:column;gap:6px} .xrMore[hidden]{display:none}
+.xrPrevs{display:flex;gap:10px;overflow-x:auto;padding:2px 0}
+.xrFig{margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}
+.xrFig canvas{border-radius:6px;border:1px solid var(--line);background:#000;max-height:150px}
+.xrList{display:flex;flex-direction:column;gap:8px}
+.xrItem{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2)}
+.xrItem.now{outline:2px solid var(--acc,#ffb21e)}
+.xrName{font-weight:700} .xrItem .chip{grid-column:2;grid-row:1/3;min-height:42px}
+.xrBar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden} .xrBar i{display:block;height:100%;width:0;background:var(--acc,#ffb21e);transition:width .2s}
