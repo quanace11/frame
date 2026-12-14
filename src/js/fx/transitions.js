@@ -211,33 +211,8 @@ async function exportImagesDialog() {
   if (v === 'cover') return coverDialog();
 }
 let exportGifW = 480, exportBusy = false;
-async function exportGif(gw) {
-  if (exportBusy) return; exportBusy = true;
-  const k = Math.min(1, gw / W), w = Math.round(W * k) & ~1, h = Math.round(H * k) & ~1;
-  const big = makeCanvas(), bctx = big.getContext('2d'), base = makeCanvas(), small = makeCanvas(w, h), sx = small.getContext('2d', { willReadFrequently: true });
-  const enc = gifEncoder(w, h), pm = progress('Đang tạo GIF…'), T = frameStartTimes(), trs = trList(T), txw = [...txWins(T), ...camWins(T)], ts = trSrcCache(false);
-  try {
-    for (let i = 0; i < S.frames.length; i++) {
-      pm.set(`Đang tạo GIF ${i + 1}/${S.frames.length}…`); await new Promise(r => setTimeout(r, 0));
-      // inside a transition the frame is split into 1/20 s pictures so the fade / TV-off moves in the GIF too
-      const a = T[i], b = T[i + 1], pts = new Set([a]);
-      for (const x of [...trs, ...txw]) { const u0 = Math.max(a, x.t0), u1 = Math.min(b, x.t1); if (u1 <= u0) continue; for (let u = u0; u < u1 - 1e-4; u += x.step || 0.05) pts.add(+u.toFixed(4)); if (u1 < b - 1e-4) pts.add(+u1.toFixed(4)); }
-      const arr = [...pts].sort((p, q) => p - q).filter((u, k, l) => k === 0 || u - l[k - 1] > 0.009);
-      for (let k = 0; k < arr.length; k++) {
-        const u = arr[k], nx = k + 1 < arr.length ? arr[k + 1] : b;
-        if (trs.length) await ts.prep(u, T);
-        await renderFinalFrame(bctx, i, base, u - a, true);
-        sx.imageSmoothingQuality = 'high'; sx.drawImage(big, 0, 0, w, h);
-        enc.add(sx.getImageData(0, 0, w, h).data, (nx - u) * 100);
-      }
-      evictSoon();
-    }
-    const blob = enc.finish(); pm.close();
-    await deliverFile(blob, `frame-studio-${stamp()}.gif`);
-    toast(`GIF ${w}×${h} · ${(blob.size / 1e6).toFixed(1)} MB`, 3000);
-  } catch (e) { pm.close(); console.error(e); toast('Không tạo được GIF: ' + e.message, 4000); }
-  finally { ts.done(); big.width = base.width = small.width = 0; exportBusy = false; }
-}
+// 🖼 Xuất GIF cũ = GIF theo thời lượng từng frame (export-formats.js, có nút Huỷ)
+function exportGif(gw) { return xfGif(gw, 0); }
 // comic text uses the embedded Bangers font: wait for it before drawing frames to export
 const fontsReady = () => Promise.all([document.fonts && document.fonts.load ? document.fonts.load('100px Bangers').catch(() => {}) : null, panoReady()]);   // + 🌄 Nền dài pictures decoded
 // PNG bytes kept in memory before one ZIP is made: past this, the ZIP is split into parts so a long film doesn't crash the tablet
@@ -245,7 +220,7 @@ let PNG_ZIP_PART = (navigator.deviceMemory || 4) >= 8 ? 400e6 : 150e6;
 async function exportPngSeq() {
   if (exportBusy) return; exportBusy = true;
   const big = makeCanvas(), bctx = big.getContext('2d'), base = makeCanvas(), n = S.frames.length, enc = new TextEncoder(), st = stamp();
-  let files = [], bytes = 0, part = 0, pm = progress('Đang xuất ảnh…');
+  let files = [], bytes = 0, part = 0, pm = xfProgress('Đang xuất ảnh…');
   const flush = async last => {
     part++; const blob = makeZip(files); files = []; bytes = 0; pm.close(); pm = null;
     const name = last && part === 1 ? `frame-studio-png-${st}.zip` : `frame-studio-png-${st}-phan${part}.zip`;
@@ -254,11 +229,12 @@ async function exportPngSeq() {
         buttons: [{ label: 'Dừng', value: false }, { label: `💾 Lưu phần ${part}`, value: true, primary: true }] });
       if (!go) return false;
     }
-    await deliverFile(blob, name); if (!last) pm = progress('Đang xuất ảnh…'); return true;
+    await deliverFile(blob, name); if (!last) pm = xfProgress('Đang xuất ảnh…'); return true;
   };
   try {
     let list = 'frame\tthoi_luong_ms\n';
     for (let i = 0; i < n; i++) {
+      if (pm.stopped) { pm.close(); toast('Đã huỷ xuất ảnh', 1800); return; }
       pm.set(`Đang xuất ảnh ${i + 1}/${n}…`); await new Promise(r => setTimeout(r, 0));
       await renderFinalFrame(bctx, i, base);
       const name = `frame_${String(i + 1).padStart(4, '0')}.png`, data = new Uint8Array(await (await toBlob(big)).arrayBuffer());
