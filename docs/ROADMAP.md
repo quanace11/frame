@@ -392,7 +392,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Giao diện:** nút "🔊 Gợi ý tiếng động" trên dòng âm thanh. App quét video và đề xuất từng tiếng dưới dạng ô mờ trên dòng thời gian: bàn chân chạm đất (từ `gait.js`), bóng chạm/nảy, chuyển cảnh, chữ bật ra, camera rung. Chạm ô để nghe thử, vuốt để bỏ, "Nhận tất cả" để giữ. Tiếng đã nhận là clip thường, sửa được.
 - **Cách làm:** mỗi nguồn sự kiện là 1 hàm trả về `[{ thời điểm, loại }]`. Không tự thêm khi chưa được đồng ý.
 
-#### 42. 🥁 Cắt cảnh theo nhịp nhạc
+#### 42. 🥁 Cắt cảnh theo nhịp nhạc — ✓ (beat-cuts.js, test_cat_canh_theo_nhip; nút 🎬 Xếp cảnh theo nhịp… tab 🎵 Âm thanh + Menu → Sửa; 🎚 đã hút clip vào nhịp từ trước, nay vạch nhịp sáng lên khi hút)
 - **Kiểm tra trước:** `audio/beats.js` đã tìm nhịp; xem đã có hút frame/cảnh vào nhịp chưa.
 - **Giao diện:** công tắc 🧲 "Hút vào nhịp" khi kéo mép cảnh, mép clip, chữ và chuyển cảnh trên dòng thời gian (vạch nhịp sáng lên khi hút). Nút "Xếp cảnh theo nhịp": giãn/co thời lượng các cảnh để điểm cắt rơi đúng nhịp gần nhất, có xem trước và hoàn tác.
 - **Cách làm:** chỉ đổi `dur` của frame; không thêm, không xoá frame. Giới hạn mức đổi (vd. tối đa ±20%) để chuyển động không bị méo.

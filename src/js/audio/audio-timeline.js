@@ -114,6 +114,7 @@ function atlDraw() {
   // track names (stay at the left edge)
   x.font = '10px system-ui,sans-serif'; x.textBaseline = 'bottom';
   for (const r of L.rows) { const tw = x.measureText(r.label).width; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, r.y + r.n * ATL_LANE - 14, tw + 8, 14); x.fillStyle = '#c9cede'; x.fillText(r.label, 4, r.y + r.n * ATL_LANE - 2); }
+  bcBeatHitDraw(x, X, h);   // 🥁 beat line a dragged edge snapped to (beat-cuts.js)
   // red playhead
   const pxh = X(ph); x.fillStyle = '#ff3b4f'; x.fillRect(pxh - 1, 0, 2, h); x.beginPath(); x.moveTo(pxh - 6, 0); x.lineTo(pxh + 6, 0); x.lineTo(pxh, 7); x.fill();
   if (playing && !atlRaf) atlRaf = requestAnimationFrame(() => { atlRaf = 0; if (playing) atlDraw(); });
@@ -145,6 +146,7 @@ function atlSnapT(t, self) {
   for (const o of atlLay.clips) if (o.c !== self) c.push(o.st, o.st + o.len);
   const bt = S.audio && S.audio.music ? musicBeats() : null; if (bt) c.push(...bt.times);
   let best = t, bd = lim; for (const v of c) { const dd = Math.abs(v - t); if (dd < bd) { bd = dd; best = v; } }
+  if (bt && bd < lim && bt.times.includes(best)) atl.beatHit = best;
   return { t: best, d: bd < lim ? bd : Infinity };
 }
 function atlHit(px, py) {
@@ -161,6 +163,7 @@ function atlHit(px, py) {
 }
 function atlDragMove(dx) {
   const g = atlDrag, o = g.o, c = o.c, T = atlLay.T, dt = dx / atl.pps;
+  atl.beatHit = null;
   if (g.mode === 'pan') { atl.x0 = Math.max(-0.2, g.xs0 - dt); return; }
   if (g.mode === 'fi' || g.mode === 'fo') { auFadeDrag(g, dt); return; }   // 🎚 fade dots (volume.js)
   if (o.kind === 'video') { vtDragMove(g, c, dt); return; }
