@@ -71,7 +71,7 @@ async function fscPack(root, name) {
   const flat = makeCanvas(x1 - x0 + 1, y1 - y0 + 1); flat.getContext('2d').drawImage(c, -x0, -y0); c.width = 0;
   const b64 = v => u8b64(asU8(v));
   const j = { fschar: 1, name, w: W, h: H, t: Date.now(), from: mboxKind(), root: root.id, pose, flat: { x: x0, y: y0 },
-    parts: parts.map(q => ({ ...ppPartMeta(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? q.parent : null, png: b64(q.png),
+    parts: parts.map(q => ({ ...ppPartMeta(q), vw: null, name: charBaseName(q.name), parent: ids.has(q.parent) ? q.parent : null, png: b64(q.png),
       alts: (q.alts || []).map(al => ({ png: b64(al.png), ...ppAltMeta(al) })) })) };
   const body = strU8(JSON.stringify(j)), z = await fscZip(body, false);
   const data = new Uint8Array(4 + (z || body).length); data.set(strU8(z ? 'FSC1' : 'FSC0')); data.set(z || body, 4);

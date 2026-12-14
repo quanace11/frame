@@ -42,7 +42,12 @@ async function cmApplyRec(rootId, rec, link) {
       delete body.cm;
       if (q) {
         const keep = { id: q.id, z: q.z }; for (const k of ['lname', 'lh', 'lk']) if (q[k]) keep[k] = q[k];
-        if (m === mRoot) { keep.parent = q.parent || null; keep.cm = link ? { ...link } : q.cm; if (!keep.cm) delete keep.cm; }
+        if (m === mRoot) {
+          if (q.vw) keep.vw = q.vw;   // 🔄 views are this project's own
+          keep.parent = q.parent || null; keep.cm = link ? { ...link } : q.cm; if (!keep.cm) delete keep.cm;
+          const own = (q.sets || []).filter(s => !(m.sets || []).some(x => x.id === s.id));   // 👕😀 sets made in this project stay
+          if (own.length || m.sets) keep.sets = [...(m.sets || []), ...own];
+        }
         for (const k of Object.keys(q)) delete q[k];   // drop caches made from the old picture
         Object.assign(q, body, keep);
         const na = q.alts.length;   // a picture index past the new alts shows the main picture

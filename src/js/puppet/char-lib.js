@@ -54,7 +54,7 @@ async function charLibStore(parts, name, opt = {}) {
   const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, cm: null, cmp: null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, cm: null, cmp: null, vw: null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);
@@ -114,8 +114,8 @@ async function charAddRec(rec, link) {
       for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) {} }
       parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
-    if (link) for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (q.parent) delete q.cm; else q.cm = { ...link }; }
-    else for (const q of parts) { delete q.cm; delete q.cmp; }
+    // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
+    for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (link && !q.parent) q.cm = { ...link }; else delete q.cm; }
     ppPushChar(parts);   // like a freshly cut character: it appears from the frame being edited on
     // a character sent from another device (📮) keeps the pose it was sent in, on the frames where it shows
     if (rec.pose) for (let i = S.cur; i < S.frames.length; i++) {

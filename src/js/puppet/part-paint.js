@@ -45,6 +45,7 @@ function ppPaintStart(p, base, f) {
     ppSel = hit.id; ppPaint = 'brush'; ppSyncBar(); requestRender(); toast('Đang sửa: ' + hit.name + ' — vẽ bằng bút, xong bấm ✓ Xong', 2500); return;
   }
   const sel = ppPart(ppSel); if (!sel) { ppPaint = 'sel'; ppSyncBar(); toast('Chạm vào mảnh cần sửa trước'); return; }
+  if (ppPgNoPaint(sel)) { toast(`🛡 "${sel.name}" đang được bảo vệ, không vẽ đè được. Bỏ ✎✕ ở 🧩 Mảnh & hình → 🛡 Bảo vệ hình`, 4000); return; }
   const C = ppPaintCtx(sel, f), im = C.im, l = mApply(C.inv, p.x, p.y), x = Math.floor(l.x - im.x), y = Math.floor(l.y - im.y);
   if (ppPaint === 'pick') { ppPaintPick(im.c, x, y); return; }
   if (ppPaint === 'fill') { ppPaintFill(sel, C, x, y); return; }
