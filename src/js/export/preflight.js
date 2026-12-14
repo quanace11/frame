@@ -14,7 +14,7 @@ let pfMeasureCv = null;
 function pfTextBox(t) {
   if (!pfMeasureCv) pfMeasureCv = makeCanvas(8, 8);
   const x = pfMeasureCv.getContext('2d'), s = t.size || 90, lines = fxLines(t), txt = t.style === 'caption' ? lines : lines.map(l => l.toUpperCase());
-  x.font = fxFont(t.style).replace('{s}', s);
+  x.font = fxFont(t.style, t.font).replace('{s}', s);
   let w = Math.max(...txt.map(l => x.measureText(l).width), 10) + s * 0.2, h = s * 1.05 * txt.length + s * 0.12;
   if (t.style === 'bubble') { w += s * 1.2; h += s * 0.9; } else if (t.style === 'shout') { w += s * 1.4; h += s * 1.4; }
   const a = (t.rot || 0) * DEG, c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), bw = w * c + h * sn, bh = w * sn + h * c;

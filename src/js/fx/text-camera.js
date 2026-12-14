@@ -3,7 +3,7 @@ let fxSel = null, fxCamPick = false;
 const fxState = f => JSON.parse(JSON.stringify({ texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, fire: f.fire || null }));
 function fxSetState(f, st) { f.texts = JSON.parse(JSON.stringify(st.texts)); f.cam = st.cam ? { ...st.cam } : null; f.shake = st.shake; f.flash = st.flash; if (st.fire) f.fire = { ...st.fire }; else delete f.fire; }
 function fxEdit(fn) { const f = curFrame(), before = fxState(f); fn(f); pushEntry({ t: targetOf(f), fxe: true, before, after: fxState(f), bytes: 400 }); f.ver++; queueThumbFor(f); scheduleSave(); fxSyncBar(); requestRender(); }
-const fxFont = st => st === 'caption' ? '800 {s}px system-ui,-apple-system,sans-serif' : "{s}px Bangers, 'Impact', 'Arial Black', sans-serif";
+const fxFont = (st, fn) => fn && ufHas(fn) ? (st === 'caption' ? '800 ' : '') + '{s}px ' + ufCss(fn) + ', system-ui, sans-serif' : (ufWarn(fn), st === 'caption') ? '800 {s}px system-ui,-apple-system,sans-serif' : "{s}px Bangers, 'Impact', 'Arial Black', sans-serif";
 function fxLines(t) { return String(t.str || '').split('\n'); }
 const fxBoxes = new Map();
 /* --- ✨ animated text (like CapCut / 万彩 text animations): t.an = how it comes in, t.lp = a loop while it stays, t.ao = how it leaves.
@@ -67,7 +67,7 @@ function drawTexts(ctx, f, selId, fi, tIn) {
     const lines = fxLines(t), s = t.size || 90, lh = s * 1.05;
     ctx.save(); ctx.translate(t.x, t.y); ctx.rotate((t.rot || 0) * DEG);
     if (A) { ctx.translate(A.dx, A.dy); if (A.r) ctx.rotate(A.r * DEG); if (A.k !== 1) ctx.scale(A.k, A.k); if (A.a < 1) ctx.globalAlpha *= A.a; }
-    ctx.font = fxFont(t.style).replace('{s}', s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.font = fxFont(t.style, t.font).replace('{s}', s); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     let txt = t.style === 'caption' ? lines : lines.map(l => l.toUpperCase());
     const w = Math.max(...txt.map(l => ctx.measureText(l).width), 10), h = lh * txt.length;
     if (A && A.ch >= 0) {   // typing: the box keeps its full size, letters appear one by one (left-aligned so they don't jump)
@@ -230,7 +230,7 @@ function fxSyncBar() { updateWaves(); lgSync(); camBadges(); trBadges(); trSyncB
   const bar = $('#fxbar'), show = S.tool === 'fx' && !panelHidden.fx; bar.hidden = !show; updPanelPill(); if (!show) return;
   const f = curFrame(), t = (f.texts || []).find(x => x.id === fxSel);
   ['#fxEditTxt', '#fxSize', '#fxRot', '#fxDelTxt', '#fxKeep', '#fxColorTxt', '#txIn', '#txLp', '#txOut', '#txPrev'].forEach(id => $(id).disabled = !t);
-  txSyncBar(t); bbSync();
+  txSyncBar(t); bbSync(); ufSync();
   document.querySelectorAll('[data-fxs]').forEach(b => b.classList.toggle('on', t ? t.style === b.dataset.fxs : fxNewStyle === b.dataset.fxs));
   if (t) { $('#fxSize').value = t.size || 90; $('#fxRot').value = t.rot || 0; }
   const cam = camEditBox(S.cur); $('#fxZoom').value = Math.round(cam.z * 100); $('#fxZoomVal').textContent = Math.round(cam.z * 100) + '%';
@@ -281,7 +281,7 @@ async function fxAskText(init) {
 }
 async function fxAddText() {
   const str = await fxAskText(''); if (!str) return;
-  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0 }; bbInit(t);
+  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0, ...(ufNew ? { font: ufNew } : {}) }; bbInit(t);
   fxEdit(f => { f.texts = f.texts || []; f.texts.push(t); }); fxSel = t.id; fxSyncBar();
 }
 /* --- quick subtitles: paste the script, lines are timed to the voice track (or spread evenly) --- */
