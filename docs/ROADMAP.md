@@ -306,13 +306,13 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 
 ### H. Vẽ
 
-#### 30. 🖌 Nét có độ dày thay đổi + bộ bút — ✓ (stroke-width.js, test_net_do_day; bảng bút: 6 kiểu đầu nét có hình xem trước, nét vector có `st.wp` = độ dày chia đều theo chiều dài nét (chèn/bớt điểm không lệch); Sửa nét → 📏 Độ dày: nắm mép nét kéo ra = dày, vào = mảnh, lan mềm sang 2 bên; ô Kiểu nét… đổi đầu nét cho nét đang chọn; lớp Nhân vật (pixel) chỉ thon đầu nét vì lúc vẽ chưa biết cuối nét; 💾 Bút của tôi = loại bút + cỡ + kiểu đầu nét + chống run + độ đậm, theo máy, ✕ xoá có ↶ Lấy lại; chưa có: tẩy cắt nét giữ đúng đoạn độ dày (mảnh cắt giãn cả hồ sơ độ dày))
+#### 30. 🖌 Nét có độ dày thay đổi + bộ bút — ✓ PR #196 (stroke-width.js, test_net_do_day; bảng bút: 6 kiểu đầu nét có hình xem trước, nét vector có `st.wp` = độ dày chia đều theo chiều dài nét (chèn/bớt điểm không lệch); Sửa nét → 📏 Độ dày: nắm mép nét kéo ra = dày, vào = mảnh, lan mềm sang 2 bên; ô Kiểu nét… đổi đầu nét cho nét đang chọn; lớp Nhân vật (pixel) chỉ thon đầu nét vì lúc vẽ chưa biết cuối nét; 💾 Bút của tôi = loại bút + cỡ + kiểu đầu nét + chống run + độ đậm, theo máy, ✕ xoá có ↶ Lấy lại; chưa có: tẩy cắt nét giữ đúng đoạn độ dày (mảnh cắt giãn cả hồ sơ độ dày))
 - **Kiểm tra trước:** `draw/strokes.js`, `ui/pickers.js` đã có lực nhấn và vuốt nhọn ở mức nào.
 - **Ý tưởng từ:** Width tool của Animate, stroke profile của Moho.
 - **Giao diện:** trong bảng bút: 6 kiểu đầu nét có hình xem trước (Đều · Nhọn 2 đầu · Nhọn cuối · Phồng giữa · Mực tàu · Bút dạ). Với nét vector đã vẽ: ở Sửa nét, kéo 1 điểm ra/vào theo chiều ngang nét để đổi độ dày tại chỗ đó. Lưu được "Bút của tôi" (cỡ + kiểu + độ mượt).
 - **Dữ liệu:** độ dày theo từng điểm của nét vector (kiểm tra cấu trúc `f.vec` hiện tại; nếu đã có lực nhấn theo điểm thì dùng lại).
 
-#### 31. ✂ Dao cắt và gộp nét vector
+#### 31. ✂ Dao cắt và gộp nét vector — ✓ (vec-knife.js, test_dao_cat_net; Sửa nét: ✂ Cắt = vạch qua nét, tách ở mọi chỗ giao (nét đang chọn, không chọn thì mọi nét), hình kín cắt thành nét hở, độ dày 🖌 chia đúng theo mảnh; 🔗 Nối = kéo đầu nét vào đầu nét kia (hút ~26 px), 2 đầu cùng 1 nét = khép kín; ⊕ Gộp hình = vẽ các hình ra ảnh tạm rồi lấy đường viền ngoài (hình tự cắt cũng được), không chồng nhau thì báo, lỗ trong được lấp; 〰 Bớt điểm = thanh kéo xem thử, ↺ Như cũ, đóng = 1 bước undo; chưa có: trừ/giao hình, giữ lỗ khi gộp)
 - **Kiểm tra trước:** không thấy dao cắt hay phép gộp hình trong `vector/`.
 - **Giao diện:** ở Sửa nét thêm 3 nút: "✂ Cắt" (vạch 1 đường qua nét → tách làm 2) · "🔗 Nối" (kéo đầu nét này vào đầu nét kia, hút bằng 🧲) · "⊕ Gộp hình" (2 hình kín chồng nhau thành 1). Thêm "〰 Bớt điểm" với thanh kéo, xem thử trực tiếp.
 - **Giới hạn bản 1:** Gộp chỉ cho hình kín đơn giản; hình tự cắt chính nó thì báo không làm được. Trừ/giao hình để bản sau.
