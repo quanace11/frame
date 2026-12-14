@@ -850,3 +850,14 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 /* ✂ Xuất một đoạn (range.js) */
 .xsRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .xsChips,.xsMk{display:contents}
 .xsMk select{min-height:42px;max-width:200px} #xsInfo.warn{color:#ff6b6b;font-weight:700}
+/* ===== 🔁 Vòng lặp hoàn hảo (loop.js) ===== */
+.lpWrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.lpPrev { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.lpPrev canvas { border-radius: 8px; background: #000; border: 1px solid var(--line, #444); }
+.lpCap { font-size: 12px; text-align: center; }
+.lpSide { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.lpR { font-size: 13px; padding: 4px 8px; border-radius: 8px; background: var(--panel2, #2a2c33); }
+.lpR.ok { color: var(--ok, #7bd88f); }
+.lpR.bad { color: var(--warn, #ffcc66); }
+.lpChk[hidden] { display: none; }
+#pfPh .pfSeamL { align-self: center; font-size: 13px; padding: 0 8px; }

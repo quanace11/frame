@@ -121,19 +121,21 @@ async function pfGate() {
 }
 /* --- 📱 Xem như trên điện thoại --- */
 let PH = null;
-async function pfPhone() {
+async function pfPhone(o = {}) {   // o.seam = L seconds: 🔁 play the last L s, then jump to the first L s, again and again (loop.js)
   if (PH) return; if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
   $('#saveState').textContent = 'Đang chuẩn bị phát…';
   try { await fontsReady(); await buildPlayCache(); } finally { setSaveState(); }
-  const T = frameStartTimes(), total = T[S.frames.length] || 0.1;
-  const ov = document.createElement('div'); ov.id = 'pfPh';
+  const T = frameStartTimes(), total = T[S.frames.length] || 0.1, L = o.seam ? Math.min(o.seam, total / 2) : 0;
+  // seam mode: clock u runs 0 … 2L; film time t = the end part first, then the start part
+  const tOf = u => !L ? u : u < L ? total - L + u : u - L, span = L ? 2 * L : total;
+  const ov = document.createElement('div'); ov.id = 'pfPh'; if (L) ov.classList.add('pfSeam');
   const name = escHtml((S.projName || 'Video của tôi').slice(0, 60));
   ov.innerHTML = `<div class="pfPhone"><canvas></canvas><div class="pfUi">
       <div class="pfTop"><span>🔍</span><span>📷</span><span>⋮</span></div>
       <div class="pfSide"><span><b>👍</b>12 N</span><span><b>👎</b>Không thích</span><span><b>💬</b>345</span><span><b>↗</b>Chia sẻ</span><span><b>🔁</b>Phối lại</span><span class="pfDisc"></span></div>
       <div class="pfBot"><div class="pfChan"><span class="pfAva"></span><b>@kenh_cua_ban</b><span class="pfSub">Đăng ký</span></div><div class="pfCap">${name}</div><div class="pfMus">🎵 Âm thanh gốc</div></div>
       <div class="pfBar"><i></i></div><div class="pfPause" hidden>▶</div></div></div>
-    <div class="pfCtl"><button class="chip" id="pfPhUi">🙈 Ẩn nút Shorts</button><button class="chip" id="pfPhPlay">⏸ Dừng</button><button class="chip on" id="pfPhClose">✕ Đóng</button></div>`;
+    <div class="pfCtl">${L ? `<span class="pfSeamL">🔁 ${pfSec(L)} cuối → ${pfSec(L)} đầu</span>` : ''}<button class="chip" id="pfPhUi">🙈 Ẩn nút Shorts</button><button class="chip" id="pfPhPlay">⏸ Dừng</button><button class="chip on" id="pfPhClose">✕ Đóng</button></div>`;
   document.body.append(ov);
   const cv = ov.querySelector('canvas'), ui = ov.querySelector('.pfUi'), ph = ov.querySelector('.pfPhone');
   const fit = () => {
@@ -143,19 +145,20 @@ async function pfPhone() {
     cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
   };
   fit(); addEventListener('resize', fit);
-  PH = { ov, t: 0, t0: performance.now(), run: true, ac: null, stopA: () => {}, raf: 0, fit };
+  PH = { ov, t: tOf(0), u: 0, t0: performance.now(), run: true, ac: null, stopA: () => {}, raf: 0, fit, L };
   trSrc = playTrSrc;
   const live = ppSmoothOn(), x = cv.getContext('2d');
-  const startAudio = async t => {
+  const startAudio = async (t, to = L && t < L ? L : total) => {
     PH.stopA(); PH.stopA = () => {};
     if (!hasAudio()) return;
-    try { if (!PH.ac) PH.ac = new (window.AudioContext || window.webkitAudioContext)(); const ac = PH.ac, stop = await scheduleAudio(ac, ac.destination, t, total); if (PH && PH.run) PH.stopA = stop; else stop(); } catch (e) { console.warn(e); }
+    try { if (!PH.ac) PH.ac = new (window.AudioContext || window.webkitAudioContext)(); const ac = PH.ac, stop = await scheduleAudio(ac, ac.destination, t, to); if (PH && PH.run) PH.stopA = stop; else stop(); } catch (e) { console.warn(e); }
   };
   const draw = () => {
     if (!PH) return;
-    let t = PH.run ? (performance.now() - PH.t0) / 1000 : PH.t;
-    if (t >= total) { t = 0; PH.t0 = performance.now(); if (PH.run) { startAudio(0); if (vtOn()) vtSeekAt(0); } }
-    PH.t = t;
+    let u = PH.run ? (performance.now() - PH.t0) / 1000 : PH.u;
+    if (u >= span) { u = 0; PH.t0 = performance.now(); if (PH.run) { startAudio(tOf(0)); if (vtOn()) vtSeekAt(tOf(0)); } }
+    else if (L && PH.run && PH.u < L && u >= L) { startAudio(0); if (vtOn()) vtSeekAt(0); PH.jumps = (PH.jumps || 0) + 1; }   // the seam: end → start
+    const t = tOf(u); PH.u = u; PH.t = t;
     const i = pfFrameAt(T, t), f = S.frames[i], k = cv.width / W;
     if (f && f.play) {
       x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height);
@@ -169,7 +172,7 @@ async function pfPhone() {
   };
   const setRun = on => {
     if (!PH || PH.run === on) return; PH.run = on;
-    if (on) { PH.t0 = performance.now() - PH.t * 1000; startAudio(PH.t); } else { PH.stopA(); PH.stopA = () => {}; pipPauseAll(); if (vtOn()) vtPauseAll(); }
+    if (on) { PH.t0 = performance.now() - PH.u * 1000; startAudio(PH.t); } else { PH.stopA(); PH.stopA = () => {}; pipPauseAll(); if (vtOn()) vtPauseAll(); }
     ov.querySelector('.pfPause').hidden = on; ov.querySelector('#pfPhPlay').textContent = on ? '⏸ Dừng' : '▶ Phát';
   };
   PH.setRun = setRun;
@@ -177,9 +180,9 @@ async function pfPhone() {
   ov.querySelector('#pfPhPlay').addEventListener('click', () => setRun(!PH.run));
   ov.querySelector('#pfPhUi').addEventListener('click', e => { const h = ui.classList.toggle('off'); e.currentTarget.textContent = h ? '👁 Hiện nút Shorts' : '🙈 Ẩn nút Shorts'; });
   ov.querySelector('#pfPhClose').addEventListener('click', pfPhoneClose);
-  document.addEventListener('keydown', pfPhoneKey, true);
-  if (vtOn()) await vtSeekAt(0);
-  startAudio(0); draw();
+  window.addEventListener('keydown', pfPhoneKey, true);   // window: before a dialog's own Esc (🔁 opens this from a dialog)
+  if (vtOn()) await vtSeekAt(tOf(0));
+  startAudio(tOf(0)); draw();
 }
 function pfPhoneKey(e) {
   if (!PH) return;
@@ -189,7 +192,7 @@ function pfPhoneKey(e) {
 function pfPhoneClose() {
   if (!PH) return; const p = PH; PH = null;
   cancelAnimationFrame(p.raf); p.stopA(); if (p.ac) { try { p.ac.close(); } catch (e) {} }
-  removeEventListener('resize', p.fit); document.removeEventListener('keydown', pfPhoneKey, true);
+  removeEventListener('resize', p.fit); window.removeEventListener('keydown', pfPhoneKey, true);
   trSrc = null; pipPauseAll(); if (vtOn()) { vtPauseAll(); setTimeout(() => bgVideoSync(true), 0); }
   p.ov.remove(); requestRender();
 }

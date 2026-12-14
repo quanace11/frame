@@ -374,7 +374,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Giao diện:** trong hộp thoại xuất: "Xuất: Cả video · Cảnh đang chọn · Từ mốc… đến mốc…" (dùng mốc và vùng lặp của mục 10). Thêm định dạng "Sprite sheet" cho người làm game: 1 ảnh PNG lưới các frame nền trong suốt + 1 file JSON (vị trí từng ô, thời lượng).
 - **Cách làm:** dùng lại hàm vẽ frame của xuất video; đóng gói bằng `project/zip.js`.
 
-#### 39. 🔁 Vòng lặp hoàn hảo
+#### 39. 🔁 Vòng lặp hoàn hảo — ✓ PR này (export/loop.js, test_vong_lap; Menu → Xuất → 🔁 Vòng lặp hoàn hảo: đo chỗ lệch cuối/đầu, ảnh xem trước frame cuối đè mờ frame đầu, 🔁 Xem nối vòng = khung điện thoại phát 0,5/1/2 giây cuối rồi nhảy về đầu, ✓ Làm khớp = tư thế + chỗ đứng + camera + 🥁 dừng đúng nhịp, 1 bước undo)
 - **Mục tiêu:** Shorts tự phát lại; video nối đầu–cuối mượt thì người xem coi lâu hơn.
 - **Giao diện:** nút "🔁 Xem nối vòng": phát 1 giây cuối rồi nhảy ngay về 1 giây đầu, lặp lại. Nút "Làm khớp": chép tư thế nhân vật và camera của frame đầu vào frame cuối (có xem trước, 1 bước undo), và gợi ý điểm cắt nhạc đúng nhịp gần nhất (`audio/beats.js`).
 
