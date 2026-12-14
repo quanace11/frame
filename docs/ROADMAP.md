@@ -176,12 +176,12 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Cách làm:** kẹp góc ở cuối bước giải IK (`puppet/ik.js`) và khi kéo tay.
 - **Xong khi:** khuỷu tay không gập ngược được; kéo hông xuống thì bàn chân đã ghim không trượt.
 
-#### 14. 🎯 Điểm nhìn theo và gắn theo (Moho: target bone, layer parenting) — ✓ (attach.js, test_gan_theo; đích là mảnh / layer bất kỳ (quả bóng = layer ảnh), chưa bám theo hình vẽ pixel trong frame; 🔗 Gắn chặt = đi + xoay theo)
+#### 14. 🎯 Điểm nhìn theo và gắn theo (Moho: target bone, layer parenting) — ✓ PR #173 (attach.js, test_gan_theo; đích là mảnh / layer bất kỳ (quả bóng = layer ảnh), chưa bám theo hình vẽ pixel trong frame; 🔗 Gắn chặt = đi + xoay theo)
 - **Mục tiêu:** tay luôn cầm quả bóng, mắt luôn nhìn theo vật, mũ đi theo đầu.
 - **Giao diện:** chọn mảnh → bảng thuộc tính → "Gắn vào…" rồi chạm thứ muốn theo (mảnh khác, hình trong frame, bóng). Một sợi dây chấm nối 2 thứ để thấy quan hệ. Kiểu: Đi theo (vị trí) · Xoay hướng về · Cả hai. Tắt/bật theo từng đoạn frame.
 - **Kiểm tra trước:** đã có quan hệ cha–con giữa các mảnh và `ball-gags.js`; chỉ thêm phần còn thiếu ("xoay hướng về" và gắn vào thứ ngoài nhân vật).
 
-#### 15. 💨 Nhoè chuyển động khi xuất (motion blur)
+#### 15. 💨 Nhoè chuyển động khi xuất (motion blur) — ✓ (motion-blur.js, test_nhoe_chuyen_dong; chỉ MP4 ⚡ Xuất nhanh, chưa cho GIF / quay thường; nhoè theo cả khung hình (nhân vật 🌊, camera, chữ động), chưa chọn riêng từng layer)
 - **Kiểm tra trước:** chỉ thấy nhoè trong `fx/transitions.js`.
 - **Giao diện:** 1 công tắc trong hộp thoại xuất: "💨 Nhoè khi chuyển động nhanh" + mức Nhẹ/Vừa/Mạnh; nút xem thử trên frame hiện tại.
 - **Cách làm:** mỗi frame xuất ra = trung bình 3–5 lần vẽ ở các thời điểm lệch nhỏ. Chỉ dùng khi xuất và xem thử, không dùng khi vẽ. Báo thời gian xuất tăng bao nhiêu lần.

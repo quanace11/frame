@@ -53,9 +53,10 @@ async function exportVideoAsk() {
       <div class="mrow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl">Cỡ</span>${chips('logos', LOGO_SIZES, vxLogo.s)}<span class="lbl" style="margin-left:8px">Độ rõ</span>${chips('logoo', { 1: 'Rõ', 0.75: 'Hơi mờ', 0.5: 'Mờ' }, String(vxLogo.o))}</div>
       <label class="lbl" style="display:flex;gap:8px;align-items:center;min-height:42px"><input type="checkbox" id="logoKeep"${vxLogo.keep ? ' checked' : ''}> Giữ nền của ảnh (không tự bỏ nền trắng)</label>` : '<p class="lbl">Logo dùng chung cho mọi dự án, chỉ cần tải 1 lần. Ảnh PNG nền trong là đẹp nhất; nền trắng sẽ được tự bỏ.</p>'}`;
   };
-  const v = await modal({ title: '🎬 Xuất video', html: `${xfRowHtml()}<div id="logoBody" style="display:flex;flex-direction:column;gap:8px;width:100%">${html()}</div>`,
+  const v = await modal({ title: '🎬 Xuất video', html: `${xfRowHtml()}${mbRowHtml()}<div id="logoBody" style="display:flex;flex-direction:column;gap:8px;width:100%">${html()}</div>`,
     onOpen: ov => {
-      xfWire(ov);   // 📤 Định dạng MP4 · GIF · PNG (export-formats.js)
+      xfWire(ov); mbWire(ov);   // 💨 motion-blur.js
+      // 📤 Định dạng MP4 · GIF · PNG (export-formats.js)
       const body = ov.querySelector('#logoBody');
       const wire = () => {
         const set = (k, val) => { vxLogo[k] = val; logoSave(); requestRender(); body.innerHTML = html(); wire(); };
