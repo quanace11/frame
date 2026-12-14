@@ -93,7 +93,7 @@ Mở lại trong Frame Studio: Menu > Mở dự án từ ZIP.
     pm.close();
     const mb = (blob.size / 1048576).toFixed(1);
     await modal({ title: 'Xuất xong', html: `<p>${S.frames.length} frame · ${(total / 1000).toFixed(1)} giây · ${mb} MB</p><p>Gửi file ZIP này cho Claude để dựng thành video (thêm nhạc, chữ, rung/zoom).</p>`,
-      buttons: [{ label: 'Đóng', value: null }, { label: 'Lưu file ZIP', primary: true, action: async () => { await deliverFile(blob, `frame-studio-${stamp()}.zip`); } }] });
+      buttons: [{ label: 'Đóng', value: null }, { label: 'Lưu file ZIP', primary: true, action: async () => { await deliverFile(blob, `frame-studio-${stamp()}.zip`); zipNoteDone(); } }] });
   } catch (e) { pm.close(); console.error(e); toast('Lỗi khi xuất: ' + e.message, 3500); }
 }
 async function importZip(file) {

@@ -14,6 +14,9 @@ function setSaveState(t) { const el = $('#saveState'); el.textContent = t || (st
 // rewritten when it changed. The project record keeps { ref: key } in its place, so an autosave after a
 // stroke writes one PNG + a small JSON record instead of the whole project.
 let savedBlobs = new Map(), savedBlobsProj = null, saveFails = 0, saveRetryT = null, saveWarned = false;
+// A blob key is never rewritten with other bytes: changed data gets a new key (name~n), so a 🕘 auto-save point that
+// copied an older project record still finds its PNG / audio. blobKeyOf = the key a buffer was saved / loaded under.
+const blobKeyOf = new WeakMap(); let blobSeq = 0;
 const blobPrefix = id => 'blob:' + id + ':';
 const blobRange = id => IDBKeyRange.bound(blobPrefix(id), blobPrefix(id) + '￿');
 function scheduleSave() { histSoon(); clearTimeout(saveT); $('#saveState').textContent = 'Chưa lưu…'; saveT = setTimeout(autoSave, 1500); }
@@ -24,11 +27,12 @@ async function idbBlobPut(rec, recKey, blobs, pid, gc) {
     const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
     for (const [k, v] of blobs) st.put(v, k);
     st.put(rec, recKey);
-    if (gc) { const r = st.getAllKeys(blobRange(pid)); r.onsuccess = () => { for (const k of r.result) if (!gc.has(k)) { st.delete(k); savedBlobs.delete(k); } }; }
+    // blobs still used by a 🕘 auto-save point (history.js, key 'hist:<pid>') are kept too
+    if (gc) { const h = st.get(histKey(pid)); h.onsuccess = () => { const keep = histKeptKeys(h.result); const r = st.getAllKeys(blobRange(pid)); r.onsuccess = () => { for (const k of r.result) if (!gc.has(k) && !keep.has(k)) { st.delete(k); savedBlobs.delete(k); } }; }; }
     tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort'));
   });
 }
-async function resolveRef(v) { if (v && typeof v === 'object' && typeof v.ref === 'string') { if (savedBlobs.has(v.ref)) return savedBlobs.get(v.ref); const b = await idbGet(v.ref); if (b) savedBlobs.set(v.ref, b); return b || null; } return v; }
+async function resolveRef(v) { if (v && typeof v === 'object' && typeof v.ref === 'string') { if (savedBlobs.has(v.ref)) return savedBlobs.get(v.ref); const b = await idbGet(v.ref); if (b) { savedBlobs.set(v.ref, b); blobKeyOf.set(b, v.ref); } return b || null; } return v; }
 async function resolveProjectRefs(p, pid) {
   savedBlobs = new Map(); savedBlobsProj = pid;
   for (const b of p.bgs || []) b.png = await resolveRef(b.png);
@@ -45,7 +49,7 @@ async function copyProjectBlobs(fromId, toId, rec) {
   const fix = o => { if (!o || typeof o !== 'object') return; if (typeof o.ref === 'string' && o.ref.startsWith(blobPrefix(fromId))) o.ref = blobPrefix(toId) + o.ref.slice(blobPrefix(fromId).length); else for (const k in o) if (k !== 'buf' || !(o[k] instanceof ArrayBuffer)) fix(o[k]); };
   fix(rec); return rec;
 }
-async function deleteProjectBlobs(id) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(blobRange(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); }); }
+async function deleteProjectBlobs(id) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(blobRange(id)); tx.objectStore('kv').delete(histRange(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); }); }
 async function saveProject() {
   if (saving) { saveAgain = true; return; }
   saving = true; clearTimeout(saveRetryT); $('#saveState').textContent = 'Đang lưu…';
@@ -55,7 +59,11 @@ async function saveProject() {
     const pid = curProjId;
     if (savedBlobsProj !== pid) { savedBlobs = new Map(); savedBlobsProj = pid; }
     const dirty = [], live = new Set();
-    const ref = (name, buf) => { if (!buf) return null; const k = blobPrefix(pid) + name; live.add(k); if (savedBlobs.get(k) !== buf) dirty.push([k, buf]); return { ref: k }; };
+    const ref = (name, buf) => {
+      if (!buf) return null; let k = blobKeyOf.get(buf);
+      if (!(k && k.startsWith(blobPrefix(pid)) && savedBlobs.get(k) === buf) && !(k && dirty.some(d => d[0] === k))) { k = blobPrefix(pid) + name + '~' + (++blobSeq).toString(36) + Date.now().toString(36); blobKeyOf.set(buf, k); dirty.push([k, buf]); }
+      live.add(k); return { ref: k };
+    };
     // pieces cut from the same file share one stored blob (named after the first clip that uses it)
     const A = S.audio, bufName = new Map(), aref = (name, buf) => { if (!buf) return null; if (!bufName.has(buf)) bufName.set(buf, name); return ref(bufName.get(buf), buf); };
     const slim = a => a ? { ...a, buf: aref('m:' + (a === A.music ? 'music' : 'voice'), a.buf) } : null;
@@ -71,6 +79,7 @@ async function saveProject() {
       rig: S.rig || null,
       ref: REF.c && REF.png ? { png: REF.png, cx: REF.cx, cy: REF.cy, scale: REF.scale, rot: REF.rot, opacity: REF.opacity, show: REF.show } : null
     };
+    await histMaybeSnap(pid);   // 🕘 every 10 min: keep the record being replaced as an auto-save point (before its blobs can be collected)
     await idbBlobPut(data, 'project:' + pid, dirty, pid, live);
     for (const [k, v] of dirty) savedBlobs.set(k, v);
     try {
