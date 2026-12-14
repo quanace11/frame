@@ -4,7 +4,9 @@ const vpsel = new Map();   // "Nhiều chấm" mode: stroke id -> Set of selecte
 let vpoly = null, vpMinus = false, vpLastTap = null;   // vpMinus: "Khoanh bớt" = the next lasso removes points from the selection          // lasso outline of the current point selection: dragging inside it moves the selected points
 const vpGet = id => vsel.has(id) ? vpsel.get(id) : null;
 function vpCount() { let n = 0; for (const [id, s] of vpsel) if (vsel.has(id)) n += s.size; return n; }
-const cloneVec = v => (v || []).map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, pts: st.pts.map(q => ({ x: q.x, y: q.y })) }));
+// ⬛ Hình (shapes.js): pk = góc nhọn, cl = khép kín, fill = màu / chuyển màu, sh = kiểu hình. Mọi chỗ chép nét gọi vecXtra để giữ chúng.
+const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; return o; };
+const cloneVec = v => (v || []).map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ x: q.x, y: q.y })) }));
 function strokePath(ctx, pts) {
   ctx.beginPath(); const n = pts.length; if (!n) return;
   ctx.moveTo(pts[0].x, pts[0].y);
@@ -15,20 +17,50 @@ function strokePath(ctx, pts) {
     ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
   }
 }
+// path of one stroke: pk = straight segments (corners), cl = closed (smooth closed curve when not pk)
+function vecPath(ctx, st) {
+  const P = st.pts, n = P.length;
+  if (st.pk && n > 1) { ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); for (let i = 1; i < n; i++) ctx.lineTo(P[i].x, P[i].y); if (st.cl) ctx.closePath(); return; }
+  if (st.cl && n > 2) {
+    ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
+    for (let i = 0; i < n; i++) {
+      const p0 = P[(i - 1 + n) % n], p1 = P[i], p2 = P[(i + 1) % n], p3 = P[(i + 2) % n];
+      ctx.bezierCurveTo(p1.x + (p2.x - p0.x) / 6, p1.y + (p2.y - p0.y) / 6, p2.x - (p3.x - p1.x) / 6, p2.y - (p3.y - p1.y) / 6, p2.x, p2.y);
+    }
+    ctx.closePath(); return;
+  }
+  strokePath(ctx, P);
+}
+// fill style of a closed shape: a colour, or a gradient whose ends are given relative to the stroke's box (0..1)
+function vecFillStyle(ctx, st) {
+  const g = st.fill; if (typeof g !== 'object') return g;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of st.pts) { if (q.x < x0) x0 = q.x; if (q.y < y0) y0 = q.y; if (q.x > x1) x1 = q.x; if (q.y > y1) y1 = q.y; }
+  const w = x1 - x0 || 1, h = y1 - y0 || 1, ax = x0 + g.x0 * w, ay = y0 + g.y0 * h, bx = x0 + g.x1 * w, by = y0 + g.y1 * h;
+  const gr = g.g === 'rad' ? ctx.createRadialGradient(ax, ay, 0, ax, ay, Math.max(1, Math.hypot(bx - ax, by - ay))) : ctx.createLinearGradient(ax, ay, bx, by);
+  for (const [t, c] of g.stops || []) { try { gr.addColorStop(clamp(+t || 0, 0, 1), c); } catch (_) {} }
+  return gr;
+}
 // st.a = the stroke's Độ đậm (missing = 100%). solid: ignore it (fill walls)
 function drawVec(ctx, strokes, solid) {
   if (!strokes || !strokes.length) return;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  for (const st of strokes) { ctx.globalAlpha = solid || st.a == null ? 1 : st.a; ctx.strokeStyle = st.c; ctx.lineWidth = st.w; strokePath(ctx, st.pts); ctx.stroke(); }
+  for (const st of strokes) {
+    ctx.globalAlpha = solid || st.a == null ? 1 : st.a;
+    if (st.fill && st.cl) { vecPath(ctx, st); ctx.fillStyle = solid ? '#000' : vecFillStyle(ctx, st); ctx.fill(); if (!(st.w > 0)) continue; }
+    else if (!(st.w > 0)) continue;
+    ctx.strokeStyle = st.c; ctx.lineWidth = st.w; vecPath(ctx, st); ctx.stroke();
+  }
   ctx.restore();
 }
 function renderVec(c, f, px) {
   if (vsel.size && !motion) {
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(47,123,255,.35)';
-    for (const st of f.vec) if (vsel.has(st.id)) { c.lineWidth = st.w + 10 * px; strokePath(c, st.pts); c.stroke(); }
+    for (const st of f.vec) if (vsel.has(st.id)) { c.lineWidth = (st.w || 0) + 10 * px; vecPath(c, st); c.stroke(); }
     c.restore();
   }
   drawVec(c, f.vec);
+  shOverlay(c, f, px);
   if (action && action.kind === 'vdraw' && action.pts.length) {
     c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = curOp(); c.strokeStyle = S.color; c.lineWidth = vecBrushW(action.pts); strokePath(c, action.pts); c.stroke(); c.restore();
   }
@@ -158,7 +190,9 @@ function segDist(p, a, b) {
 }
 function strokeDist(st, p) {
   const P = st.pts; if (P.length === 1) return Math.hypot(P[0].x - p.x, P[0].y - p.y);
-  let m = Infinity; for (let i = 0; i < P.length - 1; i++) m = Math.min(m, segDist(p, P[i], P[i + 1])); return m;
+  let m = Infinity; for (let i = 0; i < P.length - 1; i++) m = Math.min(m, segDist(p, P[i], P[i + 1]));
+  if (st.cl && P.length > 2) { m = Math.min(m, segDist(p, P[P.length - 1], P[0])); if (st.fill && vecInside(st, p)) m = Math.min(m, (st.w || 0) / 2); }   // ⬛ filled shape: inside counts as on it
+  return m;
 }
 function hitStroke(list, p, tol) {
   let best = null, bd = Infinity;
@@ -354,7 +388,10 @@ function vecEraseAt(p) {
   for (const st of f.vec) {
     if (strokeDist(st, p) - st.w / 2 > r) { out.push(st); continue; }
     hit = true;
-    for (const pts of vecCutCircle(st.pts, p, r + st.w / 2)) out.push({ ...st, id: out.some(q => q.id === st.id) ? newId() : st.id, pts });
+    // a ⬛ shape becomes plain lines once it is cut: no fill, closed outline opened at the first point
+    const plain = { ...st }, P0 = st.cl ? [...st.pts, st.pts[0]] : st.pts; delete plain.cl; delete plain.fill; delete plain.sh;
+    if (!(plain.w > 0)) continue;   // fill-only shape: the eraser removes it
+    for (const pts of vecCutCircle(P0, p, r + st.w / 2)) out.push({ ...plain, id: out.some(q => q.id === st.id) ? newId() : st.id, pts });
   }
   if (hit) { f.vec = out; action.removed++; requestRender(); }
 }

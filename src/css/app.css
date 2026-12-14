@@ -628,10 +628,10 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 #top > .spacer{display:none}
 #layerGrp{flex-wrap:wrap}
 #top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]) #brushBtn,
-#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]):not([data-ctx=vedit]) #sizeGrp,
-#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]) #opGrp,
-#top:not([data-ctx=draw]):not([data-ctx=fill]):not([data-ctx=vedit]):not([data-ctx=ppd]):not([data-ctx=ppf]) #palette,
-#top[data-ctx=pp] #layerGrp,#top[data-ctx=ppd] #layerGrp,#top[data-ctx=ppf] #layerGrp,#top[data-ctx=fx] #layerGrp,
+#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]):not([data-ctx=vedit]):not([data-ctx=shape]) #sizeGrp,
+#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]):not([data-ctx=shape]) #opGrp,
+#top:not([data-ctx=draw]):not([data-ctx=fill]):not([data-ctx=vedit]):not([data-ctx=ppd]):not([data-ctx=ppf]):not([data-ctx=shape]) #palette,
+#top[data-ctx=pp] #layerGrp,#top[data-ctx=shape] #layerGrp,#top:not([data-ctx=shape]) #shapeOpts,#top[data-ctx=ppd] #layerGrp,#top[data-ctx=ppf] #layerGrp,#top[data-ctx=fx] #layerGrp,
 #top:not([data-ctx=draw]) #shapeBtn,#top:not([data-ctx=draw]) #clipBtn{display:none}
 #moreBtn svg{width:18px;height:18px;fill:currentColor;vertical-align:-4px;margin-right:4px}
 .pop.morePop{display:flex;flex-direction:column;gap:6px;min-width:240px;max-width:min(360px,calc(100vw - 16px))}
@@ -745,3 +745,14 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .mkCol{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}
 .mkCol.on{border-color:#fff;box-shadow:0 0 0 2px #000}
 #mkName{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}
+
+/* ⬛ Công cụ Hình (shapes.js) */
+#shapeOpts{display:flex;align-items:center;gap:4px;flex-wrap:nowrap}
+#shapeOpts .shSep{width:1px;height:26px;background:var(--line,#ccc);margin:0 4px}
+#shapeOpts [hidden]{display:none!important}
+.shGradPop{min-width:250px}
+.shGradPop .shRow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.shGradPop .shStop{width:44px;height:40px;border:none;padding:0;border-radius:8px;background:none}
+.shGradPop .shK b{font-size:18px;margin-right:2px}
+.shGradPop .shTip{font-size:12px;color:var(--muted)}
+.shGradPop .shPre{width:44px;height:30px;border-radius:8px;border:2px solid #fff;box-shadow:0 0 0 1px #0003}

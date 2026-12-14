@@ -9,6 +9,7 @@ function setTool(t) {
   S.tool = t;
   if (t === 'vedit' && S.layer !== 'vec') setLayer('vec');
   if (t !== 'vedit') { vsel.clear(); }
+  if (t !== 'shape' && typeof SH !== 'undefined') SH.cur = null;   // ⬛ shapes.js
   else { const f = curFrame(); if (f && !f.vec.length && charHasPixels(f)) toast('Nét ở frame này là pixel (lớp Nhân vật). Chạm vào nét để chuyển thành nét sửa được.', 4000); }
   if (t !== 'puppet') { ppSetup = null; ppCutMode = false; ppPatchMode = false; ppPaint = null; if (HC) { HC = null; lasso = null; } }
   $('#layerPP').classList.toggle('on', t === 'puppet');

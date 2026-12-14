@@ -145,7 +145,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Cách làm:** chỉ là lớp vỏ: mỗi tab gọi hàm liệt kê/hiển thị của kho cũ. "Gần đây" và ⭐ lưu trong IndexedDB theo máy, không lưu trong dự án.
 - **Xong khi:** mọi thứ trước đây thêm được từ kho cũ đều thêm được từ Kho chung; lối vào cũ vẫn chạy.
 
-#### 10. 🏷 Mốc trên dòng thời gian + vùng lặp — ✓ (markers.js, test_moc_vung_lap)
+#### 10. 🏷 Mốc trên dòng thời gian + vùng lặp — ✓ PR #167 (markers.js, test_moc_vung_lap)
 - **Mục tiêu:** đánh dấu chỗ quan trọng và phát lặp một đoạn để chỉnh (Animate: frame label; Moho: marker).
 - **Giao diện:** chạm giữ trên thước thời gian → "🏷 Thêm mốc" (tên + màu). Mốc hiện là cờ nhỏ trên dòng frame và dòng âm thanh; chạm cờ để nhảy tới. Kéo 2 tay nắm trên thước để đặt vùng lặp; nút Phát chỉ phát trong vùng đó khi bật 🔁.
 - **Dữ liệu:** `S.marks = [{ id, at: frameId, name, col }]` (gắn theo id frame để không lệch khi chèn/xoá frame). Vùng lặp là trạng thái giao diện, không cần lưu.
@@ -153,7 +153,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 
 ### B. Vẽ
 
-#### 11. ⬛ Công cụ hình cơ bản + tô chuyển màu
+#### 11. ⬛ Công cụ hình cơ bản + tô chuyển màu — ✓ PR #168 (shapes.js, test_cong_cu_hinh; kiểu hình chọn ở thanh tuỳ chọn, chuyển màu ở hộp "Tô" trên thanh tuỳ chọn thay cho tab trong bảng màu)
 - **Kiểm tra trước:** tôi không thấy công cụ hình riêng; `strokes.js` có nhắc tới ellipse.
 - **Giao diện:** một nút "Hình" trong nhóm bút, chạm giữ để chọn: Đường thẳng · Chữ nhật · Bo góc · Tròn/Elip · Đa giác · Sao. Kéo để vẽ; kéo thêm ngón thứ 2 = giữ tỉ lệ vuông/tròn. Hình tạo ra là nét vector (sửa được bằng Sửa nét).
   Tô chuyển màu: trong bảng màu thêm tab "Chuyển màu" (thẳng / tròn, 2–3 điểm màu); sau khi tô, kéo một thanh có 2 chấm trên hình để đổi hướng.

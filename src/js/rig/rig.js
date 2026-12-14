@@ -100,7 +100,7 @@ function skinVec(vec, J, pose, simplify) {
       for (const [j, w] of boneWeights(q, J)) { const p = RP[j], c = Math.cos(pose.d[j]), s = Math.sin(pose.d[j]), vx = q.x - J[p].x, vy = q.y - J[p].y; x += w * (pose.pos[p].x + vx * c - vy * s); y += w * (pose.pos[p].y + vx * s + vy * c); }
       return { x, y };
     });
-    return { id: st.id, c: st.c, w: st.w, a: st.a, pts: simplify ? rdp(pts, 0.7) : pts };
+    return { id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: simplify ? rdp(pts, 0.7) : pts };
   });
 }
 function bodyPose(type, ph, f, A, prog, cyc) {
@@ -163,7 +163,7 @@ function lipStroke(st, open) {
 }
 function applyExpr(vec, type, ph, A, J) {
   const F = S.rig && S.rig.face; if (!type || type === 'none' || !F) return vec;
-  const out = vec.map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, pts: st.pts.map(q => ({ ...q })) }));
+  const out = vec.map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ ...q })) }));
   const pick = ids => out.filter(st => ids.includes(st.id));
   const hcx = (J.head.x + J.neck.x) / 2, hl = Math.hypot(J.head.x - J.neck.x, J.head.y - J.neck.y) || 100;
   const eyes = pick(F.eyes), mouth = pick(F.mouth), brows = pick(F.brows);
