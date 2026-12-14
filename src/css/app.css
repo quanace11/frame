@@ -803,3 +803,13 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #lyrList .lyr.clip::before{content:'';position:absolute;left:-12px;top:50%;bottom:-24px;border-left:2px solid var(--accent);border-top:2px solid var(--accent);width:8px;border-radius:4px 0 0 0}
 #lyrList .lyr button.lmask{opacity:.4}
 #lyrList .lyr button.lmask.on{opacity:1}
+/* 👀 Độ sâu layer (z-depth.js): 5 cột Gần ↔ Xa, thẻ layer kéo được */
+#zdCols{display:flex;gap:4px;overflow-x:auto}
+#zdCols .zdCol{flex:1 1 0;min-width:80px;min-height:120px;background:var(--panel2);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:4px}
+#zdCols .zdCol.hot{outline:2px solid var(--accent)}
+#zdCols .zdHd{font-size:12px;text-align:center;opacity:.8}
+#zdCols .zdCard{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:none;cursor:grab;font-size:12px;text-align:center}
+#zdCols .zdCard.drag{opacity:.85;z-index:5;position:relative;box-shadow:0 4px 14px #0008}
+#zdCols .zdCard img{width:44px;height:44px}
+#zdCols .zdArr{display:flex;gap:2px}
+#zdCols .zdArr .chip{min-width:42px;min-height:42px;padding:0}

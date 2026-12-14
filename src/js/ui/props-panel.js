@@ -60,6 +60,7 @@ function propsFor(s) {
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
+    if (root) rows.push(...zdRows(s));   // 🎥 Gần ↔ Xa (z-depth.js)
     rows.push(...lmRows(s));   // 🎭 Mặt nạ (layer-mask.js)   // 🎨 Màu theo bản thể (color-fx.js)
     const key = ppLayerKey(f, rid);
     out.push({ id: root ? 'layer' : 'part', title: (root ? 'Layer: ' : 'Mảnh: ') + (root ? lyrName(p) : p.name || (PP_ROLES[p.role] || p.role || 'mảnh')), rows,

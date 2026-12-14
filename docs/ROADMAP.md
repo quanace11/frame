@@ -260,14 +260,14 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** chọn nhân vật → "😌 Tự sống động": 3 công tắc (Chớp mắt · Thở · Đung đưa nhẹ) + mức Ít/Vừa/Nhiều. Áp cho đoạn frame đang chọn hoặc cả cảnh.
 - **Cách làm:** lớp cộng thêm lúc vẽ, tính từ thời gian + `seed` (như Hạt ở đợt 1), KHÔNG ghi keyframe, nên không làm rối dòng thời gian và tắt là hết. Chớp mắt ngẫu nhiên 2–5 giây nhưng cố định theo seed.
 
-#### 25. 🎭 Mặt nạ layer (Moho: masking) — ✓ (layer-mask.js, test_mat_na_layer; `clipTo` cả layer (nút 🎭 trên dòng 🗂 Layer = chỉ hiện bên trong layer ngay dưới, dòng thụt vào + vạch nối) hoặc từng mảnh trong cùng nhân vật (hàng 🎭 ở Thuộc tính); 🧍 Kho đổi id theo; layer đích ẩn thì layer bị che cũng ẩn)
+#### 25. 🎭 Mặt nạ layer (Moho: masking) — ✓ PR #183 (layer-mask.js, test_mat_na_layer; `clipTo` cả layer (nút 🎭 trên dòng 🗂 Layer = chỉ hiện bên trong layer ngay dưới, dòng thụt vào + vạch nối) hoặc từng mảnh trong cùng nhân vật (hàng 🎭 ở Thuộc tính); 🧍 Kho đổi id theo; layer đích ẩn thì layer bị che cũng ẩn)
 - **Kiểm tra trước:** có nhiều chỗ dùng `clip()` nhưng tôi không chắc đã có mặt nạ do người dùng đặt.
 - **Mục tiêu:** con ngươi chỉ hiện trong lòng trắng mắt; bóng đổ chỉ hiện trên thân; logo chỉ hiện trên áo.
 - **Giao diện:** trong 🗂 Layer, kéo một layer vào dưới layer khác rồi bấm "🎭 Chỉ hiện bên trong"; layer con thụt vào và có vạch nối. Chạm lần nữa để bỏ.
 - **Dữ liệu:** `clipTo: partId` trên mảnh (qua `ppPartMeta`).
 - **Cách làm:** vẽ mảnh con vào canvas tạm rồi `destination-in` với hình mảnh cha. Xem `logo-wrap.js`, có thể đã làm việc tương tự cho logo trên áo.
 
-#### 26. 🎥 Camera có chiều sâu (Moho: Z depth)
+#### 26. 🎥 Camera có chiều sâu (Moho: Z depth) — ✓ (z-depth.js, test_do_sau_layer; `p.zd` −2…2 trên mảnh gốc = Rất gần…Rất xa, hệ số dời 1,6/1,3/1/0,6/0,3 + zoom z^k, chỉ áp lúc phát/xuất 🌊 (cần Phát mượt), khung sửa không đổi; hàng 🎥 Gần ↔ Xa ở Thuộc tính, 👀 Độ sâu layer ở tab Camera = 5 cột kéo thẻ + camera lắc thử; nền/vẽ tay/chữ = nấc Giữa. Sửa thêm: `alive` (24) giờ được lưu qua ppPartMeta)
 - **Kiểm tra trước:** 🌄 nền dài đã có lớp chạy nhanh/chậm (`L.k`); camera có zoom/pan.
 - **Mục tiêu:** khi camera di chuyển, vật gần chạy nhanh, vật xa chạy chậm, cho MỌI layer chứ không riêng nền dài.
 - **Giao diện:** mỗi layer có thanh "Gần ↔ Xa" (5 nấc). Nút xem "nhìn từ bên cạnh": các layer xếp thành hàng theo độ sâu, kéo để đổi. Lắc camera nhẹ để xem thử.
