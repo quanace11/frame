@@ -77,12 +77,12 @@ async function vxMixAudio(total, sr) {
 }
 // returns the finished MP4 blob, or null when this device cannot encode (the caller then records in real time)
 async function exportVideoFast(msg, isCancelled) {
-  const w = W & ~1, h = H & ~1, vcfg = await fastVideoCfg(w, h); if (!vcfg) return null;
+  const [w, h] = AR.cur ? arOutSize(AR.cur) : [W & ~1, H & ~1], vcfg = await fastVideoCfg(w, h); if (!vcfg) return null;   // 📐 output ratio
   const T = frameStartTimes(), total = T[T.length - 1], N = Math.max(1, Math.ceil(total * VX_FPS - 1e-6)), live = ppSmoothOn();
   let err = null, vDesc = null; const vSamples = [];
   const enc = new VideoEncoder({ output: (c, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) vDesc = new Uint8Array(vxU8(meta.decoderConfig.description)); const d = new Uint8Array(c.byteLength); c.copyTo(d); vSamples.push({ data: d, key: c.type === 'key' }); }, error: e => { err = e; } });
   enc.configure(vcfg);
-  const out = makeCanvas(w, h), ox = out.getContext('2d'), base = makeCanvas(), bx = base.getContext('2d'), ts = trSrcCache(live);
+  const out = makeCanvas(w, h), ox = out.getContext('2d'), full = AR.cur ? makeCanvas() : null, fx = full ? full.getContext('2d') : ox, base = makeCanvas(), bx = base.getContext('2d'), ts = trSrcCache(live);
   let bi = -1;
   try {
     for (let n = 0; n < N; n++) {
@@ -90,14 +90,14 @@ async function exportVideoFast(msg, isCancelled) {
       const t = n / VX_FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
       if (i !== bi) { const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); drawFrameBase(bx, f, bg, live); bi = i; evictSoon(); }
       await ts.prep(t, T); if (vtOn()) await vtSeekAt(t);
-      drawFrameFx(ox, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null);
+      drawFrameFx(fx, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null); if (full) arCompose(ox, full, w, h);
       const vf = new VideoFrame(out, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / VX_FPS) });
       enc.encode(vf, { keyFrame: n % (VX_FPS * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 1));
       if (n % 5 === 0) { msg(`⚡ Xuất nhanh: ${t.toFixed(1)} / ${total.toFixed(1)} giây`); await new Promise(r => setTimeout(r, 0)); }
     }
     await enc.flush(); if (err) throw err;
-  } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = 0; if (vtOn()) bgVideoSync(true); }
+  } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = 0; if (full) full.width = 0; if (vtOn()) bgVideoSync(true); }
   if (!vDesc || !vSamples.length) return null;
   let audio = null;
   if (hasAudio()) {

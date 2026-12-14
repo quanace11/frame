@@ -94,6 +94,7 @@ async function xfRun() {
   const o = S.xfOpt;
   if (o.fmt === 'gif') { await fontsReady(); return xfGif(o.gw, o.fps); }
   if (o.fmt === 'png') { await fontsReady(); return exportPngSeq(); }
+  if (arQueueNeeded()) return arQueue();   // 📐 other ratios / several files (aspect-export.js)
   return exportVideo();
 }
 // GIF at a fixed fps (or the frames' own timing when fps = 0); returns the blob (also delivered), null when stopped

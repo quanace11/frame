@@ -66,7 +66,7 @@ async function coverAsFrame(img) {
   await drawThumb(f); buildStrip(); await selectFrame(0); scheduleSave(); toast('Đã thêm ảnh bìa làm frame đầu (0,5 giây)');
 }
 /* --- video export (MediaRecorder, real time) --- */
-async function exportVideo() {
+async function exportVideo(opt = {}) {   // opt.ret: 📐 queue (aspect-export.js) takes the file (opt.out) instead of the done box; opt.label = "(1/3) 1:1 · "
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
   if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast('Trình duyệt này không quay video được — dùng Xuất ZIP', 4000); return; }
   const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -76,8 +76,9 @@ async function exportVideo() {
   await panoReady();
   let cancelled = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="dlg" style="max-width:360px;text-align:center"><h3>Đang xuất video…</h3><div class="body" id="vxMsg">Chuẩn bị frame…</div><div class="btns" style="justify-content:center"><button class="btn" id="vxCancel">Huỷ</button></div></div>';
-  document.body.append(ov); const msg = t => ov.querySelector('#vxMsg').textContent = t; ov.querySelector('#vxCancel').onclick = () => { cancelled = true; };
+  document.body.append(ov); const msg = t => ov.querySelector('#vxMsg').textContent = (opt.label || '') + t; ov.querySelector('#vxCancel').onclick = () => { cancelled = true; };
   const doneDlg = async (blob, ext, total, fast) => {
+    if (opt.ret) { opt.out = { blob, ext, total, fast }; return; }
     S.exported = true;
     await modal({ title: 'Video đã xong 🎉', html: `<p>${total.toFixed(1)} giây · ${(blob.size / 1048576).toFixed(1)} MB · ${ext.toUpperCase()}${fast ? ' · ⚡ xuất nhanh' : ''}</p>${ext === 'webm' ? '<p class="lbl" style="font-size:12px">Trình duyệt này chỉ quay được WebM. YouTube/TikTok đều nhận WebM; nếu cần MP4 hãy gửi file cho Claude chuyển.</p>' : ''}`,
       buttons: [{ label: 'Đóng', value: null }, { label: 'Lưu video', primary: true, action: async () => { await deliverFile(blob, `${(S.projName || 'video').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'video'}-${stamp()}.${ext}`); } }] });
@@ -97,7 +98,7 @@ async function exportVideo() {
       drawFrameBase(tx, f, bg, live); evictSoon(); blobs.push(await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
     }
     tmp.width = 0;
-    const out = makeCanvas(), ox = out.getContext('2d'), stream = out.captureStream(30);
+    const [ow, oh] = AR.cur ? arOutSize(AR.cur) : [W, H], out = makeCanvas(ow, oh), ox = out.getContext('2d'), stream = out.captureStream(30), full = AR.cur ? makeCanvas() : null, fx = full ? full.getContext('2d') : ox;   // 📐 output ratio
     const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
     const T = frameStartTimes(), total = T[T.length - 1];
     let vid = null;
@@ -116,7 +117,7 @@ async function exportVideo() {
     const done = new Promise(r => rec.onstop = r);
     const rts = trSrcCache(live); await rts.prep(0, T);
     let bmp = await createImageBitmap(blobs[0]), bmpI = 0, nextP = blobs[1] ? createImageBitmap(blobs[1]) : null;
-    drawFrameFx(ox, 0, bmp, 0, 0, vid, live ? ppLiveOver(0, 0, false) : null);
+    drawFrameFx(fx, 0, bmp, 0, 0, vid, live ? ppLiveOver(0, 0, false) : null); if (full) arCompose(ox, full, ow, oh);
     if (vid) { try { await vid.play(); } catch (e) {} }
     if (vtOn()) { await vtSeekAt(0); vtPlayTick(0); }
     rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, 0, total);
@@ -128,13 +129,13 @@ async function exportVideo() {
         if (t >= total + 0.15) { resolve(); return; }
         let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
         if (i !== bmpI) { bmp.close && bmp.close(); bmp = nextP && i === bmpI + 1 ? await nextP : await createImageBitmap(blobs[i]); bmpI = i; nextP = blobs[i + 1] ? createImageBitmap(blobs[i + 1]) : null; }
-        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); drawFrameFx(ox, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null);
+        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); drawFrameFx(fx, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null); if (full) arCompose(ox, full, ow, oh);
         msg(`Đang quay ${t.toFixed(1)} / ${total.toFixed(1)} giây`);
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
-    rts.done(); rec.stop(); stopAudio(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0;
+    rts.done(); rec.stop(); stopAudio(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0; if (full) full.width = 0;
     ov.remove();
     if (cancelled) { toast('Đã huỷ xuất video'); return; }
     const blob = new Blob(chunks, { type: mime.split(';')[0] });

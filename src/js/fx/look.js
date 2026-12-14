@@ -137,7 +137,7 @@ const ppLiveOver = (i, tIn, wrap) => ctx => { const f = S.frames[i]; jgClock = (
 function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   if (!(!trSkip && S.frames.some(f => f.tr || f.tre) && trRender(ctx, i, baseImg, tsec, tInFrame, vid, over, frameStartTimes()))) drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over);
   drawSubs(ctx, tsec);   // 💬 word subtitles (subtitles.js), on the film clock
-  drawLogo(ctx);   // 🏷 Logo kênh on top of everything
+  if (!AR.cur) drawLogo(ctx);   // 🏷 Logo kênh on top of everything (📐 other ratio: drawn on the output by arCompose)
 }
 function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);

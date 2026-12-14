@@ -247,7 +247,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** video là 1 dòng riêng trên dòng thời gian: kéo 2 đầu để cắt, chạm giữ → Tách đôi / Tốc độ (0.5×, 1×, 2×) / Tắt tiếng. Trên khung vẽ: kéo, phóng, xoay bằng khung 8 chấm như hình khác; chọn bo góc và viền.
 - **Rủi ro:** bộ nhớ trên tablet. Bản 1 giới hạn 1 clip hiện cùng lúc, và hỏi chủ dự án về giới hạn độ dài.
 
-#### 23. 📐 Một dự án, nhiều tỉ lệ + hàng đợi xuất
+#### 23. 📐 Một dự án, nhiều tỉ lệ + hàng đợi xuất — ✓ PR (aspect-export.js, test_nhieu_ti_le; MP4: ⚡ xuất nhanh + quay thường; GIF/PNG vẫn theo tỉ lệ gốc)
 - **Kiểm tra trước:** dự án tạo theo cỡ cố định (`createProject(1080, 1920)`).
 - **Giao diện:** trong hộp thoại xuất: chọn 9:16 · 1:1 · 16:9. Với tỉ lệ khác gốc, hiện khung cắt kéo được trên bản xem trước + lựa chọn "Lấp 2 bên bằng nền mờ". Tick nhiều tỉ lệ → xuất lần lượt, có thanh tiến độ từng file và nút Huỷ.
 - **Cách làm:** không đổi `W`/`H` của dự án; chỉ đổi phép biến đổi ở bước vẽ ra khung xuất. Vùng an toàn và chữ phải kiểm tra lại theo tỉ lệ mới (cảnh báo nếu chữ bị cắt).
