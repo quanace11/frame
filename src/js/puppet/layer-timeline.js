@@ -4,10 +4,24 @@
    empty = the layer is hidden on that frame. Tap a cell = go to that frame and pick that layer.
    Buttons act on the picked layer at the frame being viewed:
    ✂ Tách = make a keyframe here (split the tween in two), 🔗 Nối = remove this keyframe (the two tweens join into one),
-   ＋ Frame = insert a tween frame after this one (the move gets longer), − Frame = remove this frame. */
+   ＋ Frame = insert a tween frame after this one (the move gets longer), − Frame = remove this frame.
+   One timeline (docs/ui-rules.md §5): rows top → bottom = 🎥 Camera · layers (Vẽ tay, 🖼 Nền last) · 🔤 Chữ · 🔊 Âm thanh;
+   ◆ = keyframe. Camera / Âm thanh rows are read-only summaries: tap = go there and open the Camera tab / the 🎚 audio rows. */
 SETTINGS_KEYS.push('lgOpen'); S.lgOpen = false;
 var LG = { cw: 32, rh: 34, hd: 18, sig: '', drag: null };   // hd = frame-number ruler on top of the cells
-const lgRows = () => [...lyrOrder().map(r => ({ id: r.id, name: lyrName(r), pp: true, r })), ...lgTxRows(), { id: 'draw', name: '✏️ Vẽ tay', pp: false }, { id: 'bg', name: '🖼 Nền', pp: false, bg: true }];
+const lgRows = () => [{ id: 'cam', name: '🎥 Camera', pp: false, cam: true }, ...lyrOrder().map(r => ({ id: r.id, name: lyrName(r), pp: true, r })), { id: 'draw', name: '✏️ Vẽ tay', pp: false }, { id: 'bg', name: '🖼 Nền', pp: false, bg: true }, ...lgTxRows(), { id: 'au', name: '🔊 Âm thanh', pp: false, au: true }];
+// ◆ keyframe mark (filled), ◇ when hollow
+function lgDiamond(x, cx, cy, r, fill, line) { x.beginPath(); x.moveTo(cx, cy - r); x.lineTo(cx + r, cy); x.lineTo(cx, cy + r); x.lineTo(cx - r, cy); x.closePath(); if (fill) { x.fillStyle = fill; x.fill(); } if (line) { x.strokeStyle = line; x.lineWidth = 1.5; x.stroke(); } }
+// film time (s) → x on the cells: frames keep their own length, so a second is not always the same width
+function lgTimeX(t, T) { const n = S.frames.length; let i = 0; while (i < n - 1 && T[i + 1] <= t) i++; const d = Math.max(1e-6, T[i + 1] - T[i]); return (i + clamp((t - T[i]) / d, 0, 1)) * LG.cw; }
+// every sound clip as [kind, start s, length s] (length unknown while the file is read = 1 s)
+function lgAuClips() {
+  const T = frameStartTimes(), out = [], A = S.audio || {};
+  musicClips().forEach(c => out.push(['music', clipStart(c, 'music', T), clipLen(c, 'music') ?? 1]));
+  voiceClips().forEach(c => out.push(['voice', clipStart(c, 'voice', T), clipLen(c, 'voice') ?? 1]));
+  (A.sfx || []).forEach(c => out.push(['sfx', clipStart(c, 'sfx', T), clipLen(c, 'sfx') ?? 0.5]));
+  return out.filter(c => c[1] != null);
+}
 // 🔤 one row per text (by id, in the order they first show up): each run of frames holding it is one bar,
 // drag its end (or its first cell) to make the text stay on more / fewer frames, like the 🖼 Nền row
 function lgTxRows() {
@@ -81,7 +95,7 @@ function lgSync(force) {
   if (btn) btn.classList.toggle('on', !!S.lgOpen);
   box.hidden = !S.lgOpen; if (!S.lgOpen) return;
   const rows = lgRows(), sel = lgSelRoot();
-  const sig = JSON.stringify([rows.map(r => [r.id, r.name, r.r && r.r.lh]), S.frames.length, S.cur, sel, fxSel, S.frames.map(f => [f.ppKey, f.ppK, f.ppE, f.ppEase, f.bgId, f.dur, (f.texts || []).map(t => t.id).join(), rows.map(r => r.pp && lgHiddenAt(f, r.id))])]);
+  const sig = JSON.stringify([rows.map(r => [r.id, r.name, r.r && r.r.lh]), S.frames.length, S.cur, sel, fxSel, S.frames.map(f => [f.ppKey, f.ppK, f.ppE, f.ppEase, f.bgId, f.dur, (f.texts || []).map(t => t.id).join(), f.cam ? f.cam.tr || 'o' : 0, rows.map(r => r.pp && lgHiddenAt(f, r.id))]), lgAuClips()]);
   if (!force && sig === LG.sig) return; LG.sig = sig;
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   $('#lgNames').innerHTML = '<div class="lgnHd">frame</div>' + rows.map(r => `<div class="lgn${r.id === sel ? ' on' : ''}${r.r && r.r.lh ? ' off' : ''}" data-lgr="${r.id}">${r.pp ? (lyrParts(r.id).length > 1 ? '🧍 ' : '🖼 ') : ''}${esc(r.name)}</div>`).join('');
@@ -96,7 +110,7 @@ function lgSync(force) {
   $('#lgSymSave').disabled = !has; $('#lgSymPut').disabled = !has;
   { const off = has && ppOffAt(f, sel), b = $('#lgOff'); b.disabled = !has; b.textContent = off ? '👁 Hiện' : '🙈 Ẩn'; b.title = off ? 'Hiện lại layer đang chọn ở frame này' : 'Ẩn layer đang chọn CHỈ ở frame đang xem, các frame khác vẫn giữ'; b.classList.toggle('on', !!off); }
   $('#lgCopy').disabled = !has; $('#lgPaste').disabled = !has || !LG.clip;
-  $('#lgInfo').textContent = has ? `${lyrName(ppPart(sel))} · frame ${S.cur + 1}: ${k ? '🔑 keyframe' : '∿ tự chuyển'}` : 'Chạm 1 dòng layer để chọn · kéo ● để dời keyframe';
+  $('#lgInfo').textContent = has ? `${lyrName(ppPart(sel))} · frame ${S.cur + 1}: ${k ? '🔑 keyframe' : '∿ tự chuyển'}` : 'Chạm 1 dòng layer để chọn · kéo ◆ để dời keyframe';
 }
 function lgDraw(rows, sel) {
   const cv = $('#lgCv'), n = S.frames.length, cw = LG.cw, rh = LG.rh, hd = LG.hd, w = Math.max(1, n * cw), h = hd + rows.length * rh;
@@ -120,6 +134,21 @@ function lgDraw(rows, sel) {
         x.fillStyle = '#fff'; x.fillRect(x1 - 4, y + 9, 2, rh - 18);   // the end grip: drag to stretch / shrink
         if (x1 - x0 > 34) { x.font = '10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText('Nền ' + s.no, x0 + 5, y + rh / 2 + 1); }
       });
+      return;
+    }
+    if (r.cam) {
+      // 🎥 camera keys: ◆ on each frame with a key, a teal band where the camera moves to the next key (not a cut)
+      const ks = []; for (let i = 0; i < n; i++) if (S.frames[i].cam) ks.push(i);
+      for (let k = 0; k < ks.length - 1; k++) { const a = ks[k], b = ks[k + 1], ca = S.frames[a].cam, cb = S.frames[b].cam; if (b - a < 1 || (cb.tr && ca.tr !== 'smooth')) continue; const x0 = a * cw + cw / 2, x1 = b * cw + cw / 2; x.fillStyle = 'rgba(60,200,190,.35)'; x.fillRect(x0, y + 9, x1 - x0, rh - 18); }
+      ks.forEach(i => lgDiamond(x, i * cw + cw / 2, y + rh / 2, 7, '#3cc8be', '#111'));
+      if (!ks.length && n * cw > 120) { x.font = '10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#6b707a'; x.fillText('chạm để đặt camera', 6, y + rh / 2 + 1); }
+      return;
+    }
+    if (r.au) {
+      // 🔊 every sound clip as a bar where it plays: music on top, voices in the middle, sound effects at the bottom
+      const T = frameStartTimes(), cl = lgAuClips(), lane = { music: 0, voice: 1, sfx: 2 }, col = { music: 'rgba(120,190,255,.75)', voice: 'rgba(91,227,125,.75)', sfx: 'rgba(255,159,67,.85)' }, lh = (rh - 8) / 3;
+      cl.forEach(([k, s0, len]) => { const x0 = lgTimeX(s0, T), x1 = Math.max(x0 + 4, lgTimeX(s0 + len, T)); x.fillStyle = col[k]; x.fillRect(x0, y + 4 + lane[k] * lh, x1 - x0, lh - 1.5); });
+      if (!cl.length && n * cw > 120) { x.font = '10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = '#6b707a'; x.fillText('chạm để thêm nhạc, giọng', 6, y + rh / 2 + 1); }
       return;
     }
     if (r.tx) {
@@ -147,8 +176,8 @@ function lgDraw(rows, sel) {
     for (let i = 0; i < n; i++) {
       const f = S.frames[i], cx = i * cw + cw / 2, cy = y + rh / 2;
       if (lgHiddenAt(f, r.id) || (r.r && r.r.lh)) { x.strokeStyle = '#555b66'; x.lineWidth = 1; x.strokeRect(i * cw + 6, y + 9, cw - 12, rh - 18); continue; }
-      if (ppLayerKey(f, r.id)) { x.fillStyle = r.id === sel ? acc : '#e8e8ee'; x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill(); x.strokeStyle = '#111'; x.lineWidth = 1.5; x.stroke(); }
-      else if (!keys.length || i > keys[keys.length - 1] || i < keys[0]) { x.fillStyle = '#9aa0aa'; x.fillRect(cx - 5, cy - 1, 10, 2); }
+      if (ppLayerKey(f, r.id)) lgDiamond(x, cx, cy, 7, r.id === sel ? acc : '#e8e8ee', '#111');
+      else if (!keys.length || i > keys[keys.length - 1] || i < keys[0]) lgDiamond(x, cx, cy, 4.5, null, '#9aa0aa');   // ◇ holds still, no keyframe
     }
   });
   // cell lines + the frame being viewed (playhead)
@@ -157,8 +186,8 @@ function lgDraw(rows, sel) {
   // a keyframe being dragged: hollow dot where it was, full dot where it would land
   const dg = LG.drag; if (dg && dg.key && dg.j !== dg.i) {
     const y = hd + dg.ri * rh + rh / 2, ok = lgCanMove(dg.rid, dg.i, dg.j);
-    x.setLineDash([3, 3]); x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.arc(dg.i * cw + cw / 2, y, 6, 0, 7); x.stroke(); x.setLineDash([]);
-    x.fillStyle = ok ? acc : '#ff3b30'; x.beginPath(); x.arc(dg.j * cw + cw / 2, y, 8, 0, 7); x.fill(); x.strokeStyle = '#111'; x.stroke();
+    x.setLineDash([3, 3]); lgDiamond(x, dg.i * cw + cw / 2, y, 7, null, '#fff'); x.setLineDash([]);
+    lgDiamond(x, dg.j * cw + cw / 2, y, 9, ok ? acc : '#ff3b30', '#111');
   }
   const sc = $('#lgScroll'), cx0 = S.cur * cw; if (cx0 < sc.scrollLeft || cx0 + cw > sc.scrollLeft + sc.clientWidth) sc.scrollLeft = Math.max(0, cx0 - sc.clientWidth / 2);
 }
@@ -171,6 +200,8 @@ async function lgPick(i, rid) {
     fxSyncBar(); requestRender();
     const sp = lgTxSpanAt(id, S.cur); toast(sp ? `🔤 Chữ ở frame ${sp.a + 1} → ${sp.b + 1} · kéo 2 đầu thanh vàng để kéo dài / rút ngắn` : 'Frame này chưa có chữ này · kéo đầu thanh vàng tới đây để chữ hiện ở đây', 2600);
   }
+  else if (rid === 'cam') { setTool('fx'); openTab('fx', 'cam'); fxSyncBar(); requestRender(); toast(curFrame().cam ? `🎥 Frame ${S.cur + 1} có key camera · sửa khung camera ngay trên khung vẽ` : `🎥 Frame ${S.cur + 1}: kéo trên khung vẽ để đặt khung camera ở đây`, 2400); }
+  else if (rid === 'au') { if (!atlOpen()) atlShow(true); toast('🔊 Dòng âm thanh đã mở: kéo, cắt, nối nhạc / giọng / tiếng động', 2200); }
   else if (rid && rid !== 'draw' && rid !== 'bg') lyrSelect(rid);
   else if (rid === 'bg') { if (S.tool === 'puppet' || S.tool === 'fx' || S.tool === 'vedit') setTool('brush'); setLayer('bg'); const sp = lgBgSpanAt(S.cur); if (sp) toast(`🖼 Nền ${sp.no}: frame ${sp.a + 1} → ${sp.b + 1} · kéo cuối thanh nền để kéo dài / rút ngắn`, 2400); }
   else if (rid === 'draw') { if (S.tool === 'puppet' || S.tool === 'fx' || S.tool === 'vedit') setTool('brush'); if (S.layer !== 'char' && S.layer !== 'vec') setLayer(S.lineLayer || 'char'); }

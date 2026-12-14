@@ -28,7 +28,7 @@ async def main():
             await pg.evaluate(f'(async()=>{{const c=({MKIMG})([{sz},{sz},"{col}"]); await imgToLayer(c)}})()'); await pg.wait_for_timeout(150)
         red, blue = await pg.evaluate('lyrOrder().map(r=>r.id).reverse()')
         await pg.click('#lgBtn'); await pg.wait_for_timeout(100)
-        ok('rows: 2 layers + Vẽ tay + Nền', await pg.evaluate("document.querySelectorAll('#lgNames .lgn').length") == 4)
+        ok('rows: Camera + 2 layers + Vẽ tay + Nền + Âm thanh', await pg.evaluate("document.querySelectorAll('#lgNames .lgn').length") == 6)
         for _ in range(4): await pg.click('#lgAdd'); await pg.wait_for_timeout(250)
         ok('＋ Frame adds tween frames', await pg.evaluate('S.frames.length') == 5 and await pg.evaluate('S.frames.slice(1).every(f=>f.ppKey===false)') and await pg.evaluate('S.cur') == 4)
         # pick red on frame 4 (tap its row name), split, then drag it right
@@ -58,7 +58,7 @@ async def main():
         ok('undo brings the key back', dx[4] == 200 and await pg.evaluate(f'ppLayerKey(S.frames[4],"{red}")'), dx)
         # tap a cell: blue row, frame 1
         cv = await pg.query_selector('#lgCv'); bb = await cv.bounding_box()
-        await pg.mouse.click(bb['x'] + 32*1 + 16, bb['y'] + 18 + 34*0 + 17); await pg.wait_for_timeout(200)
+        await pg.mouse.click(bb['x'] + 32*1 + 16, bb['y'] + 18 + 34 + 34*0 + 17); await pg.wait_for_timeout(200)
         ok('cell tap = frame + layer', await pg.evaluate(f'S.cur===1 && ppSel==="{blue}"'), await pg.evaluate('[S.cur, ppSel]'))
         # − Frame removes the frame being viewed
         await pg.click('#lgDel'); await pg.wait_for_timeout(300)
@@ -66,7 +66,7 @@ async def main():
         await pg.click('#undoBtn'); await pg.wait_for_timeout(300)
         # drag red's ● from frame 5 to frame 3 on the cells: its move gets shorter, frames after hold the pose
         await pg.click('#lgBtn') if not await pg.evaluate('S.lgOpen') else None
-        cv = await pg.query_selector('#lgCv'); bb = await cv.bounding_box(); y = bb['y'] + 18 + 34*1 + 17
+        cv = await pg.query_selector('#lgCv'); bb = await cv.bounding_box(); y = bb['y'] + 18 + 34 + 34*1 + 17
         await pg.mouse.move(bb['x'] + 32*4 + 16, y); await pg.mouse.down()
         for k in range(1, 9): await pg.mouse.move(bb['x'] + 32*4 + 16 - k*8, y); await pg.wait_for_timeout(20)
         await pg.mouse.up(); await pg.wait_for_timeout(300)
@@ -77,15 +77,15 @@ async def main():
         ok('undo puts the key back', await pg.evaluate(f'ppLayerKey(S.frames[4],"{red}") && !ppLayerKey(S.frames[2],"{red}")'))
         # ease of one span of one layer, picked on the Dòng layer bar
         cv = await pg.query_selector('#lgCv'); bb = await cv.bounding_box()
-        await pg.mouse.click(bb['x'] + 32*2 + 16, bb['y'] + 18 + 34*1 + 17); await pg.wait_for_timeout(200)
+        await pg.mouse.click(bb['x'] + 32*2 + 16, bb['y'] + 18 + 34 + 34*1 + 17); await pg.wait_for_timeout(200)
         ok('span ease enabled on a tween frame', await pg.evaluate(f'S.cur===2 && ppSel==="{red}" && !$("#lgEase").disabled'))
         await pg.select_option('#lgEase', 'linear'); await pg.wait_for_timeout(200)
         dx = await pg.evaluate(f'S.frames.map(f=>Math.round((f.pp[ "{red}" ]||{{}}).dx||0))')
         ok('linear ease for red only', dx == [0,50,100,150,200] and await pg.evaluate(f'S.frames[0].ppE && S.frames[0].ppE["{red}"]==="linear" && S.frames[0].ppEase!=="linear"'), dx)
         # ⧉ copy red's pose on frame 1, 📋 paste on frame 5 -> red goes back to the start
-        await pg.mouse.click(bb['x'] + 16, bb['y'] + 18 + 34*1 + 17); await pg.wait_for_timeout(200)
+        await pg.mouse.click(bb['x'] + 16, bb['y'] + 18 + 34 + 34*1 + 17); await pg.wait_for_timeout(200)
         await pg.click('#lgCopy'); await pg.wait_for_timeout(100)
-        await pg.mouse.click(bb['x'] + 32*4 + 16, bb['y'] + 18 + 34*1 + 17); await pg.wait_for_timeout(200)
+        await pg.mouse.click(bb['x'] + 32*4 + 16, bb['y'] + 18 + 34 + 34*1 + 17); await pg.wait_for_timeout(200)
         await pg.click('#lgPaste'); await pg.wait_for_timeout(200)
         dx = await pg.evaluate(f'S.frames.map(f=>Math.round((f.pp[ "{red}" ]||{{}}).dx||0))')
         ok('📋 paste pose = back to the start', dx == [0,0,0,0,0], dx)
@@ -93,7 +93,7 @@ async def main():
         dx = await pg.evaluate(f'S.frames.map(f=>Math.round((f.pp[ "{red}" ]||{{}}).dx||0))')
         ok('undo paste', dx == [0,50,100,150,200], dx)
         # 🧅 onion of the picked layer only: the faded frame shows red, not blue
-        await pg.mouse.click(bb['x'] + 32*2 + 16, bb['y'] + 18 + 34*1 + 17); await pg.wait_for_timeout(200)
+        await pg.mouse.click(bb['x'] + 32*2 + 16, bb['y'] + 18 + 34 + 34*1 + 17); await pg.wait_for_timeout(200)
         await pg.click('#lgOnion'); await pg.wait_for_timeout(200)
         cnt = await pg.evaluate(f'''(()=>{{const c=onionTint(S.frames[3],'#f00'),x=c.getContext('2d'),k=c.width/W;
           const n=(id)=>{{const p=ppPart(id),q=S.frames[3].pp[id]||{{}};const x0=Math.round((p.ox+(q.dx||0))*k),y0=Math.round((p.oy+(q.dy||0))*k),w=Math.round(p.c.width*k),h=Math.round(p.c.height*k);
