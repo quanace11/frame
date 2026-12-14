@@ -15,6 +15,7 @@ function atlClips() {
   musicClips().forEach(c => out.push({ c, kind: 'music', name: c.name || 'Nhạc', col: '#4aa3ff' }));
   voiceClips().forEach(c => { if (!vb.has(c.buf)) vb.set(c.buf, ATL_VCOL[vb.size % ATL_VCOL.length]); out.push({ c, kind: 'voice', name: c.name || 'Giọng', col: vb.get(c.buf) }); });
   (A.sfx || []).forEach(x => out.push({ c: x, kind: 'sfx', name: (SFX[x.kind] || {}).label || x.kind, col: '#b48cff' }));
+  sgClips(out);   // 💡 suggested sounds (sfx-suggest.js)
   const clips = [];
   for (const v of vtList()) { const src = vtSrc(v.c.s) || {}; clips.push({ c: v.c, kind: 'video', name: (v.c.vol ?? 1) > 0.001 ? src.name || 'Video' : '🔇 ' + (src.name || 'Video'), col: '#ff8a3d', st: v.st, len: v.len, off: v.c.off || 0, sd: src.dur || null, src }); }
   for (const p of pipList(T)) { const src = pipSrc(p.c.s) || {}; clips.push({ c: p.c, kind: 'pip', name: ((p.c.vol ?? 1) > 0.001 ? '' : '🔇 ') + (pipSp(p.c) !== 1 ? pipSp(p.c) + '× ' : '') + (src.name || 'Video'), col: '#e05cff', st: p.st, len: p.len, off: p.c.off || 0, sd: src.dur || null, src }); }   // 📺 (pip.js)
@@ -83,6 +84,7 @@ function atlDraw() {
   for (const o of L.clips) {
     const st = vdrag && vdrag.o.c === o.c ? vdrag.vx : o.st, a = X(st), b = X(st + o.len); if (b < -2 || a > w + 2) continue;
     const y = o.y + 3, hh = ATL_LANE - 6, sel = o.c.id === atlSel;
+    if (o.ghost) { sgDrawOne(x, o, a, b, y, hh); continue; }   // 💡 suggestion (sfx-suggest.js)
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(a, y, Math.max(3, b - a), hh, 6) : x.rect(a, y, Math.max(3, b - a), hh); x.clip();
     x.fillStyle = o.col + '40'; x.fillRect(a, y, b - a, hh);
     if (o.kind === 'video' || o.kind === 'pip') {   // little pictures of the piece, as in a video editor
@@ -209,6 +211,7 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); if (S.pip) pipAfterEdit();
     if (atl.ptrs.size > 2) return;
     if (playing) stopPlay();
     const [px, py] = loc(e), fh = py > ATL_RUL ? auFadeHit(px, py) : null, hit = fh || (py > ATL_RUL ? atlHit(px, py) : null);
+    if (hit && hit.o.ghost) { sgDown(e, hit.o); return; }   // 💡 suggestion: tap = listen, swipe = drop (sfx-suggest.js)
     if (fh) atlDrag = { o: fh.o, mode: fh.mode, x0: e.clientX, fi0: +fh.o.c.fi || 0, fo0: +fh.o.c.fo || 0, len0: fh.o.len, moved: false };
     else if (hit) {
       atlSel = hit.o.c.id;
@@ -226,6 +229,7 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); if (S.pip) pipAfterEdit();
   const up = e => {
     if (!atl.ptrs.has(e.pointerId)) return; atl.ptrs.delete(e.pointerId);
     if (atl.pinch) { if (atl.ptrs.size < 2) atl.pinch = null; return; }
+    if (SG.drag) { sgUp(e); return; }
     const g = atlDrag; atlDrag = null; if (!g) return;
     if (g.mode === 'pan' && !g.moved) {   // tap on an empty spot / the ruler: put the playhead there and show that frame
       const T = frameStartTimes(), t = clamp(atlT(g.px), 0, Math.max(0, T[T.length - 1] - 1e-3)); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t) i++;

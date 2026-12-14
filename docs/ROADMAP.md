@@ -386,7 +386,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Giao diện:** Menu → "🏷 Kênh của tôi": chọn logo, 3 màu chính, kiểu chữ tiêu đề; lưu 1 "Mở đầu" và 1 "Kết thúc" lấy từ các frame đang chọn. Khi tạo dự án mới: ô tick "Thêm mở đầu và kết thúc của kênh". Sửa bộ nhận diện KHÔNG tự đổi video cũ (tránh bất ngờ); có nút "Cập nhật" riêng trong từng dự án.
 - **Dữ liệu:** lưu theo máy trong IndexedDB (khoá riêng, không nằm trong dự án), có đi kèm ☁ đồng bộ và xuất/nhập thành 1 file để mang sang máy khác.
 
-#### 41. 🔊 Tự thêm tiếng động theo chuyển động
+#### 41. 🔊 Tự thêm tiếng động theo chuyển động — ✓ (sfx-suggest.js, test_goi_y_tieng_dong; thêm tiếng 🦶 Bước chân vào bộ SFX; bóng = đoạn 🔥 vệt lửa, vì đường bóng ⚽ đã tự gắn tiếng sút)
 - **Kiểm tra trước:** đã có bộ `SFX` (`fx/text-camera.js`) và gắn tiếng theo hiệu ứng (`anim-fx.js`).
 - **Mục tiêu:** bước chân có tiếng, cú sút có tiếng, chuyển cảnh có tiếng "vút", không phải đặt tay.
 - **Giao diện:** nút "🔊 Gợi ý tiếng động" trên dòng âm thanh. App quét video và đề xuất từng tiếng dưới dạng ô mờ trên dòng thời gian: bàn chân chạm đất (từ `gait.js`), bóng chạm/nảy, chuyển cảnh, chữ bật ra, camera rung. Chạm ô để nghe thử, vuốt để bỏ, "Nhận tất cả" để giữ. Tiếng đã nhận là clip thường, sửa được.

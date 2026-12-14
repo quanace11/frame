@@ -876,3 +876,8 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .brBtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
 .brNew { display: flex; align-items: center; gap: 8px; margin: 6px 0; min-height: 42px; }
 .brNew input { width: 22px; height: 22px; }
+
+/* 🔊 Gợi ý tiếng động (sfx-suggest.js) */
+#sgBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; background: #20242f; border-top: 1px dashed #9aa6c4; }
+#sgBar[hidden] { display: none; }
+#sgBar .lbl { flex: 1; min-width: 160px; }
