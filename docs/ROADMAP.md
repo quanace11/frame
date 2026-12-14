@@ -85,14 +85,14 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Dữ liệu:** mẫu là hàm dựng dự án bằng code (frame, cảnh, chữ, camera) với nhân vật mẫu vẽ bằng code đã có. Ghi chú cảnh lưu trong `f.scene` (kiểm tra cấu trúc hiện tại).
 - **Xong khi:** tạo từ mẫu → bấm Phát chạy ngay; không nhúng asset có bản quyền.
 
-### 5. 💬 Phụ đề từng chữ — ✓ PR này (subtitles.js, test_phu_de_tung_chu)
+### 5. 💬 Phụ đề từng chữ — ✓ PR #156 (subtitles.js, test_phu_de_tung_chu)
 - **Mục tiêu:** chữ hiện theo giọng nói, kiểu Shorts.
 - **Giao diện:** nút "💬 Phụ đề" trên clip giọng nói ở 🎚 dòng âm thanh. Bước 1: dán lời thoại. Bước 2: app tự chia chữ theo các khoảng lặng của âm thanh. Bước 3: người dùng sửa bằng cách phát và chạm nhịp từng chữ, hoặc kéo mép từng ô chữ trên dòng thời gian. Chọn 3 kiểu: từng chữ, từng câu, chữ đang nói đổi màu.
 - **Dữ liệu:** `S.audio.subs = [{ t0, t1, text }]` + kiểu hiển thị; vẽ bằng hệ thống chữ đang có (font Bangers), trong vùng an toàn Shorts.
 - **Cách làm:** bản 1 KHÔNG nhận dạng giọng nói (Web Speech API cần mạng và không đọc được file âm thanh). Dò khoảng lặng bằng năng lượng âm thanh (dữ liệu của `audio/waveform.js`). Nhận dạng tự động bằng model ONNX là bản 2, cần chủ dự án duyệt vì model nặng.
 - **Xong khi:** phụ đề có trong MP4 xuất ra, khớp thời gian với lúc phát.
 
-### 6. 🔀 Biến hình nét (shape morph)
+### 6. 🔀 Biến hình nét (shape morph) — ✓ PR này (morph.js, test_bien_hinh_net)
 - **Mục tiêu:** một nét vector ở frame A chuyển mượt thành nét ở frame B.
 - **Giao diện:** ở công cụ Sửa nét: chọn nét ở frame A → nút "🔀 Biến thành…" → app nhảy sang frame đích, chạm nét đích → chọn số frame giữa (2–12) → xem thử → "Tạo".
 - **Cách làm:** lấy mẫu lại 2 nét về cùng N điểm theo độ dài, xoay điểm bắt đầu của nét kín cho khớp nhất, nội suy vị trí, độ dày và màu. Frame giữa tạo bằng `frameCopyOf` + `insertFrames` (1 bước undo). Xem `vector/motion.js` để dùng lại phần nội suy đã có.

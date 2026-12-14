@@ -550,3 +550,5 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 .sbCard.sbDrag{opacity:.35}
 .sbCard.sbOver{border-color:#3ec1d3;box-shadow:0 0 0 3px #3ec1d355}
 .sbGhost{position:fixed;z-index:9999;width:110px;pointer-events:none;opacity:.85;transform:rotate(-3deg)}
+/* 🔀 Biến hình nét (morph.js) */
+#mfBar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:#1e2a3a;border:2px solid #3ec1d3;color:#fff;font-size:15px;box-shadow:0 6px 20px #0008;max-width:94vw}

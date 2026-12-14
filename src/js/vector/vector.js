@@ -184,6 +184,7 @@ function selStrokes() { const f = curFrame(); return f ? f.vec.filter(st => vsel
 function vecStart(p, base) {
   const f = curFrame(), tol = 14 * DPR / vs;
   if (!S.showVec) { toast('Lớp Nét đang ẩn'); return; }
+  if (mfTap(p, f)) return;   // 🔀 picking the target stroke (morph.js)
   const mode = S.vdm || 'point', ptol = (mode === 'move' ? 14 : 22) * DPR / vs;
   if (mode === 'multi') { vecMultiStart(p, base, f); return; }
   const box = vboxOn() ? vselBox(f) : null, bh = box && vboxHit(box, p);
@@ -444,6 +445,7 @@ function updVecBar() {
   const f = curFrame(), sel = selStrokes(), multi = S.vdm === 'multi', np = multi ? vpCount() : 0;
   $('#vecInfo').textContent = np ? `Đã chọn ${np} chấm trên ${vpsel.size} nét` : sel.length ? `Đã chọn ${sel.length} nét` : multi ? 'Khoanh vùng quanh các chấm cần kéo' : `${f ? f.vec.length : 0} nét · chưa chọn`;
   ['#vecW', '#vecRot', '#vecScale', '#vecColor', '#vecSmooth', '#vecDel', '#vecMotion', '#vecDense'].forEach(id => $(id).disabled = !sel.length);
+  $('#vecMorph').disabled = sel.length !== 1 && !MF;
   $('#vecMBend').value = S.mbendR || 0; $('#vecMBend').hidden = $('#vecMBendL').hidden = $('#vecMinus').hidden = !multi;
   if (!multi) vpMinus = false; $('#vecMinus').classList.toggle('on', vpMinus);
   if (sel.length && !vx) $('#vecW').value = sel[0].w;
