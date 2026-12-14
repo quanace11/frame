@@ -298,7 +298,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 - **Giao diện:** chọn nhiều keyframe trên dòng layer → thanh nổi có 4 nút: "↔ Giãn/Co" (kéo tay nắm ở 2 đầu vùng chọn) · "⇄ Đảo ngược" · "🔁 Lặp ×N" · "🪜 Lệch nhịp" (mỗi layer trễ hơn layer trước 1–3 frame, tạo cảm giác mềm, theo sau).
 - **Cách làm:** thao tác thuần trên dữ liệu keyframe, 1 bước undo cho mỗi lệnh. Khi co lại làm 2 keyframe trùng 1 frame: giữ cái sau, báo bằng `toast`.
 
-#### 29. ⚙ Vật lý đơn giản (rơi, nảy, lăn)
+#### 29. ⚙ Vật lý đơn giản (rơi, nảy, lăn) — ✓ (physics.js, test_tha_roi; nút ⚙ Thả rơi `#phBtn` tab Tạo frame của bảng Ghép + 🔎 Tìm; chế độ trên khung: kéo mũi tên = ném, chấm ⇕ = mặt đất, thanh `#phBar` 🏀 Bóng nảy · 🪨 Nặng · 🍃 Nhẹ như lá + số frame/lần chạm đất; đường bay chấm chấm cập nhật ngay; ✓ Tạo = mỗi frame 1 keyframe của layer (ease Đều), bẹp–giãn, bóng lăn thì xoay, nảy ở 2 mép khung; 1 bước undo; chưa có: va chạm với layer khác, nghiêng mặt đất)
 - **Kiểm tra trước:** chỉ thấy nhắc trọng lực trong `assets/anim-fx.js`; `ball-gags.js` đã có quỹ đạo bóng theo mẫu.
 - **Mục tiêu:** thả 1 vật là nó tự rơi và nảy đúng kiểu hoạt hình.
 - **Giao diện:** chọn hình/mảnh → "⚙ Thả rơi". Kéo mũi tên để đặt hướng và lực ném; chọn chất: Bóng nảy · Nặng · Nhẹ như lá. Vạch đất kéo lên xuống được. Đường bay chấm chấm hiện trước khi bấm "Tạo".
