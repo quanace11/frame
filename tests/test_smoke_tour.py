@@ -64,6 +64,11 @@ async def main():
                 if not await pg.evaluate(f"!!document.querySelector('{sel}') && !!document.querySelector('{sel}').offsetParent"): continue
                 await pg.click(sel); await pg.wait_for_timeout(400); chk('top ' + sel)
                 await pg.evaluate(CLOSE_ALL); await pg.keyboard.press('Escape')
+            # "Thêm…" of the options bar: Làm nhanh + Kho hình live there now
+            for sel in ['#wizBtn', '#assetBtn']:
+                await pg.evaluate("setTool('brush')"); await pg.evaluate("document.getElementById('moreBtn').scrollIntoView({inline:'end'})")
+                await pg.click('#moreBtn'); await pg.wait_for_timeout(200); await pg.click(sel); await pg.wait_for_timeout(400); chk('more ' + sel)
+                await pg.evaluate(CLOSE_ALL); await pg.keyboard.press('Escape')
             # still alive: undo/redo + playback
             await pg.click('#undoBtn'); await pg.click('#redoBtn'); await pg.wait_for_timeout(200)
             await pg.evaluate('startPlay ? startPlay() : null'); await pg.wait_for_timeout(600); await pg.evaluate('stopPlay()'); chk('play')

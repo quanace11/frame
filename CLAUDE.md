@@ -76,7 +76,7 @@ git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, 
 | `import/` | `import-dialog` (Nhập ảnh, sửa tay vùng tách nền) |
 | `video/` | `video-track` (nền video, 🎞 ghép theo video) · `video-frames` (🎬 video → frame) |
 | `scenes/` | `scene-lib` (🏞 nền vẽ sẵn, nền bóng đá) |
-| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `tool-groups` (công cụ chung 1 ô `data-grp`: hiện cái dùng lần cuối `tgSync`, giữ / chuột phải = `tgOpen`; giữ nút chỉ có icon trong `#histGrp`/`#zoomBox` = hiện tên `.tipName`) · `modal` · `panel-tabs` · `wizard` · `icons` (bộ icon SVG nét đơn `uiIcon`) · `menu` (nhóm Tệp/Sửa/Xem/Chèn/Nhân vật/Xuất/Trợ giúp: `MENU_GROUPS` + `menuRun`, Cài đặt gập trong `<details>`) · `shortcuts` (⌨ bảng phím tắt) |
+| `ui/` | `input` (cử chỉ, phím tắt) · `toolbar` · `pickers` (bảng màu/bút) · `tool-groups` (công cụ chung 1 ô `data-grp`: hiện cái dùng lần cuối `tgSync`, giữ / chuột phải = `tgOpen`; giữ nút chỉ có icon trong `#histGrp`/`#zoomBox` = hiện tên `.tipName`) · `options-bar` (thanh tuỳ chọn: `optCtx`/`optSync` đặt `#top[data-ctx]` theo công cụ + `ppPaint`, CSS cuối `app.css` chọn nút hiện; "Thêm…" `optMorePop` dời nút thật từ `#moreHold` vào hộp theo `OPT_MORE`, nút mới của 1 công cụ thì thêm vào đó) · `modal` · `panel-tabs` · `wizard` · `icons` (bộ icon SVG nét đơn `uiIcon`) · `menu` (nhóm Tệp/Sửa/Xem/Chèn/Nhân vật/Xuất/Trợ giúp: `MENU_GROUPS` + `menuRun`, Cài đặt gập trong `<details>`) · `shortcuts` (⌨ bảng phím tắt) |
 | `app/` | `init` · `pwa` (cập nhật) |
 
 ## Bản đồ code (chi tiết từng tính năng; tìm theo tiêu đề `/* ===== ... */` trong file tương ứng)

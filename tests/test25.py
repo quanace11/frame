@@ -27,6 +27,7 @@ async def main():
         await pg.evaluate("""()=>{setLayer('vec'); const f=curFrame(); f.vec=[];
           const mk=(id,x)=>({id,c:'#000',w:6,pts:[300,400,500,600,700,800,900].map(y=>({x,y}))});
           f.vec.push(mk('L',450), mk('R',600)); setTool('vedit'); vsel.clear(); updVecBar(); requestRender();}""")
+        await pg.wait_for_timeout(400)   # Sửa nét has a shorter options bar than Bút: let the frame refit before taking screen points
         await pg.click('[data-vdm=multi]'); await pg.wait_for_timeout(100)
         assert await pg.evaluate("S.vdm") == 'multi'
         assert await pg.is_visible('#vecMBend')
@@ -54,7 +55,8 @@ async def main():
         assert await pg.evaluate(PTS) == before
         # tap a point to select it, then drag it: only that point moves
         await pg.evaluate("vsel.clear(); vsel.add('L'); updVecBar(); requestRender();")
-        a = await s2(450, 500); await pg.evaluate(PEN, [[a, a]]); await pg.wait_for_timeout(50)
+        await pg.wait_for_timeout(300)   # the Sửa nét bar changes height with the selection and the frame refits (60 ms later)
+        a = await s2(450, 500); await pg.evaluate(PEN, [[a, a]]); await pg.wait_for_timeout(300)
         assert await pg.evaluate("vpCount()") == 1
         a = await s2(450, 500); bb = await s2(350, 500)
         await pg.evaluate(PEN, [line(a, bb)]); await pg.wait_for_timeout(50)

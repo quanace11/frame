@@ -617,3 +617,35 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 /* the colour row wraps inside the bar: with Đổ màu's extra buttons (Dò màu, Tô theo frame trước, Bịt khe) it was wider than
    an iPad in portrait and pushed the whole app sideways (thanh công cụ trái ra ngoài màn hình) */
 #top #palette{flex-wrap:wrap;max-width:100%;min-width:0}
+/* ===== Giao diện 3/5: thanh tuỳ chọn = [↶ ↷] [tuỳ chọn của công cụ đang chọn … Thêm…] ··· [Dự án, lưu, ☁, Menu] =====
+   #top[data-ctx] (options-bar.js optCtx): draw = Bút, erase = Tẩy, fill = Đổ/Hút màu, ppd/ppf = ✎ Vẽ lại mảnh (bút/tẩy, đổ/hút),
+   pp = Ghép (không hiện cỡ bút), lasso, vedit, fx, other. Thứ tự: kiểu → cỡ → độ đậm → màu → công tắc (lớp, hình, vẽ trong vùng) → Thêm… */
+#top{flex-wrap:nowrap;min-width:0}
+#topOpts{display:flex;flex-wrap:wrap;align-items:center;gap:inherit;flex:1 1 0;min-width:0}
+#topRight{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;align-self:flex-start}
+#histGrp{align-self:flex-start;flex:none}
+#top > .spacer{display:none}
+#layerGrp{flex-wrap:wrap}
+#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]) #brushBtn,
+#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]):not([data-ctx=vedit]) #sizeGrp,
+#top:not([data-ctx=draw]):not([data-ctx=erase]):not([data-ctx=ppd]) #opGrp,
+#top:not([data-ctx=draw]):not([data-ctx=fill]):not([data-ctx=vedit]):not([data-ctx=ppd]):not([data-ctx=ppf]) #palette,
+#top[data-ctx=pp] #layerGrp,#top[data-ctx=ppd] #layerGrp,#top[data-ctx=ppf] #layerGrp,#top[data-ctx=fx] #layerGrp,
+#top:not([data-ctx=draw]) #shapeBtn,#top:not([data-ctx=draw]) #clipBtn{display:none}
+#moreBtn svg{width:18px;height:18px;fill:currentColor;vertical-align:-4px;margin-right:4px}
+.pop.morePop{display:flex;flex-direction:column;gap:6px;min-width:240px;max-width:min(360px,calc(100vw - 16px))}
+.morePop .more-h{font-size:12px;color:var(--muted)}
+.more-row{display:flex;align-items:center;gap:10px}
+.more-row > button{min-height:44px;min-width:132px;flex:none;text-align:left}
+.more-row > span{font-size:12px;color:var(--muted);line-height:1.3}
+.morePop .tlbl{display:inline!important} .morePop #pressBtn{display:inline-block!important}
+/* màn dọc: 1 hàng, phần tuỳ chọn cuộn ngang; ↶ ↷ và Dự án/Menu luôn thấy */
+@media (orientation:portrait){
+  #topRight,#histGrp{align-self:center}
+  #topOpts{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent)}
+  #topOpts::-webkit-scrollbar{display:none} #topOpts::after{content:'';flex:0 0 18px}
+  #topOpts > *,#topOpts .grp > *{flex:none} #top #palette,#layerGrp{flex-wrap:nowrap;max-width:none}
+  #projBtn{max-width:96px}
+}
+/* màn ngang: các ô màu và các lớp xếp nối tiếp như chữ (không giữ thành khối), nên thanh không có chỗ trống thừa */
+@media (orientation:landscape){ #topOpts > #palette,#topOpts > #layerGrp{display:contents} }

@@ -16,7 +16,7 @@ async def main():
         pg = await b.new_page(viewport={'width':1366,'height':1024}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
         await pg.goto('http://localhost:8832/index.html'); await pg.wait_for_timeout(1000)
         await pg.click('.dlg .btns >> text=Bắt đầu vẽ')
-        print('buttons', await pg.evaluate("['shapeBtn','symBtn','clipBtn'].map(i=>!!document.getElementById(i).offsetParent)"))
+        print('buttons', await pg.evaluate("['shapeBtn','clipBtn','moreBtn'].map(i=>!!document.getElementById(i).offsetParent)"))
         # straight-line mode: wobbly drag ends as a straight line
         await pg.click('#shapeBtn'); print('mode', await pg.evaluate('S.shapeMode'))
         await pg.evaluate(CLR)
@@ -42,12 +42,12 @@ async def main():
         await pg.evaluate("(()=>{strokeBegin({x:700,y:1100,p:.6},performance.now()); for(let i=1;i<=40;i++){const t=i/40*Math.PI*2*0.97; strokePoint({x:540+160*Math.cos(t)+(i%3)*4,y:1100+120*Math.sin(t),p:.6},performance.now());}})()")
         await pg.wait_for_timeout(800); print('hold → ellipse', await pg.evaluate("stroke && stroke.shape")); await pg.evaluate("strokeEnd()")
         # symmetry left-right
-        await pg.evaluate(CLR); await pg.click('#symBtn'); print('sym', await pg.evaluate('S.sym'))
+        await pg.evaluate(CLR); await pg.evaluate("document.getElementById('symBtn').click()"); print('sym', await pg.evaluate('S.sym'))
         await pg.evaluate("(()=>{strokeBegin({x:200,y:300,p:.6},0); for(let i=1;i<=10;i++) strokePoint({x:200+i*10,y:300,p:.6},i*16); strokeEnd();})()")
         print('mirrored', await pg.evaluate(A+"([1080-250,300])")>0)
         await pg.screenshot(path='t32_sym.png')
         await pg.evaluate("undo()"); print('one undo removes both', await pg.evaluate(A+"([1080-250,300])")==0 and await pg.evaluate(A+"([250,300])")==0)
-        for _ in range(3): await pg.click('#symBtn')
+        for _ in range(3): await pg.evaluate("document.getElementById('symBtn').click()")
         print('sym off', await pg.evaluate('S.sym'))
         # lock alpha brush
         await pg.evaluate("setTool('brush')"); print('clip btn shown', await pg.evaluate("!!document.getElementById('clipBtn').offsetParent"))

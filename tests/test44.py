@@ -30,7 +30,7 @@ async def main():
         print('layer back to char', await pg.evaluate("S.layer") == 'char')
         await pg.screenshot(path='t42_beach.png')
         # wizard button
-        await pg.click('#wizBtn'); await pg.wait_for_timeout(300); await pg.click('[data-wz=scene]'); await pg.wait_for_timeout(300)
+        await pg.click('#moreBtn'); await pg.click('#wizBtn'); await pg.wait_for_timeout(300); await pg.click('[data-wz=scene]'); await pg.wait_for_timeout(300)
         print('wizard opens dialog', await pg.evaluate("!!document.querySelector('#scGrid')")); await pg.click('.dlg .btns >> text=Đóng')
         # 16:9 project: scene adapts
         await pg.evaluate("newProject && newProject(1920,1080)") if await pg.evaluate("typeof newProject==='function' && newProject.length>=2") else None

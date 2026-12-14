@@ -25,14 +25,14 @@ async def main():
         A=[await d2s(200+i*35,800) for i in range(21)]
         await pg.evaluate(PEN,[A]); await pg.wait_for_timeout(200)
         # draw B at y=815 with snap OFF on a NEW frame? same frame, measure: draw B with snap on at y=814
-        await pg.click('#snapBtn'); await pg.wait_for_timeout(100)
+        await pg.evaluate("document.getElementById('snapBtn').click()"); await pg.wait_for_timeout(100)
         Bp=[await d2s(250+i*30,814) for i in range(20)]
         t=time.time(); await pg.evaluate(PEN,[Bp]); print('snap stroke ms', round((time.time()-t)*1000))
         await pg.wait_for_timeout(200)
         r = await pg.evaluate('''()=>{const x=curFrame().canvas.getContext('2d'); const col=y=>x.getImageData(600,y,1,1).data[3]; return {y800:col(800), y814:col(814), y820:col(820)}}''')
         print('alpha at x=600 rows (snap ON: y814 should be ~0):', r)
         # undo B, draw without snap for comparison
-        await pg.click('#undoBtn'); await pg.click('#snapBtn'); await pg.evaluate(PEN,[Bp]); await pg.wait_for_timeout(200)
+        await pg.click('#undoBtn'); await pg.evaluate("document.getElementById('snapBtn').click()"); await pg.evaluate(PEN,[Bp]); await pg.wait_for_timeout(200)
         r2 = await pg.evaluate('''()=>{const x=curFrame().canvas.getContext('2d'); const col=y=>x.getImageData(600,y,1,1).data[3]; return {y800:col(800), y814:col(814)}}''')
         print('snap OFF:', r2)
         # pixel -> vector via menu on char layer
