@@ -217,7 +217,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Cách làm:** xoá = đánh dấu `del: thời điểm` trong danh sách `projects` thay vì xoá ngay; dọn khi mở app. Mốc tự lưu chỉ chép bản ghi JSON của dự án; PNG dùng chung theo khoá blob nên không nhân đôi dung lượng. Chú ý: phần dọn blob trong `idbBlobPut` không được xoá blob mà một mốc còn dùng.
 - **Rủi ro:** đụng tới lưu trữ và ☁ đồng bộ (`syncNoteDeleted`). Phải có test: xoá → lấy lại → đủ frame, đủ âm thanh.
 
-#### 18. 📊 Dung lượng máy
+#### 18. 📊 Dung lượng máy — ✓ PR này (storage.js, test_dung_luong; thanh ở đầu nhóm Tệp của Menu + Menu → Tệp → Thùng rác / Dung lượng máy)
 - **Kiểm tra trước:** không thấy `navigator.storage.estimate`.
 - **Giao diện:** trong Menu, 1 thanh "Đã dùng X / Y" và danh sách dự án xếp theo dung lượng. Khi còn dưới 10%: cảnh báo một lần kèm 2 nút "Xuất ZIP" và "Dọn thùng rác".
 - **Xong khi:** người dùng được báo TRƯỚC khi lưu thất bại, không phải sau.

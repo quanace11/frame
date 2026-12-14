@@ -9,6 +9,7 @@ const UI_ICONS = {
   cloud: 'M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z',
   mail: 'M3 6h18v12H3z|M3 7l9 6 9-6',
   inbox: 'M12 3v10|M8 9l4 4 4-4|M4 14h4l1 3h6l1-3h4v6H4z',
+  disk: 'M4 15h16v5H4z|M4 15l2-10h12l2 10|M16 17.5h.01',
   zipout: 'M12 3v11|M8 10l4 4 4-4|M4 17v3h16v-3',
   undo: 'M9 7L4 12l5 5|M4 12h11a5 5 0 0 1 0 10h-3',
   redo: 'M15 7l5 5-5 5|M20 12H9a5 5 0 0 0 0 10h3',
