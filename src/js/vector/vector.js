@@ -5,7 +5,7 @@ let vpoly = null, vpMinus = false, vpLastTap = null;   // vpMinus: "Khoanh bớt
 const vpGet = id => vsel.has(id) ? vpsel.get(id) : null;
 function vpCount() { let n = 0; for (const [id, s] of vpsel) if (vsel.has(id)) n += s.size; return n; }
 // ⬛ Hình (shapes.js): pk = góc nhọn, cl = khép kín, fill = màu / chuyển màu, sh = kiểu hình. Mọi chỗ chép nét gọi vecXtra để giữ chúng.
-const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; return o; };
+const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; if (st.wp) o.wp = st.wp.slice(); return o; };
 const cloneVec = v => (v || []).map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ x: q.x, y: q.y })) }));
 function strokePath(ctx, pts) {
   ctx.beginPath(); const n = pts.length; if (!n) return;
@@ -49,6 +49,7 @@ function drawVec(ctx, strokes, solid) {
     ctx.globalAlpha = solid || st.a == null ? 1 : st.a;
     if (st.fill && st.cl) { vecPath(ctx, st); ctx.fillStyle = solid ? '#000' : vecFillStyle(ctx, st); ctx.fill(); if (!(st.w > 0)) continue; }
     else if (!(st.w > 0)) continue;
+    if (st.wp && st.pts.length > 1) { wdDraw(ctx, st, solid ? '#000' : null); continue; }   // 🖌 độ dày theo điểm (stroke-width.js)
     ctx.strokeStyle = st.c; ctx.lineWidth = st.w; vecPath(ctx, st); ctx.stroke();
   }
   ctx.restore();
@@ -60,9 +61,11 @@ function renderVec(c, f, px) {
     c.restore();
   }
   drawVec(c, f.vec);
-  shOverlay(c, f, px);
+  shOverlay(c, f, px); wdOverlay(c, f, px);
   if (action && action.kind === 'vdraw' && action.pts.length) {
-    c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = curOp(); c.strokeStyle = S.color; c.lineWidth = vecBrushW(action.pts); strokePath(c, action.pts); c.stroke(); c.restore();
+    const W = vecBrushW(action.pts), wp = action.pts.length > 1 ? wdProfileFor(wdProf(), action.pts, W) : null;
+    if (wp) { c.save(); c.globalAlpha = curOp(); wdDraw(c, { c: S.color, w: W, wp, pts: action.pts }); c.restore(); }
+    else { c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = curOp(); c.strokeStyle = S.color; c.lineWidth = W; strokePath(c, action.pts); c.stroke(); c.restore(); }
   }
   if (S.tool === 'vedit' && vsel.size && !motion && !rig) {
     c.save(); c.lineWidth = 1.5 * px;
@@ -94,7 +97,7 @@ function renderVec(c, f, px) {
   }
 }
 /* --- transform box around the selected strokes: drag inside = move, corners = scale, round knob = rotate --- */
-const vboxOn = () => S.tool === 'vedit' && S.vdm !== 'multi' && vsel.size > 0 && !motion && !rig && S.showVec;
+const vboxOn = () => S.tool === 'vedit' && S.vdm !== 'multi' && S.vdm !== 'wid' && vsel.size > 0 && !motion && !rig && S.showVec;
 function vselBox(f) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const st of f.vec) if (vsel.has(st.id)) for (const q of st.pts) { const h = st.w / 2; x0 = Math.min(x0, q.x - h); y0 = Math.min(y0, q.y - h); x1 = Math.max(x1, q.x + h); y1 = Math.max(y1, q.y + h); }
@@ -221,6 +224,7 @@ function vecStart(p, base) {
   if (mfTap(p, f)) return;   // 🔀 picking the target stroke (morph.js)
   const mode = S.vdm || 'point', ptol = (mode === 'move' ? 14 : 22) * DPR / vs;
   if (mode === 'multi') { vecMultiStart(p, base, f); return; }
+  if (mode === 'wid') { wdEditStart(p, base, f); return; }   // 📏 Độ dày (stroke-width.js)
   const box = vboxOn() ? vselBox(f) : null, bh = box && vboxHit(box, p);
   if (bh) { action = { ...base, kind: 'vxform', h: bh, start: p, cx: (box.x0 + box.x1) / 2, cy: (box.y0 + box.y1) / 2, before: cloneVec(f.vec), base: new Map(selStrokes().map(st => [st.id, { pts: st.pts.map(q => ({ x: q.x, y: q.y })), w: st.w }])), moved: false }; return; }
   let best = null, bd = ptol;   // nearest point wins, not the first one in range
@@ -431,6 +435,7 @@ function vecMove(p) {
   else if (a.kind === 'vlasso') { const l = lasso[lasso.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); } }
   else if (a.kind === 'vmulti') vecMultiMove(a, p, f);
   else if (a.kind === 'vxform') vxformMove(a, p, f);
+  else if (a.kind === 'vwid') wdEditMove(a, p, f);
   else if (a.kind === 'vmove') {
     if (!a.moved) {
       if (a.start && Math.hypot(p.x - a.start.x, p.y - a.start.y) < 6 * DPR / vs) return;
@@ -456,10 +461,11 @@ function vecEnd() {
   if (a.kind === 'vdraw') {
     if (a.last) a.pts.push({ ...a.last });
     const before = cloneVec(f.vec);
-    const pts = rdp(a.pts, 0.9).map(q => ({ x: q.x, y: q.y }));
-    const op = curOp(); f.vec.push({ id: newId(), c: S.color, w: vecBrushW(a.pts), ...(op < 1 ? { a: op } : {}), pts });
+    const kept = rdp(a.pts, 0.9), pts = kept.map(q => ({ x: q.x, y: q.y })), W = vecBrushW(a.pts), wp = wdProfileFor(wdProf(), kept, W);
+    const op = curOp(); f.vec.push({ id: newId(), c: S.color, w: W, ...(op < 1 ? { a: op } : {}), ...(wp ? { wp } : {}), pts });
     pushVecUndo(f, before); markEdited(f);
-  } else if (a.kind === 'verase') { if (a.removed) { pushVecUndo(f, a.before); markEdited(f); } }
+  } else if (a.kind === 'vwid') wdEditEnd(a, f);
+  else if (a.kind === 'verase') { if (a.removed) { pushVecUndo(f, a.before); markEdited(f); } }
   else if (a.kind === 'vlasso' && a.multi) { const poly = lasso; lasso = null; vecMultiLasso(poly, f); }
   else if (a.kind === 'vmulti') { if (a.moved && a.col) { const pe = colLiftEnd(f, a.col), ve = vecEntry(f, a.before, cloneVec(f.vec)); pushEntry(pe ? { multi: [pe, ve] } : ve); markEdited(f); } else if (a.moved) { pushVecUndo(f, a.before); markEdited(f); } else vecMultiTap(a); }
   else if (a.kind === 'vlasso') {
@@ -487,6 +493,7 @@ function updVecBar() {
   if (!multi) vpMinus = false; $('#vecMinus').classList.toggle('on', vpMinus);
   if (sel.length && !vx) $('#vecW').value = sel[0].w;
   $('#vecBend').value = S.bendR; $('#vecBend').hidden = S.vdm !== 'soft';
+  $('#wdProf').hidden = S.vdm !== 'wid'; $('#wdProf').disabled = !sel.length;
   document.querySelectorAll('[data-vdm]').forEach(b => b.classList.toggle('on', b.dataset.vdm === S.vdm));
 }
 let vx = null;    // pending slider edit: {before, center, base}
@@ -534,7 +541,7 @@ $('#vecBend').addEventListener('input', e => { S.bendR = +e.target.value; });
 $('#vecMBend').addEventListener('input', e => { S.mbendR = +e.target.value; });
 $('#vecMBend').addEventListener('change', saveSettings);
 $('#vecDense').addEventListener('click', vecDensify);
-document.querySelectorAll('[data-vdm]').forEach(b => b.addEventListener('click', () => { S.vdm = b.dataset.vdm; saveSettings(); updVecBar(); toast({ point: 'Kéo chấm nào chỉ chấm đó di chuyển. Chạm giữa 2 chấm để thêm chấm mới.', soft: 'Kéo chấm sẽ uốn cong cả đoạn nét lân cận', move: 'Chạm từng nét để chọn nhiều nét (chạm lại để bỏ). Kéo để dời, kéo góc khung để phóng to/thu nhỏ, nút tròn để xoay.', multi: 'Khoanh vùng quanh các chấm (vd cả cẳng chân) rồi kéo bên trong vùng. Chấm không chọn đứng yên làm mốc. Chạm 1 chấm để thêm/bớt, chạm nhanh 2 lần để bỏ cả nét, ➖ Khoanh bớt để bỏ nhiều chấm.' }[S.vdm], 4000); requestRender(); }));
+document.querySelectorAll('[data-vdm]').forEach(b => b.addEventListener('click', () => { S.vdm = b.dataset.vdm; saveSettings(); updVecBar(); toast({ point: 'Kéo chấm nào chỉ chấm đó di chuyển. Chạm giữa 2 chấm để thêm chấm mới.', soft: 'Kéo chấm sẽ uốn cong cả đoạn nét lân cận', move: 'Chạm từng nét để chọn nhiều nét (chạm lại để bỏ). Kéo để dời, kéo góc khung để phóng to/thu nhỏ, nút tròn để xoay.', wid: '📏 Chạm vào nét rồi kéo ra xa đường giữa nét = dày ở chỗ đó, kéo vào = mảnh. Ô Kiểu nét… đổi đầu nét cho cả nét đang chọn.', multi: 'Khoanh vùng quanh các chấm (vd cả cẳng chân) rồi kéo bên trong vùng. Chấm không chọn đứng yên làm mốc. Chạm 1 chấm để thêm/bớt, chạm nhanh 2 lần để bỏ cả nét, ➖ Khoanh bớt để bỏ nhiều chấm.' }[S.vdm], 4000); requestRender(); }));
 $('#vecColor').addEventListener('click', () => vecOp((f, sel) => sel.forEach(st => st.c = S.color)));
 $('#vecSmooth').addEventListener('click', () => vecOp((f, sel) => sel.forEach(st => { st.pts = smoothPts(smoothPts(st.pts)); })));
 $('#vecAll').addEventListener('click', () => { const f = curFrame(); vsel.clear(); vpsel.clear(); vpoly = null; f.vec.forEach(st => { vsel.add(st.id); if (S.vdm === 'multi') vpsel.set(st.id, new Set(st.pts.map((_, i) => i))); }); vselLoopSet(null); updVecBar(); requestRender(); });

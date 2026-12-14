@@ -137,7 +137,11 @@ function openPop(anchor, html, cls = '') {
   document.body.append(d); popEl = d;
   const r = anchor.getBoundingClientRect(), pw = d.offsetWidth, ph = d.offsetHeight;
   d.style.left = clamp(r.left, 8, Math.max(8, innerWidth - pw - 8)) + 'px';
-  d.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, innerHeight - ph - 8) : r.bottom + 6) + 'px';
+  // too tall for the space below: scroll inside it when there is a usable amount of room, so the popover never covers its
+  // own button (tapping the button again must close it); only very low anchors move the popover up
+  const below = innerHeight - r.bottom - 14;
+  if (r.bottom + 6 + ph > innerHeight - 8 && below >= 300) { d.style.maxHeight = below + 'px'; d.style.overflowY = 'auto'; d.style.top = r.bottom + 6 + 'px'; }
+  else d.style.top = (r.bottom + 6 + ph > innerHeight - 8 ? Math.max(8, innerHeight - ph - 8) : r.bottom + 6) + 'px';
   // listen right away: the tap that opened the popover is already past its pointerdown (a timer here let a quick tap on the
   // canvas just after opening draw a line instead of closing the popover)
   document.addEventListener('pointerdown', popOutside, true);
@@ -252,6 +256,7 @@ function brushPop() {
     <div class="cp-lbl">Kiểu tẩy</div>
     <div class="br-grid">${Object.entries(ERASERS).map(([k, o]) => card(k, o, 'e')).join('')}</div>
     <div class="br-tip"></div>
+    ${wdBrushHtml()}
     <div class="set-row"><span class="sizeL" title="Bút và tẩy nhớ cỡ riêng">Cỡ bút</span><span class="stpw"><button class="stp" data-stp="size" data-d="-1" aria-label="Giảm cỡ">−</button><input type="range" class="sizeR" min="0" max="1000" step="1"><button class="stp" data-stp="size" data-d="1" aria-label="Tăng cỡ">+</button><span class="val sizeV"></span></span></div>
     <div class="set-row"><span title="Mỗi loại bút / kiểu tẩy nhớ độ đậm riêng. Với tẩy: độ đậm thấp thì xoá nhạt">Độ đậm <small class="bp-opfor"></small></span><span class="stpw"><button class="stp" data-stp="op" data-d="-1" aria-label="Giảm độ đậm">−</button><input type="range" class="opR" min="5" max="100" step="1"><button class="stp" data-stp="op" data-d="1" aria-label="Tăng độ đậm">+</button><span class="val opV"></span></span></div>
     <div class="set-row"><span title="Kéo lên cao để nét thẳng và mượt hơn khi tay run (nét đi chậm hơn bút một chút)">Chống run tay</span><input type="range" class="bp-smooth" min="0" max="90" step="1"><span class="val bp-smoothv"></span></div>
@@ -272,6 +277,7 @@ function brushPop() {
     b.addEventListener('click', () => { S.brush = b.dataset.b; saveSettings(); if (S.tool !== 'brush') setTool('brush'); sync(); }); });
   d.querySelectorAll('[data-e]').forEach(b => { brushPreview(b.querySelector('canvas'), BRUSHES[ERASERS[b.dataset.e].base], true);
     b.addEventListener('click', () => { S.eraserType = b.dataset.e; saveSettings(); if (S.tool !== 'eraser') setTool('eraser'); sync(); }); });
+  wdBrushWire(d); d.addEventListener('mybsync', () => { sync(); const s = d.querySelector('.bp-smooth'); s.value = Math.round(S.smooth * 100); d.querySelector('.bp-smoothv').textContent = s.value + '%'; });
   const sm = d.querySelector('.bp-smooth'); wireSizeOp(d);
   sm.value = Math.round(S.smooth * 100); d.querySelector('.bp-smoothv').textContent = sm.value + '%';
   sm.addEventListener('input', () => { S.smooth = sm.value / 100; d.querySelector('.bp-smoothv').textContent = sm.value + '%'; saveSettings(); });

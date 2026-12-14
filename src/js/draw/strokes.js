@@ -125,6 +125,7 @@ function makeBrushEngine(ctx, o) {
     if (o.pressure && B.press !== false) w *= pmin + (1 - pmin) * Math.pow(clamp(p.p, 0, 1), B.pexp || 0.85);
     if (B.speed) w *= p.sf;
     if (B.taper) w *= Math.min(1, 0.25 + p.d / (o.size * 2.5 + 10));
+    if (o.prof) w *= o.prof(p.d);   // 🖌 kiểu đầu nét (stroke-width.js)
     return Math.max(0.5, w);
   }
   const flowOf = p => Math.min(1, B.flow * (o.flowK || 1) * (B.pflow && o.pressure ? 0.25 + 0.75 * clamp(p.p, 0, 1) : 1));
@@ -207,7 +208,7 @@ function growDirty(x, y, r) {
 // symmetry: a second brush engine draws the mirrored stroke into the same layer
 const symPt = p => S.sym === 2 ? { ...p, y: H - p.y } : S.sym === 3 ? { ...p, x: W - p.x, y: H - p.y } : { ...p, x: W - p.x };
 function strokeEngines() {
-  const st = stroke, o = { brush: st.B, color: S.color, size: bsz(), pressure: S.pressure, flowK: st.B.kind === 'dab' && !st.erase ? Math.max(1, curOp() / (st.B.op0 || 1)) : 1, smooth: st.shape ? 0 : S.smooth, erase: st.erase, dirty: growDirty };
+  const st = stroke, o = { brush: st.B, color: S.color, size: bsz(), pressure: S.pressure, flowK: st.B.kind === 'dab' && !st.erase ? Math.max(1, curOp() / (st.B.op0 || 1)) : 1, smooth: st.shape ? 0 : S.smooth, erase: st.erase, dirty: growDirty, prof: st.erase || st.shape ? null : wdRasterProf(bsz()) };
   st.eng = makeBrushEngine(sctx, o); st.eng2 = S.sym ? makeBrushEngine(sctx, o) : null;
 }
 function strokeFeed(p, t) { stroke.eng.add(p, t); if (stroke.eng2) stroke.eng2.add(symPt(p), t); }

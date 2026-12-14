@@ -898,3 +898,10 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #phBar[hidden]{display:none}
 #phBar .chip{min-height:44px}
 #phBar #phInfo{font-size:12px;max-width:260px}
+/* 🖌 Kiểu đầu nét + Bút của tôi (stroke-width.js) */
+.wd-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.wd-grid .br canvas{height:34px}
+.myb-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.myb-chip{display:inline-flex;gap:2px}
+.myb-chip .myb-del{min-width:36px;padding:0 6px}
+#wdProf{min-height:40px;max-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:4px}
