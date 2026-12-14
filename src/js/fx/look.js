@@ -145,6 +145,7 @@ function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   if (S.bgVideo) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
   ctx.drawImage(baseImg, 0, 0, W, H); if (over) over(ctx); drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
   drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); drawFilter(ctx, f);
+  pipDraw(ctx, tsec);   // 📺 Hình trong hình: outside the camera, under the texts (pip.js)
   drawTexts(ctx, f, null, i, tInFrame);
   if (f.flash) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }
 }

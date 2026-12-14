@@ -453,11 +453,19 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
     const off = Math.min(o.c.off || 0, b.duration), skip = Math.max(0, offsetSec - o.st), len = Math.min(o.len, b.duration - off) - skip;
     if (len > 0.005) jobs.push([b, Math.max(0, o.st - offsetSec), off + skip, vol, len]);
   });
+  // 📺 the sound of each picture-in-picture piece, at its speed (pip.js)
+  await each(pipList(T), async o => {
+    const vol = o.c.vol ?? 1, src = pipSrc(o.c.s), sp = pipSp(o.c); if (vol <= 0.001 || !src || !src.buf || vtNoSound.has(src.buf)) return;
+    if (o.st + o.len <= offsetSec + 0.005 || o.st > totalSec) return;
+    let b; try { b = await decodeAB(ac, src.buf); } catch (e) { vtNoSound.add(src.buf); return; }
+    const skip = Math.max(0, offsetSec - o.st), off = Math.min((o.c.off || 0) + skip * sp, b.duration), fl = Math.min(pipFileLen(o.c), b.duration - (o.c.off || 0)) - skip * sp;
+    if (fl > 0.005) jobs.push([b, Math.max(0, o.st - offsetSec), off, vol, fl, null, 0, sp]);
+  });
   // transition sounds (📺 click, whoosh…) start with the transition itself, which can begin inside an earlier frame
   await each(trList(T), async x => { const kk = TR_KINDS[x.k].sfx; if (!x.snd || !kk || !SFX[kk]) return; const st = Math.max(0, x.k === 'tvoff' ? x.t0 + x.d * 0.05 : x.t0); if (st < offsetSec - 0.01 || st > totalSec) return; jobs.push([await sfxBuffer(kk), st - offsetSec, 0, 0.8, null]); });
   const now = ac.currentTime + lead;
-  for (const [buf, at, off, vol, dur, pts, skip] of jobs) {
-    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
+  for (const [buf, at, off, vol, dur, pts, skip, rate] of jobs) {
+    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; if (rate && rate !== 1) s.playbackRate.value = rate; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
   }
   return () => srcs.forEach(s => { try { s.stop(); } catch (e) {} });
 }

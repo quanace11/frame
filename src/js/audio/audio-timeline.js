@@ -5,7 +5,7 @@
 var atlDrag = null, atlSel = null, atlLay = null, atlRaf = 0;
 const atl = { pps: 0, x0: 0, ph: null, snap: true, pinch: null, ptrs: new Map() };
 const ATL_RUL = 24, ATL_PAD = 8; let ATL_LANE = 36;   // ATL_LANE grows with the frame-bar size (tlScaleSet)
-const ATL_TRK = [['video', '🎞 Video'], ['music', '🎵 Nhạc'], ['voice', '🎤 Giọng'], ['sfx', '🔊 Tiếng động']];
+const ATL_TRK = [['video', '🎞 Video'], ['pip', '📺 Hình trong hình'], ['music', '🎵 Nhạc'], ['voice', '🎤 Giọng'], ['sfx', '🔊 Tiếng động']];
 const ATL_VCOL = ['#ffb21e', '#5be37d', '#ff7ad9', '#7fd8ff'];
 const atlOpen = () => { const el = document.getElementById('atl'); return !!(el && !el.hidden); };
 const atlX = t => ATL_PAD + (t - atl.x0) * atl.pps;
@@ -17,6 +17,7 @@ function atlClips() {
   (A.sfx || []).forEach(x => out.push({ c: x, kind: 'sfx', name: (SFX[x.kind] || {}).label || x.kind, col: '#b48cff' }));
   const clips = [];
   for (const v of vtList()) { const src = vtSrc(v.c.s) || {}; clips.push({ c: v.c, kind: 'video', name: (v.c.vol ?? 1) > 0.001 ? src.name || 'Video' : '🔇 ' + (src.name || 'Video'), col: '#ff8a3d', st: v.st, len: v.len, off: v.c.off || 0, sd: src.dur || null, src }); }
+  for (const p of pipList(T)) { const src = pipSrc(p.c.s) || {}; clips.push({ c: p.c, kind: 'pip', name: ((p.c.vol ?? 1) > 0.001 ? '' : '🔇 ') + (pipSp(p.c) !== 1 ? pipSp(p.c) + '× ' : '') + (src.name || 'Video'), col: '#e05cff', st: p.st, len: p.len, off: p.c.off || 0, sd: src.dur || null, src }); }   // 📺 (pip.js)
   for (const o of out) {
     if (!o.c.id) o.c.id = newId();
     o.st = clipStart(o.c, o.kind, T); if (o.st == null) continue;
@@ -83,7 +84,7 @@ function atlDraw() {
     const y = o.y + 3, hh = ATL_LANE - 6, sel = o.c.id === atlSel;
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(a, y, Math.max(3, b - a), hh, 6) : x.rect(a, y, Math.max(3, b - a), hh); x.clip();
     x.fillStyle = o.col + '40'; x.fillRect(a, y, b - a, hh);
-    if (o.kind === 'video') {   // little pictures of the piece, as in a video editor
+    if (o.kind === 'video' || o.kind === 'pip') {   // little pictures of the piece, as in a video editor
       const th = vtThumbs(o.src), tw = th.pics.find(Boolean) ? th.pics.find(Boolean).width / 2 : hh * 1.6;
       for (let px = a; px < b; px += tw) {
         if (px + tw < 0 || px > w) continue; const st = o.off + atlT(px) - atlT(a), pic = th.pics[Math.min(th.pics.length - 1, Math.floor(st / th.step))] || th.pics[Math.floor(st / th.step)];
@@ -123,6 +124,7 @@ function atlSync() {
   document.getElementById('atlSnap').classList.toggle('on', atl.snap);
   const v = o ? o.c.vol ?? (o.kind === 'music' ? 0.6 : o.kind === 'sfx' ? 0.9 : 1) : 1, isV = !!(o && o.kind === 'video');
   for (const id of ['atlVFit', 'atlVMute']) document.getElementById(id).hidden = !isV;
+  pipBarSync(o); if (o && o.kind === 'pip') { const m = document.getElementById('atlVMute'); m.hidden = false; m.textContent = (o.c.vol ?? 1) > 0.001 ? '🔊 Có tiếng' : '🔇 Tắt tiếng'; }
   if (isV) { document.getElementById('atlVFit').textContent = o.c.fit === 'contain' ? '⬛ Vừa khung' : '🔳 Lấp đầy'; document.getElementById('atlVMute').textContent = (o.c.vol ?? 1) > 0.001 ? '🔊 Có tiếng' : '🔇 Tắt tiếng'; }
   document.getElementById('atlFrHere').disabled = !vtOn(); auDuckSync();
   document.getElementById('atlVol').value = Math.round(v * 100); document.getElementById('atlVolVal').textContent = o ? Math.round(v * 100) + '%' : '';
@@ -159,6 +161,7 @@ function atlDragMove(dx) {
   if (g.mode === 'pan') { atl.x0 = Math.max(-0.2, g.xs0 - dt); return; }
   if (g.mode === 'fi' || g.mode === 'fo') { auFadeDrag(g, dt); return; }   // 🎚 fade dots (volume.js)
   if (o.kind === 'video') { vtDragMove(g, c, dt); return; }
+  if (o.kind === 'pip') { pipDragMove(g, c, dt); return; }
   if (g.mode === 'm') {
     let t = Math.max(0, g.st0 + dt); const s1 = atlSnapT(t, c), s2 = atlSnapT(t + g.len0, c);
     if (s1.d <= s2.d && s1.d < Infinity) t = s1.t; else if (s2.d < Infinity) t = s2.t - g.len0;
@@ -191,7 +194,7 @@ function vtDragMove(g, c, dt) {
   }
   vtFitFrames();
 }
-function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(); fxSyncBar(); scheduleSave(); atlDraw(); if (msg) toast(msg, 2200); }
+function atlChanged(msg) { if (vtOn()) vtAfterEdit(); if (S.pip) pipAfterEdit(); waveKey = ''; updateWaves(); fxSyncBar(); scheduleSave(); atlDraw(); if (msg) toast(msg, 2200); }
 { const cv = document.getElementById('atlCv');
   const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => {
@@ -236,9 +239,10 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(
     atlDraw(); }, { passive: false });
   new ResizeObserver(() => atlDraw()).observe(cv); }
 // the arrays a clip lives in
-function atlList(kind, create) { S.audio = S.audio || {}; const A = S.audio; if (kind === 'sfx') return A.sfx = A.sfx || []; if (kind === 'voice') return A.voices = A.voices || []; return A.musics = A.musics || []; }
+function atlList(kind, create) { if (kind === 'pip') return S.pip.clips; S.audio = S.audio || {}; const A = S.audio; if (kind === 'sfx') return A.sfx = A.sfx || []; if (kind === 'voice') return A.voices = A.voices || []; return A.musics = A.musics || []; }
 function atlRemove(o) {
   if (o.kind === 'video') { const arr = S.bgVideo.clips; arr.splice(arr.indexOf(o.c), 1); return; }
+  if (o.kind === 'pip') { S.pip.clips = S.pip.clips.filter(x => x !== o.c); return; }
   const A = S.audio; if (!A) return;
   if (o.kind === 'voice') { voiceDel(voiceClips().indexOf(o.c)); return; }
   if (o.kind === 'music') { if (A.music === o.c) A.music = (A.musics || []).shift() || null; else A.musics = (A.musics || []).filter(x => x !== o.c); return; }
@@ -252,6 +256,7 @@ function atlSplit() {
   const T = frameStartTimes(); let last = null;
   for (const o of list) {
     const k = ph - o.st, b = { ...o.c, id: newId() };
+    if (o.kind === 'pip') { last = pipSplit(o, ph, T); continue; }
     if (o.kind === 'video') { b.off = Math.round((o.off + k) * 1000) / 1000; b.len = Math.round((o.len - k) * 1000) / 1000; o.c.len = Math.round(k * 1000) / 1000; const arr = S.bgVideo.clips; arr.splice(arr.indexOf(o.c) + 1, 0, b); last = b; continue; }
     b.off = Math.round((o.off + k) * 1000) / 1000; if (o.c.len != null) b.len = Math.round((o.len - k) * 1000) / 1000; else delete b.len;
     o.c.len = Math.round(k * 1000) / 1000; delete o.c.fo; delete b.fi; clipSetStart(b, o.kind, ph, T);
@@ -271,7 +276,8 @@ function atlJoin() {
   }
   const nx = atlLay.clips.filter(p => p !== o && p.kind === o.kind && p.st >= end - 0.05).sort((a, b) => a.st - b.st)[0];
   if (!nx) { toast('Không có đoạn nào phía sau trên dòng này để nối', 2000); return; }
-  const same = o.kind === 'sfx' ? o.c.kind === nx.c.kind : o.c.buf === nx.c.buf;
+  if (o.kind === 'pip' && pipJoin(o, nx)) { atlChanged('🔗 Đã gộp 2 mảnh video thành 1'); return; }
+  const same = o.kind === 'sfx' ? o.c.kind === nx.c.kind : o.kind === 'pip' ? false : o.c.buf === nx.c.buf;
   if (same && Math.abs(nx.st - end) < 0.03 && Math.abs(nx.off - (o.off + o.len)) < 0.03) {
     if (nx.c.len == null) delete o.c.len; else o.c.len = Math.round((o.len + nx.len) * 1000) / 1000;
     if (o.kind === 'voice' && nx.c.mouth && !o.c.mouth) o.c.mouth = nx.c.mouth;
@@ -300,7 +306,7 @@ $('#atlAddMusic').addEventListener('click', () => $('#musicFile').click());
 $('#atlAddVideo').addEventListener('click', () => $('#vtFile').click());
 $('#atlFrHere').addEventListener('click', vtFrameAtPh);
 $('#atlVFit').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || o.kind !== 'video') return; o.c.fit = o.c.fit === 'contain' ? 'cover' : 'contain'; atlChanged(o.c.fit === 'contain' ? 'Vừa khung: thấy cả hình (viền đen)' : 'Lấp đầy khung (cắt bớt 2 bên)'); });
-$('#atlVMute').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || o.kind !== 'video') return; o.c.vol = (o.c.vol ?? 1) > 0.001 ? 0 : 1; atlChanged(o.c.vol ? '🔊 Bật tiếng đoạn video' : '🔇 Tắt tiếng đoạn video'); });
+$('#atlVMute').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || (o.kind !== 'video' && o.kind !== 'pip')) return; o.c.vol = (o.c.vol ?? 1) > 0.001 ? 0 : 1; atlChanged(o.c.vol ? '🔊 Bật tiếng đoạn video' : '🔇 Tắt tiếng đoạn video'); });
 $('#atlAddVoice').addEventListener('click', () => $('#voiceFile').click());
 $('#fxAtl').addEventListener('click', () => atlShow(true));
 

@@ -22,6 +22,7 @@ function startAction(e, isTouch) {
     if (bd <= tol) action = { ...base, kind: 'ppjoint', j: best, last: p };
     return;
   }
+  if (pipStart(p, base)) return;   // 📺 the picture-in-picture selected on 🎚: move / size / turn (pip.js)
   if (S.tool === 'fx' && ballMode) { ballMode.pts = [p]; action = { ...base, kind: 'ballpath' }; requestRender(); return; }
   // a finger tap only counts when the finger lifts without a 2nd finger joining (that is a pinch / 2-finger undo)
   if (isTouch && S.tool === 'fx' && !(fxHit(f, p)) && (gagMode || camPresetMode || fxCamPick)) { action = { ...base, kind: 'fxtap', p }; return; }
@@ -76,6 +77,7 @@ function moveAction(e) {
     const pr = e.getPredictedEvents ? e.getPredictedEvents() : [];
     stroke.pred = pr.length ? pr.slice(-3).map(ev => toDoc(ev, action.rect)) : null;
   }
+  else if (action.kind.startsWith('pip')) pipMove(toDoc(e, action.rect));
   else if (action.kind === 'pick') { action.p = toDoc(e, action.rect); pickLoupe(e, pickColorAt(action.p)); }
   else if (action.kind === 'fxtap') { const p = toDoc(e, action.rect); if (Math.hypot(p.x - action.p.x, p.y - action.p.y) > 24 * DPR / vs) action.moved = true; }
   else if (action.kind === 'ballpath') {
@@ -126,6 +128,7 @@ function endAction() {
   if (action.kind === 'fxtap') { const a = action; action = null; if (!a.moved) startAction({ clientX: 0, clientY: 0, pointerType: 'touch', pointerId: a.id, tapAt: a.p }, false); action = null; return; }
   if (action.kind === 'pick') { const p = action.p; action = null; doPick(p); return; }
   if (action.kind === 'fitap') { fiEnd(); return; }
+  if (action.kind.startsWith('pip')) { pipEnd(); return; }
   if (action.kind.startsWith('gl')) { glEnd(); return; }
   if (action.kind === 'stroke') strokeEnd();
   else if (action.kind === 'refmove') scheduleSave();
@@ -197,6 +200,7 @@ let penSeen = false, fingerHinted = false;
 function fingerActs(e) {
   const f = curFrame(); if (!f || !f.canvas) return false;
   const p = toDoc(e, view.getBoundingClientRect());
+  if (pipHit(p)) return true;   // 📺 a finger drags the selected picture-in-picture
   if (S.tool === 'pick' || S.tool === 'shape') return true;   // ⬛ Hình: a finger drags a shape. 💧 Dò màu: the finger picks (drag to see the colour, lift to take it)
   // the 8 handles + rotate knob of a ⬚ box stick out past the picture: a finger on them works the box instead of panning
   if (floating) { const k = floating.c && xbHit(floatXbox(), p, true); return !!k && k !== 'in'; }
