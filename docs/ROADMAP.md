@@ -222,7 +222,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** trong Menu, 1 thanh "Đã dùng X / Y" và danh sách dự án xếp theo dung lượng. Khi còn dưới 10%: cảnh báo một lần kèm 2 nút "Xuất ZIP" và "Dọn thùng rác".
 - **Xong khi:** người dùng được báo TRƯỚC khi lưu thất bại, không phải sau.
 
-#### 19. 🔎 Tìm tính năng + bài học từng bước
+#### 19. 🔎 Tìm tính năng + bài học từng bước — ✓ PR này (ui/find.js, test_tim_tinh_nang; ô tìm ở đầu Menu + phím / + Menu → Trợ giúp, không thêm nút trên thanh; `/` trước đây mở bảng phím tắt, nay chỉ `?`)
 - **Vấn đề:** app có hơn 100 tính năng; người mới không biết tên và chỗ của chúng.
 - **Giao diện:**
   - Nút 🔎 (và phím `/`): gõ "đi bộ", "tách nền", "chữ"… → danh sách tính năng khớp, mỗi dòng có emoji, tên, 1 câu mô tả; chạm là mở đúng công cụ. Tìm không dấu cũng ra ("di bo").

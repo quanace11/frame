@@ -70,7 +70,7 @@ const MENU_GROUPS = [
   ['Xuất', [
     ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts']]],
   ['Trợ giúp', [
-    ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
+    ['find', 'search', 'Tìm tính năng', '/'], ['learn', 'school', 'Bài học'], ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
     ['install', 'install', 'Cài Frame thành app'], ['update', 'refresh', 'Kiểm tra cập nhật']]]];
 
 function menuHtml() {
@@ -85,6 +85,8 @@ function menuHtml() {
 
 async function menuRun(m) {
   if (m === 'wizard') wizard();
+  else if (m === 'find') findDialog('');
+  else if (m === 'learn') lessonsDialog();
   else if (m === 'undo') undo();
   else if (m === 'redo') redo();
   else if (m === 'onion') $('#onionBtn').click();
@@ -132,7 +134,7 @@ async function menuRun(m) {
 $('#menuBtn').addEventListener('click', () => {
   if (playing) stopPlay();
   const setOpen = lsGet('fs-menu-set') === '1';
-  const html = `${menuHtml()}
+  const html = `<input type="search" id="mnFind" class="fdQ mnFind" placeholder="🔎 Tìm tính năng: đi bộ, tách nền, chữ…" autocomplete="off">${menuHtml()}
 <details class="mnSet"${setOpen ? ' open' : ''}><summary>${uiIcon('gear')}<span>Cài đặt</span></summary>
 <div class="set-row"><span>👆 Nút to cho ngón tay (chấm màu, lớp, nút công cụ)</span><input type="checkbox" class="switch" id="sBigUi" ${S.bigUi ? 'checked' : ''}></div>
 <div class="set-row"><span>⚡ Xuất video nhanh (không phải chờ hết phim)</span><input type="checkbox" class="switch" id="sFastV" ${S.fastVideo !== false ? 'checked' : ''}></div>
@@ -148,6 +150,8 @@ $('#menuBtn').addEventListener('click', () => {
   modal({ title: 'Menu', html, buttons: [{ label: 'Đóng', value: null, primary: true }], onOpen: (ov, close) => {
     ov.querySelector('.dlg').classList.add('mnDlg');
     stoMenuBar(ov);
+    const mf = ov.querySelector('#mnFind');   // 🔎 gõ ở đầu Menu = mở Tìm tính năng với chữ đã gõ
+    mf.addEventListener('input', () => { const q = mf.value; close(null); findDialog(q); });
     ov.querySelector('#sFinger').addEventListener('change', e => { S.fingerDraw = e.target.checked; saveSettings(); });
     ov.querySelector('#sBigUi').addEventListener('change', e => { S.bigUi = e.target.checked; applyBigUi(); saveSettings(); });
     ov.querySelector('#sFastV').addEventListener('change', e => { S.fastVideo = e.target.checked; saveSettings(); });
