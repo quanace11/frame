@@ -14,6 +14,7 @@ const FXC_KINDS = [
   ['flt', '🎨 Màu phim', f => !!f.flt, f => { delete f.flt; }],
   ['gl', '✨ Lóe sáng', f => !!f.gl, f => { delete f.gl; }],
   ['fire', '🔥 Vệt lửa', f => !!f.fire, f => { delete f.fire; }],
+  ['pt', '🌧 Hạt', f => !!f.pt, f => { delete f.pt; }],
   ['pan', '🌄 Nền dài', f => !!f.pan, f => { delete f.pan; }],
   ['txa', '🔤 Chữ động (chữ vẫn giữ, chỉ đứng yên)', f => (f.texts || []).some(t => t.an || t.lp || t.ao), f => { f.texts = (f.texts || []).map(t => { const n = { ...t }; delete n.an; delete n.lp; delete n.ao; return n; }); }],
 ];
