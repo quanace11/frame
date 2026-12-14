@@ -160,7 +160,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Dữ liệu:** thêm kiểu tô cho nét vector, vd. `fill: { g: 'lin' | 'rad', stops: [[0, màu], [1, màu]], x0, y0, x1, y1 }`. Chuỗi màu cũ giữ nguyên nghĩa.
 - **Xong khi:** hình và chuyển màu có trong ảnh nhỏ, khi phát và trong video xuất ra.
 
-#### 12. 🎨 Màu theo bản thể (tint cho symbol/nhân vật)
+#### 12. 🎨 Màu theo bản thể (tint cho symbol/nhân vật) — ✓ PR #169 (color-fx.js, test_mau_ban_the; cho cả layer nhân vật, chưa làm từng mảnh riêng)
 - **Mục tiêu:** dùng 1 nhân vật cho nhiều "vai" khác màu mà không vẽ lại (Animate: Color Effect).
 - **Giao diện:** trong bảng thuộc tính của nhân vật/symbol: Độ mờ, Độ sáng, Nhuộm màu (chọn màu + mức %). Có nút ◆ để đổi màu theo thời gian (vd. nhân vật đỏ mặt dần).
 - **Dữ liệu:** trong tư thế của frame, vd. `{ a, br, tint: [màu, mức] }` cho cả nhân vật hoặc từng mảnh.
