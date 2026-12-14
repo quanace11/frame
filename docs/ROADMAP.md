@@ -532,7 +532,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** mỗi bảng Chữ, Camera, Hiệu ứng, Chuyển cảnh có hàng "Kiểu của tôi": các ô đã lưu + nút ＋ lưu thiết lập đang dùng. Chạm 1 ô là áp. Chạm giữ để đổi tên/xoá.
 - **Cách làm:** 1 cơ chế chung `presetSave(nhóm, dữ liệu)` / `presetList(nhóm)`, lưu theo máy trong IndexedDB, có trong ☁ đồng bộ và mục 40 (bộ nhận diện kênh).
 
-#### 62. 🎙 Làm sạch giọng nói
+#### 62. 🎙 Làm sạch giọng nói — ✓ (voice-clean.js, test_lam_sach_giong; nút 🎙 Làm sạch trên 🎚 khi chọn đoạn giọng; cắt khoảng lặng chỉ đổi off/len nên lời nói giữ đúng chỗ; file gốc giữ trong `src0`)
 - **Giao diện:** chạm clip giọng nói → "✨ Làm sạch": 3 công tắc (Cân âm lượng · Bớt tiếng ồn nền · Cắt khoảng lặng đầu/cuối), nghe thử Trước/Sau, tạo clip mới và giữ clip gốc.
 - **Cách làm:** xử lý trước thành buffer mới. Cân âm lượng theo đỉnh và mức trung bình; bớt ồn bản 1 = cổng ồn đơn giản (dưới ngưỡng thì giảm nhỏ), nói rõ là không lọc được tiếng ồn lớn.
 

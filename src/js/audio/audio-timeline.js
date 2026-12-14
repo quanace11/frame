@@ -123,7 +123,7 @@ function atlDraw() {
 function atlSync() {
   const o = atlSel && atlFind(atlSel), ph = atlPh();
   for (const id of ['atlJoin', 'atlDup', 'atlHere', 'atlDel', 'atlVol']) document.getElementById(id).disabled = !o;
-  document.getElementById('atlSub').disabled = !(o && o.kind === 'voice'); vcSync();   // 🎤 voice-change.js
+  document.getElementById('atlSub').disabled = !(o && o.kind === 'voice'); vcSync(); vclSync();   // 🎤 voice-change.js, 🎙 voice-clean.js
   document.getElementById('atlSplit').disabled = !(atlLay && atlLay.clips.some(c => c.st + 0.02 < ph && c.st + c.len - 0.02 > ph));
   document.getElementById('atlSnap').classList.toggle('on', atl.snap);
   const v = o ? o.c.vol ?? (o.kind === 'music' ? 0.6 : o.kind === 'sfx' ? 0.9 : 1) : 1, isV = !!(o && o.kind === 'video');

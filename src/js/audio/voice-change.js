@@ -80,8 +80,8 @@ function vcPlay(y, sr, off = 0, len = 6) {
 }
 async function vcApply(c, k, a) {
   const { x, sr } = await vcDecode(vcSrc(c));
-  if (!k) { if (!c.src0) return c; const nc = { ...c, buf: c.src0 }; delete nc.src0; delete nc.vfx; vcReplace(c, nc); return nc; }
-  const nc = { ...c, buf: vcWav(vcRender(x, sr, k, a), sr), src0: vcSrc(c), vfx: { k, a: Math.round(a * 100) / 100 } };
+  if (!k) { if (!c.src0) return c; const nc = { ...c, buf: c.src0 }; delete nc.src0; delete nc.vfx; delete nc.vcl; vcReplace(c, nc); return nc; }
+  const nc = { ...c, buf: vcWav(vcRender(x, sr, k, a), sr), src0: vcSrc(c), vfx: { k, a: Math.round(a * 100) / 100 } }; delete nc.vcl;   // made from the original: 🎙 cleaning is gone
   vcReplace(c, nc); return nc;
 }
 async function vcDialog(c = vcSel()) {
