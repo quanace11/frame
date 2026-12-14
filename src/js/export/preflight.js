@@ -80,7 +80,7 @@ const pfFrameAt = (T, t) => { let i = 0; while (i < S.frames.length - 1 && T[i +
 // everything that makes a sound in the film (music, voices, effects, videos that are not muted)
 function pfAudible() {
   const { clips } = atlClips();
-  return clips.filter(o => o.st != null && (o.kind === 'music' || o.kind === 'voice' || o.kind === 'sfx' || ((o.kind === 'video' || o.kind === 'pip') && (o.c.vol ?? 1) > 0.001 && o.src && o.src.buf)))
+  return clips.filter(o => o.st != null && !o.ghost && (o.kind === 'music' || o.kind === 'voice' || o.kind === 'sfx' || ((o.kind === 'video' || o.kind === 'pip') && (o.c.vol ?? 1) > 0.001 && o.src && o.src.buf)))
     .map(o => ({ st: o.st, len: o.load && o.kind !== 'sfx' ? (clipSrcDur(o.c, o.kind) ?? o.len) - (o.off || 0) : o.len, name: o.name }));
 }
 async function pfCheck() {
