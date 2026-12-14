@@ -369,7 +369,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Cách làm:** mỗi luật là 1 hàm nhỏ trả về `{ mức, chữ, frameId }`; thêm luật mới dễ dàng. Thời lượng đọc chữ: tối thiểu khoảng 0,3 giây cho mỗi từ.
 - **Lưu ý:** giới hạn độ dài Shorts thay đổi theo thời gian; để thành 1 hằng số ở đầu file và hỏi chủ dự án con số đang dùng.
 
-#### 38. ✂ Xuất một đoạn + xuất sprite sheet
+#### 38. ✂ Xuất một đoạn + xuất sprite sheet — ✓ PR này (export/range.js + export/sprite.js, test_xuat_mot_doan; hàng ✂ Xuất đoạn trong hộp 🎬 Xuất video: Cả phim / Cảnh này / Frame đã chọn / Vùng lặp 🔁 / Từ mốc tới mốc, áp cho MP4 (cả âm thanh), GIF, PNG; 🧩 Sprite sheet = PNG lưới + JSON kiểu TexturePacker, nền trong suốt, cắt sát theo khung chung)
 - **Kiểm tra trước:** không thấy xuất theo đoạn hay sprite sheet.
 - **Giao diện:** trong hộp thoại xuất: "Xuất: Cả video · Cảnh đang chọn · Từ mốc… đến mốc…" (dùng mốc và vùng lặp của mục 10). Thêm định dạng "Sprite sheet" cho người làm game: 1 ảnh PNG lưới các frame nền trong suốt + 1 file JSON (vị trí từng ô, thời lượng).
 - **Cách làm:** dùng lại hàm vẽ frame của xuất video; đóng gói bằng `project/zip.js`.
