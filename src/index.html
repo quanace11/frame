@@ -291,7 +291,7 @@
     <div id="fxbar" hidden>
       <div class="mrow"><b>✨ Chữ, camera & âm thanh</b><span class="lbl">(cho frame đang xem)</span><span style="flex:1"></span><button class="chip small on" id="fxExport2">🎬 Xuất video</button><button class="chip small" id="fxMini">▾ Thu gọn</button><button class="chip small pclose" data-close="fx" title="Đóng bảng (công cụ vẫn bật)">✕</button></div>
       <div class="mrow tabs" data-tabs="fx"><button class="tabb" data-t="text">🔤 Chữ</button><button class="tabb" data-t="cam">🎥 Camera</button><button class="tabb" data-t="audio">🎵 Âm thanh</button><button class="tabb" data-t="gag">⚽ Bóng & combo</button><button class="tabb" data-t="trans">🎞 Chuyển cảnh</button><button class="tabb" data-t="look">🌈 Hiệu ứng</button></div>
-      <div class="mrow" data-tab="text"><span class="lbl"><b>Chữ:</b></span><button class="chip small on" id="fxAddTxt">＋ Thêm chữ</button><button class="chip small" id="fxQuickSub" title="Dán lời thoại, app tự chia thành phụ đề và đặt theo giọng nói (hoặc chia đều)">📝 Phụ đề nhanh</button>
+      <div class="mrow" data-tab="text"><span class="lbl"><b>Chữ:</b></span><button class="chip small on" id="fxAddTxt">＋ Thêm chữ</button><button class="chip small" id="fxSubW" title="Phụ đề hiện từng chữ theo giọng nói (kiểu Shorts), đặt theo thời gian của giọng">💬 Phụ đề từng chữ</button><button class="chip small" id="fxQuickSub" title="Dán lời thoại, app tự chia thành phụ đề và đặt theo giọng nói (hoặc chia đều)">📝 Phụ đề nhanh</button>
         <button class="chip small" data-fxs="comic">Truyện tranh</button><button class="chip small" data-fxs="bubble">Bóng thoại</button><button class="chip small" data-fxs="shout">Hét to 💥</button><button class="chip small" data-fxs="caption">Phụ đề</button>
         <button class="chip small" id="fxEditTxt">✎ Sửa</button><span class="lbl">Cỡ</span><input type="range" id="fxSize" min="30" max="300"><span class="lbl">Xoay</span><input type="range" id="fxRot" min="-45" max="45">
         <button class="chip small" id="fxColorTxt" title="Đổi màu chữ thành màu đang chọn ở thanh trên">Màu</button>
@@ -447,6 +447,7 @@
         <button class="chip small" id="atlDup" title="Nhân bản đoạn đang chọn, đặt ngay sau nó">⧉ Nhân bản</button>
         <button class="chip small" id="atlHere" title="Dời đoạn đang chọn để bắt đầu ở vạch đỏ">📍 Về vạch đỏ</button>
         <button class="chip small" id="atlDel" style="color:var(--danger)" title="Xoá đoạn đang chọn">🗑 Xoá</button>
+        <button class="chip small" id="atlSub" title="Phụ đề từng chữ cho đoạn giọng nói đang chọn: dán lời thoại, app tự chia theo giọng">💬 Phụ đề</button>
         <button class="chip small" id="atlVFit" hidden title="Đoạn video này: lấp đầy khung (cắt bớt 2 bên) hay vừa khung (thấy cả hình, có viền đen)">🔳 Lấp đầy</button><button class="chip small" id="atlVMute" hidden title="Bật / tắt tiếng của đoạn video này">🔊 Có tiếng</button>
         <button class="chip small" id="atlFrHere" title="Tách frame đang xem tại vạch đỏ: từ chỗ này là frame mới, vẽ ở đó chỉ hiện từ chỗ này trở đi">➕ Frame ở vạch đỏ</button>
         <span class="lbl">Âm lượng</span><input type="range" id="atlVol" min="0" max="150" style="width:90px"><span class="val" id="atlVolVal"></span>
@@ -487,6 +488,7 @@
 <script src="js/audio/waveform.js"></script>
 <script src="js/audio/audio-timeline.js"></script>
 <script src="js/audio/beats.js"></script>
+<script src="js/audio/subtitles.js"></script>
 <script src="js/timeline/playback.js"></script>
 <script src="js/vector/vector.js"></script>
 <script src="js/vector/motion.js"></script>

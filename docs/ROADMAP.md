@@ -79,13 +79,13 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Cách làm:** dùng lại đúng hàm vẽ frame của xuất video. GIF: tự viết bộ mã hoá (bảng 256 màu + LZW) trong 1 file, chạy theo lô có `progress()`. PNG: dùng `project/zip.js`. WebM nền trong suốt: chỉ làm nếu trình duyệt hỗ trợ thật, kiểm tra trước, không được thì bỏ.
 - **Xong khi:** file GIF mở được, đúng số frame và thời lượng; huỷ giữa chừng không treo app.
 
-### 4. 🧩 Dự án mẫu + bảng phân cảnh — ✓ PR này (templates.js, test_mau_phan_canh)
+### 4. 🧩 Dự án mẫu + bảng phân cảnh — ✓ PR #155 (templates.js, test_mau_phan_canh)
 - **Mục tiêu:** người mới có video đầu tiên trong vài phút.
 - **Giao diện:** hộp thoại "Dự án mới" thêm hàng thẻ mẫu (vd. "Mở đầu 3 giây", "Hỏi – đáp", "Pha bóng hài"), mỗi thẻ có ảnh nhỏ và số giây. Thêm chế độ xem "🎬 Phân cảnh" trong 📁/🎬 cảnh: lưới thẻ cảnh, kéo đổi thứ tự, chạm để ghi chú 1 dòng.
 - **Dữ liệu:** mẫu là hàm dựng dự án bằng code (frame, cảnh, chữ, camera) với nhân vật mẫu vẽ bằng code đã có. Ghi chú cảnh lưu trong `f.scene` (kiểm tra cấu trúc hiện tại).
 - **Xong khi:** tạo từ mẫu → bấm Phát chạy ngay; không nhúng asset có bản quyền.
 
-### 5. 💬 Phụ đề từng chữ
+### 5. 💬 Phụ đề từng chữ — ✓ PR này (subtitles.js, test_phu_de_tung_chu)
 - **Mục tiêu:** chữ hiện theo giọng nói, kiểu Shorts.
 - **Giao diện:** nút "💬 Phụ đề" trên clip giọng nói ở 🎚 dòng âm thanh. Bước 1: dán lời thoại. Bước 2: app tự chia chữ theo các khoảng lặng của âm thanh. Bước 3: người dùng sửa bằng cách phát và chạm nhịp từng chữ, hoặc kéo mép từng ô chữ trên dòng thời gian. Chọn 3 kiểu: từng chữ, từng câu, chữ đang nói đổi màu.
 - **Dữ liệu:** `S.audio.subs = [{ t0, t1, text }]` + kiểu hiển thị; vẽ bằng hệ thống chữ đang có (font Bangers), trong vùng an toàn Shorts.
