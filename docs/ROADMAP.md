@@ -66,14 +66,14 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Cách làm:** tìm 1 hàm duy nhất đang đổi `ppEase` thành hệ số t (keyframes.js) và mở rộng ở đó, để phát, xuất video và ảnh nhỏ cùng dùng. Giải bezier bằng Newton 5 bước + chia đôi dự phòng.
 - **Xong khi:** phát và video xuất ra giống nhau; dự án cũ không đổi; undo được.
 
-### 2. 🌧 Hạt (mưa, tuyết, bụi, confetti, tia sao) — ✓ PR này (particles.js, test_hat)
+### 2. 🌧 Hạt (mưa, tuyết, bụi, confetti, tia sao) — ✓ PR #153 (particles.js, test_hat)
 - **Mục tiêu:** thả hiệu ứng hạt lên một đoạn frame.
 - **Giao diện:** thêm 1 nhóm trong bảng 🌈 Hiệu ứng đang có: 5 ô mẫu có hình xem trước, 3 thanh kéo (Số lượng, Tốc độ, Hướng gió), nút "Áp cho cả cảnh". Chấm nhỏ trên ảnh frame báo frame có hạt.
 - **Dữ liệu:** field frame mới `f.pt = { k, n, sp, wind, seed }`.
 - **Cách làm:** theo mẫu `fx/fire.js`. Vị trí hạt tính thuần từ `seed` + thời gian của frame (không lưu trạng thái, không `Math.random()` lúc vẽ), để tua, phát và xuất video ra cùng một hình. Hạt vẽ bằng code, không dùng ảnh.
 - **Xong khi:** tua tới frame bất kỳ thấy đúng hình như khi phát tới đó; gỡ được bằng 🧹 gỡ hiệu ứng (`fx-clear.js`).
 
-### 3. 📤 Xuất thêm định dạng
+### 3. 📤 Xuất thêm định dạng — ✓ PR này (export-formats.js, test_xuat_dinh_dang)
 - **Mục tiêu:** GIF và chuỗi PNG (ZIP) ngoài MP4.
 - **Giao diện:** trong hộp thoại xuất video đang có, thêm hàng chọn "Định dạng: MP4 · GIF · Chuỗi PNG". GIF có thêm chọn cỡ (480/720) và fps (10/12/15), hiện ước tính dung lượng.
 - **Cách làm:** dùng lại đúng hàm vẽ frame của xuất video. GIF: tự viết bộ mã hoá (bảng 256 màu + LZW) trong 1 file, chạy theo lô có `progress()`. PNG: dùng `project/zip.js`. WebM nền trong suốt: chỉ làm nếu trình duyệt hỗ trợ thật, kiểm tra trước, không được thì bỏ.

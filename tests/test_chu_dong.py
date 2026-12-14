@@ -70,7 +70,7 @@ async def main():
         check('GIF time windows for the moving text', len(wins) == 1 and abs(wins[0]['t0']) < 1e-6 and abs(wins[0]['t1'] - 1.5) < 1e-6)
         n = await pg.evaluate("""(async()=>{let n=0; const ge=gifEncoder; gifEncoder=(w,h)=>{const e=ge(w,h); const add=e.add; e.add=(d,c)=>{n++; return add(d,c)}; return e}; const dl=deliverFile; deliverFile=async()=>{}; await exportGif(320); gifEncoder=ge; deliverFile=dl; return n})()""")
         print('gif pictures', n)
-        check('GIF split while the text moves', n > 20)
+        check('GIF split while the text moves', n > 12)   # identical neighbouring pictures are merged (📤 export-formats.js), so fewer than 1 per 0.05 s
         # preview plays just the run
         await pg.click('#txPrev'); await pg.wait_for_timeout(300)
         check('preview plays the text run', await pg.evaluate("playing && playRange && playRange[0]===0 && playRange[1]===3"))
