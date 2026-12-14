@@ -70,7 +70,7 @@ function dwVarLine(ctx, st, fn) {   // one filled outline (left side, round end,
     let nx = a.y - b.y, ny = b.x - a.x; const l = Math.hypot(nx, ny) || 1, h = Math.max(0.3, st.w * per[i]) / 2; nx *= h / l; ny *= h / l;
     L.push({ x: Q[i].x + nx, y: Q[i].y + ny }); R.push({ x: Q[i].x - nx, y: Q[i].y - ny });
   }
-  ctx.beginPath(); ctx.fillStyle = st.c;
+  ctx.beginPath(); ctx.fillStyle = dwCol(st.c);
   if (st.closed) { L.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); R.reverse().forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); ctx.fill('evenodd'); return; }
   L.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
   for (let i = N - 1; i >= 0; i--) ctx.lineTo(R[i].x, R[i].y);
@@ -220,11 +220,11 @@ function dwDrawLayer(ctx, L, fn, opt, maskOnly) {   // maskOnly: just the filled
     if (st.fill && st.closed && pts.length > 2) {
       dwPath(ctx, pts, true, pk);
       for (const h of st.holes || []) { const hp = fn ? h.map(fn) : h; hp.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath(); }
-      ctx.fillStyle = maskOnly ? '#000' : st.fill; ctx.fill('evenodd');
+      ctx.fillStyle = maskOnly ? '#000' : dwCol(st.fill); ctx.fill('evenodd');
     }
     if (st.w > 0 && !maskOnly) {
       if (st.vw) dwVarLine(ctx, st, fn);
-      else { dwPath(ctx, pts, st.closed, pk); ctx.strokeStyle = st.c; ctx.lineWidth = st.w; ctx.stroke(); }
+      else { dwPath(ctx, pts, st.closed, pk); ctx.strokeStyle = dwCol(st.c); ctx.lineWidth = st.w; ctx.stroke(); }
     }
   }
 }
