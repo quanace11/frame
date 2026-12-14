@@ -139,13 +139,13 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Cách làm:** bảng KHÔNG chứa logic mới: chỉ gọi các hàm sửa đã có của từng tính năng. Một hàm `propsFor(selection)` trả về danh sách hàng `{ nhãn, kiểu, get, set }`; bảng vẽ từ danh sách đó. Bảng cũ vẫn giữ, mở từ nút "Thêm…" ở cuối bảng.
 - **Xong khi:** chọn 4 loại trên đều hiện đúng hàng; mọi chỉnh sửa undo được.
 
-#### 9. 📚 Một Kho chung có tìm kiếm (như Library của Animate) — ✓ (library.js, test_kho_chung)
+#### 9. 📚 Một Kho chung có tìm kiếm (như Library của Animate) — ✓ PR #166 (library.js, test_kho_chung)
 - **Vấn đề:** đang có nhiều kho riêng (Kho hình, Kho nhân vật, Kho bộ phận, nền vẽ sẵn, chuyển động đã lưu, symbol). Tôi không thấy ô tìm kiếm ở kho nào.
 - **Giao diện:** một cửa "📚 Kho" với các tab: Nhân vật · Bộ phận · Hình · Nền · Chuyển động · Symbol. Trên cùng có ô tìm theo tên, hàng "Dùng gần đây" và nút ⭐ yêu thích. Kéo thẻ từ kho thả thẳng vào khung vẽ (chạm 1 lần vẫn dùng được như cũ).
 - **Cách làm:** chỉ là lớp vỏ: mỗi tab gọi hàm liệt kê/hiển thị của kho cũ. "Gần đây" và ⭐ lưu trong IndexedDB theo máy, không lưu trong dự án.
 - **Xong khi:** mọi thứ trước đây thêm được từ kho cũ đều thêm được từ Kho chung; lối vào cũ vẫn chạy.
 
-#### 10. 🏷 Mốc trên dòng thời gian + vùng lặp
+#### 10. 🏷 Mốc trên dòng thời gian + vùng lặp — ✓ (markers.js, test_moc_vung_lap)
 - **Mục tiêu:** đánh dấu chỗ quan trọng và phát lặp một đoạn để chỉnh (Animate: frame label; Moho: marker).
 - **Giao diện:** chạm giữ trên thước thời gian → "🏷 Thêm mốc" (tên + màu). Mốc hiện là cờ nhỏ trên dòng frame và dòng âm thanh; chạm cờ để nhảy tới. Kéo 2 tay nắm trên thước để đặt vùng lặp; nút Phát chỉ phát trong vùng đó khi bật 🔁.
 - **Dữ liệu:** `S.marks = [{ id, at: frameId, name, col }]` (gắn theo id frame để không lệch khi chèn/xoá frame). Vùng lặp là trạng thái giao diện, không cần lưu.

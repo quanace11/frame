@@ -72,6 +72,7 @@ function atlDraw() {
   for (let s = Math.max(0, Math.floor(t0 / stepS) * stepS); s <= t1; s += stepS) { const px = X(s); x.fillRect(px, 14, 1, 5); x.fillText((Math.round(s * 100) / 100) + 's', px + 2, 14); }
   const bt = (S.audio && S.audio.music) ? musicBeats() : null;
   if (bt) { x.fillStyle = '#ffd23f'; for (const b of bt.times) { if (b < t0 || b > t1) continue; x.fillRect(X(b) - 0.5, ATL_RUL - 4, 1.5, 4); } }
+  mkAtlDraw(x, X, t0, t1, T, ATL_RUL);   // 🏷 flags on the ruler
   // film end
   x.fillStyle = 'rgba(255,255,255,.35)'; for (let y = ATL_RUL; y < h; y += 6) x.fillRect(X(tot), y, 1, 3);
   // clips

@@ -84,6 +84,8 @@ async def main():
         await pg.wait_for_timeout(300)
         n0 = await pg.evaluate("S.pp.parts.length")
         await drop(pg, 'asset:eyes:big', (560, 1300))
+        try: await pg.wait_for_function('S.pp.parts.length > %d' % n0, timeout=5000)   # encoding the new part can take a moment on a busy machine
+        except Exception: pass
         check('drop on a layer = attached to it', await pg.evaluate("S.pp.parts.length") == n0 + 1 and await pg.evaluate(ROOTS) == 1, await pg.evaluate("[S.pp.parts.length, lyrRoots().length]"))
         # Nhân vật tab: a saved character, dropped where you want it
         await pg.evaluate("(async()=>{await kitAdd(); const r=lyrRoots().find(r=>r.role==='torso'||S.pp.parts.some(q=>q.parent===r.id&&q.role)); const rid=ppCharOf(ppPart(ppSel))||ppSel; await charLibStore(S.pp.parts.filter(q=>(ppCharOf(q)||q.id)===rid),'Bé Ba')})()"); await pg.wait_for_timeout(800)
