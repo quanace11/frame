@@ -820,3 +820,76 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #pcBar #pcTime{color:#ff6b6b;font-weight:700;min-width:70px}
 #pcBar .chip{min-height:44px;min-width:88px}
 #app.pcRec #pcRecBtn{background:#e5484d33}
+/* 📐 Nhiều tỉ lệ + hàng đợi xuất (aspect.js) */
+.xrRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.xrMore{display:flex;flex-direction:column;gap:6px} .xrMore[hidden]{display:none}
+.xrPrevs{display:flex;gap:10px;overflow-x:auto;padding:2px 0}
+.xrFig{margin:0;display:flex;flex-direction:column;align-items:center;gap:3px;flex:none}
+.xrFig canvas{border-radius:6px;border:1px solid var(--line);background:#000;max-height:150px}
+.xrList{display:flex;flex-direction:column;gap:8px}
+.xrItem{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel2)}
+.xrItem.now{outline:2px solid var(--acc,#ffb21e)}
+.xrName{font-weight:700} .xrItem .chip{grid-column:2;grid-row:1/3;min-height:42px}
+.xrBar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden} .xrBar i{display:block;height:100%;width:0;background:var(--acc,#ffb21e);transition:width .2s}
+/* ✅ Kiểm tra trước khi xuất + 📱 Xem như trên điện thoại (preflight.js) */
+.pfBox{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);margin-bottom:6px}
+.pfBox.bad{border-color:#e0405e}
+.pfHead{display:flex;gap:8px;align-items:center;flex-wrap:wrap} .pfHead #pfPhoneBtn{margin-left:auto;min-height:42px}
+.pfList{display:flex;flex-direction:column;gap:4px;max-height:200px;overflow:auto}
+.pfRow{display:flex;gap:6px;align-items:center;font-size:13px} .pfRow .pfTxt{flex:1} .pfRow .chip{min-height:38px;flex:none}
+#pfPh{position:fixed;inset:0;z-index:300;background:#0b0b0f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none}
+.pfPhone{position:relative;border-radius:22px;overflow:hidden;background:#000;box-shadow:0 0 0 6px #222,0 10px 40px #000a;--pw:360px}
+.pfPhone canvas{width:100%;height:100%;display:block}
+.pfUi{position:absolute;inset:0;color:#fff;font:600 calc(var(--pw) * .036)/1.25 system-ui,sans-serif;text-shadow:0 1px 3px #000c}
+.pfUi.off>*:not(.pfPause){display:none}
+.pfTop{position:absolute;top:2.5%;right:4%;display:flex;gap:calc(var(--pw) * .06);font-size:calc(var(--pw) * .06)}
+.pfSide{position:absolute;right:2.5%;bottom:17%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--pw) * .04);font-size:calc(var(--pw) * .03);text-align:center}
+.pfSide span{display:flex;flex-direction:column;align-items:center;gap:2px} .pfSide b{display:flex;align-items:center;justify-content:center;width:calc(var(--pw) * .11);height:calc(var(--pw) * .11);border-radius:50%;background:#ffffff26;font-size:calc(var(--pw) * .055)}
+.pfDisc{width:calc(var(--pw) * .09);height:calc(var(--pw) * .09);border-radius:8px;background:linear-gradient(135deg,#888,#333);border:2px solid #fff}
+.pfBot{position:absolute;left:4%;right:20%;bottom:4.5%;display:flex;flex-direction:column;gap:4px}
+.pfChan{display:flex;align-items:center;gap:8px} .pfAva{width:calc(var(--pw) * .085);height:calc(var(--pw) * .085);border-radius:50%;background:linear-gradient(135deg,#ffb21e,#e0405e);flex:none}
+.pfSub{background:#fff;color:#000;text-shadow:none;border-radius:99px;padding:2px 10px;font-size:calc(var(--pw) * .032)}
+.pfCap{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .pfMus{font-weight:500;font-size:calc(var(--pw) * .032)}
+.pfBar{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff40} .pfBar i{display:block;height:100%;width:0;background:#ff0033}
+.pfPause{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--pw) * .2);height:calc(var(--pw) * .2);border-radius:50%;background:#0008;display:flex;align-items:center;justify-content:center;font-size:calc(var(--pw) * .09)}
+.pfPause[hidden]{display:none}
+.pfCtl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .pfCtl .chip{min-height:44px}
+/* ✂ Xuất một đoạn (range.js) */
+.xsRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .xsChips,.xsMk{display:contents}
+.xsMk select{min-height:42px;max-width:200px} #xsInfo.warn{color:#ff6b6b;font-weight:700}
+/* ===== 🔁 Vòng lặp hoàn hảo (loop.js) ===== */
+.lpWrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.lpPrev { display: flex; flex-direction: column; gap: 4px; align-items: center; }
+.lpPrev canvas { border-radius: 8px; background: #000; border: 1px solid var(--line, #444); }
+.lpCap { font-size: 12px; text-align: center; }
+.lpSide { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 8px; }
+.lpR { font-size: 13px; padding: 4px 8px; border-radius: 8px; background: var(--panel2, #2a2c33); }
+.lpR.ok { color: var(--ok, #7bd88f); }
+.lpR.bad { color: var(--warn, #ffcc66); }
+.lpChk[hidden] { display: none; }
+#pfPh .pfSeamL { align-self: center; font-size: 13px; padding: 0 8px; }
+
+/* 🏷 Kênh của tôi (brand.js) */
+.brWrap { display: flex; flex-direction: column; gap: 8px; }
+.brRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.brRow > span:first-child { min-width: 110px; font-weight: 600; }
+.brRow input#brName { flex: 1; min-width: 160px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
+.brCol { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--panel2); }
+.brLogo { height: 44px; max-width: 120px; object-fit: contain; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border-radius: 6px; }
+.brClip { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.brThumb { width: 54px; height: 96px; flex: none; border-radius: 8px; overflow: hidden; background: var(--panel2); display: grid; place-items: center; }
+.brThumb img { width: 100%; height: 100%; object-fit: cover; }
+.brInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.brBtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.brNew { display: flex; align-items: center; gap: 8px; margin: 6px 0; min-height: 42px; }
+.brNew input { width: 22px; height: 22px; }
+
+/* 🔊 Gợi ý tiếng động (sfx-suggest.js) */
+#sgBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; background: #20242f; border-top: 1px dashed #9aa6c4; }
+#sgBar[hidden] { display: none; }
+#sgBar .lbl { flex: 1; min-width: 160px; }
+/* 🥁 Xếp cảnh theo nhịp (beat-cuts.js) */
+.bcRows { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; margin-top: 6px; }
+.bcR { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 2px 8px; padding: 6px 8px; border-radius: 8px; background: #23262e; }
+.bcR.ok { background: #2a2f1f; box-shadow: inset 3px 0 #ffd23f; }
+.bcR .lbl { grid-column: 1 / -1; }

@@ -355,7 +355,7 @@ const SFX = {
   bonk: { label: 'Cốp', dur: 0.3 }, slap: { label: 'Bốp', dur: 0.25 }, bang: { label: 'Bùm', dur: 0.6 }, boom: { label: 'Nổ', dur: 1.2 }, crash: { label: 'Loảng xoảng', dur: 1.3 }, zap: { label: 'Điện giật', dur: 0.45 },
   splat: { label: 'Bẹp', dur: 0.35 }, poof: { label: 'Phụt khói', dur: 0.5 }, slide: { label: 'Huýt trượt', dur: 0.8 }, swirl: { label: 'Choáng vòng vòng', dur: 1.2 }, tweet: { label: 'Chim kêu', dur: 1.2 }, scuffle: { label: 'Đánh túi bụi', dur: 1.6 }, kick: { label: 'Sút bóng', dur: 0.3 },
   tvoff: { label: 'Tắt TV', dur: 0.9 }, tvon: { label: 'Bật TV', dur: 0.9 }, glitch: { label: 'Nhiễu rè', dur: 0.6 }, roar: { label: 'Hét giận', dur: 1.5 },
-  shutter: { label: 'Chụp ảnh', dur: 0.5 }, snaps: { label: 'Chụp liên tục', dur: 1.4 }, fire: { label: 'Lửa phừng', dur: 1.1 }
+  shutter: { label: 'Chụp ảnh', dur: 0.5 }, snaps: { label: 'Chụp liên tục', dur: 1.4 }, fire: { label: 'Lửa phừng', dur: 1.1 }, step: { label: 'Bước chân', dur: 0.2 }
 };
 const sfxCache = {};
 async function sfxBuffer(kind) {
@@ -386,6 +386,7 @@ async function sfxBuffer(kind) {
   if (kind === 'slide') { const o = oc.createOscillator(), v = oc.createOscillator(), vg = oc.createGain(), g = oc.createGain(); o.frequency.setValueAtTime(500, 0); o.frequency.exponentialRampToValueAtTime(1700, 0.35); o.frequency.exponentialRampToValueAtTime(420, 0.75); v.frequency.value = 7; vg.gain.value = 25; v.connect(vg).connect(o.frequency); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.35, 0.03); g.gain.setValueAtTime(0.35, 0.68); g.gain.exponentialRampToValueAtTime(0.0001, 0.78); o.connect(g).connect(out); o.start(); v.start(); }
   if (kind === 'tweet') { for (let i = 0; i < 7; i++) { const s = i * 0.16 + (i % 2) * 0.04, o = oc.createOscillator(), g = oc.createGain(); o.frequency.setValueAtTime(2600, s); o.frequency.exponentialRampToValueAtTime(3900, s + 0.05); o.frequency.exponentialRampToValueAtTime(2900, s + 0.08); envAt(g, s, 0.005, 0.45, 0.08); o.connect(g).connect(out); o.start(s); o.stop(s + 0.12); } }
   if (kind === 'swirl') { const o = oc.createOscillator(), v = oc.createOscillator(), vg = oc.createGain(), g = oc.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(900, 0); o.frequency.exponentialRampToValueAtTime(380, d); v.frequency.value = 9; vg.gain.value = 180; v.connect(vg).connect(o.frequency); g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(0.4, 0.05); g.gain.exponentialRampToValueAtTime(0.0001, d); o.connect(g).connect(out); o.start(); v.start(); }
+  if (kind === 'step') { thump(0, 120, 55, 0.5, 0.09); hiss(0, 0.07, 'lowpass', 1100, 0.3, 0.002); }   // 🦶 soft footstep (sfx-suggest.js)
   if (kind === 'splat') { hiss(0, 0.3, 'lowpass', 900, 0.9, 0.001); thump(0, 200, 60, 0.6, 0.2); }
   if (kind === 'poof') { const n = noise(d), f = oc.createBiquadFilter(), g = oc.createGain(); f.type = 'bandpass'; f.frequency.value = 700; f.Q.value = 0.7; g.gain.setValueAtTime(0.0001, 0); g.gain.exponentialRampToValueAtTime(1, 0.06); g.gain.exponentialRampToValueAtTime(0.0001, d); n.connect(f).connect(g).connect(out); n.start(); }
   if (kind === 'scuffle') { for (let i = 0; i < 11; i++) { const s = i * 0.14 + Math.random() * 0.05; thump(s, 140 + Math.random() * 80, 45, 0.45 + Math.random() * 0.2, 0.16); hiss(s, 0.06, 'lowpass', 1500 + Math.random() * 1500, 0.4); } hiss(0, d, 'bandpass', 500, 0.25, 0.1); }
@@ -453,11 +454,19 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
     const off = Math.min(o.c.off || 0, b.duration), skip = Math.max(0, offsetSec - o.st), len = Math.min(o.len, b.duration - off) - skip;
     if (len > 0.005) jobs.push([b, Math.max(0, o.st - offsetSec), off + skip, vol, len]);
   });
+  // 📺 the sound of each picture-in-picture piece, at its speed (pip.js)
+  await each(pipList(T), async o => {
+    const vol = o.c.vol ?? 1, src = pipSrc(o.c.s), sp = pipSp(o.c); if (vol <= 0.001 || !src || !src.buf || vtNoSound.has(src.buf)) return;
+    if (o.st + o.len <= offsetSec + 0.005 || o.st > totalSec) return;
+    let b; try { b = await decodeAB(ac, src.buf); } catch (e) { vtNoSound.add(src.buf); return; }
+    const skip = Math.max(0, offsetSec - o.st), off = Math.min((o.c.off || 0) + skip * sp, b.duration), fl = Math.min(pipFileLen(o.c), b.duration - (o.c.off || 0)) - skip * sp;
+    if (fl > 0.005) jobs.push([b, Math.max(0, o.st - offsetSec), off, vol, fl, null, 0, sp]);
+  });
   // transition sounds (📺 click, whoosh…) start with the transition itself, which can begin inside an earlier frame
   await each(trList(T), async x => { const kk = TR_KINDS[x.k].sfx; if (!x.snd || !kk || !SFX[kk]) return; const st = Math.max(0, x.k === 'tvoff' ? x.t0 + x.d * 0.05 : x.t0); if (st < offsetSec - 0.01 || st > totalSec) return; jobs.push([await sfxBuffer(kk), st - offsetSec, 0, 0.8, null]); });
   const now = ac.currentTime + lead;
-  for (const [buf, at, off, vol, dur, pts, skip] of jobs) {
-    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
+  for (const [buf, at, off, vol, dur, pts, skip, rate] of jobs) {
+    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; if (rate && rate !== 1) s.playbackRate.value = rate; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
   }
   return () => srcs.forEach(s => { try { s.stop(); } catch (e) {} });
 }

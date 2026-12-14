@@ -39,6 +39,7 @@ async function resolveProjectRefs(p, pid) {
   for (const f of p.frames || []) { f.png = await resolveRef(f.png); f.col = await resolveRef(f.col); }
   for (const P of p.panos || []) for (const L of P.layers || []) L.png = await resolveRef(L.png);
   if (p.audio) { for (const k of ['music', 'voice']) if (p.audio[k]) p.audio[k].buf = await resolveRef(p.audio[k].buf); for (const v of [...(p.audio.voices || []), ...(p.audio.musics || [])]) v.buf = await resolveRef(v.buf); }
+  if (p.pip) for (const v of p.pip.srcs || []) v.buf = await resolveRef(v.buf);
   if (p.bgVideo) { p.bgVideo.buf = await resolveRef(p.bgVideo.buf); for (const v of p.bgVideo.srcs || []) v.buf = await resolveRef(v.buf); }
   return p;
 }
@@ -71,10 +72,11 @@ async function saveProject() {
       v: 2, W, H, cur: S.cur,
       bgs: S.bgs.map(b => ({ id: b.id, png: ref('b:' + b.id, b.png) })),
       name: S.projName || 'Dự án', poses: S.poses || [], marks: S.marks || [],
-      frames: S.frames.map(f => ({ id: f.id, dur: f.dur, bgId: f.bgId, png: ref('f:' + f.id, f.png), col: ref('c:' + f.id, f.colPng), vec: f.vec, pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null })),
+      frames: S.frames.map(f => ({ id: f.id, dur: f.dur, bgId: f.bgId, png: ref('f:' + f.id, f.png), col: ref('c:' + f.id, f.colPng), vec: f.vec, pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null })),
       panos: (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => ({ id: L.id, name: L.name, k: L.k, png: ref('n:' + L.id, L.png) })) })),
       audio: A ? { ...A, music: slim(A.music), musics: (A.musics || []).map((v, k) => ({ ...v, buf: aref('m:mu' + (v.id || k), v.buf) })), voice: slim(A.voice), voices: (A.voices || []).map((v, k) => ({ ...v, buf: aref('m:v' + (v.id || k), v.buf) })) } : null,
       bgVideo: S.bgVideo ? { ...S.bgVideo, buf: ref('m:video', S.bgVideo.buf), srcs: S.bgVideo.srcs ? S.bgVideo.srcs.map(v => ({ ...v, buf: ref('m:vs' + v.id, v.buf) })) : undefined } : null,
+      pip: S.pip ? { clips: S.pip.clips, srcs: S.pip.srcs.map(v => ({ ...v, buf: ref('m:pv' + v.id, v.buf) })) } : null,
       pp: S.pp ? { parts: S.pp.parts.map(p => ({ ...ppPartMeta(p), png: p.png, alts: (p.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) } : null,
       rig: S.rig || null,
       ref: REF.c && REF.png ? { png: REF.png, cx: REF.cx, cy: REF.cy, scale: REF.scale, rot: REF.rot, opacity: REF.opacity, show: REF.show } : null
@@ -107,9 +109,9 @@ async function saveNow(maxMs = 8000) {
 async function loadProjectData(p) {
   W = p.W; H = p.H; setupWorkCanvases();
   S.bgs = p.bgs.map(b => ({ kind: 'bg', id: b.id, ver: 0, png: b.png || null, pngVer: 0, canvas: null }));
-  S.frames = p.frames.map(f => ({ kind: 'char', id: f.id, dur: f.dur, bgId: f.bgId, ver: 0, png: f.png || null, pngVer: 0, canvas: null, col: null, colPng: f.col || null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: f.vec || [], pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || undefined, tr: f.tr || undefined, tre: f.tre || undefined, ghost: f.ghost || undefined, bgs: f.bgs || undefined, sl: f.sl || undefined, flt: f.flt || undefined, gl: f.gl || undefined, pan: f.pan || undefined, fire: f.fire || undefined, pt: f.pt || undefined, sn: f.sn || undefined }));
+  S.frames = p.frames.map(f => ({ kind: 'char', id: f.id, dur: f.dur, bgId: f.bgId, ver: 0, png: f.png || null, pngVer: 0, canvas: null, col: null, colPng: f.col || null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: f.vec || [], pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || undefined, tr: f.tr || undefined, tre: f.tre || undefined, ghost: f.ghost || undefined, bgs: f.bgs || undefined, sl: f.sl || undefined, flt: f.flt || undefined, gl: f.gl || undefined, pan: f.pan || undefined, fire: f.fire || undefined, pt: f.pt || undefined, sn: f.sn || undefined, brand: f.brand || undefined }));
   S.panos = (p.panos || []).map(P => ({ ...P, layers: (P.layers || []).filter(L => L.png) })); PN_CV.clear(); await panoReady();
-  S.audio = p.audio || null; S.bgVideo = p.bgVideo || null; bgVideoSetup();
+  S.audio = p.audio || null; S.bgVideo = p.bgVideo || null; bgVideoSetup(); S.pip = p.pip && p.pip.clips && p.pip.clips.length ? p.pip : null; pipSetup();
   S.projName = p.name || S.projName || 'Dự án'; S.poses = p.poses || []; S.marks = Array.isArray(p.marks) ? p.marks : []; MK.loop = null;
   loaded.length = 0; loadedBg.length = 0; undoStack.length = 0; redoStack.length = 0; undoBytes = 0;
   if (S.bgs.length <= MAX_BG) for (const b of S.bgs) await ensureLoaded(b);   // more (e.g. video frames): loaded when shown
@@ -143,7 +145,7 @@ function newProject(w, h) {
   loaded.length = 0; undoStack.length = 0; redoStack.length = 0; undoBytes = 0;
   const b = newBgObj(); S.bgs = [b];
   const f = newFrameObj(b.id); S.frames = [f]; loaded.push(f);
-  clearRef(true); updateRefUI(); S.rig = null; S.pp = null; ppSetup = null; ppSel = null; S.audio = null; S.bgVideo = null; bgVideoSetup();
+  clearRef(true); updateRefUI(); S.rig = null; S.pp = null; ppSetup = null; ppSel = null; S.audio = null; S.bgVideo = null; bgVideoSetup(); S.pip = null; pipSetup();
   S.panos = []; PN_CV.clear(); S.marks = []; MK.loop = null;
   S.cur = 0; setLayer(S.lineLayer === 'vec' ? 'vec' : 'char'); resizeView(); drawThumb(f); buildStrip(); updUndoBtns(); requestRender(); scheduleSave(); histReset();
 }

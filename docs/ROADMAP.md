@@ -241,13 +241,13 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** kéo 2 góc trên của mỗi clip để to dần/nhỏ dần. Một công tắc "🔉 Tự hạ nhạc khi có lời" + mức hạ. Đường âm lượng vẽ đè lên sóng âm.
 - **Cách làm:** tính đường âm lượng thành 1 hàm dùng chung cho cả lúc phát (Web Audio gain) và lúc xuất video, để nghe thử giống file xuất.
 
-#### 22. 🎬 Clip video như một layer (cắt, tốc độ, hình trong hình)
+#### 22. 🎬 Clip video như một layer (cắt, tốc độ, hình trong hình) — ✓ PR này (video/pip.js, test_hinh_trong_hinh; dòng 📺 trên 🎚, khung 4 chấm + nút xoay trên khung, tốc độ 0.5/1/2×, bo góc, viền, tắt tiếng; bản 1: 1 đoạn hiện cùng lúc, file ≤ 200 MB)
 - **Kiểm tra trước:** `video/video-track.js` hiện dùng video làm NỀN và tách thành frame.
 - **Mục tiêu:** đặt đoạn video thật cạnh hoạt hình (vd. video phản ứng ở góc, nhân vật hoạt hình bình luận).
 - **Giao diện:** video là 1 dòng riêng trên dòng thời gian: kéo 2 đầu để cắt, chạm giữ → Tách đôi / Tốc độ (0.5×, 1×, 2×) / Tắt tiếng. Trên khung vẽ: kéo, phóng, xoay bằng khung 8 chấm như hình khác; chọn bo góc và viền.
 - **Rủi ro:** bộ nhớ trên tablet. Bản 1 giới hạn 1 clip hiện cùng lúc, và hỏi chủ dự án về giới hạn độ dài.
 
-#### 23. 📐 Một dự án, nhiều tỉ lệ + hàng đợi xuất
+#### 23. 📐 Một dự án, nhiều tỉ lệ + hàng đợi xuất — ✓ PR này (export/aspect.js, test_ti_le_xuat; hàng 📐 Tỉ lệ Gốc · 9:16 · 4:5 · 1:1 · 16:9 trong 🎬 Xuất video MP4, ✂ Cắt (khung vàng kéo được) / 🌫 Nền mờ, cảnh báo chữ bị cắt, hàng đợi `xrQueue` có tiến độ từng file + Huỷ, mỗi file 1 nút 💾)
 - **Kiểm tra trước:** dự án tạo theo cỡ cố định (`createProject(1080, 1920)`).
 - **Giao diện:** trong hộp thoại xuất: chọn 9:16 · 1:1 · 16:9. Với tỉ lệ khác gốc, hiện khung cắt kéo được trên bản xem trước + lựa chọn "Lấp 2 bên bằng nền mờ". Tick nhiều tỉ lệ → xuất lần lượt, có thanh tiến độ từng file và nút Huỷ.
 - **Cách làm:** không đổi `W`/`H` của dự án; chỉ đổi phép biến đổi ở bước vẽ ra khung xuất. Vùng an toàn và chữ phải kiểm tra lại theo tỉ lệ mới (cảnh báo nếu chữ bị cắt).
@@ -285,7 +285,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 
 ### G. Diễn hoạt nhanh
 
-#### 27. 🎬 Diễn trực tiếp (thu chuyển động khi đang phát) — ✓ (perf-capture.js, test_dien_truc_tiep; nút ⏺ `#pcRecBtn` cạnh ▶ khi Ghép + chọn nhân vật; kéo mảnh gốc = dời, mảnh khác = IK như kéo thường, nhiều ngón cùng lúc; hộp Giữ/Thu lại/Bỏ + thanh Làm mượt (RDP) + xem thử; 1 bước undo; thu quá cuối phim thì thêm frame; tối đa 30 s; chưa có: thu cả xương mềm `b`, đổi hình miệng/tay khi thu)
+#### 27. 🎬 Diễn trực tiếp (thu chuyển động khi đang phát) — ✓ PR #185 (perf-capture.js, test_dien_truc_tiep; nút ⏺ `#pcRecBtn` cạnh ▶ khi Ghép + chọn nhân vật; kéo mảnh gốc = dời, mảnh khác = IK như kéo thường, nhiều ngón cùng lúc; hộp Giữ/Thu lại/Bỏ + thanh Làm mượt (RDP) + xem thử; 1 bước undo; thu quá cuối phim thì thêm frame; tối đa 30 s; chưa có: thu cả xương mềm `b`, đổi hình miệng/tay khi thu)
 - **Ý tưởng từ:** Adobe Character Animator (record take).
 - **Kiểm tra trước:** tôi không thấy tính năng thu chuyển động theo thời gian thực.
 - **Mục tiêu:** thay vì đặt từng keyframe, người dùng bấm Thu, nhạc/giọng nói chạy, họ kéo tay/đầu nhân vật bằng ngón tay và app ghi lại.
@@ -359,7 +359,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 
 ### J. Xuất và kiểm tra
 
-#### 37. ✅ Kiểm tra trước khi xuất + xem như trên điện thoại
+#### 37. ✅ Kiểm tra trước khi xuất + xem như trên điện thoại — ✓ PR này (export/preflight.js, test_kiem_tra_xuat; ô ✅ Kiểm tra đầu hộp 🎬 Xuất video, luật = 1 hàm trong `PF_RULES`, `PF_SHORTS_MAX` = 180 giây (Shorts 3 phút), có 🔴 thì hỏi Sửa lại / Vẫn xuất, 📱 `pfPhone`)
 - **Kiểm tra trước:** tôi không thấy bước kiểm tra nào trước khi xuất. Vùng an toàn Shorts đã có ở `render/render.js`.
 - **Mục tiêu:** bắt lỗi dễ thấy trước khi mất vài phút xuất rồi mới phát hiện.
 - **Giao diện:** khi bấm Xuất, hiện danh sách ngắn, mỗi dòng có nút "Tới chỗ đó":
@@ -369,30 +369,30 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Cách làm:** mỗi luật là 1 hàm nhỏ trả về `{ mức, chữ, frameId }`; thêm luật mới dễ dàng. Thời lượng đọc chữ: tối thiểu khoảng 0,3 giây cho mỗi từ.
 - **Lưu ý:** giới hạn độ dài Shorts thay đổi theo thời gian; để thành 1 hằng số ở đầu file và hỏi chủ dự án con số đang dùng.
 
-#### 38. ✂ Xuất một đoạn + xuất sprite sheet
+#### 38. ✂ Xuất một đoạn + xuất sprite sheet — ✓ PR này (export/range.js + export/sprite.js, test_xuat_mot_doan; hàng ✂ Xuất đoạn trong hộp 🎬 Xuất video: Cả phim / Cảnh này / Frame đã chọn / Vùng lặp 🔁 / Từ mốc tới mốc, áp cho MP4 (cả âm thanh), GIF, PNG; 🧩 Sprite sheet = PNG lưới + JSON kiểu TexturePacker, nền trong suốt, cắt sát theo khung chung)
 - **Kiểm tra trước:** không thấy xuất theo đoạn hay sprite sheet.
 - **Giao diện:** trong hộp thoại xuất: "Xuất: Cả video · Cảnh đang chọn · Từ mốc… đến mốc…" (dùng mốc và vùng lặp của mục 10). Thêm định dạng "Sprite sheet" cho người làm game: 1 ảnh PNG lưới các frame nền trong suốt + 1 file JSON (vị trí từng ô, thời lượng).
 - **Cách làm:** dùng lại hàm vẽ frame của xuất video; đóng gói bằng `project/zip.js`.
 
-#### 39. 🔁 Vòng lặp hoàn hảo
+#### 39. 🔁 Vòng lặp hoàn hảo — ✓ PR này (export/loop.js, test_vong_lap; Menu → Xuất → 🔁 Vòng lặp hoàn hảo: đo chỗ lệch cuối/đầu, ảnh xem trước frame cuối đè mờ frame đầu, 🔁 Xem nối vòng = khung điện thoại phát 0,5/1/2 giây cuối rồi nhảy về đầu, ✓ Làm khớp = tư thế + chỗ đứng + camera + 🥁 dừng đúng nhịp, 1 bước undo)
 - **Mục tiêu:** Shorts tự phát lại; video nối đầu–cuối mượt thì người xem coi lâu hơn.
 - **Giao diện:** nút "🔁 Xem nối vòng": phát 1 giây cuối rồi nhảy ngay về 1 giây đầu, lặp lại. Nút "Làm khớp": chép tư thế nhân vật và camera của frame đầu vào frame cuối (có xem trước, 1 bước undo), và gợi ý điểm cắt nhạc đúng nhịp gần nhất (`audio/beats.js`).
 
 ### K. Sản xuất video
 
-#### 40. 🏷 Bộ nhận diện kênh (mở đầu, kết thúc, logo, màu, chữ)
+#### 40. 🏷 Bộ nhận diện kênh (mở đầu, kết thúc, logo, màu, chữ) — ✓ (brand.js, test_kenh_cua_toi; Menu → Xuất → 🏷 Kênh của tôi; mở đầu/kết thúc lưu thành ảnh phẳng + chữ còn sửa được; mang sang máy khác bằng 📤 file `.fsbrand.json`, chưa đi kèm ☁ đồng bộ)
 - **Kiểm tra trước:** đã có `export/logo.js` (logo kênh) và `export/cover.js` (ảnh bìa). Tôi không thấy mở đầu/kết thúc dùng lại được.
 - **Mục tiêu:** mọi video của kênh trông cùng một nhà, không phải dựng lại mỗi lần.
 - **Giao diện:** Menu → "🏷 Kênh của tôi": chọn logo, 3 màu chính, kiểu chữ tiêu đề; lưu 1 "Mở đầu" và 1 "Kết thúc" lấy từ các frame đang chọn. Khi tạo dự án mới: ô tick "Thêm mở đầu và kết thúc của kênh". Sửa bộ nhận diện KHÔNG tự đổi video cũ (tránh bất ngờ); có nút "Cập nhật" riêng trong từng dự án.
 - **Dữ liệu:** lưu theo máy trong IndexedDB (khoá riêng, không nằm trong dự án), có đi kèm ☁ đồng bộ và xuất/nhập thành 1 file để mang sang máy khác.
 
-#### 41. 🔊 Tự thêm tiếng động theo chuyển động
+#### 41. 🔊 Tự thêm tiếng động theo chuyển động — ✓ (sfx-suggest.js, test_goi_y_tieng_dong; thêm tiếng 🦶 Bước chân vào bộ SFX; bóng = đoạn 🔥 vệt lửa, vì đường bóng ⚽ đã tự gắn tiếng sút)
 - **Kiểm tra trước:** đã có bộ `SFX` (`fx/text-camera.js`) và gắn tiếng theo hiệu ứng (`anim-fx.js`).
 - **Mục tiêu:** bước chân có tiếng, cú sút có tiếng, chuyển cảnh có tiếng "vút", không phải đặt tay.
 - **Giao diện:** nút "🔊 Gợi ý tiếng động" trên dòng âm thanh. App quét video và đề xuất từng tiếng dưới dạng ô mờ trên dòng thời gian: bàn chân chạm đất (từ `gait.js`), bóng chạm/nảy, chuyển cảnh, chữ bật ra, camera rung. Chạm ô để nghe thử, vuốt để bỏ, "Nhận tất cả" để giữ. Tiếng đã nhận là clip thường, sửa được.
 - **Cách làm:** mỗi nguồn sự kiện là 1 hàm trả về `[{ thời điểm, loại }]`. Không tự thêm khi chưa được đồng ý.
 
-#### 42. 🥁 Cắt cảnh theo nhịp nhạc
+#### 42. 🥁 Cắt cảnh theo nhịp nhạc — ✓ (beat-cuts.js, test_cat_canh_theo_nhip; nút 🎬 Xếp cảnh theo nhịp… tab 🎵 Âm thanh + Menu → Sửa; 🎚 đã hút clip vào nhịp từ trước, nay vạch nhịp sáng lên khi hút)
 - **Kiểm tra trước:** `audio/beats.js` đã tìm nhịp; xem đã có hút frame/cảnh vào nhịp chưa.
 - **Giao diện:** công tắc 🧲 "Hút vào nhịp" khi kéo mép cảnh, mép clip, chữ và chuyển cảnh trên dòng thời gian (vạch nhịp sáng lên khi hút). Nút "Xếp cảnh theo nhịp": giãn/co thời lượng các cảnh để điểm cắt rơi đúng nhịp gần nhất, có xem trước và hoàn tác.
 - **Cách làm:** chỉ đổi `dur` của frame; không thêm, không xoá frame. Giới hạn mức đổi (vd. tối đa ±20%) để chuyển động không bị méo.

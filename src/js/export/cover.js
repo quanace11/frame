@@ -66,78 +66,80 @@ async function coverAsFrame(img) {
   await drawThumb(f); buildStrip(); await selectFrame(0); scheduleSave(); toast('Đã thêm ảnh bìa làm frame đầu (0,5 giây)');
 }
 /* --- video export (MediaRecorder, real time) --- */
-async function exportVideo() {
+// q = called by the 📐 export queue (aspect.js): {msg, isCancelled}; then no own progress window / done dialog, the result is returned
+async function exportVideo(q) {
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
-  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast('Trình duyệt này không quay video được — dùng Xuất ZIP', 4000); return; }
+  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast('Trình duyệt này không quay video được — dùng Xuất ZIP', 4000); return null; }
   const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-  const mime = types.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) { toast('Không có định dạng video hỗ trợ'); return; }
+  const mime = types.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) { toast('Không có định dạng video hỗ trợ'); return null; }
   const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
   try { await document.fonts.load('100px Bangers'); } catch (e) {}
   await panoReady();
   let cancelled = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="dlg" style="max-width:360px;text-align:center"><h3>Đang xuất video…</h3><div class="body" id="vxMsg">Chuẩn bị frame…</div><div class="btns" style="justify-content:center"><button class="btn" id="vxCancel">Huỷ</button></div></div>';
-  document.body.append(ov); const msg = t => ov.querySelector('#vxMsg').textContent = t; ov.querySelector('#vxCancel').onclick = () => { cancelled = true; };
+  if (!q) document.body.append(ov); const msg = q ? q.msg : t => ov.querySelector('#vxMsg').textContent = t; ov.querySelector('#vxCancel').onclick = () => { cancelled = true; };
+  const isCancelled = () => cancelled || !!(q && q.isCancelled());
   const doneDlg = async (blob, ext, total, fast) => {
-    S.exported = true;
+    S.exported = true; if (q) return { blob, ext, total, fast };
     await modal({ title: 'Video đã xong 🎉', html: `<p>${total.toFixed(1)} giây · ${(blob.size / 1048576).toFixed(1)} MB · ${ext.toUpperCase()}${fast ? ' · ⚡ xuất nhanh' : ''}</p>${ext === 'webm' ? '<p class="lbl" style="font-size:12px">Trình duyệt này chỉ quay được WebM. YouTube/TikTok đều nhận WebM; nếu cần MP4 hãy gửi file cho Claude chuyển.</p>' : ''}`,
       buttons: [{ label: 'Đóng', value: null }, { label: 'Lưu video', primary: true, action: async () => { await deliverFile(blob, `${(S.projName || 'video').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'video'}-${stamp()}.${ext}`); } }] });
   };
   if ((!S.bgVideo || vtOn()) && S.fastVideo !== false) {
     try {
-      const fb = await exportVideoFast(msg, () => cancelled);
-      if (fb) { ov.remove(); await doneDlg(fb, 'mp4', frameStartTimes()[S.frames.length], true); return; }
-    } catch (e) { if (e.message === 'cancel') { ov.remove(); toast('Đã huỷ xuất video'); return; } console.error(e); msg('Xuất nhanh lỗi, chuyển sang quay thường…'); }
+      const fb = await exportVideoFast(msg, isCancelled);
+      if (fb) { ov.remove(); const [s0, s1] = xsSpan(); return doneDlg(fb, 'mp4', s1 - s0, true); }
+    } catch (e) { if (e.message === 'cancel') { ov.remove(); if (!q) toast('Đã huỷ xuất video'); return null; } console.error(e); msg('Xuất nhanh lỗi, chuyển sang quay thường…'); }
   }
   try {
-    const blobs = [], live = ppSmoothOn();
+    const blobs = [], live = ppSmoothOn(), [ia, ib] = xsIdx();   // ✂ only the chosen part (range.js)
     const tmp = makeCanvas(), tx = tmp.getContext('2d');
-    for (let i = 0; i < S.frames.length; i++) {
-      if (cancelled) throw new Error('cancel');
-      msg(`Chuẩn bị frame ${i + 1}/${S.frames.length}`); const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
-      drawFrameBase(tx, f, bg, live); evictSoon(); blobs.push(await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
+    for (let i = ia; i <= ib; i++) {
+      if (isCancelled()) throw new Error('cancel');
+      msg(`Chuẩn bị frame ${i - ia + 1}/${ib - ia + 1}`); const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
+      drawFrameBase(tx, f, bg, live); evictSoon(); blobs[i] = (await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
     }
     tmp.width = 0;
-    const out = makeCanvas(), ox = out.getContext('2d'), stream = out.captureStream(30);
+    const [ow, oh] = xrOut(), out = makeCanvas(ow, oh), ox = out.getContext('2d'), stream = out.captureStream(30);   // 📐 other ratio: aspect.js
     const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
-    const T = frameStartTimes(), total = T[T.length - 1];
+    const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta;
     let vid = null;
     if (S.bgVideo && !vtOn()) {
       vid = document.createElement('video'); vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = !S.bgVideo.audio; vid.src = bgVid.url || URL.createObjectURL(new Blob([S.bgVideo.buf], { type: S.bgVideo.type || 'video/mp4' }));
       vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(vid);
       await new Promise(r => { if (vid.readyState >= 2) r(); else { vid.onloadeddata = r; vid.onerror = r; } });
-      try { vid.currentTime = (S.bgVideo.offset || 0) % (vid.duration || 1); } catch (e) {}
+      try { vid.currentTime = ((S.bgVideo.offset || 0) + ta) % (vid.duration || 1); } catch (e) {}
       await new Promise(r => { vid.onseeked = r; setTimeout(r, 800); });
     }
-    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio();
+    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
     if (vid && S.bgVideo.audio) { try { const src = ac.createMediaElementSource(vid), g = ac.createGain(); g.gain.value = S.bgVideo.vol ?? 0.7; src.connect(g).connect(dest); } catch (e) { console.error(e); } }
     if (hasAudio) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: VX_BITRATE }), chunks = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const done = new Promise(r => rec.onstop = r);
-    const rts = trSrcCache(live); await rts.prep(0, T);
-    let bmp = await createImageBitmap(blobs[0]), bmpI = 0, nextP = blobs[1] ? createImageBitmap(blobs[1]) : null;
-    drawFrameFx(ox, 0, bmp, 0, 0, vid, live ? ppLiveOver(0, 0, false) : null);
+    const rts = trSrcCache(live); await rts.prep(ta, T);
+    let bmp = await createImageBitmap(blobs[ia]), bmpI = ia, nextP = blobs[ia + 1] ? createImageBitmap(blobs[ia + 1]) : null;
+    xrDraw(ox, x => drawFrameFx(x, ia, bmp, ta, 0, vid, live ? ppLiveOver(ia, 0, false) : null));
     if (vid) { try { await vid.play(); } catch (e) {} }
-    if (vtOn()) { await vtSeekAt(0); vtPlayTick(0); }
-    rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, 0, total);
+    if (vtOn()) { await vtSeekAt(ta); vtPlayTick(ta); }
+    rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, ta, tb);
     const t0 = performance.now();
     await new Promise(resolve => {
       const tick = async () => {
-        if (cancelled) { resolve(); return; }
-        const t = (performance.now() - t0) / 1000;
-        if (t >= total + 0.15) { resolve(); return; }
-        let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
+        if (isCancelled()) { resolve(); return; }
+        const t = ta + (performance.now() - t0) / 1000;
+        if (t >= tb + 0.15) { resolve(); return; }
+        let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0 || i > ib) i = ib;
         if (i !== bmpI) { bmp.close && bmp.close(); bmp = nextP && i === bmpI + 1 ? await nextP : await createImageBitmap(blobs[i]); bmpI = i; nextP = blobs[i + 1] ? createImageBitmap(blobs[i + 1]) : null; }
-        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); drawFrameFx(ox, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null);
-        msg(`Đang quay ${t.toFixed(1)} / ${total.toFixed(1)} giây`);
+        await rts.prep(t, T); if (vtOn()) vtPlayTick(t); pipPlayTick(t); xrDraw(ox, x => drawFrameFx(x, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null));
+        msg(`Đang quay ${(t - ta).toFixed(1)} / ${total.toFixed(1)} giây`);
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
-    rts.done(); rec.stop(); stopAudio(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0;
+    rts.done(); rec.stop(); stopAudio(); pipPauseAll(); if (vid) { vid.pause(); vid.remove(); } if (vtOn()) { vtPauseAll(); bgVideoSync(true); } await done; ac.close(); stream.getTracks().forEach(t => t.stop()); out.width = 0;
     ov.remove();
-    if (cancelled) { toast('Đã huỷ xuất video'); return; }
+    if (isCancelled()) { if (!q) toast('Đã huỷ xuất video'); return null; }
     const blob = new Blob(chunks, { type: mime.split(';')[0] });
-    await doneDlg(blob, ext, total, false);
-  } catch (e) { ov.remove(); if (e.message !== 'cancel') { console.error(e); toast('Lỗi xuất video: ' + e.message, 4000); } else toast('Đã huỷ'); }
+    return doneDlg(blob, ext, total, false);
+  } catch (e) { ov.remove(); if (q && e.message !== 'cancel') throw e; if (e.message !== 'cancel') { console.error(e); toast('Lỗi xuất video: ' + e.message, 4000); } else if (!q) toast('Đã huỷ'); return null; }
 }

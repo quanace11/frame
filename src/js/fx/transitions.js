@@ -194,6 +194,7 @@ async function renderFinalFrame(ctx, i, base, tIn = 0, withTr = false) {
   const bx = base.getContext('2d'); drawFrameBase(bx, f, bg);
   if (vtOn()) await vtSeekAt(frameStartTimes()[i] + tIn);
   else if (S.bgVideo && bgVid.ready) { const v = bgVid.el; try { v.currentTime = bgVideoTimeAt(i); await new Promise(r => { v.onseeked = r; setTimeout(r, 600); }); } catch (e) {} }
+  if (pipOn()) await pipSeekAt(frameStartTimes()[i] + tIn);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore();
   trSkip = !withTr; try { drawFrameFx(ctx, i, base, frameStartTimes()[i] + tIn, tIn); } finally { trSkip = false; }
 }
@@ -219,7 +220,7 @@ const fontsReady = () => Promise.all([document.fonts && document.fonts.load ? do
 let PNG_ZIP_PART = (navigator.deviceMemory || 4) >= 8 ? 400e6 : 150e6;
 async function exportPngSeq() {
   if (exportBusy) return; exportBusy = true;
-  const big = makeCanvas(), bctx = big.getContext('2d'), base = makeCanvas(), n = S.frames.length, enc = new TextEncoder(), st = stamp();
+  const big = makeCanvas(), bctx = big.getContext('2d'), base = makeCanvas(), enc = new TextEncoder(), st = stamp();
   let files = [], bytes = 0, part = 0, pm = xfProgress('Đang xuất ảnh…');
   const flush = async last => {
     part++; const blob = makeZip(files); files = []; bytes = 0; pm.close(); pm = null;
@@ -233,14 +234,15 @@ async function exportPngSeq() {
   };
   try {
     let list = 'frame\tthoi_luong_ms\n';
-    for (let i = 0; i < n; i++) {
+    const [ia, ib] = xsIdx();   // ✂ only the chosen part (range.js)
+    for (let i = ia; i <= ib; i++) {
       if (pm.stopped) { pm.close(); toast('Đã huỷ xuất ảnh', 1800); return; }
-      pm.set(`Đang xuất ảnh ${i + 1}/${n}…`); await new Promise(r => setTimeout(r, 0));
+      pm.set(`Đang xuất ảnh ${i - ia + 1}/${ib - ia + 1}…`); await new Promise(r => setTimeout(r, 0));
       await renderFinalFrame(bctx, i, base);
       const name = `frame_${String(i + 1).padStart(4, '0')}.png`, data = new Uint8Array(await (await toBlob(big)).arrayBuffer());
       files.push({ name, data }); bytes += data.length; list += `${name}\t${S.frames[i].dur}\n`;
       evictSoon();
-      if (bytes >= PNG_ZIP_PART && i < n - 1 && !(await flush(false))) return;
+      if (bytes >= PNG_ZIP_PART && i < ib && !(await flush(false))) return;
     }
     files.push({ name: 'thoi-luong.txt', data: enc.encode(list) });
     await flush(true);

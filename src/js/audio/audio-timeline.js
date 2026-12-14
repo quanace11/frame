@@ -5,7 +5,7 @@
 var atlDrag = null, atlSel = null, atlLay = null, atlRaf = 0;
 const atl = { pps: 0, x0: 0, ph: null, snap: true, pinch: null, ptrs: new Map() };
 const ATL_RUL = 24, ATL_PAD = 8; let ATL_LANE = 36;   // ATL_LANE grows with the frame-bar size (tlScaleSet)
-const ATL_TRK = [['video', '🎞 Video'], ['music', '🎵 Nhạc'], ['voice', '🎤 Giọng'], ['sfx', '🔊 Tiếng động']];
+const ATL_TRK = [['video', '🎞 Video'], ['pip', '📺 Hình trong hình'], ['music', '🎵 Nhạc'], ['voice', '🎤 Giọng'], ['sfx', '🔊 Tiếng động']];
 const ATL_VCOL = ['#ffb21e', '#5be37d', '#ff7ad9', '#7fd8ff'];
 const atlOpen = () => { const el = document.getElementById('atl'); return !!(el && !el.hidden); };
 const atlX = t => ATL_PAD + (t - atl.x0) * atl.pps;
@@ -15,8 +15,10 @@ function atlClips() {
   musicClips().forEach(c => out.push({ c, kind: 'music', name: c.name || 'Nhạc', col: '#4aa3ff' }));
   voiceClips().forEach(c => { if (!vb.has(c.buf)) vb.set(c.buf, ATL_VCOL[vb.size % ATL_VCOL.length]); out.push({ c, kind: 'voice', name: c.name || 'Giọng', col: vb.get(c.buf) }); });
   (A.sfx || []).forEach(x => out.push({ c: x, kind: 'sfx', name: (SFX[x.kind] || {}).label || x.kind, col: '#b48cff' }));
+  sgClips(out);   // 💡 suggested sounds (sfx-suggest.js)
   const clips = [];
   for (const v of vtList()) { const src = vtSrc(v.c.s) || {}; clips.push({ c: v.c, kind: 'video', name: (v.c.vol ?? 1) > 0.001 ? src.name || 'Video' : '🔇 ' + (src.name || 'Video'), col: '#ff8a3d', st: v.st, len: v.len, off: v.c.off || 0, sd: src.dur || null, src }); }
+  for (const p of pipList(T)) { const src = pipSrc(p.c.s) || {}; clips.push({ c: p.c, kind: 'pip', name: ((p.c.vol ?? 1) > 0.001 ? '' : '🔇 ') + (pipSp(p.c) !== 1 ? pipSp(p.c) + '× ' : '') + (src.name || 'Video'), col: '#e05cff', st: p.st, len: p.len, off: p.c.off || 0, sd: src.dur || null, src }); }   // 📺 (pip.js)
   for (const o of out) {
     if (!o.c.id) o.c.id = newId();
     o.st = clipStart(o.c, o.kind, T); if (o.st == null) continue;
@@ -27,6 +29,7 @@ function atlClips() {
   const rows = []; let y = ATL_RUL;
   for (const [k, label] of ATL_TRK) {
     const cs = clips.filter(o => o.kind === k).sort((a, b) => a.st - b.st), ends = [];
+    if (k === 'pip' && !cs.length) continue;   // 📺 row only when there is a picture-in-picture clip (keeps the bar short)
     for (const o of cs) { let l = ends.findIndex(e => e <= o.st + 1e-3); if (l < 0) { l = ends.length; ends.push(0); } ends[l] = o.st + o.len; o.lane = l; }
     const n = Math.max(1, ends.length); cs.forEach(o => { o.y = y + o.lane * ATL_LANE; });
     rows.push({ k, label, y, n }); y += n * ATL_LANE;
@@ -81,9 +84,10 @@ function atlDraw() {
   for (const o of L.clips) {
     const st = vdrag && vdrag.o.c === o.c ? vdrag.vx : o.st, a = X(st), b = X(st + o.len); if (b < -2 || a > w + 2) continue;
     const y = o.y + 3, hh = ATL_LANE - 6, sel = o.c.id === atlSel;
+    if (o.ghost) { sgDrawOne(x, o, a, b, y, hh); continue; }   // 💡 suggestion (sfx-suggest.js)
     x.save(); x.beginPath(); x.roundRect ? x.roundRect(a, y, Math.max(3, b - a), hh, 6) : x.rect(a, y, Math.max(3, b - a), hh); x.clip();
     x.fillStyle = o.col + '40'; x.fillRect(a, y, b - a, hh);
-    if (o.kind === 'video') {   // little pictures of the piece, as in a video editor
+    if (o.kind === 'video' || o.kind === 'pip') {   // little pictures of the piece, as in a video editor
       const th = vtThumbs(o.src), tw = th.pics.find(Boolean) ? th.pics.find(Boolean).width / 2 : hh * 1.6;
       for (let px = a; px < b; px += tw) {
         if (px + tw < 0 || px > w) continue; const st = o.off + atlT(px) - atlT(a), pic = th.pics[Math.min(th.pics.length - 1, Math.floor(st / th.step))] || th.pics[Math.floor(st / th.step)];
@@ -110,6 +114,7 @@ function atlDraw() {
   // track names (stay at the left edge)
   x.font = '10px system-ui,sans-serif'; x.textBaseline = 'bottom';
   for (const r of L.rows) { const tw = x.measureText(r.label).width; x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, r.y + r.n * ATL_LANE - 14, tw + 8, 14); x.fillStyle = '#c9cede'; x.fillText(r.label, 4, r.y + r.n * ATL_LANE - 2); }
+  bcBeatHitDraw(x, X, h);   // 🥁 beat line a dragged edge snapped to (beat-cuts.js)
   // red playhead
   const pxh = X(ph); x.fillStyle = '#ff3b4f'; x.fillRect(pxh - 1, 0, 2, h); x.beginPath(); x.moveTo(pxh - 6, 0); x.lineTo(pxh + 6, 0); x.lineTo(pxh, 7); x.fill();
   if (playing && !atlRaf) atlRaf = requestAnimationFrame(() => { atlRaf = 0; if (playing) atlDraw(); });
@@ -123,6 +128,7 @@ function atlSync() {
   document.getElementById('atlSnap').classList.toggle('on', atl.snap);
   const v = o ? o.c.vol ?? (o.kind === 'music' ? 0.6 : o.kind === 'sfx' ? 0.9 : 1) : 1, isV = !!(o && o.kind === 'video');
   for (const id of ['atlVFit', 'atlVMute']) document.getElementById(id).hidden = !isV;
+  pipBarSync(o); if (o && o.kind === 'pip') { const m = document.getElementById('atlVMute'); m.hidden = false; m.textContent = (o.c.vol ?? 1) > 0.001 ? '🔊 Có tiếng' : '🔇 Tắt tiếng'; }
   if (isV) { document.getElementById('atlVFit').textContent = o.c.fit === 'contain' ? '⬛ Vừa khung' : '🔳 Lấp đầy'; document.getElementById('atlVMute').textContent = (o.c.vol ?? 1) > 0.001 ? '🔊 Có tiếng' : '🔇 Tắt tiếng'; }
   document.getElementById('atlFrHere').disabled = !vtOn(); auDuckSync();
   document.getElementById('atlVol').value = Math.round(v * 100); document.getElementById('atlVolVal').textContent = o ? Math.round(v * 100) + '%' : '';
@@ -140,6 +146,7 @@ function atlSnapT(t, self) {
   for (const o of atlLay.clips) if (o.c !== self) c.push(o.st, o.st + o.len);
   const bt = S.audio && S.audio.music ? musicBeats() : null; if (bt) c.push(...bt.times);
   let best = t, bd = lim; for (const v of c) { const dd = Math.abs(v - t); if (dd < bd) { bd = dd; best = v; } }
+  if (bt && bd < lim && bt.times.includes(best)) atl.beatHit = best;
   return { t: best, d: bd < lim ? bd : Infinity };
 }
 function atlHit(px, py) {
@@ -156,9 +163,11 @@ function atlHit(px, py) {
 }
 function atlDragMove(dx) {
   const g = atlDrag, o = g.o, c = o.c, T = atlLay.T, dt = dx / atl.pps;
+  atl.beatHit = null;
   if (g.mode === 'pan') { atl.x0 = Math.max(-0.2, g.xs0 - dt); return; }
   if (g.mode === 'fi' || g.mode === 'fo') { auFadeDrag(g, dt); return; }   // 🎚 fade dots (volume.js)
   if (o.kind === 'video') { vtDragMove(g, c, dt); return; }
+  if (o.kind === 'pip') { pipDragMove(g, c, dt); return; }
   if (g.mode === 'm') {
     let t = Math.max(0, g.st0 + dt); const s1 = atlSnapT(t, c), s2 = atlSnapT(t + g.len0, c);
     if (s1.d <= s2.d && s1.d < Infinity) t = s1.t; else if (s2.d < Infinity) t = s2.t - g.len0;
@@ -191,7 +200,7 @@ function vtDragMove(g, c, dt) {
   }
   vtFitFrames();
 }
-function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(); fxSyncBar(); scheduleSave(); atlDraw(); if (msg) toast(msg, 2200); }
+function atlChanged(msg) { if (vtOn()) vtAfterEdit(); if (S.pip) pipAfterEdit(); waveKey = ''; updateWaves(); fxSyncBar(); scheduleSave(); atlDraw(); if (msg) toast(msg, 2200); }
 { const cv = document.getElementById('atlCv');
   const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => {
@@ -205,6 +214,7 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(
     if (atl.ptrs.size > 2) return;
     if (playing) stopPlay();
     const [px, py] = loc(e), fh = py > ATL_RUL ? auFadeHit(px, py) : null, hit = fh || (py > ATL_RUL ? atlHit(px, py) : null);
+    if (hit && hit.o.ghost) { sgDown(e, hit.o); return; }   // 💡 suggestion: tap = listen, swipe = drop (sfx-suggest.js)
     if (fh) atlDrag = { o: fh.o, mode: fh.mode, x0: e.clientX, fi0: +fh.o.c.fi || 0, fo0: +fh.o.c.fo || 0, len0: fh.o.len, moved: false };
     else if (hit) {
       atlSel = hit.o.c.id;
@@ -222,6 +232,7 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(
   const up = e => {
     if (!atl.ptrs.has(e.pointerId)) return; atl.ptrs.delete(e.pointerId);
     if (atl.pinch) { if (atl.ptrs.size < 2) atl.pinch = null; return; }
+    if (SG.drag) { sgUp(e); return; }
     const g = atlDrag; atlDrag = null; if (!g) return;
     if (g.mode === 'pan' && !g.moved) {   // tap on an empty spot / the ruler: put the playhead there and show that frame
       const T = frameStartTimes(), t = clamp(atlT(g.px), 0, Math.max(0, T[T.length - 1] - 1e-3)); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t) i++;
@@ -236,9 +247,10 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(
     atlDraw(); }, { passive: false });
   new ResizeObserver(() => atlDraw()).observe(cv); }
 // the arrays a clip lives in
-function atlList(kind, create) { S.audio = S.audio || {}; const A = S.audio; if (kind === 'sfx') return A.sfx = A.sfx || []; if (kind === 'voice') return A.voices = A.voices || []; return A.musics = A.musics || []; }
+function atlList(kind, create) { if (kind === 'pip') return S.pip.clips; S.audio = S.audio || {}; const A = S.audio; if (kind === 'sfx') return A.sfx = A.sfx || []; if (kind === 'voice') return A.voices = A.voices || []; return A.musics = A.musics || []; }
 function atlRemove(o) {
   if (o.kind === 'video') { const arr = S.bgVideo.clips; arr.splice(arr.indexOf(o.c), 1); return; }
+  if (o.kind === 'pip') { S.pip.clips = S.pip.clips.filter(x => x !== o.c); return; }
   const A = S.audio; if (!A) return;
   if (o.kind === 'voice') { voiceDel(voiceClips().indexOf(o.c)); return; }
   if (o.kind === 'music') { if (A.music === o.c) A.music = (A.musics || []).shift() || null; else A.musics = (A.musics || []).filter(x => x !== o.c); return; }
@@ -252,6 +264,7 @@ function atlSplit() {
   const T = frameStartTimes(); let last = null;
   for (const o of list) {
     const k = ph - o.st, b = { ...o.c, id: newId() };
+    if (o.kind === 'pip') { last = pipSplit(o, ph, T); continue; }
     if (o.kind === 'video') { b.off = Math.round((o.off + k) * 1000) / 1000; b.len = Math.round((o.len - k) * 1000) / 1000; o.c.len = Math.round(k * 1000) / 1000; const arr = S.bgVideo.clips; arr.splice(arr.indexOf(o.c) + 1, 0, b); last = b; continue; }
     b.off = Math.round((o.off + k) * 1000) / 1000; if (o.c.len != null) b.len = Math.round((o.len - k) * 1000) / 1000; else delete b.len;
     o.c.len = Math.round(k * 1000) / 1000; delete o.c.fo; delete b.fi; clipSetStart(b, o.kind, ph, T);
@@ -271,7 +284,8 @@ function atlJoin() {
   }
   const nx = atlLay.clips.filter(p => p !== o && p.kind === o.kind && p.st >= end - 0.05).sort((a, b) => a.st - b.st)[0];
   if (!nx) { toast('Không có đoạn nào phía sau trên dòng này để nối', 2000); return; }
-  const same = o.kind === 'sfx' ? o.c.kind === nx.c.kind : o.c.buf === nx.c.buf;
+  if (o.kind === 'pip' && pipJoin(o, nx)) { atlChanged('🔗 Đã gộp 2 mảnh video thành 1'); return; }
+  const same = o.kind === 'sfx' ? o.c.kind === nx.c.kind : o.kind === 'pip' ? false : o.c.buf === nx.c.buf;
   if (same && Math.abs(nx.st - end) < 0.03 && Math.abs(nx.off - (o.off + o.len)) < 0.03) {
     if (nx.c.len == null) delete o.c.len; else o.c.len = Math.round((o.len + nx.len) * 1000) / 1000;
     if (o.kind === 'voice' && nx.c.mouth && !o.c.mouth) o.c.mouth = nx.c.mouth;
@@ -300,7 +314,7 @@ $('#atlAddMusic').addEventListener('click', () => $('#musicFile').click());
 $('#atlAddVideo').addEventListener('click', () => $('#vtFile').click());
 $('#atlFrHere').addEventListener('click', vtFrameAtPh);
 $('#atlVFit').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || o.kind !== 'video') return; o.c.fit = o.c.fit === 'contain' ? 'cover' : 'contain'; atlChanged(o.c.fit === 'contain' ? 'Vừa khung: thấy cả hình (viền đen)' : 'Lấp đầy khung (cắt bớt 2 bên)'); });
-$('#atlVMute').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || o.kind !== 'video') return; o.c.vol = (o.c.vol ?? 1) > 0.001 ? 0 : 1; atlChanged(o.c.vol ? '🔊 Bật tiếng đoạn video' : '🔇 Tắt tiếng đoạn video'); });
+$('#atlVMute').addEventListener('click', () => { const o = atlSel && atlFind(atlSel); if (!o || (o.kind !== 'video' && o.kind !== 'pip')) return; o.c.vol = (o.c.vol ?? 1) > 0.001 ? 0 : 1; atlChanged(o.c.vol ? '🔊 Bật tiếng đoạn video' : '🔇 Tắt tiếng đoạn video'); });
 $('#atlAddVoice').addEventListener('click', () => $('#voiceFile').click());
 $('#fxAtl').addEventListener('click', () => atlShow(true));
 

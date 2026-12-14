@@ -70,15 +70,15 @@ function mp4Mux({ w, h, fps, vDesc, vSamples, audio }) {
   return new Blob([ftyp, mdatHead, ...items.map(it => it.s.data), moov], { type: 'video/mp4' });
 }
 // the whole sound track (music, voices, sound effects) rendered offline → AudioBuffer
-async function vxMixAudio(total, sr) {
+async function vxMixAudio(total, sr, t0 = 0) {   // t0: start of the exported part (range.js)
   const oc = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.max(1, Math.ceil(total * sr)), sr);
-  await scheduleAudio(oc, oc.destination, 0, total, 0);
+  await scheduleAudio(oc, oc.destination, t0, t0 + total, 0);
   return oc.startRendering();
 }
 // returns the finished MP4 blob, or null when this device cannot encode (the caller then records in real time)
 async function exportVideoFast(msg, isCancelled) {
-  const w = W & ~1, h = H & ~1, vcfg = await fastVideoCfg(w, h); if (!vcfg) return null;
-  const T = frameStartTimes(), total = T[T.length - 1], N = Math.max(1, Math.ceil(total * VX_FPS - 1e-6)), live = ppSmoothOn();
+  const [w, h] = xrOut(), vcfg = await fastVideoCfg(w, h); if (!vcfg) return null;   // 📐 size of the chosen ratio (aspect.js)
+  const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta, N = Math.max(1, Math.ceil(total * VX_FPS - 1e-6)), live = ppSmoothOn();
   let err = null, vDesc = null; const vSamples = [];
   const enc = new VideoEncoder({ output: (c, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) vDesc = new Uint8Array(vxU8(meta.decoderConfig.description)); const d = new Uint8Array(c.byteLength); c.copyTo(d); vSamples.push({ data: d, key: c.type === 'key' }); }, error: e => { err = e; } });
   enc.configure(vcfg);
@@ -87,15 +87,14 @@ async function exportVideoFast(msg, isCancelled) {
   try {
     for (let n = 0; n < N; n++) {
       if (isCancelled()) throw new Error('cancel'); if (err) throw err;
-      const t = n / VX_FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
+      const t = ta + n / VX_FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
       if (i !== bi) { const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); drawFrameBase(bx, f, bg, live); bi = i; evictSoon(); }
-      await ts.prep(t, T); if (vtOn()) await vtSeekAt(t);
-      if (mbOn()) mbDrawFx(ox, i, base, t, t - T[i], T, live);   // 💨 motion-blur.js
-      else drawFrameFx(ox, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null);
-      const vf = new VideoFrame(out, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / VX_FPS) });
+      await ts.prep(t, T); if (vtOn()) await vtSeekAt(t); if (pipOn()) await pipSeekAt(t);
+      xrDraw(ox, x => mbOn() ? mbDrawFx(x, i, base, t, t - T[i], T, live) : drawFrameFx(x, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null));   // 💨 motion-blur.js, 📐 aspect.js
+      const vf = new VideoFrame(out, { timestamp: Math.round((t - ta) * 1e6), duration: Math.round(1e6 / VX_FPS) });
       enc.encode(vf, { keyFrame: n % (VX_FPS * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 1));
-      if (n % 5 === 0) { msg(`⚡ Xuất nhanh: ${t.toFixed(1)} / ${total.toFixed(1)} giây`); await new Promise(r => setTimeout(r, 0)); }
+      if (n % 5 === 0) { msg(`⚡ Xuất nhanh: ${(t - ta).toFixed(1)} / ${total.toFixed(1)} giây`); await new Promise(r => setTimeout(r, 0)); }
     }
     await enc.flush(); if (err) throw err;
   } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = 0; if (vtOn()) bgVideoSync(true); }
@@ -105,7 +104,7 @@ async function exportVideoFast(msg, isCancelled) {
     msg('⚡ Đang trộn âm thanh…');
     let acfg = await fastAudioCfg(48000, 2); const sr = 48000;
     if (acfg) {
-      const buf = await vxMixAudio(total, sr), ch = 2, samples = []; let adesc = null, aerr = null;
+      const buf = await vxMixAudio(total, sr, ta), ch = 2, samples = []; let adesc = null, aerr = null;
       const aenc = new AudioEncoder({ output: (c, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) adesc = new Uint8Array(vxU8(meta.decoderConfig.description)); const d = new Uint8Array(c.byteLength); c.copyTo(d); samples.push({ data: d, dur: Math.round((c.duration || 0) * sr / 1e6) || (acfg.codec === 'opus' ? 960 : 1024) }); }, error: e => { aerr = e; } });
       aenc.configure(acfg);
       const L = buf.length, step = 4800, c0 = buf.getChannelData(0), c1 = buf.numberOfChannels > 1 ? buf.getChannelData(1) : c0;

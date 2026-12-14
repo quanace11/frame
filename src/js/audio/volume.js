@@ -77,7 +77,7 @@ function auGain(g, vol, pts, when, skip) {
 }
 // 🎚 draw: the volume line over the wave, and the 2 fade dots of the selected clip
 function auDrawEnv(x, o, a, b, y, hh, sel, duck, dotsOnly) {
-  if (o.kind === 'video') return;
+  if (o.kind === 'video' || o.kind === 'pip') return;
   const vol = o.c.vol ?? (o.kind === 'music' ? 0.6 : o.kind === 'sfx' ? 0.9 : 1), pts = auEnvPts(o.kind, o.c, o.len, o.st, duck);
   const yy = k => y + 4 + (1 - Math.min(1, k * Math.min(1, vol))) * (hh - 8);
   x.save(); x.strokeStyle = '#ffffffd0'; x.lineWidth = 1.5; x.beginPath();
@@ -91,7 +91,7 @@ function auDrawEnv(x, o, a, b, y, hh, sel, duck, dotsOnly) {
 }
 // a fade dot under the finger (only on the selected clip, top strip)
 function auFadeHit(px, py) {
-  const o = atlSel && atlFind(atlSel); if (!o || o.kind === 'video' || o.load) return null;
+  const o = atlSel && atlFind(atlSel); if (!o || o.kind === 'video' || o.kind === 'pip' || o.load) return null;
   const y = o.y + 3; if (py < y - 6 || py > y + 11) return null;   // only the top strip: lower down the edges still trim
   const a = atlX(o.st), b = atlX(o.st + o.len), { fi, fo } = auFade(o.c, o.len), xi = a + fi * atl.pps, xo = b - fo * atl.pps;
   const di = Math.abs(px - xi), dO = Math.abs(px - xo);
@@ -105,7 +105,7 @@ function auFadeDrag(g, dt) {
 }
 function auDuckSync() {
   const o = atlSel && atlFind(atlSel), f = document.getElementById('atlFade');
-  if (f) { f.disabled = !o || o.kind === 'video'; f.classList.toggle('on', !!(o && (o.c.fi || o.c.fo))); }
+  if (f) { f.disabled = !o || o.kind === 'video' || o.kind === 'pip'; f.classList.toggle('on', !!(o && (o.c.fi || o.c.fo))); }
   const b = document.getElementById('atlDuck'), s = document.getElementById('atlDuckLv'); if (!b) return;
   b.classList.toggle('on', auDuckOn()); s.value = String(auDuckLv()); s.disabled = !auDuckOn();
 }
@@ -118,7 +118,7 @@ function auDuckSet(on, lv) {
   const s = document.getElementById('atlDuckLv');
   s.innerHTML = AU_DUCK_LV.map(([v, n]) => `<option value="${v}">${n} (${Math.round(v * 100)}%)</option>`).join('');
   document.getElementById('atlFade').addEventListener('click', () => {   // quick 1 s fade in + out (or off again)
-    const o = atlSel && atlFind(atlSel); if (!o || o.kind === 'video') return;
+    const o = atlSel && atlFind(atlSel); if (!o || o.kind === 'video' || o.kind === 'pip') return;
     if (o.c.fi || o.c.fo) { delete o.c.fi; delete o.c.fo; atlChanged('Đã bỏ to/nhỏ dần'); return; }
     const d = Math.round(Math.min(1, o.len / 3) * 100) / 100; o.c.fi = d; o.c.fo = d;
     atlChanged('〰 To dần lúc vào, nhỏ dần lúc ra · kéo 2 chấm trắng để chỉnh');

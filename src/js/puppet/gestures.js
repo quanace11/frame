@@ -221,6 +221,9 @@ function tlCap() {
     tlCap();
     if (tap) toast('Cỡ thanh frame: ' + Math.round(S.tlScale * 100) + '% (kéo thanh này lên/xuống để chỉnh)');
     tlScaleSet(S.tlScale, true);
+    // the bar just changed size, so the click that follows this touch would land on whatever button moved under the finger (e.g. 🎙 Thu): swallow it
+    const eat = ev => { if (!g.contains(ev.target)) { ev.preventDefault(); ev.stopPropagation(); } };
+    window.addEventListener('click', eat, true); setTimeout(() => window.removeEventListener('click', eat, true), 450);
   };
   g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
 })();
