@@ -3,7 +3,7 @@ let playIdx = 0, playTimer = null, playT0 = 0, playFT0 = 0, playAC = null, playS
 // preview speed (1, 0.5, 0.25: slow motion to check the movement) and play range ([a, b] from the multi-selected frames, or null = whole film)
 var playSpeed = 1, playRange = null, playPreview = false;   // playPreview: a one-off ▶ Xem thử (playRangeOnce) plays once, never loops
 const pNow = () => performance.now() * playSpeed;   // virtual clock: all playback times are measured on it, so slow motion keeps everything in step
-function playRangeGet() { if (!msel || msel.size < 2) return null; const idx = S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0); return idx.length >= 2 ? [idx[0], idx[idx.length - 1]] : null; }
+function playRangeGet() { if (!msel || msel.size < 2) return mkLoopRange(); const idx = S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0); return idx.length >= 2 ? [idx[0], idx[idx.length - 1]] : null; }
 // voice clips: S.audio.voice is the first one (older projects have only that), S.audio.voices the extra ones (2 players can talk)
 const voiceClips = () => { const A = S.audio || {}; return [A.voice, ...(A.voices || [])].filter(Boolean); };
 const voiceStart = c => clipFrame(c, 'voice');

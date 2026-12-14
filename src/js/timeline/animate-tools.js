@@ -47,6 +47,7 @@ function scrubDraw() {
   // a tick every second
   x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '10px system-ui,sans-serif'; x.textBaseline = 'top';
   for (let s = 1; s < tot; s++) { const px = s / tot * w; x.fillRect(px, 0, 1, 5); if (tot < 40 || s % 5 === 0) x.fillText(s + 's', px + 2, 0); }
+  mkScrubDraw(x, w, h, T, tot);   // 🏷 flags + 🔁 loop grips (markers.js)
   const ph = (T[cur] + (T[cur + 1] - T[cur]) / 2) / tot * w;
   x.fillStyle = '#fff'; x.fillRect(ph - 1, 0, 2, h);
   const lbl = `${cur + 1}/${S.frames.length} · ${T[cur].toFixed(2)}s / ${tot.toFixed(1)}s`;
@@ -61,9 +62,9 @@ function scrubIndexAt(clientX) {
 }
 { const cv = document.getElementById('scrub'); let pid = null, want = -1;
   const go = async () => { if (scrubBusy) return; scrubBusy = true; try { while (want >= 0 && want !== S.cur) { const i = want; await selectFrame(i); } } finally { scrubBusy = false; } };
-  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (playing) stopPlay(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {} want = scrubIndexAt(e.clientX); go(); });
-  cv.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; want = scrubIndexAt(e.clientX); go(); });
-  const up = e => { if (e.pointerId === pid) { pid = null; want = -1; } };
+  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (playing) stopPlay(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {} const mk = mkScrubDown(e, cv); if (mk === 'grip') { pid = null; return; } want = mk >= 0 ? mk : scrubIndexAt(e.clientX); go(); });
+  cv.addEventListener('pointermove', e => { if (mkScrubMove(e, cv) || e.pointerId !== pid) return; want = scrubIndexAt(e.clientX); go(); });
+  const up = e => { mkScrubUp(e); if (e.pointerId === pid) { pid = null; want = -1; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   new ResizeObserver(() => scrubDraw()).observe(cv); }
 

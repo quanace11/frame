@@ -7,7 +7,8 @@ const SC_LIST = [
     ['Shift+← / Shift+→', 'Keyframe trước / sau (của layer đang chọn)'],
     ['Space / Enter', 'Phát / dừng'], ['D (F6)', 'Nhân bản frame'], ['N (F7)', '+ Frame trống'],
     ['Shift+Delete', 'Xoá frame đang xem'], ['F5 / Shift+F5', 'Giữ thêm / bớt 1 khung'],
-    ['S', '☑ Chọn nhiều frame (bật / tắt)'], ['O', 'Onion skin (bật / tắt)']]],
+    ['S', '☑ Chọn nhiều frame (bật / tắt)'], ['O', 'Onion skin (bật / tắt)'],
+    ['M', '🏷 Thêm / sửa mốc ở frame này'], ['Shift+M', 'Nhảy tới mốc sau']]],
   ['✏️ Vẽ', [
     ['B', 'Bút'], ['E', 'Tẩy'], ['G', 'Đổ màu'], ['I', '💧 Dò màu'], ['L', 'Chọn vùng'], ['V', 'Sửa nét'],
     ['[ / ]', 'Cỡ bút / cỡ tẩy nhỏ hơn / to hơn'],
@@ -76,6 +77,7 @@ function scKey(e) {
     if (i >= 0) selectFrame(i); else toast(k === 'ArrowLeft' ? 'Không còn keyframe phía trước' : 'Không còn keyframe phía sau', 1200);
   }
   else if (e.shiftKey && (k === 'Delete' || k === 'Backspace')) { e.preventDefault(); stopP(); delFrame(); }
+  else if (e.shiftKey && lk === 'm') { stopP(); const L = mkList(), i = mkNear(1) >= 0 ? mkNear(1) : L.length ? L[0].i : -1; if (i >= 0) selectFrame(i); else toast('Chưa có mốc: giữ ngón tay trên thước tua để thêm', 1600); }
   else if (e.shiftKey) return;   // Shift+letter: the old toolbar keys treat it as the plain letter
   else if (k >= '1' && k <= '4') { setLayer(['vec', 'char', 'col', 'bg'][+k - 1]); toast(['Lớp Nét', 'Lớp Nhân vật', 'Lớp Màu', 'Lớp Nền'][+k - 1], 800); }
   else if (k === '=' || k === '+') { e.preventDefault(); zoomStep(1.25); }
@@ -84,6 +86,7 @@ function scKey(e) {
   else if (lk === 'd') { stopP(); dupFrame(); }
   else if (lk === 'n') { stopP(); addFrame(); }
   else if (lk === 's') $('#mselBtn').click();
+  else if (lk === 'm') { stopP(); mkEdit(S.cur); }
   else if (lk === 'x') scPpDrag('box');
   else if (lk === 'j') scPpDrag('bone');
   else if (lk === 'k') { if (scHasPP()) $('#ppKeyBtn').click(); }

@@ -122,6 +122,7 @@ function lgDraw(rows, sel) {
   for (let i = 0; i < n; i++) { const no = i + 1; if (n > 12 && no !== 1 && no % 5) continue; x.fillStyle = i === S.cur ? '#ff6b61' : '#8a8f99'; x.fillText(String(no), i * cw + cw / 2, hd / 2 + 1); }
   // whole seconds of film time (frames keep their own length): a yellow tick + "1s", "2s"… where that second starts
   { let t = 0, s = 1; x.textAlign = 'left'; for (let i = 0; i < n; i++) { const d = S.frames[i].dur || 100; while (t + d > s * 1000) { const sx = i * cw + cw * (s * 1000 - t) / d; x.fillStyle = '#ffd60a'; x.fillRect(sx, 0, 1.5, hd); x.fillStyle = '#1b1d22'; x.fillRect(sx + 2, 1, 16, 10); x.fillStyle = '#ffd60a'; x.font = '9px system-ui,sans-serif'; x.fillText(s + 's', sx + 3, 6.5); s++; } t += d; } x.textAlign = 'center'; x.font = '10px system-ui,sans-serif'; }
+  mkLgDraw(x, cw, hd);   // 🏷 flags on the frame-number row
   rows.forEach((r, ri) => {
     const y = hd + ri * rh;
     x.fillStyle = r.id === sel ? 'rgba(255,178,30,.12)' : ri % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,.06)'; x.fillRect(0, y, w, rh);

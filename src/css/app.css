@@ -738,3 +738,10 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
   /* tab Thuộc tính / Kho đã thay bảng công cụ: giấu bảng cũ để khung còn chỗ ("Thêm…" đóng tấm trượt và mở lại bảng cũ) */
   #stage:has(#lyrPanel:is([data-tab=props],[data-tab=kho]):not([hidden])) :is(#ppbar,#fxbar,#rigbar,#motionbar){display:none}
 }
+/* 🏷 Mốc trên dòng thời gian (markers.js) */
+.fr.mk{box-shadow:inset 0 4px 0 var(--mk,#ffb21e)}
+.fr .mkb{position:absolute;left:14px;bottom:3px;max-width:calc(100% - 52px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;font-size:10px;font-weight:600;padding:1px 5px;border-radius:6px;pointer-events:none;text-shadow:0 1px 1px #0008}
+.mkCols{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.mkCol{width:44px;height:44px;border-radius:50%;border:3px solid transparent;padding:0;cursor:pointer}
+.mkCol.on{border-color:#fff;box-shadow:0 0 0 2px #000}
+#mkName{width:100%;box-sizing:border-box;min-height:44px;font-size:16px}
