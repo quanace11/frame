@@ -29,9 +29,10 @@ async function shotsDialog() {
   const cs = L.findIndex((s, k) => S.cur >= s.a && S.cur <= s.b);
   let act = null;
   await modal({ title: '🎬 Cảnh (chia phim dài)', html: `<p class="lbl" style="font-size:13px">Mỗi cảnh là một đoạn frame liền nhau. Đặt mốc ở frame đầu của cảnh, rồi dời cả cảnh lên/xuống, nhân bản hoặc chọn cả cảnh để sửa một lượt.</p>${rows}`,
-    buttons: [{ label: 'Đóng', value: null }, { label: `＋ Cảnh mới từ frame ${S.cur + 1}`, primary: true, action: () => { act = { sc: 'new' }; } }],
+    buttons: [{ label: 'Đóng', value: null }, { label: '🗂 Phân cảnh', value: null, action: () => { act = { sc: 'board' }; } }, { label: `＋ Cảnh mới từ frame ${S.cur + 1}`, primary: true, action: () => { act = { sc: 'new' }; } }],
     onOpen: (ov, close) => ov.querySelectorAll('[data-sc]').forEach(b => b.addEventListener('click', () => { act = { sc: b.dataset.sc, k: +b.dataset.k }; close(null); })) });
   if (!act) return;
+  if (act.sc === 'board') return storyboardDialog();
   const s = L[act.k];
   if (act.sc === 'new') {
     if (S.cur === 0 || S.frames[S.cur].scene) { toast(S.cur === 0 ? 'Frame 1 luôn là đầu cảnh 1 — chọn frame khác để mở cảnh mới' : 'Frame này đã là đầu một cảnh'); return; }
@@ -42,6 +43,6 @@ async function shotsDialog() {
   else if (act.sc === 'sel') { sceneSelect(s); toast(`Đã chọn ${s.b - s.a + 1} frame của "${s.name}"`); }
   else if (act.sc === 'dup') { sceneNames(); sceneSelect(s); await mselDuplicate(); const i0 = mselIdx()[0]; if (i0 != null) { S.frames[i0].scene = s.name + ' (2)'; buildStrip(); scheduleSave(); } mselEnd(); }
   else if (act.sc === 'ren') { const n = await sceneAsk('Đổi tên cảnh', s.name); if (n) { S.frames[s.a].scene = n; buildStrip(); scheduleSave(); } return shotsDialog(); }
-  else if (act.sc === 'rm') { delete S.frames[s.a].scene; buildStrip(); scheduleSave(); return shotsDialog(); }
+  else if (act.sc === 'rm') { delete S.frames[s.a].scene; delete S.frames[s.a].sn; buildStrip(); scheduleSave(); return shotsDialog(); }
 }
 

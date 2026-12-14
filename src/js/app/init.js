@@ -28,6 +28,6 @@ async function init() {
   $('#syncState').addEventListener('click', syncDialog);
   if (syncCfg()) { setSyncState('☁'); if (syncAuto()) setTimeout(() => syncNow({ quiet: true, startup: true }), 300); }   // open / F5 → fetch the newest version first
   let seen = false; try { seen = localStorage.getItem('fs-help') === '1'; localStorage.setItem('fs-help', '1'); } catch (e) {}
-  if (!seen) modal({ title: 'Chào mừng đến Frame Studio 👋', html: '<p>Làm hoạt hình Shorts từ ảnh nhân vật (vd. ảnh AI tạo) — không cần biết vẽ.</p><p>Bấm <b>🚀 Làm video nhanh</b> để được hướng dẫn từng bước, hoặc tự vẽ tay như một app vẽ frame bình thường.</p>', buttons: [{ label: 'Bắt đầu vẽ', value: 'draw' }, { label: '🚀 Làm video nhanh', value: 'wiz', primary: true }] }).then(v => { if (v === 'wiz') wizard(); });
+  if (!seen) modal({ title: 'Chào mừng đến Frame Studio 👋', html: '<p>Làm hoạt hình Shorts từ ảnh nhân vật (vd. ảnh AI tạo) — không cần biết vẽ.</p><p>Bấm <b>🚀 Làm video nhanh</b> để được hướng dẫn từng bước, hoặc tự vẽ tay như một app vẽ frame bình thường.</p>', buttons: [{ label: 'Bắt đầu vẽ', value: 'draw' }, { label: '🧩 Từ mẫu', value: 'tpl' }, { label: '🚀 Làm video nhanh', value: 'wiz', primary: true }] }).then(v => { if (v === 'wiz') wizard(); else if (v === 'tpl') tplDialog(); });
 }
 fontsReady().then(() => requestRender());   // comic text drawn before the embedded font was ready gets redrawn
