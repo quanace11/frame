@@ -26,6 +26,7 @@ const FEATURES = [
   { id: 'walk', need: 1, e: '🚶', name: 'Cho nhân vật đi bộ / chạy', desc: 'Nhân vật bước đi sang trái, phải hoặc tới chỗ bạn kéo.', kw: 'di bo chay buoc walk run sang ben', ...fdPP('frames', '[data-walk="1"]') },
   { id: 'path', need: 1, e: '〰', name: 'Đường đi', desc: 'Vẽ đường, nhân vật đi theo qua nhiều frame.', kw: 'duong di quy dao path', ...fdPP('frames', '#ppPathBtn') },
   { id: 'alive', need: 1, e: '😌', name: 'Tự sống động', desc: 'Nhân vật tự chớp mắt, thở, đung đưa nhẹ khi phát và xuất video.', kw: 'song dong chop mat tho dung dua blink breathe idle', ...fdPP('frames', '#alBtn') },
+  { id: 'perfcap', need: 1, e: '🎬', name: 'Diễn trực tiếp (ghi lại khi phát)', desc: 'Bấm ⏺, phim chạy kèm âm thanh, kéo tay/đầu nhân vật bằng ngón tay, app ghi lại thành keyframe.', kw: 'dien truc tiep ghi lai record take performance capture keo tay', run: () => { setTool('puppet'); pcSync(); }, at: '#pcRecBtn' },
   { id: 'gest', need: 1, e: '👋', name: 'Cử chỉ', desc: 'Vẫy tay, chỉ tay, quỳ gối… cho nhân vật đang chọn.', kw: 'cu chi vay tay quy goi gesture', ...fdPP('frames', '#ppGests') },
   { id: 'pose', e: '🤸', name: 'Tạo dáng', desc: 'Kéo tay chân, keyframe, lật nhân vật.', kw: 'tao dang tu the keyframe lat', ...fdPP('pose') },
   { id: 'parts', e: '🧩', name: 'Mảnh & hình của nhân vật', desc: 'Đổi hình mảnh, kho nhân vật, cắt từng bộ phận.', kw: 'manh hinh bo phan kho nhan vat cat', ...fdPP('parts') },

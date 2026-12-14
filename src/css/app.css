@@ -813,3 +813,10 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #zdCols .zdCard img{width:44px;height:44px}
 #zdCols .zdArr{display:flex;gap:2px}
 #zdCols .zdArr .chip{min-width:42px;min-height:42px;padding:0}
+/* 🎬 Diễn trực tiếp (perf-capture.js): số đếm 3-2-1 giữa màn hình + thanh ⏺ đang thu ở trên */
+#pcOv{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:160px;font-weight:800;color:#fff;text-shadow:0 4px 24px #000a;pointer-events:none;z-index:900}
+#pcOv[hidden],#pcBar[hidden]{display:none}
+#pcBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--panel);border:2px solid #e5484d;border-radius:14px;padding:6px 10px;z-index:900;box-shadow:0 4px 18px #0008}
+#pcBar #pcTime{color:#ff6b6b;font-weight:700;min-width:70px}
+#pcBar .chip{min-height:44px;min-width:88px}
+#app.pcRec #pcRecBtn{background:#e5484d33}

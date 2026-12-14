@@ -408,7 +408,7 @@
         <button class="tbtn tpB" id="tpFirst" title="Về frame đầu (Home)" aria-label="Frame đầu"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
         <button class="tbtn tpB" id="tpPrev" title="Frame trước (,)" aria-label="Frame trước"><svg viewBox="0 0 24 24"><path d="M18 5v14L7 12z" fill="currentColor"/></svg></button>
         <button class="tbtn primary" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span>Phát</span></button>
-        <button class="tbtn tpB" id="tpNext" title="Frame sau (.)" aria-label="Frame sau"><svg viewBox="0 0 24 24"><path d="M6 5v14l11-7z" fill="currentColor"/></svg></button>
+        <button class="tbtn tpB" id="pcRecBtn" hidden title="🎬 Diễn trực tiếp: đếm 3-2-1 rồi phim chạy kèm âm thanh, bạn kéo tay/đầu/cả người nhân vật đang chọn và app ghi lại chuyển động" aria-label="Diễn trực tiếp"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="#e5484d"/></svg></button><button class="tbtn tpB" id="tpNext" title="Frame sau (.)" aria-label="Frame sau"><svg viewBox="0 0 24 24"><path d="M6 5v14l11-7z" fill="currentColor"/></svg></button>
         <button class="tbtn tpB" id="tpLast" title="Tới frame cuối (End)" aria-label="Frame cuối"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
         <button class="tbtn tpB on" id="loopBtn" title="Lặp lại khi phát" aria-label="Lặp lại"><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
         <button class="tbtn tpB" id="speedBtn" title="Tốc độ phát xem thử: chạm để đổi 1× → ½× → ¼× (phát chậm để soi chuyển động; video xuất ra vẫn đúng tốc độ)">1×</button>
@@ -549,6 +549,7 @@
 <script src="js/puppet/auto-alive.js"></script>
 <script src="js/puppet/layer-mask.js"></script>
 <script src="js/puppet/z-depth.js"></script>
+<script src="js/puppet/perf-capture.js"></script>
 <script src="js/puppet/poses.js"></script>
 <script src="js/puppet/layers.js"></script>
 <script src="js/puppet/layer-timeline.js"></script>
