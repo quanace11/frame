@@ -881,3 +881,8 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #sgBar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 4px 6px; background: #20242f; border-top: 1px dashed #9aa6c4; }
 #sgBar[hidden] { display: none; }
 #sgBar .lbl { flex: 1; min-width: 160px; }
+/* 🥁 Xếp cảnh theo nhịp (beat-cuts.js) */
+.bcRows { display: flex; flex-direction: column; gap: 4px; max-height: 40vh; overflow: auto; margin-top: 6px; }
+.bcR { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 2px 8px; padding: 6px 8px; border-radius: 8px; background: #23262e; }
+.bcR.ok { background: #2a2f1f; box-shadow: inset 3px 0 #ffd23f; }
+.bcR .lbl { grid-column: 1 / -1; }
