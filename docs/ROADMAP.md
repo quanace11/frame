@@ -380,7 +380,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 
 ### K. Sản xuất video
 
-#### 40. 🏷 Bộ nhận diện kênh (mở đầu, kết thúc, logo, màu, chữ)
+#### 40. 🏷 Bộ nhận diện kênh (mở đầu, kết thúc, logo, màu, chữ) — ✓ (brand.js, test_kenh_cua_toi; Menu → Xuất → 🏷 Kênh của tôi; mở đầu/kết thúc lưu thành ảnh phẳng + chữ còn sửa được; mang sang máy khác bằng 📤 file `.fsbrand.json`, chưa đi kèm ☁ đồng bộ)
 - **Kiểm tra trước:** đã có `export/logo.js` (logo kênh) và `export/cover.js` (ảnh bìa). Tôi không thấy mở đầu/kết thúc dùng lại được.
 - **Mục tiêu:** mọi video của kênh trông cùng một nhà, không phải dựng lại mỗi lần.
 - **Giao diện:** Menu → "🏷 Kênh của tôi": chọn logo, 3 màu chính, kiểu chữ tiêu đề; lưu 1 "Mở đầu" và 1 "Kết thúc" lấy từ các frame đang chọn. Khi tạo dự án mới: ô tick "Thêm mở đầu và kết thúc của kênh". Sửa bộ nhận diện KHÔNG tự đổi video cũ (tránh bất ngờ); có nút "Cập nhật" riêng trong từng dự án.
