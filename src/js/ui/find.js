@@ -33,6 +33,8 @@ const FEATURES = [
   { id: 'music', e: '🎵', name: 'Nhạc nền', desc: 'Thêm nhạc cho phim.', kw: 'nhac am thanh music bai hat', ...fdFX('audio', '#fxMusicPick') },
   { id: 'voice', e: '🎤', name: 'Lồng tiếng / giọng nói', desc: 'Thêm câu thoại, nhân vật nhép miệng theo.', kw: 'long tieng giong noi thoai nhep mieng voice', ...fdFX('audio', '#fxVoicePick') },
   { id: 'rec', e: '🎙', name: 'Thu giọng bằng micro', desc: 'Nói vào micro trong lúc phim phát, thành 1 câu thoại.', kw: 'thu am ghi am micro long tieng record', run: () => recDialog(), at: '#fxVoiceRec' },
+  { id: 'duck', e: '🔉', name: 'Tự hạ nhạc khi có lời', desc: 'Nhạc nền tự nhỏ lại ở chỗ có giọng nói.', kw: 'ha nhac duck am luong giong noi nho lai', run: () => atlShow(true), at: '#atlDuck' },
+  { id: 'fade', e: '〰', name: 'To dần / nhỏ dần', desc: 'Nhạc, giọng to dần lúc vào, nhỏ dần lúc ra.', kw: 'fade to dan nho dan am luong theo thoi gian', run: () => atlShow(true), at: '#atlFade' },
   { id: 'atl', e: '🎚', name: 'Dòng âm thanh', desc: 'Kéo, cắt, nối nhạc và giọng theo thời gian.', kw: 'dong am thanh timeline cat noi nhac', ...fdClick('#atlBtn') },
   { id: 'gag', e: '⚽', name: 'Bóng & combo', desc: 'Đường bay của bóng, combo hài 1 chạm.', kw: 'bong da combo sut gag', ...fdFX('gag') },
   { id: 'trans', e: '🎞', name: 'Chuyển cảnh', desc: 'Mờ dần, lau, đẩy… giữa 2 frame.', kw: 'chuyen canh transition mo dan', ...fdFX('trans') },

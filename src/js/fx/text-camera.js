@@ -428,15 +428,22 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   // wrong spot) and overlapping sounds no longer played together in preview / real-time export.
   const A = S.audio || {}, srcs = [], jobs = [], T = frameStartTimes();
   // one clip: starts at st on the timeline, plays the file from off for len seconds (🎚 audio timeline trims / splits)
+  let duck = null;
   const clip = (b, c, kind, vol) => {
     const st = clipStart(c, kind, T); if (st == null) return; const off = Math.min(clipOff(c), b.duration), len = clipLen(c, kind, b.duration);
     if (len <= 0.005 || st + len <= offsetSec + 0.005 || st > totalSec) return;
-    const skip = Math.max(0, offsetSec - st); jobs.push([b, Math.max(0, st - offsetSec), off + skip, vol, len - skip]);
+    const skip = Math.max(0, offsetSec - st), pts = auEnvPts(kind, c, len, st, duck);   // 🎚 fades + 🔉 ducking (volume.js)
+    jobs.push([b, Math.max(0, st - offsetSec), off + skip, vol, len - skip, pts, skip]);
   };
   // one bad file only drops itself, never the sounds after it
   const each = async (list, fn) => { for (const x of list) { try { await fn(x); } catch (e) { console.error(e); } } };
-  await each(musicClips(), async c => clip(await decodeAB(ac, c.buf), c, 'music', c.vol ?? 0.6));
-  await each(voiceClips(), async c => clip(await decodeAB(ac, c.buf), c, 'voice', c.vol ?? 1));
+  // voices are decoded first: the music needs their speech spans to duck under them
+  const dec = new Map(), vs = [], ms = [];
+  await each(voiceClips(), async c => { const b = await decodeAB(ac, c.buf); dec.set(c.buf, b); vs.push([b, c]); });
+  await each(musicClips(), async c => ms.push([await decodeAB(ac, c.buf), c]));
+  duck = auDuckSpans(T, dec);
+  for (const [b, c] of ms) clip(b, c, 'music', c.vol ?? 0.6);
+  for (const [b, c] of vs) clip(b, c, 'voice', c.vol ?? 1);
   await each(A.sfx || [], async x => { if (!SFX[x.kind] || clipStart(x, 'sfx', T) == null) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9); });
   // 🎞 the sound of each piece on the video row (a file without sound is skipped)
   await each(vtList(), async o => {
@@ -449,8 +456,8 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   // transition sounds (📺 click, whoosh…) start with the transition itself, which can begin inside an earlier frame
   await each(trList(T), async x => { const kk = TR_KINDS[x.k].sfx; if (!x.snd || !kk || !SFX[kk]) return; const st = Math.max(0, x.k === 'tvoff' ? x.t0 + x.d * 0.05 : x.t0); if (st < offsetSec - 0.01 || st > totalSec) return; jobs.push([await sfxBuffer(kk), st - offsetSec, 0, 0.8, null]); });
   const now = ac.currentTime + lead;
-  for (const [buf, at, off, vol, dur] of jobs) {
-    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = vol; s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
+  for (const [buf, at, off, vol, dur, pts, skip] of jobs) {
+    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
   }
   return () => srcs.forEach(s => { try { s.stop(); } catch (e) {} });
 }

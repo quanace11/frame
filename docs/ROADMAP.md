@@ -236,7 +236,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Giao diện:** nút 🎙 trên dòng giọng nói. Đếm ngược 3-2-1, video phát theo trong lúc thu để lồng tiếng khớp hình; sóng âm chạy trực tiếp; Dừng → Nghe lại / Thu lại / Dùng. Clip thu xong nằm đúng vị trí thanh tua.
 - **Cách làm:** `getUserMedia` + ghi PCM → lưu như clip giọng nói đang có, để nhép miệng và xuất video dùng được ngay. Xin quyền micro chỉ khi bấm 🎙; bị từ chối thì giải thích bằng `modal()`. Lưu ý: cần HTTPS (GitHub Pages đủ điều kiện).
 
-#### 21. 🎚 Âm lượng theo thời gian + tự hạ nhạc khi có giọng nói
+#### 21. 🎚 Âm lượng theo thời gian + tự hạ nhạc khi có giọng nói — ✓ PR này (audio/volume.js, test_am_luong; 2 chấm trắng to/nhỏ dần `fi/fo` trên đoạn, 〰 + 🔉 trên 🎚, `S.audio.duck`, một hàm `auEnvPts` cho vẽ + `scheduleAudio`)
 - **Kiểm tra trước:** `audio-timeline.js` đã có âm lượng/fade ở mức nào.
 - **Giao diện:** kéo 2 góc trên của mỗi clip để to dần/nhỏ dần. Một công tắc "🔉 Tự hạ nhạc khi có lời" + mức hạ. Đường âm lượng vẽ đè lên sóng âm.
 - **Cách làm:** tính đường âm lượng thành 1 hàm dùng chung cho cả lúc phát (Web Audio gain) và lúc xuất video, để nghe thử giống file xuất.
