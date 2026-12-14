@@ -38,7 +38,7 @@ async function resolveProjectRefs(p, pid) {
   for (const b of p.bgs || []) b.png = await resolveRef(b.png);
   for (const f of p.frames || []) { f.png = await resolveRef(f.png); f.col = await resolveRef(f.col); }
   for (const P of p.panos || []) for (const L of P.layers || []) L.png = await resolveRef(L.png);
-  if (p.audio) { for (const k of ['music', 'voice']) if (p.audio[k]) p.audio[k].buf = await resolveRef(p.audio[k].buf); for (const v of [...(p.audio.voices || []), ...(p.audio.musics || [])]) v.buf = await resolveRef(v.buf); }
+  if (p.audio) { for (const k of ['music', 'voice']) if (p.audio[k]) p.audio[k].buf = await resolveRef(p.audio[k].buf); for (const v of [...(p.audio.voices || []), ...(p.audio.musics || [])]) v.buf = await resolveRef(v.buf); for (const v of [p.audio.voice, ...(p.audio.voices || [])]) if (v && v.src0) v.src0 = await resolveRef(v.src0); }
   if (p.pip) for (const v of p.pip.srcs || []) v.buf = await resolveRef(v.buf);
   if (p.bgVideo) { p.bgVideo.buf = await resolveRef(p.bgVideo.buf); for (const v of p.bgVideo.srcs || []) v.buf = await resolveRef(v.buf); }
   return p;
@@ -67,14 +67,14 @@ async function saveProject() {
     };
     // pieces cut from the same file share one stored blob (named after the first clip that uses it)
     const A = S.audio, bufName = new Map(), aref = (name, buf) => { if (!buf) return null; if (!bufName.has(buf)) bufName.set(buf, name); return ref(bufName.get(buf), buf); };
-    const slim = a => a ? { ...a, buf: aref('m:' + (a === A.music ? 'music' : 'voice'), a.buf) } : null;
+    const slim = a => a ? { ...a, buf: aref('m:' + (a === A.music ? 'music' : 'voice'), a.buf), ...(a.src0 ? { src0: aref('m:voice0', a.src0) } : {}) } : null;
     const data = {
       v: 2, W, H, cur: S.cur,
       bgs: S.bgs.map(b => ({ id: b.id, png: ref('b:' + b.id, b.png) })),
       name: S.projName || 'Dự án', poses: S.poses || [], marks: S.marks || [],
       frames: S.frames.map(f => ({ id: f.id, dur: f.dur, bgId: f.bgId, png: ref('f:' + f.id, f.png), col: ref('c:' + f.id, f.colPng), vec: f.vec, pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, bb: f.bb || null })),
       panos: (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => ({ id: L.id, name: L.name, k: L.k, png: ref('n:' + L.id, L.png) })) })),
-      audio: A ? { ...A, music: slim(A.music), musics: (A.musics || []).map((v, k) => ({ ...v, buf: aref('m:mu' + (v.id || k), v.buf) })), voice: slim(A.voice), voices: (A.voices || []).map((v, k) => ({ ...v, buf: aref('m:v' + (v.id || k), v.buf) })) } : null,
+      audio: A ? { ...A, music: slim(A.music), musics: (A.musics || []).map((v, k) => ({ ...v, buf: aref('m:mu' + (v.id || k), v.buf) })), voice: slim(A.voice), voices: (A.voices || []).map((v, k) => ({ ...v, buf: aref('m:v' + (v.id || k), v.buf), ...(v.src0 ? { src0: aref('m:v0' + (v.id || k), v.src0) } : {}) })) } : null,
       bgVideo: S.bgVideo ? { ...S.bgVideo, buf: ref('m:video', S.bgVideo.buf), srcs: S.bgVideo.srcs ? S.bgVideo.srcs.map(v => ({ ...v, buf: ref('m:vs' + v.id, v.buf) })) : undefined } : null,
       pip: S.pip ? { clips: S.pip.clips, srcs: S.pip.srcs.map(v => ({ ...v, buf: ref('m:pv' + v.id, v.buf) })) } : null,
       pp: S.pp ? { parts: S.pp.parts.map(p => ({ ...ppPartMeta(p), png: p.png, alts: (p.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) } : null,
