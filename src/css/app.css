@@ -649,3 +649,6 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 }
 /* màn ngang: các ô màu và các lớp xếp nối tiếp như chữ (không giữ thành khối), nên thanh không có chỗ trống thừa */
 @media (orientation:landscape){ #topOpts > #palette,#topOpts > #layerGrp{display:contents} }
+/* màn ngang: mọi nút của thanh trên xếp nối tiếp như chữ (Dự án/Menu đi theo ở cuối, sát phải), để khối Dự án…Menu không giữ
+   cả 1 cột bên phải ở mọi hàng (thanh bút ở 1280 px tràn thành 3 hàng) */
+@media (orientation:landscape){ #top{flex-wrap:wrap} #topOpts{display:contents} #topRight{align-self:center} }

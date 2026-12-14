@@ -45,7 +45,7 @@ async def main():
                 check(f'{nm} {t}: top bar height {th:.0f} ≤ {lim}', th <= lim)
                 check(f'{nm} {t}: app not pushed sideways', await pg.evaluate("document.getElementById('app').scrollLeft===0&&document.documentElement.scrollWidth<=innerWidth"))
                 mb = await pg.evaluate(BOX, '#menuBtn'); pb = await pg.evaluate(BOX, '#projBtn'); ub = await pg.evaluate(BOX, '#undoBtn')
-                check(f'{nm} {t}: ↶ first, Dự án + Menu at the right, on screen', ub['x'] < pb['x'] < mb['x'] and mb['r'] <= w and mb['y'] < 60 and ub['y'] < 60)
+                check(f'{nm} {t}: ↶ first, Dự án + Menu at the right, on screen', ub['x'] < pb['x'] < mb['x'] and mb['r'] <= w and mb['r'] > w - 260 and mb['b'] <= th + 2 and ub['y'] < 60)
             # ✎ Vẽ lại mảnh uses the bar's size / opacity / colour
             await pg.evaluate("setTool('puppet'); ppPaint='brush'; ppSyncBar()"); await pg.wait_for_timeout(100)
             check(f'{nm}: Ghép + ✎ Vẽ lại mảnh shows size/opacity/colour', await pg.evaluate(VIS) == ['brushBtn', 'sizeGrp', 'opGrp', 'palette', 'moreBtn'])
