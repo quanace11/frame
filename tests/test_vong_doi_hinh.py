@@ -1,0 +1,86 @@
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); DIST = os.environ.get('FS_DIST') or os.path.join(ROOT, 'dist'); ASSETS = os.path.join(HERE, 'assets'); OUT = os.path.join(HERE, 'out')
+os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tests/out
+CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
+import asyncio, subprocess, time
+from playwright.async_api import async_playwright
+srv = subprocess.Popen(['python3','-m','http.server','9954'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+import atexit; atexit.register(srv.kill)
+time.sleep(1)
+# 🎭 Vòng đổi hình (switch-ring.js)
+# - 👄 Điền đủ bộ miệng: 8 standard mouths on the character, Nhép miệng uses Ngậm / Hé / Há (p.lipv)
+# - 🎭 knob beside the mouth: press, slide to a picture, let go = this frame shows it (keyframe), 1 undo step
+# - Dòng layer: the change is a small picture; moving it to another frame; undo
+# - ✋ Điền đủ bộ tay on a forearm; save / reload keeps lipv + picture names
+async def main():
+    async with async_playwright() as p:
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+        pg = await b.new_page(viewport={'width':1366,'height':1024}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        await pg.add_init_script("document.addEventListener('DOMContentLoaded',()=>document.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide')))")
+        await pg.goto('http://localhost:9954/index.html'); await pg.wait_for_timeout(1000)
+        await pg.click('.dlg .btns >> text=Bắt đầu vẽ')
+        await pg.evaluate("(async()=>{ await addFrame(); await addFrame(); await addFrame(); await selectFrame(0); await kitAdd({}); S.frames.forEach((f, i) => f.ppKey = i % 2 === 0); ppRetween(); setTool('puppet'); ppSel = ppRoots()[0].id; ppSyncBar(); })()"); await pg.wait_for_timeout(500)
+        t = await pg.evaluate("$('#swFillBtn').textContent")
+        if '👄' not in t: errs.append('fill button should say 👄: %s' % t)
+        m = await pg.evaluate("(async()=>{ const m = await swFill(); return {id: m.id, n: swN(m), lipv: m.lipv, names: m.alts.map(a => a.name), role: m.role}; })()")
+        print('mouth', m)
+        if m['n'] != 8: errs.append('mouth should have 8 pictures: %s' % m)
+        if m['lipv'] != [0, 1, 2]: errs.append('lipv should be closed/half/open: %s' % m['lipv'])
+        again = await pg.evaluate("(async()=>{ const n0 = S.pp.parts.length; await swFill(); return S.pp.parts.length - n0; })()")
+        if again: errs.append('second fill should not add a new mouth')
+        # lip sync uses Há for lv 1
+        lv = await pg.evaluate("(id => swLipV(ppPart(id), 1))", m['id'])
+        if lv != 2: errs.append('Nhép miệng open should be picture 2: %s' % lv)
+        # ring through the app's pointer path
+        await pg.evaluate("(id => { ppSel = ppCharOf(ppPart(id)); ppDrag = 'box'; requestRender(); })", m['id']); await pg.wait_for_timeout(200)
+        k = await pg.evaluate("(id => { const k = swKnobs(curFrame()).find(k => k.p.id === id); return k && {x: k.x, y: k.y}; })", m['id'])
+        if not k: errs.append('no 🎭 knob beside the mouth')
+        else:
+            await pg.evaluate("(pt => { startTool = 1; action = null; ppStart(pt, {id: 7, touch: false, t0: performance.now()}); })", k)
+            open_ = await pg.evaluate("!!SWR && action && action.kind")
+            if open_ != 'swring': errs.append('knob press should open the ring: %s' % open_)
+            it = await pg.evaluate("({x: SWR.items[5].x, y: SWR.items[5].y})")
+            await pg.evaluate("(pt => ppMove(pt))", it); await pg.wait_for_timeout(100)
+            await pg.screenshot(path='vong_doi_hinh.png')
+            await pg.evaluate("ppEnd(); action = null"); await pg.wait_for_timeout(300)
+            v = await pg.evaluate("(id => swVAt(S.frames[0], id))", m['id'])
+            print('after ring v', v)
+            if v != 5: errs.append('ring did not set picture 5: %s' % v)
+            await pg.evaluate("undo()"); await pg.wait_for_timeout(300)
+            if await pg.evaluate("(id => swVAt(S.frames[0], id))", m['id']) != 0: errs.append('undo did not restore the picture')
+            await pg.evaluate("redo()"); await pg.wait_for_timeout(300)
+        # tap mode: let go on the knob = ring stays, a tap picks
+        await pg.evaluate("(async()=>{ await selectFrame(2); })()"); await pg.wait_for_timeout(200)
+        k = await pg.evaluate("(id => { const k = swKnobs(curFrame()).find(k => k.p.id === id); return k && {x: k.x, y: k.y}; })", m['id'])
+        await pg.evaluate("(pt => { ppStart(pt, {id: 8, touch: false, t0: performance.now()}); ppEnd(); action = null; })", k)
+        if not await pg.evaluate("!!SWR"): errs.append('ring should stay open after a tap on the knob')
+        it = await pg.evaluate("({x: SWR.items[3].x, y: SWR.items[3].y})")
+        await pg.evaluate("(pt => { ppStart(pt, {id: 9, touch: false, t0: performance.now()}); action = null; })", it); await pg.wait_for_timeout(300)
+        v2 = await pg.evaluate("(id => [0,1,2,3].map(i => swVAt(S.frames[i], id)))", m['id'])
+        print('frames v', v2)
+        if v2 != [5, 5, 3, 3]: errs.append('pictures per frame wrong: %s' % v2)
+        # Dòng layer: change on frame 3 moves to frame 2
+        await pg.evaluate("S.lgOpen = true; lgSync(true)"); await pg.wait_for_timeout(300)
+        ch = await pg.evaluate("swLgChanges(ppRoots()[0].id).map(c => c.i)")
+        print('changes', ch)
+        if ch != [0, 2]: errs.append('Dòng layer changes should be on frames 1 and 3: %s' % ch)
+        await pg.evaluate("(async()=>{ const c = swLgChanges(ppRoots()[0].id).find(c => c.i === 2); await swLgMove(c, 1); })()"); await pg.wait_for_timeout(400)
+        v3 = await pg.evaluate("(id => [0,1,2,3].map(i => swVAt(S.frames[i], id)))", m['id'])
+        print('after move', v3)
+        if v3 != [5, 3, 3, 3]: errs.append('moving the change to frame 2 failed: %s' % v3)
+        await pg.screenshot(path='vong_doi_hinh_dong_layer.png')
+        await pg.evaluate("undo()"); await pg.wait_for_timeout(400)
+        v4 = await pg.evaluate("(id => [0,1,2,3].map(i => swVAt(S.frames[i], id)))", m['id'])
+        if v4 != [5, 5, 3, 3]: errs.append('undo of the move failed: %s' % v4)
+        # ✋ hand set on the right forearm
+        h = await pg.evaluate("""(async()=>{ const rid = ppRoots()[0].id, fo = S.pp.parts.find(p => p.role === 'foreR' && ppCharOf(p) === rid); ppSel = fo.id; swSync(); const t = $('#swFillBtn').textContent; const hd = await swFill(); return {t, n: swN(hd), par: hd.parent === fo.id}; })()""")
+        print('hand', h)
+        if '✋' not in h['t'] or h['n'] < 8 or not h['par']: errs.append('hand set failed: %s' % h)
+        # save / reload
+        await pg.evaluate("(async()=>{ await saveNow(); await openProject(curProjId); })()"); await pg.wait_for_timeout(1500)
+        r = await pg.evaluate("(id => { const m = ppPart(id); return m && {lipv: m.lipv, name: m.alts[4].name, ak: m.alts[4].ak}; })", m['id'])
+        print('reload', r)
+        if not r or r['lipv'] != [0, 1, 2] or not r['name'] or not r['ak']: errs.append('reload lost lipv / names: %s' % r)
+        print('ERR', errs)
+        await b.close()
+asyncio.run(main())

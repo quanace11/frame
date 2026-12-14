@@ -177,7 +177,7 @@ function drawPuppet(ctx, pose, lip) {
   if (!S.pp || !S.pp.parts.length) return;
   const pose0 = pose; let dyn;   // 🌀 bones that swing behind need the time: which frame this pose is
   if (lip && lip.eb) { pose = { ...(pose || {}) }; for (const id in lip.eb) { const ep = ppPart(id), a = lip.eb[id]; if (!ep || !a) continue; const q = pose[id] = { ...(pose[id] || {}) }; if (ep.alts && ep.alts.length) { const L = ep.alts.length; if (a >= 1) q.v = L; else if (L >= 2) q.v = 1; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 - 0.9 * a); } }
-  const lipOpen = (pid, lv) => { const mp = ppPart(pid); if (mp) { const q = { ...((pose && pose[mp.id]) || {}) }; if (mp.alts && mp.alts.length) { const v = Math.round(lv * mp.alts.length); if (v) q.v = v; else delete q.v; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * lv); pose = { ...(pose || {}), [mp.id]: q }; } };
+  const lipOpen = (pid, lv) => { const mp = ppPart(pid); if (mp) { const q = { ...((pose && pose[mp.id]) || {}) }; if (mp.alts && mp.alts.length) { const v = swLipV(mp, lv); if (v) q.v = v; else delete q.v; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * lv); pose = { ...(pose || {}), [mp.id]: q }; } };
   if (lip && lip.pid) lipOpen(lip.pid, lip.lv);
   if (lip && lip.m) for (const id in lip.m) if (id !== lip.pid) lipOpen(id, lip.m[id]);
   if (lip && lip.mv) pose = ppApplyMv(pose, lip.mv);
@@ -594,8 +594,8 @@ function ppLabSyncBar() {
 // it back with { ...q }). A new piece field only needs adding here.
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
-function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null }; }
+function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -855,6 +855,7 @@ function ppStart(p, base) {
   if ((ppPaint || ppJEOn()) && ppPrevStart(p, base, f)) return;
   if (ppPaint) { ppPaintStart(p, base, f); return; }
   if (ppJEOn()) { ppJEStart(p, base, f); return; }
+  if (swStart(p, base, f)) return;   // 🎭 switch ring (switch-ring.js)
   if (jlPinStart(p, f)) return;   // 📌 knob beyond a hand / foot
   if (ppDrag === 'box') { ppBoxStart(p, base, f); return; }
   if (ppDrag === 'bone') {   // 🦴 like Animate's bone tool: drag an arm/leg = it turns round its joint, drag the root = the whole character moves
@@ -893,6 +894,7 @@ function ppMove(p) {
   if (a.kind === 'ppprevrot') { ppPrevMove(a, p); return; }
   if (a.kind === 'ppprevdot') { ppPrevDotMove(a, p); return; }
   if (a.kind === 'jlarc') { jlMove(a, p); return; }
+  if (a.kind === 'swring') { swMove(a, p); return; }
   if (a.pins === undefined) a.pins = jlPinGrab(a, f);   // 📌 hands / feet that stay put (joint-limits.js)
   if (a.kind === 'ppbox') { ppBoxMove(p, f); return; }
   if (a.kind === 'ppik') { ppIKDrag(a.part, p, f); }
@@ -920,6 +922,7 @@ function ppEnd() {
   if (a.kind === 'skadd' || a.kind === 'skmv' || a.kind === 'skpose') { skEnd(a); return; }
   if (a.kind === 'ppjedit') { ppJEEnd(a); return; }
   if (a.kind === 'jlarc') { jlEnd(a); return; }
+  if (a.kind === 'swring') { swEnd(a); return; }
   if (a.kind === 'ppprevrot') { ppSyncBar(); requestRender(); return; }
   if (a.kind === 'ppprevdot') { ppPrevDotEnd(a); return; }
   if (a.kind === 'pppatch') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppPatchLasso(poly); requestRender(); return; }
@@ -996,7 +999,7 @@ function ppPresetPose(type, k, n, base, hgt) {
     case 'nod': add('head', 'r', 8 * s); break;
     case 'shake': add('head', 'r', 10 * Math.sin(2 * ph)); break;
     case 'breathe': mul('torso', 'sy', 1 + 0.015 * s); add('head', 'dy', -0.006 * hgt * s); add('armL', 'r', 2 * s); add('armR', 'r', -2 * s); break;
-    case 'talk': { const mp = ppByRole('mouth'), open = (1 - Math.cos(2 * ph)) / 2; if (mp && mp.alts && mp.alts.length) { const q = P[mp.id] = P[mp.id] || {}; q.v = Math.round(open * mp.alts.length) || undefined; } else mul('mouth', 'sy', 1 + 0.7 * open); break; }
+    case 'talk': { const mp = ppByRole('mouth'), open = (1 - Math.cos(2 * ph)) / 2; if (mp && mp.alts && mp.alts.length) { const q = P[mp.id] = P[mp.id] || {}; q.v = swLipV(mp, open) || undefined; } else mul('mouth', 'sy', 1 + 0.7 * open); break; }
     case 'blink': { const pulse = Math.exp(-Math.pow((ph - Math.PI) / 0.5, 2)), ep = ppByRole('eyes'); if (ep && ep.alts && ep.alts.length) { const q = P[ep.id] = P[ep.id] || {}; q.v = pulse > 0.5 ? ep.alts.length : pulse > 0.2 && ep.alts.length >= 2 ? 1 : undefined; } else mul('eyes', 'sy', 1 - 0.9 * pulse); break; }
   }
   return P;
@@ -1103,7 +1106,7 @@ function ppSyncBar() { syncSizeOp(); optSync(); lyrSync(); skSync(); dwFaceSync(
     if (sel) { const q2 = curFrame().pp && curFrame().pp[sel.id], cv = q2 && q2.v ? q2.v : 0;
       [sel.c, ...(sel.alts || []).map(a => a.c)].forEach((cc, i) => { const t = makeCanvas(36, 36), tx = t.getContext('2d'); const k2 = Math.min(34 / cc.width, 34 / cc.height); tx.drawImage(cc, (36 - cc.width * k2) / 2, (36 - cc.height * k2) / 2, cc.width * k2, cc.height * k2); t.className = 'vthumb' + (i === cv ? ' on' : ''); t.title = i ? 'Hình ' + (i + 1) : 'Hình gốc'; t.addEventListener('click', () => ppEdit(q => { if (i) q.v = i; else delete q.v; })); vs2.append(t); }); }
     ['#ppVarAdd', '#ppVarDup', '#ppVarDel', '#ppEraseBtn', '#ppDelChar', '#ppLibSave'].forEach(id => $(id).disabled = !sel);
-    ppPaintSync(sel); ppJESync(); jlSync(); ppPrevSync(); plStripSync(); }
+    ppPaintSync(sel); ppJESync(); jlSync(); swSync(); ppPrevSync(); plStripSync(); }
   { const f = curFrame(), k = ppIsKey(f); const kb = $('#ppKeyBtn'); kb.textContent = k ? '🔑 Keyframe' : '∿ Tự động (bấm để khoá)'; kb.classList.toggle('on', k);
     const ez = ecShown(f, k); $('#ppEase').innerHTML = Object.entries(EASE_LABEL).map(([k2, v]) => `<option value="${k2}" ${ez === k2 ? 'selected' : ''}>${v}</option>`).join(''); $('#ppEase').disabled = !k; ecPickerSync($('#ppEase'), ez);
     const ps = $('#ppPoseSel'), cur = ps.value; ps.innerHTML = ppPoseList().map(o => `<option value="${o.id}">${o.name.replace(/</g, '&lt;')}</option>`).join(''); if (cur) ps.value = cur; }
@@ -1126,15 +1129,15 @@ function renderPP(c, f, px) {
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
   tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }
-  if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); jlPinDraw(c, f, px); return; }
-  if (ppDrag === 'bone' && !ppPaint) { ppDrawBones(c, f, px); ppLeanDraw(c, f, px); jlPinDraw(c, f, px); return; }
+  if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
+  if (ppDrag === 'bone' && !ppPaint) { ppDrawBones(c, f, px); ppLeanDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
   const sel = ppPart(ppSel); if (!sel || !sel.c) return;
   const M = ppMats(ppPoseFor(f)), im = ppImg(sel, f.pp && f.pp[sel.id]); c.save(); c.transform(...M[sel.id]);
   c.lineWidth = 2 * px / Math.max(0.2, Math.hypot(M[sel.id][0], M[sel.id][1])); c.setLineDash([8 * px, 6 * px]); c.strokeStyle = ppPaint ? '#2f7bff' : '#ff3b9a';
   c.strokeRect(im.x, im.y, im.c.width, im.c.height); c.restore();
   const wp = mApply(M[sel.id], sel.px, sel.py);
   if (!ppPaint) { c.save(); c.beginPath(); c.arc(wp.x, wp.y, (ppDrag === 'pivot' ? 11 : 8) * px, 0, Math.PI * 2); c.fillStyle = '#ff3b9a'; c.fill(); c.lineWidth = 2 * px; c.strokeStyle = '#fff'; c.stroke(); c.restore(); }
-  ppPrevDraw(c, f, px); jlPinDraw(c, f, px);
+  ppPrevDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px);
 }
 // 🦴 Tạo dáng: a ⟳ knob beside the selected character's root joint (the hips) turns the whole character round it (lean)
 function ppLeanKnob(f) {
