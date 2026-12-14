@@ -893,3 +893,8 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .bcR { display: grid; grid-template-columns: minmax(70px, 1fr) auto; gap: 2px 8px; padding: 6px 8px; border-radius: 8px; background: #23262e; }
 .bcR.ok { background: #2a2f1f; box-shadow: inset 3px 0 #ffd23f; }
 .bcR .lbl { grid-column: 1 / -1; }
+/* ⚙ Thả rơi (physics.js): thanh nổi trên đầu màn hình */
+#phBar{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;max-width:96vw;background:var(--panel);border:2px solid #8b5a2b;border-radius:14px;padding:6px 10px;z-index:900;box-shadow:0 4px 18px #0008}
+#phBar[hidden]{display:none}
+#phBar .chip{min-height:44px}
+#phBar #phInfo{font-size:12px;max-width:260px}

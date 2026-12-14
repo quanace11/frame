@@ -853,6 +853,7 @@ function ppRenormZ() { [...S.pp.parts].sort((a, b) => a.z - b.z).forEach((p, i) 
 function ppQ(f, id) { f.pp = f.pp || {}; return (f.pp[id] = f.pp[id] || {}); }
 function ppStart(p, base) {
   const f = curFrame();
+  if (PHY) { phDown(p, base); return; }   // ⚙ Thả rơi: arrow / ground (physics.js)
   if (ppPathMode) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'pppath' }; return; }
   if (ppWalkPick) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'ppwalkto' }; return; }
   if (jgMode) { lasso = [p]; lassoOpen = false; action = { ...base, kind: 'ppjg' }; return; }
@@ -894,6 +895,7 @@ function ppStart(p, base) {
 }
 function ppMove(p) {
   const a = action, f = curFrame();
+  if (a.kind === 'ppphys') { phMove(p); return; }
   if (a.kind === 'ppwalkto') { lasso = [lasso[0], p]; requestRender(); return; }
   if (a.kind === 'ppcut' || a.kind === 'pppatch' || a.kind === 'pppath' || a.kind === 'ppjg') { const l = lasso[lasso.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); } return; }
   if (a.kind === 'pppaint') { ppPaintMove(a, p); return; }
@@ -922,6 +924,7 @@ function ppMove(p) {
 }
 function ppEnd() {
   const a = action, f = curFrame();
+  if (a.kind === 'ppphys') return;
   if (a.kind === 'ppcut') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppCutLasso(poly); requestRender(); return; }
   if (a.kind === 'ppwalkto') { const l = lasso; lasso = null; lassoOpen = false; ppWalkPick = false; ppSyncBar(); requestRender(); if (l && l.length === 2 && Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y) > 20) ppWalk(1, { x: l[1].x - l[0].x, y: l[1].y - l[0].y }); return; }
   if (a.kind === 'pppath') { const poly = lasso; lasso = null; lassoOpen = false; ppPathMode = false; ppSyncBar(); if (poly && poly.length > 2) ppApplyPath(poly); requestRender(); return; }
@@ -1137,6 +1140,7 @@ function renderPP(c, f, px) {
   if (S.tool !== 'puppet' || !S.pp) return;
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
   tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
+  if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }
   if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
   if (ppDrag === 'bone' && !ppPaint) { ppDrawBones(c, f, px); ppLeanDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
