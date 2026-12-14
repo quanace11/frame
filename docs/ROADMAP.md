@@ -98,7 +98,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - **Cách làm:** lấy mẫu lại 2 nét về cùng N điểm theo độ dài, xoay điểm bắt đầu của nét kín cho khớp nhất, nội suy vị trí, độ dày và màu. Frame giữa tạo bằng `frameCopyOf` + `insertFrames` (1 bước undo). Xem `vector/motion.js` để dùng lại phần nội suy đã có.
 - **Giới hạn bản 1:** 1 nét ↔ 1 nét; khác số nét thì báo bằng `toast`.
 
-### 7. 🧠 Xương thông minh (bản nhỏ)
+### 7. 🧠 Xương thông minh (bản nhỏ) — ✓ (smart-bones.js, test_xuong_thong_minh)
 - **Mục tiêu:** xoay 1 xương điều khiển là nhiều mảnh tự đổi theo (vd. quay đầu, gập khuỷu tay đẹp).
 - **Giao diện:** trong 🦴 Xưởng ghép xương thêm tab "🧠 Thông minh". Trình tự 3 bước có số: (1) chọn mảnh điều khiển; (2) "Đặt dáng đầu" tại góc hiện tại; (3) xoay tới góc cuối, chỉnh các mảnh khác, bấm "Đặt dáng cuối". Sau đó có thanh trượt thử 0–100%. Danh sách các xương thông minh có nút bật/tắt và xoá.
 - **Dữ liệu:** `S.pp.smart = [{ id, name, ctl: partId, a0, a1, d: { partId: { dx, dy, rot, sx, sy, alt } } }]`, lưu cùng dự án, ZIP và Kho nhân vật.
