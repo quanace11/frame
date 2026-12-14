@@ -231,7 +231,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 
 ### E. Âm thanh và video
 
-#### 20. 🎙 Thu giọng ngay trong app
+#### 20. 🎙 Thu giọng ngay trong app — ✓ PR này (audio/record.js, test_thu_giong; nút 🎙 Thu trên dòng Giọng của 🎚 + tab 🎵 Âm thanh; PCM qua ScriptProcessor → WAV `vfWav`)
 - **Kiểm tra trước:** không thấy `getUserMedia`; hiện phải nhập file âm thanh.
 - **Giao diện:** nút 🎙 trên dòng giọng nói. Đếm ngược 3-2-1, video phát theo trong lúc thu để lồng tiếng khớp hình; sóng âm chạy trực tiếp; Dừng → Nghe lại / Thu lại / Dùng. Clip thu xong nằm đúng vị trí thanh tua.
 - **Cách làm:** `getUserMedia` + ghi PCM → lưu như clip giọng nói đang có, để nhép miệng và xuất video dùng được ngay. Xin quyền micro chỉ khi bấm 🎙; bị từ chối thì giải thích bằng `modal()`. Lưu ý: cần HTTPS (GitHub Pages đủ điều kiện).
