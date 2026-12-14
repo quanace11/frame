@@ -955,3 +955,7 @@ body.light #zoomBox{background:#ffffffd0}
 .bbRow{display:flex;align-items:center;gap:8px}
 .bbRow input[type=range]{flex:1;min-width:120px;height:32px}
 .bbRow #bbVal{min-width:3.2em;text-align:right}
+/* 📷 Chụp hình vẽ trên giấy (paper-photo.js) */
+.paWrap{display:flex;justify-content:center;background:#111;border-radius:8px;padding:6px;margin:6px 0}
+.paWrap canvas{max-width:100%;max-height:58vh;touch-action:none;cursor:crosshair}
+#impPaper{margin:0 0 8px}

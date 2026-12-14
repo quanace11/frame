@@ -541,7 +541,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** công tắc trong Cài đặt "Ghi lại quá trình vẽ". Menu → "⏩ Xuất quá trình vẽ": chọn độ dài (15/30/60 giây), có giữ 2 giây hình hoàn chỉnh ở cuối.
 - **Cách làm:** sau mỗi vài nét, lưu 1 ảnh JPEG nhỏ của khung vẽ vào IndexedDB (khoá riêng theo dự án, giới hạn số ảnh, quá thì bỏ bớt xen kẽ). Mặc định TẮT vì tốn dung lượng; hiện dung lượng đang dùng và nút xoá.
 
-#### 64. 📷 Chụp hình vẽ trên giấy
+#### 64. 📷 Chụp hình vẽ trên giấy — ✓ (paper-photo.js, test_chup_giay; Menu → Chèn → 📷 hoặc nút 📷 trong Nhập ảnh; tự tìm 4 góc, kéo chỉnh có kính lúp, nắn phối cảnh, Sạch giấy bỏ bóng; tỉ lệ ảnh ra = trung bình 2 cạnh đối nên ảnh chụp quá nghiêng có thể hơi dẹt)
 - **Giao diện:** trong Nhập ảnh thêm "📷 Chụp": mở camera sau, có khung gióng; chụp xong kéo 4 góc tờ giấy để nắn thẳng, thanh kéo "Sạch giấy" (bỏ nền giấy, giữ nét) rồi chuyển tiếp vào các bước Nhập ảnh đang có (đồ theo / tách nét / tách nhân vật).
 - **Cách làm:** `<input type="file" accept="image/*" capture="environment">` là đủ, không cần xin quyền camera riêng. Nắn 4 góc bằng phép biến đổi phối cảnh tự viết. Dùng lại tách nét trong `image/processing.js`.
 
