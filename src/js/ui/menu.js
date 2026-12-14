@@ -55,7 +55,7 @@ const MENU_GROUPS = [
   ['Tệp', [
     ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
     ['tpl', 'template', 'Dự án mới từ mẫu'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
-    ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật']]],
+    ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy']]],
   ['Sửa', [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['fxclear', 'broom', 'Gỡ hiệu ứng'],
     ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
@@ -107,6 +107,8 @@ async function menuRun(m) {
   else if (m === 'sync') syncDialog();
   else if (m === 'mbox') mboxDialog();
   else if (m === 'fscin') fscPickFiles();
+  else if (m === 'trash') trashDialog();
+  else if (m === 'storage') stoDialog();
   else if (m === 'gon') gonDialog();
   else if (m === 'export') exportZip();
   else if (m === 'open') $('#zipFile').click();
@@ -145,6 +147,7 @@ $('#menuBtn').addEventListener('click', () => {
 <div class="set-row"><span>Kích thước khung</span><span class="lbl">${W} × ${H}</span></div></details>`;
   modal({ title: 'Menu', html, buttons: [{ label: 'Đóng', value: null, primary: true }], onOpen: (ov, close) => {
     ov.querySelector('.dlg').classList.add('mnDlg');
+    stoMenuBar(ov);
     ov.querySelector('#sFinger').addEventListener('change', e => { S.fingerDraw = e.target.checked; saveSettings(); });
     ov.querySelector('#sBigUi').addEventListener('change', e => { S.bigUi = e.target.checked; applyBigUi(); saveSettings(); });
     ov.querySelector('#sFastV').addEventListener('change', e => { S.fastVideo = e.target.checked; saveSettings(); });

@@ -760,3 +760,12 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #zipNag{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:70;display:flex;gap:8px;align-items:center;max-width:92vw;
   padding:8px 10px 8px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--accent, #ffb21e);box-shadow:0 6px 24px #0008;font-size:14px}
 #zipNag[hidden]{display:none}
+/* 📊 Dung lượng máy (storage.js) */
+.stoBar{display:flex;flex-direction:column;gap:6px;width:100%}
+.stoTxt{font-size:14px;text-align:left}
+.stoTrack{height:8px;border-radius:4px;background:var(--panel2);border:1px solid var(--line);overflow:hidden}
+.stoTrack i{display:block;height:100%;background:var(--accent)}
+.stoBar.low .stoTrack i{background:#e5484d}
+.stoBar.low .stoTxt b{color:#e5484d}
+.stoMenu{display:block;width:100%;min-height:44px;margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:inherit;cursor:pointer}
+.stoSz{margin-left:auto;font-weight:700;white-space:nowrap}
