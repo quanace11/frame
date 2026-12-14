@@ -847,3 +847,6 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .pfPause{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--pw) * .2);height:calc(var(--pw) * .2);border-radius:50%;background:#0008;display:flex;align-items:center;justify-content:center;font-size:calc(var(--pw) * .09)}
 .pfPause[hidden]{display:none}
 .pfCtl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center} .pfCtl .chip{min-height:44px}
+/* ✂ Xuất một đoạn (range.js) */
+.xsRow{display:flex;gap:6px;flex-wrap:wrap;align-items:center} .xsChips,.xsMk{display:contents}
+.xsMk select{min-height:42px;max-width:200px} #xsInfo.warn{color:#ff6b6b;font-weight:700}

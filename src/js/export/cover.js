@@ -87,27 +87,27 @@ async function exportVideo(q) {
   if ((!S.bgVideo || vtOn()) && S.fastVideo !== false) {
     try {
       const fb = await exportVideoFast(msg, isCancelled);
-      if (fb) { ov.remove(); return doneDlg(fb, 'mp4', frameStartTimes()[S.frames.length], true); }
+      if (fb) { ov.remove(); const [s0, s1] = xsSpan(); return doneDlg(fb, 'mp4', s1 - s0, true); }
     } catch (e) { if (e.message === 'cancel') { ov.remove(); if (!q) toast('Đã huỷ xuất video'); return null; } console.error(e); msg('Xuất nhanh lỗi, chuyển sang quay thường…'); }
   }
   try {
-    const blobs = [], live = ppSmoothOn();
+    const blobs = [], live = ppSmoothOn(), [ia, ib] = xsIdx();   // ✂ only the chosen part (range.js)
     const tmp = makeCanvas(), tx = tmp.getContext('2d');
-    for (let i = 0; i < S.frames.length; i++) {
+    for (let i = ia; i <= ib; i++) {
       if (isCancelled()) throw new Error('cancel');
-      msg(`Chuẩn bị frame ${i + 1}/${S.frames.length}`); const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
-      drawFrameBase(tx, f, bg, live); evictSoon(); blobs.push(await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
+      msg(`Chuẩn bị frame ${i - ia + 1}/${ib - ia + 1}`); const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
+      drawFrameBase(tx, f, bg, live); evictSoon(); blobs[i] = (await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
     }
     tmp.width = 0;
     const [ow, oh] = xrOut(), out = makeCanvas(ow, oh), ox = out.getContext('2d'), stream = out.captureStream(30);   // 📐 other ratio: aspect.js
     const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
-    const T = frameStartTimes(), total = T[T.length - 1];
+    const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta;
     let vid = null;
     if (S.bgVideo && !vtOn()) {
       vid = document.createElement('video'); vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = !S.bgVideo.audio; vid.src = bgVid.url || URL.createObjectURL(new Blob([S.bgVideo.buf], { type: S.bgVideo.type || 'video/mp4' }));
       vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(vid);
       await new Promise(r => { if (vid.readyState >= 2) r(); else { vid.onloadeddata = r; vid.onerror = r; } });
-      try { vid.currentTime = (S.bgVideo.offset || 0) % (vid.duration || 1); } catch (e) {}
+      try { vid.currentTime = ((S.bgVideo.offset || 0) + ta) % (vid.duration || 1); } catch (e) {}
       await new Promise(r => { vid.onseeked = r; setTimeout(r, 800); });
     }
     const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
@@ -116,22 +116,22 @@ async function exportVideo(q) {
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: VX_BITRATE }), chunks = [];
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     const done = new Promise(r => rec.onstop = r);
-    const rts = trSrcCache(live); await rts.prep(0, T);
-    let bmp = await createImageBitmap(blobs[0]), bmpI = 0, nextP = blobs[1] ? createImageBitmap(blobs[1]) : null;
-    xrDraw(ox, x => drawFrameFx(x, 0, bmp, 0, 0, vid, live ? ppLiveOver(0, 0, false) : null));
+    const rts = trSrcCache(live); await rts.prep(ta, T);
+    let bmp = await createImageBitmap(blobs[ia]), bmpI = ia, nextP = blobs[ia + 1] ? createImageBitmap(blobs[ia + 1]) : null;
+    xrDraw(ox, x => drawFrameFx(x, ia, bmp, ta, 0, vid, live ? ppLiveOver(ia, 0, false) : null));
     if (vid) { try { await vid.play(); } catch (e) {} }
-    if (vtOn()) { await vtSeekAt(0); vtPlayTick(0); }
-    rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, 0, total);
+    if (vtOn()) { await vtSeekAt(ta); vtPlayTick(ta); }
+    rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, ta, tb);
     const t0 = performance.now();
     await new Promise(resolve => {
       const tick = async () => {
         if (isCancelled()) { resolve(); return; }
-        const t = (performance.now() - t0) / 1000;
-        if (t >= total + 0.15) { resolve(); return; }
-        let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
+        const t = ta + (performance.now() - t0) / 1000;
+        if (t >= tb + 0.15) { resolve(); return; }
+        let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0 || i > ib) i = ib;
         if (i !== bmpI) { bmp.close && bmp.close(); bmp = nextP && i === bmpI + 1 ? await nextP : await createImageBitmap(blobs[i]); bmpI = i; nextP = blobs[i + 1] ? createImageBitmap(blobs[i + 1]) : null; }
         await rts.prep(t, T); if (vtOn()) vtPlayTick(t); pipPlayTick(t); xrDraw(ox, x => drawFrameFx(x, i, bmp, t, t - T[i], vid, live ? ppLiveOver(i, t - T[i], false) : null));
-        msg(`Đang quay ${t.toFixed(1)} / ${total.toFixed(1)} giây`);
+        msg(`Đang quay ${(t - ta).toFixed(1)} / ${total.toFixed(1)} giây`);
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
