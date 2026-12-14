@@ -24,6 +24,7 @@ function peaksOf(b) {
 const sfxPeakC = {};
 function sfxPeaks(kind) { if (kind in sfxPeakC) return sfxPeakC[kind]; sfxPeakC[kind] = null; if (SFX[kind]) sfxBuffer(kind).then(b => { sfxPeakC[kind] = peaksOf(b); atlDraw(); }).catch(() => {}); return null; }
 function updateWaves() {
+  if (S.lgOpen) lgSync();   // the 🔊 row of Dòng layer follows the clips
   const A = S.audio || {}, T = frameStartTimes(), VCOL = ['#ffb21e', '#5be37d', '#ff7ad9', '#7fd8ff'];
   // every music / voice clip that has its waveform ready: timeline start, file offset, length
   const lay = [];

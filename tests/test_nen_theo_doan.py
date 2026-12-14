@@ -29,7 +29,7 @@ async def main():
         ok('new background from frame 6', await pg.evaluate(SPANS) == [[1, 5], [6, 11]] and await pg.evaluate("S.layer==='bg'"), await pg.evaluate(SPANS))
         await pg.wait_for_timeout(600)
         # drag the end of Nền 1 (frame 5) to frame 8
-        pt = await pg.evaluate('''(()=>{const cv=$('#lgCv'), r=cv.getBoundingClientRect(), ri=lgRows().length-1; return {y:r.top+LG.hd+ri*LG.rh+LG.rh/2, x0:r.left+4*LG.cw+LG.cw/2, x1:r.left+7*LG.cw+LG.cw/2}})()''')
+        pt = await pg.evaluate('''(()=>{const cv=$('#lgCv'), r=cv.getBoundingClientRect(), ri=lgRows().findIndex(r=>r.bg); return {y:r.top+LG.hd+ri*LG.rh+LG.rh/2, x0:r.left+4*LG.cw+LG.cw/2, x1:r.left+7*LG.cw+LG.cw/2}})()''')
         await pg.mouse.move(pt['x0'], pt['y']); await pg.mouse.down(); await pg.mouse.move(pt['x1'], pt['y'], steps=6); await pg.mouse.up(); await pg.wait_for_timeout(500)
         ok('Nền 1 stretched to frame 8', await pg.evaluate(SPANS) == [[1, 8], [9, 11]], await pg.evaluate(SPANS))
         await pg.screenshot(path='nen_theo_doan.png')

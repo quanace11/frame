@@ -117,8 +117,7 @@ function updateFrameUI() {
   S.frames.forEach((g, i) => { if (g.el) { g.el.classList.toggle('on', i === S.cur); g.el.querySelector('.dur').textContent = fmtDur(g.dur); const kk = g.el.querySelector('.key'); if (kk) { kk.className = 'key' + (ppIsKey(g) ? '' : ' auto'); kk.textContent = ppIsKey(g) ? '🔑' : '∿'; } } });
   if (document.activeElement !== $('#durIn')) $('#durIn').value = (f.dur / 1000).toFixed(2);
   document.querySelectorAll('#durChips .chip').forEach(ch => ch.classList.toggle('on', Math.abs(+ch.dataset.s * 1000 - f.dur) < 1));
-  const total = S.frames.reduce((a, g) => a + g.dur, 0);
-  $('#totalLbl').textContent = `${S.frames.length} frame · ${(total / 1000).toFixed(1)}s`;
+  tpSync();   // ⏯ frame n/N + time on the transport
   if (typeof ppScopeSync === 'function') ppScopeSync();   // 🔗 Sửa cả nhóm row: only with 2+ frames
   $('#dockTlLbl').textContent = `Frame ${S.cur + 1}/${S.frames.length}`;
   if (!flipPeek) { $('#fnLbl').textContent = `${S.cur + 1}/${S.frames.length}`; $('#fnPrev').disabled = S.cur === 0; $('#fnNext').disabled = S.cur === S.frames.length - 1; }

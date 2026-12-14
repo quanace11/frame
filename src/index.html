@@ -391,32 +391,41 @@
   <footer id="tl">
     <div id="tlGrip" title="Kéo lên để thanh frame và dòng âm thanh to ra, kéo xuống để nhỏ lại (chạm: đổi nhanh 100% → 150% → 200%)"><i></i><span id="tlGripLbl"></span><i></i></div>
     <div id="tlBar">
-      <button class="tbtn primary" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span>Phát</span></button>
-      <button class="tbtn on" id="loopBtn" title="Lặp lại">Lặp</button>
-      <button class="tbtn" id="speedBtn" title="Tốc độ phát xem thử: chạm để đổi 1× → ½× → ¼× (phát chậm để soi chuyển động; video xuất ra vẫn đúng tốc độ)">1×</button>
-      <button class="tbtn" id="videoBtn" title="Xuất video có tiếng, chữ, camera">🎬 Video</button>
-      <button class="tbtn" id="gifBtn" title="Xuất GIF động, chuỗi ảnh PNG hoặc ảnh frame đang xem">🖼 GIF/PNG</button>
-      <span class="lbl" style="margin-left:6px">Thời lượng frame</span>
-      <input type="number" id="durIn" min="0.02" max="30" step="0.05"><span class="lbl">giây</span>
-      <span id="durChips" class="grp"></span>
-      <button class="chip small" id="durAllBtn" title="Áp thời lượng này cho mọi frame">Áp cho tất cả</button>
-      <span class="grp" id="expGrp" title="Giữ hình: frame này đứng yên bao nhiêu khung hình (như &quot;vẽ 1s, 2s&quot; trong hoạt hình). − / + bớt hoặc thêm 1 khung. Chạm số để đổi số khung/giây (fps)."><button class="chip small" id="expMinus" aria-label="Bớt 1 khung giữ">−</button><button class="chip small" id="expLbl"></button><button class="chip small" id="expPlus" aria-label="Thêm 1 khung giữ">+</button></span>
-      <span class="spacer" style="flex:1"></span>
-      <button class="tbtn" id="moveL" title="Dời frame sang trái">◀</button>
-      <button class="tbtn" id="moveR" title="Dời frame sang phải">▶</button>
-      <button class="tbtn" id="pasteBtn" hidden title="Dán hình đã chép vào frame này hoặc nhiều frame liền nhau">📋 Dán</button>
-      <button class="tbtn" id="dupBtn">Nhân bản frame</button>
-      <button class="tbtn" id="addBtn">+ Frame trống</button>
-      <button class="tbtn" id="ibBtn" title="Vẽ giữa (tween): tự tạo các frame chuyển tiếp từ frame này tới frame sau — nét vector cùng nguồn được nội suy, nhân vật ghép tự chuyển dáng">✨ Vẽ giữa</button>
-      <button class="tbtn" id="loopRangeBtn" title="Lặp lại một đoạn frame (chu kỳ đi bộ, chớp mắt, vẫy tay…) hoặc cho chạy đi rồi chạy về">🔁 Lặp đoạn</button>
-      <button class="tbtn" id="mselBtn" title="Chọn nhiều frame để xoá, nhân bản, đảo ngược hoặc đổi thời lượng một lần (hoặc giữ ngón tay lên một frame)">☑ Chọn nhiều</button>
-      <button class="tbtn" id="delBtn" style="color:var(--danger)">Xoá</button>
-      <button class="tbtn" id="delAllBtn" style="color:var(--danger)" title="Xoá toàn bộ frame">Xoá hết</button>
-      <span id="totalLbl"></span>
-      <button class="chip small" id="lgBtn" title="Dòng layer như timeline Adobe Animate: mỗi nhân vật/ảnh 1 dòng, ● = keyframe, dải tím = app tự chuyển động. Tách/nối keyframe, thêm/bớt frame">🗂 Dòng layer</button>
-      <button class="chip small" id="atlBtn" title="Dòng âm thanh như làm video: kéo nhạc, giọng, tiếng động theo thời gian, cắt, cắt bớt 2 đầu, nối">🎚 Âm thanh</button>
-      <button class="chip small" id="tlCollapse" title="Ẩn/hiện dòng hình frame">▾ Ẩn dòng frame</button>
-      <button class="chip small hidebtn" id="tlHide" title="Thu cả thanh frame thành 1 nút nhỏ để vùng vẽ rộng hơn">⌄ Thu nhỏ</button>
+      <div id="tlTrans" role="group" aria-label="Phát">
+        <button class="tbtn tpB" id="tpFirst" title="Về frame đầu (Home)" aria-label="Frame đầu"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z" fill="currentColor"/></svg></button>
+        <button class="tbtn tpB" id="tpPrev" title="Frame trước (,)" aria-label="Frame trước"><svg viewBox="0 0 24 24"><path d="M18 5v14L7 12z" fill="currentColor"/></svg></button>
+        <button class="tbtn primary" id="playBtn"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg><span>Phát</span></button>
+        <button class="tbtn tpB" id="tpNext" title="Frame sau (.)" aria-label="Frame sau"><svg viewBox="0 0 24 24"><path d="M6 5v14l11-7z" fill="currentColor"/></svg></button>
+        <button class="tbtn tpB" id="tpLast" title="Tới frame cuối (End)" aria-label="Frame cuối"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z" fill="currentColor"/></svg></button>
+        <button class="tbtn tpB on" id="loopBtn" title="Lặp lại khi phát" aria-label="Lặp lại"><svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 0 1 3-3h11M15 3l3 3-3 3M20 13v2a3 3 0 0 1-3 3H6M9 21l-3-3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="tbtn tpB" id="speedBtn" title="Tốc độ phát xem thử: chạm để đổi 1× → ½× → ¼× (phát chậm để soi chuyển động; video xuất ra vẫn đúng tốc độ)">1×</button>
+        <span id="tpInfo" title="Frame đang xem · thời gian đang ở / độ dài cả phim"><b id="tpFrame">1/1</b><span id="totalLbl"></span></span>
+      </div>
+      <div id="tlActs">
+        <button class="tbtn" id="addBtn">+ Frame trống</button>
+        <button class="tbtn" id="dupBtn">Nhân bản frame</button>
+        <button class="tbtn" id="pasteBtn" hidden title="Dán hình đã chép vào frame này hoặc nhiều frame liền nhau">📋 Dán</button>
+        <button class="tbtn" id="ibBtn" title="Vẽ giữa (tween): tự tạo các frame chuyển tiếp từ frame này tới frame sau — nét vector cùng nguồn được nội suy, nhân vật ghép tự chuyển dáng">✨ Vẽ giữa</button>
+        <button class="tbtn" id="mselBtn" title="Chọn nhiều frame để xoá, nhân bản, đảo ngược hoặc đổi thời lượng một lần (hoặc giữ ngón tay lên một frame)">☑ Chọn nhiều</button>
+        <button class="tbtn" id="delBtn" style="color:var(--danger)">Xoá</button>
+        <i class="tlSep"></i>
+        <button class="chip small" id="lgBtn" title="Dòng layer như timeline Adobe Animate: camera, mỗi nhân vật/ảnh, chữ, âm thanh 1 dòng; ◆ = keyframe, dải tím = app tự chuyển động. Tách/nối keyframe, thêm/bớt frame">🗂 Layer</button>
+        <button class="chip small" id="atlBtn" title="Dòng âm thanh như làm video: kéo nhạc, giọng, tiếng động theo thời gian, cắt, cắt bớt 2 đầu, nối">🎚 Âm thanh</button>
+        <button class="chip small" id="tlCollapse" title="Ẩn/hiện dòng hình frame">▾ Ẩn dòng frame</button>
+        <button class="chip small hidebtn" id="tlHide" title="Thu cả thanh frame thành 1 nút nhỏ để vùng vẽ rộng hơn">⌄ Thu nhỏ</button>
+        <i class="tlSep"></i>
+        <span class="lbl">Thời lượng frame</span>
+        <input type="number" id="durIn" min="0.02" max="30" step="0.05"><span class="lbl">giây</span>
+        <span id="durChips" class="grp"></span>
+        <button class="chip small" id="durAllBtn" title="Áp thời lượng này cho mọi frame">Áp cho tất cả</button>
+        <span class="grp" id="expGrp" title="Giữ hình: frame này đứng yên bao nhiêu khung hình (như &quot;vẽ 1s, 2s&quot; trong hoạt hình). − / + bớt hoặc thêm 1 khung. Chạm số để đổi số khung/giây (fps)."><button class="chip small" id="expMinus" aria-label="Bớt 1 khung giữ">−</button><button class="chip small" id="expLbl"></button><button class="chip small" id="expPlus" aria-label="Thêm 1 khung giữ">+</button></span>
+        <button class="tbtn" id="moveL" title="Dời frame sang trái">◀</button>
+        <button class="tbtn" id="moveR" title="Dời frame sang phải">▶</button>
+        <button class="tbtn" id="loopRangeBtn" title="Lặp lại một đoạn frame (chu kỳ đi bộ, chớp mắt, vẫy tay…) hoặc cho chạy đi rồi chạy về">🔁 Lặp đoạn</button>
+        <button class="tbtn" id="videoBtn" title="Xuất video có tiếng, chữ, camera">🎬 Video</button>
+        <button class="tbtn" id="gifBtn" title="Xuất GIF động, chuỗi ảnh PNG hoặc ảnh frame đang xem">🖼 GIF/PNG</button>
+        <button class="tbtn" id="delAllBtn" style="color:var(--danger)" title="Xoá toàn bộ frame">Xoá hết</button>
+      </div>
     </div>
     <div id="mselBar" hidden><b id="mselInfo"></b><span class="lbl">Chạm frame để chọn/bỏ · giữ ngón tay để chọn cả dải</span>
       <button class="tbtn" data-ms="all">Chọn hết</button><button class="tbtn" data-ms="none">Bỏ chọn</button>
@@ -443,7 +452,7 @@
         <button class="tbtn" id="lgAddSec" title="Thêm frame tự chuyển đủ 1 giây sau frame này: tới giây cần thì chỉnh dáng (thành keyframe), app tự chuyển ở giữa">＋ 1 giây</button>
         <button class="tbtn" id="lgDel" title="Xoá frame đang xem: chuyển động ngắn lại">− Frame</button>
         <button class="tbtn" id="lgBgNew" title="Nền trống mới từ frame này tới hết đoạn nền đang dùng (vd. frame 6 sang cảnh khác). Kéo cuối thanh trên dòng 🖼 Nền để kéo dài / rút ngắn">🖼 Nền mới từ đây</button>
-        <span class="lbl lgLegend">● keyframe · <i class="lgTw"></i> tự chuyển · ▭ ẩn</span></div>
+        <span class="lbl lgLegend">◆ keyframe · <i class="lgTw"></i> tự chuyển · ▭ ẩn</span></div>
       <div id="lgBody"><div id="lgNames"></div><div id="lgScroll"><canvas id="lgCv"></canvas></div></div>
     </div>
     <canvas id="scrub" title="Kéo ngón tay dọc thanh này để tua qua các frame (xem nhanh chuyển động)"></canvas>
@@ -583,6 +592,7 @@
 <script src="js/timeline/animate-tools.js"></script>
 <script src="js/timeline/scenes.js"></script>
 <script src="js/timeline/flipper.js"></script>
+<script src="js/timeline/transport.js"></script>
 <script src="js/ui/wizard.js"></script>
 <script src="js/project/mailbox.js"></script>
 <script src="js/ui/icons.js"></script>

@@ -42,8 +42,8 @@ async def main():
         check('pieces have own ids', len(set(ids)) == 2)
         await pg.evaluate("undo()")
         check('undo brings the whole stroke back', await pg.evaluate("curFrame().vec.length") == 1 and await pg.evaluate(VA, [540, 600]) > 200)
-        # erase a whole end: shorter stroke
-        await pg.evaluate(DRAW, [line([180,560],[180,640]) + line([230,640],[230,560]), 0]); await pg.wait_for_timeout(100)
+        # erase a whole end: shorter stroke (2 passes 30 px apart: the eraser reaches ≥ 15 + w/2 doc px at any zoom)
+        await pg.evaluate(DRAW, [line([185,560],[185,640]) + line([215,640],[215,560]), 0]); await pg.wait_for_timeout(100)
         check('end rubbed off', await pg.evaluate("curFrame().vec.length") == 1 and await pg.evaluate(VA, [205, 600]) == 0 and await pg.evaluate(VA, [400, 600]) > 200)
         # option: Tẩy cả nét (in the Bút ▾ menu)
         await pg.click('#brushBtn'); await pg.wait_for_timeout(150); await pg.click('.pop .bp-vw'); await pg.evaluate('closePop()')

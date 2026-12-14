@@ -284,7 +284,16 @@ body.hcOn #lassobar{display:none}
 #playHint[hidden]{display:none}
 /* Timeline */
 #tl{grid-area:tl;background:var(--panel);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px;padding:8px 10px}
-#tlBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+#tlBar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0}
+/* ⏯ transport (ui-rules §5): ⏮ ◀ ▶ ▶ ⏭ 🔁 1× + frame n/N + time, always visible; the frame actions scroll on the same row */
+#tlTrans{display:flex;align-items:center;gap:4px;flex:none}
+#tlTrans .tbtn{min-height:42px} #tlTrans .tpB{min-width:42px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
+#tlTrans svg{width:18px;height:18px;display:block}
+#tpInfo{display:flex;flex-direction:column;justify-content:center;line-height:1.2;min-width:76px;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tpInfo b{font-size:13px;color:var(--ink)}
+#tlActs{display:flex;align-items:center;gap:6px 8px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)} #tlActs::-webkit-scrollbar{display:none}
+#tlActs > *{flex:none}
+.tlSep{display:block;width:1px;height:26px;background:var(--line)}
 #durIn{width:70px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right}
 body:not([data-tool=fill]) #gapBtn,body:not([data-tool=fill]) #autoColBtn{display:none}
 #scrub{display:block;width:100%;height:calc(18px * min(var(--tls,1),1.6));margin:-2px 0 -3px;flex:none;touch-action:none;cursor:ew-resize;border-radius:6px}
@@ -316,7 +325,7 @@ body:not([data-tool=fill]) #gapBtn,body:not([data-tool=fill]) #autoColBtn{displa
 .tbtn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tbtn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
 .tbtn.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-#totalLbl{font-size:12px;color:var(--muted)}
+#totalLbl{font-size:11px;color:var(--muted)}
 /* Modal */
 .ov{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
 .dlg{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:520px;width:100%;max-height:90vh;overflow:auto;padding:18px;box-shadow:0 20px 60px #000}
@@ -367,21 +376,13 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
   #app{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"rail top" "rail stage" "rail tl"}
   #tl,#top,#tlBar{min-width:0}
 }
-/* Portrait tablet: the frame bar's buttons on ONE scrolling row too (they took 3-4 rows = ~150 px of drawing area),
-   the actions used all the time first; rarely used ones (thời lượng nhanh, Xoá hết…) are a swipe away */
+/* Portrait tablet: the transport keeps only ▶ with its label hidden, so the frame actions get more of the one row */
 @media (orientation:portrait){
-  #tlBar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)} #tlBar::-webkit-scrollbar{display:none}
-  #tlBar > *{flex:none}
-  #playBtn,#loopBtn{order:-3} #dupBtn,#addBtn,#pasteBtn,#ibBtn,#moveL,#moveR{order:-2} #lgBtn,#atlBtn,#tlHide{order:-1}
-  #tlBar .spacer{display:none}
+  #playBtn span{display:none} #playBtn{min-width:48px;justify-content:center}
 }
 @media (orientation:landscape) and (max-height:900px){
   #rail{display:grid;width:118px;grid-template-columns:repeat(2,52px);grid-auto-rows:min-content;align-content:start;gap:3px;padding:6px 5px}
   #rail .tool{width:52px} #rail .rail-sep{grid-column:1/-1}
-  #tlBar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)} #tlBar::-webkit-scrollbar{display:none}
-  #tlBar > *{flex:none}
-  /* one scrolling row: the actions used all the time come first, right after ▶ Phát (CSS order only, the DOM is unchanged) */
-  #playBtn,#loopBtn{order:-3} #dupBtn,#addBtn,#pasteBtn,#ibBtn,#moveL,#moveR{order:-2}
   #atlBar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} #atlBar > *{flex:none} #atlBar::-webkit-scrollbar{display:none}
   #strip{align-items:flex-start} #strip .addfr{height:calc(66px * var(--tls,1))!important}
 }
@@ -413,7 +414,7 @@ kbd{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padd
 #lgBar .tbtn.on{border-color:var(--accent)}
 #lgBar .lgLegend{font-size:11px}
 #lgBar .lgTw{display:inline-block;width:18px;height:8px;background:rgba(140,110,255,.55);border-radius:2px;vertical-align:middle}
-#lgBody{display:flex;max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+#lgBody{display:flex;align-items:flex-start;max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
 #lgNames{flex:0 0 130px;border-right:1px solid var(--line)}
 #lgNames .lgn{height:34px;line-height:34px;padding:0 8px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #lgNames .lgn.on{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--text)}
