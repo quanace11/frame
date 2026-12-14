@@ -22,7 +22,7 @@ const SC_LIST = [
     ['Y', '🗂 Bảng Layer'], ['U', '🗂 Dòng layer (timeline layer × frame)'], ['A', '🎚 Dòng âm thanh']]],
   ['🔍 Màn hình', [
     ['+ / −', 'Phóng to / thu nhỏ'], ['0', 'Vừa khung'], ['R', 'Xoay khung 90°'], ['F', 'Chế độ tập trung'],
-    ['Z', 'Vùng an toàn Shorts'], ['T', 'Chữ & FX'], ['Ctrl+S', 'Lưu ngay'], ['Ctrl+Z / Ctrl+Y', 'Hoàn tác / làm lại'], ['?', 'Bảng phím tắt này']]],
+    ['Z', 'Vùng an toàn Shorts'], ['T', 'Chữ & FX'], ['Ctrl+S', 'Lưu ngay'], ['Ctrl+Z / Ctrl+Y', 'Hoàn tác / làm lại'], ['?', 'Bảng phím tắt này'], ['/', 'Tìm tính năng']]],
   ['🦴 Trong Xưởng ghép xương', [
     ['1 2 3 4', '✋ Ghép / 🦴 Xương / ✎ Vẽ / 🤸 Thử'], ['A', '🧍 Tự ghép thành người'], ['B', '🪄 Tự gắn xương'],
     ['Delete', 'Xoá mảnh đang chọn'], ['Esc', 'Đóng xưởng']]],
@@ -68,7 +68,7 @@ function scKey(e) {
     return;
   }
   const stopP = () => { if (playing) stopPlay(); };
-  if (k === '?' || k === '/') { e.preventDefault(); scDialog(); }
+  if (k === '?') { e.preventDefault(); scDialog(); }
   else if (k === '[' || k === ']') { e.preventDefault(); scSize(k === ']' ? 1 : -1); }
   else if (k === 'Home') { e.preventDefault(); stopP(); selectFrame(0); }
   else if (k === 'End') { e.preventDefault(); stopP(); selectFrame(S.frames.length - 1); }

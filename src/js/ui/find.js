@@ -1,0 +1,202 @@
+/* ===== 🔎 Tìm tính năng + 🎓 Bài học (tính năng 19) =====
+   FEATURES = bảng đăng ký duy nhất: {id, e (emoji), name, desc (1 câu), kw (từ khoá, không dấu cũng được), run(), at?}
+   `at` = chỗ cần nhìn sau khi mở (selector hoặc hàm trả về phần tử): nhấp nháy 1,6 s (`fdFlash`).
+   Các mục Menu (MENU_GROUPS) tự vào bảng (`fdFromMenu`), nên thêm mục Menu là tìm được ngay.
+   findDialog(q) (phím /, Menu → ô tìm ở đầu, Menu → Trợ giúp → Tìm tính năng): gõ = lọc (`fdSearch`, không dấu qua libNorm,
+   mọi từ phải khớp, khớp tên xếp trước), Enter = mở dòng đầu, ↑↓ = chọn.
+   🎓 Bài học: LESSONS = [{id, e, name, steps: [{at, text, done(st)}]}]. lsnStart(id): lớp tối phủ màn hình (`#lsnHole` có
+   box-shadow tối, khoét đúng nút cần bấm, không chặn chạm), thẻ `#lsnCard` (bước n/N, Bỏ qua, Bước sau); mỗi 250 ms
+   (`lsnTick`) đo lại chỗ nút và gọi done(st) (st = trạng thái lúc bắt đầu bước: số frame, số bước hoàn tác…), đúng thì tự
+   sang bước sau. Xong bài thì nhớ ở localStorage 'fs-lessons'. */
+function fdTool(t, at) { return { run: () => setTool(t), at: at || `.tool[data-tool="${t}"]` }; }
+function fdPP(tab, at) { const t = `[data-tabs="pp"] .tabb[data-t="${tab}"]`; return { run: () => { setTool('puppet'); openTab('pp', tab); }, at: at ? [at, t, '#ppEmpty'] : [t, '#ppEmpty'] }; }
+function fdFX(tab, at) { const t = `[data-tabs="fx"] .tabb[data-t="${tab}"]`; return { run: () => { setTool('fx'); openTab('fx', tab); }, at: at ? [at, t] : t }; }
+function fdClick(sel) { return { run: () => { const b = document.querySelector(sel); if (b) b.click(); }, at: sel }; }
+const FEATURES = [
+  { id: 'brush', e: '✏️', name: 'Bút vẽ', desc: 'Vẽ nét lên frame, có lực nhấn bút.', kw: 'but ve net pen brush', ...fdTool('brush') },
+  { id: 'eraser', e: '🧽', name: 'Tẩy', desc: 'Xoá nét vẽ, có cỡ tẩy riêng.', kw: 'tay xoa eraser', ...fdTool('eraser') },
+  { id: 'fill', e: '🪣', name: 'Đổ màu', desc: 'Chạm vào vùng kín để tô màu.', kw: 'do mau to mau fill bucket', ...fdTool('fill') },
+  { id: 'shape', e: '⬛', name: 'Vẽ hình', desc: 'Đường thẳng, chữ nhật, tròn, sao…', kw: 'hinh chu nhat tron elip sao duong thang shape', ...fdTool('shape') },
+  { id: 'pick', e: '💧', name: 'Hút màu', desc: 'Lấy màu từ chỗ chạm trên khung vẽ.', kw: 'hut mau do mau eyedropper', ...fdTool('pick') },
+  { id: 'lasso', e: '➰', name: 'Chọn vùng', desc: 'Khoanh 1 phần hình để dời, xoay, phóng to.', kw: 'chon vung khoanh lasso cat dan', ...fdTool('lasso') },
+  { id: 'warp', e: '🫳', name: 'Kéo uốn', desc: 'Khoanh rồi kéo để uốn cong hình.', kw: 'keo uon warp bop meo', run: () => { setTool('lasso'); S.selMode = 'warp'; syncLassoBar(); }, at: '#lassobar' },
+  { id: 'vedit', e: '〰', name: 'Sửa nét', desc: 'Kéo chấm để sửa nét vector đã vẽ.', kw: 'sua net vector cham diem', ...fdTool('vedit') },
+  { id: 'puppet', e: '🧍', name: 'Ghép nhân vật', desc: 'Chọn, kéo tay chân, tạo dáng nhân vật.', kw: 'ghep nhan vat puppet tao dang xuong khop', ...fdTool('puppet') },
+  { id: 'import', e: '🖼', name: 'Nhập ảnh / tách nền', desc: 'Đưa ảnh vào: tách nền, cắt nhân vật, ảnh mờ để đồ.', kw: 'nhap anh tach nen xoa phong cat nhan vat import anh mo do', ...fdClick('#importBtn') },
+  { id: 'walk', need: 1, e: '🚶', name: 'Cho nhân vật đi bộ / chạy', desc: 'Nhân vật bước đi sang trái, phải hoặc tới chỗ bạn kéo.', kw: 'di bo chay buoc walk run sang ben', ...fdPP('frames', '[data-walk="1"]') },
+  { id: 'path', need: 1, e: '〰', name: 'Đường đi', desc: 'Vẽ đường, nhân vật đi theo qua nhiều frame.', kw: 'duong di quy dao path', ...fdPP('frames', '#ppPathBtn') },
+  { id: 'gest', need: 1, e: '👋', name: 'Cử chỉ', desc: 'Vẫy tay, chỉ tay, quỳ gối… cho nhân vật đang chọn.', kw: 'cu chi vay tay quy goi gesture', ...fdPP('frames', '#ppGests') },
+  { id: 'pose', e: '🤸', name: 'Tạo dáng', desc: 'Kéo tay chân, keyframe, lật nhân vật.', kw: 'tao dang tu the keyframe lat', ...fdPP('pose') },
+  { id: 'parts', e: '🧩', name: 'Mảnh & hình của nhân vật', desc: 'Đổi hình mảnh, kho nhân vật, cắt từng bộ phận.', kw: 'manh hinh bo phan kho nhan vat cat', ...fdPP('parts') },
+  { id: 'text', e: '🔤', name: 'Chữ', desc: 'Thêm chữ, phụ đề, chữ động.', kw: 'chu text phu de tieu de chu dong', ...fdFX('text', '#fxAddTxt') },
+  { id: 'cam', e: '🎥', name: 'Camera', desc: 'Zoom, lia máy, cận cảnh.', kw: 'camera zoom lia can canh may quay', ...fdFX('cam') },
+  { id: 'music', e: '🎵', name: 'Nhạc nền', desc: 'Thêm nhạc cho phim.', kw: 'nhac am thanh music bai hat', ...fdFX('audio', '#fxMusicPick') },
+  { id: 'voice', e: '🎤', name: 'Lồng tiếng / giọng nói', desc: 'Thêm câu thoại, nhân vật nhép miệng theo.', kw: 'long tieng giong noi thoai nhep mieng voice', ...fdFX('audio', '#fxVoicePick') },
+  { id: 'atl', e: '🎚', name: 'Dòng âm thanh', desc: 'Kéo, cắt, nối nhạc và giọng theo thời gian.', kw: 'dong am thanh timeline cat noi nhac', ...fdClick('#atlBtn') },
+  { id: 'gag', e: '⚽', name: 'Bóng & combo', desc: 'Đường bay của bóng, combo hài 1 chạm.', kw: 'bong da combo sut gag', ...fdFX('gag') },
+  { id: 'trans', e: '🎞', name: 'Chuyển cảnh', desc: 'Mờ dần, lau, đẩy… giữa 2 frame.', kw: 'chuyen canh transition mo dan', ...fdFX('trans') },
+  { id: 'look', e: '🌈', name: 'Hiệu ứng', desc: 'Nền chạy, đường tốc độ, màu phim, mưa tuyết…', kw: 'hieu ung fx mau phim mua tuyet toc do', ...fdFX('look') },
+  { id: 'layers', e: '🗂', name: 'Layer', desc: 'Danh sách layer: ẩn, khoá, đổi trước sau.', kw: 'layer lop an khoa', run: () => sdOpen('layer'), at: '#lyrPanel' },
+  { id: 'lg', e: '🗂', name: 'Dòng layer', desc: 'Keyframe từng layer theo frame, như Animate.', kw: 'dong layer timeline keyframe', ...fdClick('#lgBtn') },
+  { id: 'add', e: '➕', name: 'Thêm frame', desc: 'Thêm 1 frame trống sau frame này.', kw: 'them frame moi trong', ...fdClick('#addBtn') },
+  { id: 'dup', e: '⧉', name: 'Nhân bản frame', desc: 'Chép frame này ra ngay sau.', kw: 'nhan ban chep frame copy', ...fdClick('#dupBtn') },
+  { id: 'msel', e: '☑', name: 'Chọn nhiều frame', desc: 'Xoá, nhân bản, đổi thời lượng nhiều frame.', kw: 'chon nhieu frame xoa nhieu', ...fdClick('#mselBtn') },
+  { id: 'play', e: '▶', name: 'Phát thử', desc: 'Xem phim chạy.', kw: 'phat xem thu play chay', ...fdClick('#playBtn') }
+];
+let fdMenuCache = null;
+function fdFromMenu() {
+  if (fdMenuCache) return fdMenuCache;
+  fdMenuCache = MENU_GROUPS.flatMap(([g, items]) => items.filter(x => x[0] !== 'find').map(([m, , name, key]) => ({ id: 'm:' + m, e: '☰', name, desc: `Menu → ${g}${key ? ' · phím ' + key : ''}`, kw: g, run: () => menuRun(m) })));
+  return fdMenuCache;
+}
+function fdAll() { const seen = new Set(FEATURES.map(f => libNorm(f.name))); return [...FEATURES, ...fdFromMenu().filter(f => !seen.has(libNorm(f.name)))]; }
+function fdSearch(q) {
+  const ws = libNorm(q).split(/\s+/).filter(Boolean), all = fdAll();
+  if (!ws.length) return all;
+  const out = [];
+  for (const f of all) {
+    const nm = libNorm(f.name), hay = nm + ' ' + libNorm(f.kw) + ' ' + libNorm(f.desc);
+    if (!ws.every(w => hay.includes(w))) continue;
+    let sc = 0; for (const w of ws) sc += nm.includes(w) ? (nm.startsWith(w) || nm.includes(' ' + w) ? 3 : 2) : 1;
+    out.push([sc, f]);
+  }
+  return out.sort((a, b) => b[0] - a[0]).map(x => x[1]);
+}
+// `at` = selector, function, or a list of them tried in order (the first one that is visible on screen)
+function fdEl(at) {
+  if (Array.isArray(at)) { for (const a of at) { const el = fdEl(a); if (el) return el; } return null; }
+  const el = typeof at === 'function' ? at() : at ? document.querySelector(at) : null; return el && el.getClientRects().length ? el : null;
+}
+function fdFlash(at) {
+  const el = fdEl(at); if (!el) return;
+  try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) { /* trình duyệt cũ */ }
+  el.classList.remove('fdFlash'); void el.offsetWidth; el.classList.add('fdFlash');
+  setTimeout(() => el.classList.remove('fdFlash'), 1700);
+}
+function fdOpen(f) {
+  if (playing && f.id !== 'play') stopPlay();
+  f.run();
+  if (f.need && !lsnChars()) toast('Cần có nhân vật trước: 🖼 Nhập ảnh → Nhân vật ghép, hoặc ⚽ Cầu thủ mẫu', 3500);
+  if (f.at) setTimeout(() => fdFlash(f.at), 120);
+}
+function findDialog(q0 = '') {
+  const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let list = [], sel = 0;
+  const done = lsnDone();
+  const html = `<input type="search" id="fdQ" class="fdQ" placeholder="Gõ việc muốn làm: đi bộ, tách nền, chữ, nhạc…" autocomplete="off" value="${esc(q0)}">` +
+    `<div class="fdLess" id="fdLess"><span class="lbl">🎓 Bài học:</span>${LESSONS.map(L => `<button class="chip small${done.includes(L.id) ? ' on' : ''}" data-lsn="${L.id}">${L.e} ${esc(L.name)}${done.includes(L.id) ? ' ✓' : ''}</button>`).join('')}</div>` +
+    `<div class="fdList" id="fdList"></div>`;
+  return modal({ title: '🔎 Tìm tính năng', html, buttons: [{ label: 'Đóng', value: null }], onOpen: (ov, close) => {
+    ov.querySelector('.dlg').classList.add('fdDlg');
+    const inp = ov.querySelector('#fdQ'), box = ov.querySelector('#fdList');
+    const draw = () => {
+      list = fdSearch(inp.value).slice(0, 40); sel = Math.min(sel, Math.max(0, list.length - 1));
+      box.innerHTML = list.length ? list.map((f, i) => `<button class="fdRow${i === sel ? ' on' : ''}" data-i="${i}"><span class="fdE">${esc(f.e)}</span><span class="fdT"><b>${esc(f.name)}</b><span>${esc(f.desc)}</span></span></button>`).join('')
+        : `<p class="lbl">Không thấy "${esc(inp.value)}". Thử từ khác, vd. "nhân vật", "video", "màu".</p>`;
+    };
+    const go = i => { const f = list[i]; if (!f) return; close(null); fdOpen(f); };
+    inp.addEventListener('input', () => { sel = 0; draw(); });
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); go(sel); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault(); sel = Math.max(0, Math.min(list.length - 1, sel + (e.key === 'ArrowDown' ? 1 : -1))); draw();
+        const r = box.querySelector('.fdRow.on'); if (r) r.scrollIntoView({ block: 'nearest' });
+      }
+    });
+    box.addEventListener('click', e => { const b = e.target.closest('.fdRow'); if (b) go(+b.dataset.i); });
+    ov.querySelectorAll('[data-lsn]').forEach(b => b.addEventListener('click', () => { close(null); lsnStart(b.dataset.lsn); }));
+    draw(); setTimeout(() => { inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n); }, 30);
+  } });
+}
+
+/* --- 🎓 Bài học --- */
+// first visible element of a list of selectors (a tool may sit hidden inside its group button)
+function lsnPick(...sels) { for (const s of sels) { const el = fdEl(s); if (el) return el; } return null; }
+const lsnToolAt = t => () => lsnPick(`.tool[data-tool="${t}"]`, `[data-grp] .tool[data-tool="${t}"]`, `.tool[data-grp]`);
+const lsnUndo = () => undoStack.length;
+const lsnChars = () => (S.pp ? S.pp.parts.filter(p => !p.parent).length : 0);
+const lsnMusic = () => !!(S.audio && (S.audio.music || (S.audio.musics && S.audio.musics.length)));
+const LESSONS = [
+  { id: 'draw', e: '✏️', name: 'Vẽ frame đầu tiên', steps: [
+    { at: lsnToolAt('brush'), text: 'Chọn ✏️ Bút ở thanh bên trái.', done: () => S.tool === 'brush' },
+    { at: '#view', text: 'Vẽ một hình bất kỳ lên khung vẽ.', done: st => lsnUndo() > st.u },
+    { at: '#addBtn', text: 'Bấm "+ Frame trống" để thêm frame thứ 2.', done: st => S.frames.length > st.n },
+    { at: '#view', text: 'Vẽ hình hơi khác một chút (hình mờ của frame trước giúp bạn đồ theo).', done: st => lsnUndo() > st.u },
+    { at: '#playBtn', text: 'Bấm ▶ Phát để xem hình chuyển động.', done: () => playing }] },
+  { id: 'char', e: '🧍', name: 'Tạo nhân vật từ ảnh', steps: [
+    { at: '#importBtn', text: 'Bấm 🖼 Nhập ảnh, chọn ảnh có 1 người đứng thẳng, chọn tab "Nhân vật ghép" rồi làm theo hướng dẫn tới khi cắt xong.', done: st => lsnChars() > st.c },
+    { at: lsnToolAt('puppet'), text: 'Chọn công cụ Ghép.', done: () => S.tool === 'puppet' },
+    { at: '#view', text: 'Kéo tay hoặc chân của nhân vật để tạo dáng.', done: st => lsnUndo() > st.u }] },
+  { id: 'walk', e: '🚶', name: 'Cho nhân vật đi', steps: [
+    { at: '#importBtn', text: 'Cần 1 nhân vật trước: Nhập ảnh → Nhân vật ghép (hoặc ⚽ Cầu thủ mẫu ở bảng Ghép).', done: () => lsnChars() > 0 },
+    { at: lsnToolAt('puppet'), text: 'Chọn công cụ Ghép.', done: () => S.tool === 'puppet' },
+    { at: '[data-tabs="pp"] .tabb[data-t="frames"]', text: 'Mở tab 🎞 Tạo frame.', done: () => TABS.pp === 'frames' },
+    { at: '[data-walk="1"]', text: 'Bấm nút đi sang phải: app tự tạo các frame bước đi.', done: st => S.frames.length > st.n },
+    { at: '#playBtn', text: 'Bấm ▶ Phát để xem nhân vật đi.', done: () => playing }] },
+  { id: 'textmusic', e: '🔤', name: 'Thêm chữ và nhạc', steps: [
+    { at: lsnToolAt('fx'), text: 'Chọn công cụ Chữ & FX.', done: () => S.tool === 'fx' },
+    { at: '[data-tabs="fx"] .tabb[data-t="text"]', text: 'Mở tab 🔤 Chữ.', done: () => TABS.fx === 'text' },
+    { at: '#fxAddTxt', text: 'Bấm ＋ Thêm chữ rồi gõ chữ của bạn.', done: st => (curFrame().texts || []).length > st.t },
+    { at: '[data-tabs="fx"] .tabb[data-t="audio"]', text: 'Mở tab 🎵 Âm thanh.', done: () => TABS.fx === 'audio' },
+    { at: '#fxMusicPick', text: 'Bấm "Chọn file" và chọn 1 bài nhạc trong máy.', done: () => lsnMusic() }] },
+  { id: 'export', e: '🎬', name: 'Xuất video', steps: [
+    { at: '#menuBtn', text: 'Mở Menu ở góc trên bên phải.', done: () => !!fdEl('.ov [data-m="video"]') },
+    { at: '.ov [data-m="video"]', text: 'Chọn "Video MP4" trong nhóm Xuất.', done: () => !!document.querySelector('.ov #logoBody') },
+    { at: '.ov .btns .btn.primary', text: 'Chọn logo nếu muốn, rồi bấm nút xuất. Video MP4 sẽ được lưu vào máy.', done: () => false, last: true }] }
+];
+let LSN = null;
+function lsnDone() { try { return JSON.parse(localStorage.getItem('fs-lessons') || '[]'); } catch (e) { return []; } }
+function lsnMark(id) { const d = lsnDone(); if (!d.includes(id)) d.push(id); try { localStorage.setItem('fs-lessons', JSON.stringify(d)); } catch (e) { /* không có localStorage */ } }
+function lsnState() { return { u: lsnUndo(), n: S.frames.length, c: lsnChars(), t: (curFrame().texts || []).length }; }
+function lsnStart(id) {
+  lsnStop(true);
+  const L = LESSONS.find(x => x.id === id); if (!L) return;
+  const hole = document.createElement('div'); hole.id = 'lsnHole';
+  const card = document.createElement('div'); card.id = 'lsnCard';
+  card.innerHTML = '<div class="lsnHd"></div><div class="lsnTx"></div><div class="lsnBtns"><button class="chip small" id="lsnSkip">Bỏ qua bài</button><button class="chip small on" id="lsnNext">Bước sau ▸</button></div>';
+  document.body.append(hole, card);
+  LSN = { L, i: -1, hole, card, st: null, timer: setInterval(lsnTick, 250) };
+  card.querySelector('#lsnSkip').addEventListener('click', () => lsnStop());
+  card.querySelector('#lsnNext').addEventListener('click', () => lsnStep(LSN.i + 1));
+  lsnStep(0);
+}
+function lsnStep(i) {
+  if (!LSN) return;
+  const { L } = LSN;
+  if (i >= L.steps.length) { lsnMark(L.id); lsnStop(true); toast(`🎓 Xong bài "${L.name}"!`, 2500); return; }
+  LSN.i = i; LSN.st = lsnState();
+  // a step that is already done (e.g. the tool is already chosen) is skipped
+  const s = L.steps[i];
+  if (!s.last && s.done(LSN.st) && i < L.steps.length - 1) { lsnStep(i + 1); return; }
+  LSN.card.querySelector('.lsnHd').textContent = `${L.e} ${L.name} · bước ${i + 1}/${L.steps.length}`;
+  LSN.card.querySelector('.lsnTx').textContent = s.text;
+  LSN.card.querySelector('#lsnNext').textContent = s.last ? '✓ Xong' : 'Bước sau ▸';
+  lsnTick();
+}
+function lsnTick() {
+  if (!LSN) return;
+  const s = LSN.L.steps[LSN.i]; if (!s) return;
+  if (s.done(LSN.st)) { lsnStep(LSN.i + 1); return; }
+  const el = fdEl(s.at), h = LSN.hole;
+  if (!el) { h.classList.add('nohole'); h.removeAttribute('style'); }
+  else {
+    const r = el.getBoundingClientRect(), p = 6;
+    h.classList.remove('nohole');
+    h.style.left = (r.left - p) + 'px'; h.style.top = (r.top - p) + 'px'; h.style.width = (r.width + 2 * p) + 'px'; h.style.height = (r.height + 2 * p) + 'px';
+    // the card sits on the side away from the target
+    const below = r.top + r.height / 2 < innerHeight / 2;
+    LSN.card.classList.toggle('below', below);
+  }
+}
+function lsnStop(quiet) {
+  if (!LSN) return;
+  clearInterval(LSN.timer); LSN.hole.remove(); LSN.card.remove(); LSN = null;
+  if (!quiet) toast('Đã bỏ qua bài học. Mở lại ở Menu → Trợ giúp → Bài học.', 2500);
+}
+function lessonsDialog() { findDialog(''); }
+
+// phím / = tìm (? vẫn là bảng phím tắt)
+document.addEventListener('keydown', e => {
+  if (e.key !== '/' || typingIn(e) || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.ov') || RS || DW) return;
+  e.preventDefault(); e.stopImmediatePropagation(); findDialog('');
+}, true);
