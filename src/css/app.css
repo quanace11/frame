@@ -687,6 +687,43 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 #sdKho{padding:6px;gap:6px}
 #lyrPanel .sdKhoI{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:8px 12px;text-align:left;border-radius:12px;font-size:14px;white-space:normal}
 .sdKhoI b{font-size:22px;font-weight:400} .sdKhoI span{display:flex;flex-direction:column;gap:2px} .sdKhoI small{font-size:11px;color:var(--muted)}
+/* 📚 Kho chung (library.js): ô tìm, tab, Gần đây, lưới thẻ; kéo thẻ thả vào khung */
+#sdKho>*{flex:0 0 auto}
+.libTop{display:flex;gap:6px;align-items:center}
+#libQ{flex:1;min-width:0;height:42px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px}
+#lyrPanel .libStarB{min-width:44px;height:42px;border-radius:12px;font-size:20px;color:var(--muted)}
+#lyrPanel .libStarB.on{color:#ffd23f;border-color:#ffd23f}
+.libTabs{display:flex;flex-wrap:wrap;gap:4px}
+#lyrPanel .libTabs .chip{min-height:38px;padding:0 10px}
+.libH{font-size:12px;color:var(--muted);font-weight:600;margin:2px 2px 0}
+.libSec[hidden]{display:none}
+.libRow{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;touch-action:pan-x}
+.libGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}
+.libCard{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.libCard.wide{grid-column:span 2}
+#lyrPanel .libUse{width:100%;height:84px;padding:4px;border-radius:10px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;touch-action:pan-y;cursor:grab}
+.libUse img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none}
+.libUse b{font-size:34px;font-weight:400}
+.libCard.small{flex:0 0 64px}
+#lyrPanel .libCard.small .libUse{height:56px;touch-action:pan-x}
+.libName{font-size:11px;line-height:1.2;text-align:center;word-break:break-word;max-width:100%;display:flex;flex-direction:column}
+.libName small{font-size:10px;color:var(--muted)}
+#lyrPanel .libFav{position:absolute;top:2px;right:2px;min-width:30px;width:30px;height:30px;padding:0;border-radius:50%;background:rgba(255,255,255,.85);color:#888;border:0;font-size:17px;line-height:1}
+#lyrPanel .libFav.on{color:#e6a800}
+.libEmpty,.libHint{font-size:12px;color:var(--muted);margin:4px 2px}
+.libFull{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.libFull [hidden]{display:none}
+.libGhost{position:fixed;left:0;top:0;width:80px;height:80px;padding:4px;border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.45);pointer-events:none;z-index:9999;display:flex;align-items:center;justify-content:center;opacity:.9}
+.libGhost img{max-width:100%;max-height:100%;object-fit:contain}
+.libGhost b{font-size:34px}
+body.libDragging,body.libDragging *{cursor:grabbing!important}
+@media (orientation:portrait){
+  /* tấm trượt dưới: lưới cuộn NGANG, nên kéo thẻ lên = thả vào khung */
+  .libGrid{grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:92px;grid-template-rows:auto;overflow-x:auto;overflow-y:hidden;padding-bottom:4px;flex:0 0 auto}
+  .libHint{display:none}
+  .libCard.wide{grid-column:auto;grid-row:span 1}
+  #lyrPanel .libUse{touch-action:pan-x}
+}
 #stage:has(#lyrPanel:not([hidden])) #zoomBox{right:310px}
 @media (min-width:1100px) and (orientation:landscape){
   #ppbar{right:auto;left:10px}
@@ -698,6 +735,6 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
   #stage:has(#lyrPanel:not([hidden])) #zoomBox{right:auto}
   #ppbar,#fxbar,#rigbar,#motionbar{bottom:calc(var(--sheetH,0px) + 10px)}
   #flipNav{bottom:calc(var(--sheetH,0px) + 20px)}
-  /* tab Thuộc tính đã thay bảng công cụ: giấu bảng cũ để khung còn chỗ ("Thêm…" đóng tấm trượt và mở lại bảng cũ) */
-  #stage:has(#lyrPanel[data-tab=props]:not([hidden])) :is(#ppbar,#fxbar,#rigbar,#motionbar){display:none}
+  /* tab Thuộc tính / Kho đã thay bảng công cụ: giấu bảng cũ để khung còn chỗ ("Thêm…" đóng tấm trượt và mở lại bảng cũ) */
+  #stage:has(#lyrPanel:is([data-tab=props],[data-tab=kho]):not([hidden])) :is(#ppbar,#fxbar,#rigbar,#motionbar){display:none}
 }

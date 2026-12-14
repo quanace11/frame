@@ -127,7 +127,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 
 ### A. Dễ dùng
 
-#### 8. 🎛 Bảng thuộc tính theo ngữ cảnh (như Properties của Animate) — ✓ (props-panel.js, test_bang_thuoc_tinh)
+#### 8. 🎛 Bảng thuộc tính theo ngữ cảnh (như Properties của Animate) — ✓ PR #165 (props-panel.js, test_bang_thuoc_tinh)
 - **Vấn đề:** mỗi tính năng có bảng riêng, người mới không biết chỉnh ở đâu.
 - **Mục tiêu:** chạm vào thứ gì thì MỘT bảng hiện đúng các thuộc tính của thứ đó.
 - **Giao diện:** một bảng cố định (bên phải ở màn ngang, trượt từ dưới ở màn dọc), tiêu đề đổi theo thứ đang chọn:
@@ -139,7 +139,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Cách làm:** bảng KHÔNG chứa logic mới: chỉ gọi các hàm sửa đã có của từng tính năng. Một hàm `propsFor(selection)` trả về danh sách hàng `{ nhãn, kiểu, get, set }`; bảng vẽ từ danh sách đó. Bảng cũ vẫn giữ, mở từ nút "Thêm…" ở cuối bảng.
 - **Xong khi:** chọn 4 loại trên đều hiện đúng hàng; mọi chỉnh sửa undo được.
 
-#### 9. 📚 Một Kho chung có tìm kiếm (như Library của Animate)
+#### 9. 📚 Một Kho chung có tìm kiếm (như Library của Animate) — ✓ (library.js, test_kho_chung)
 - **Vấn đề:** đang có nhiều kho riêng (Kho hình, Kho nhân vật, Kho bộ phận, nền vẽ sẵn, chuyển động đã lưu, symbol). Tôi không thấy ô tìm kiếm ở kho nào.
 - **Giao diện:** một cửa "📚 Kho" với các tab: Nhân vật · Bộ phận · Hình · Nền · Chuyển động · Symbol. Trên cùng có ô tìm theo tên, hàng "Dùng gần đây" và nút ⭐ yêu thích. Kéo thẻ từ kho thả thẳng vào khung vẽ (chạm 1 lần vẫn dùng được như cũ).
 - **Cách làm:** chỉ là lớp vỏ: mỗi tab gọi hàm liệt kê/hiển thị của kho cũ. "Gần đây" và ⭐ lưu trong IndexedDB theo máy, không lưu trong dự án.

@@ -180,9 +180,9 @@ async function assetStampAnim(fl, keep) {
 function assetToFrame(cat, key) {
   if (ASSET_CATS[cat].anim) return assetToFrameAnim(cat, key); const c = assetRender(cat, key, (W * 0.3 * assetOpt.size) / ASSET_CATS[cat].w, assetOpt); floatFromImage(c); toast('Kéo để đặt, kéo góc để đổi cỡ — bấm ✓ để dán', 2500); }
 // 🗂 a picture from the library as its own layer, like Nhập ảnh: it shows over the frames chosen in 📍 (asked right away)
-async function assetToLayer(cat, key) {
+async function assetToLayer(cat, key, at) {
   const C = ASSET_CATS[cat]; if (C.anim) return assetToFrameAnim(cat, key);
-  return imgToLayer(assetRender(cat, key, (W * 0.3 * assetOpt.size) / C.w, assetOpt), null, C.items[key][0]);
+  return imgToLayer(assetRender(cat, key, (W * 0.3 * assetOpt.size) / C.w, assetOpt), null, C.items[key][0], at);
 }
 function assetDialog(startCat) {
   let cat = startCat || 'dizzy', animT = null;
