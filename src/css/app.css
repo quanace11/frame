@@ -676,6 +676,14 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
 .sdIn{width:96px;text-align:right}
 #lyrPanel .sdKey{min-width:42px;height:42px;font-size:18px;background:transparent;color:var(--muted)}
 #lyrPanel .sdKey.on{color:var(--accent)}
+/* 🎛 hàng thuộc tính khác số (props-panel.js): màu, danh sách, chữ, nút; "Thêm…" mở bảng cũ */
+.sdCol{width:96px;height:40px;padding:2px;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.sdSel{max-width:150px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);padding:0 6px;font-size:13px}
+#lyrPanel .sdTxt{max-width:160px;height:40px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;font-size:13px} .sdTxt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lyrPanel .sdBtn{height:40px;padding:0 10px;font-size:13px;white-space:nowrap} .sdBtns{display:flex;gap:4px}
+#lyrPanel .sdBtn.on{border-color:var(--accent)}
+#lyrPanel .sdMore{width:100%;height:42px;margin-top:6px;font-size:13px;color:var(--muted)}
+.sdRow[data-type=btn2] .sdL{flex:0 0 auto}
 #sdKho{padding:6px;gap:6px}
 #lyrPanel .sdKhoI{display:flex;align-items:center;gap:12px;width:100%;height:auto;min-height:56px;padding:8px 12px;text-align:left;border-radius:12px;font-size:14px;white-space:normal}
 .sdKhoI b{font-size:22px;font-weight:400} .sdKhoI span{display:flex;flex-direction:column;gap:2px} .sdKhoI small{font-size:11px;color:var(--muted)}
@@ -690,4 +698,6 @@ kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--
   #stage:has(#lyrPanel:not([hidden])) #zoomBox{right:auto}
   #ppbar,#fxbar,#rigbar,#motionbar{bottom:calc(var(--sheetH,0px) + 10px)}
   #flipNav{bottom:calc(var(--sheetH,0px) + 20px)}
+  /* tab Thuộc tính đã thay bảng công cụ: giấu bảng cũ để khung còn chỗ ("Thêm…" đóng tấm trượt và mở lại bảng cũ) */
+  #stage:has(#lyrPanel[data-tab=props]:not([hidden])) :is(#ppbar,#fxbar,#rigbar,#motionbar){display:none}
 }

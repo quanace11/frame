@@ -63,7 +63,7 @@ async function applyEntry(e, key) {
   if (e.fxe) { fxSetState(o, e[key]); o.ver++; fxSyncBar(); requestRender(); return o; }
   if (e.lipe) { o.lip = e[key] ? JSON.parse(e[key]) : null; o.ver++; queueThumbFor(o); scheduleSave(); requestRender(); if (typeof ppBlinkInfo === 'function') ppBlinkInfo(); return o; }
   if (e.ppose) { ppSetState(o, e[key]); markEdited(o); ppRetween(); ppSyncBar(); updateFrameUI(); return o; }
-  if (e.vec) { o.vec = cloneVec(e[key]); vsel.clear(); updVecBar(); }
+  if (e.vec) { o.vec = cloneVec(e[key]); const ids = new Set(o.vec.map(st => st.id)); [...vsel].forEach(id => { if (!ids.has(id)) vsel.delete(id); }); vpsel.clear(); updVecBar(); }
   else { await ensureLoaded(o); const cv = e.col ? colOf(o, true) : o.canvas; if (e.col) o.colVer++; cv.getContext('2d').putImageData(e[key], e.rect[0], e.rect[1]); }
   markEdited(o); return o;
 }
