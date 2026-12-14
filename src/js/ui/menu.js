@@ -83,6 +83,8 @@ $('#menuBtn').addEventListener('click', () => {
   <button class="btn" data-m="delall" style="color:var(--danger)">🗑 Xoá hết frame</button>
   <button class="btn" data-m="new916">＋ Dự án mới 9:16 (Shorts)</button>
   <button class="btn" data-m="new169">＋ Dự án mới 16:9</button>
+  <button class="btn" data-m="tpl">🧩 Dự án mới từ mẫu…</button>
+  <button class="btn" data-m="board">🗂 Phân cảnh</button>
 </div>
 <div class="set-row"><span>👆 Nút to cho ngón tay (chấm màu, lớp, nút công cụ)</span><input type="checkbox" class="switch" id="sBigUi" ${S.bigUi ? 'checked' : ''}></div>
 <div class="set-row"><span>⚡ Xuất video nhanh (không phải chờ hết phim)</span><input type="checkbox" class="switch" id="sFastV" ${S.fastVideo !== false ? 'checked' : ''}></div>
@@ -120,6 +122,8 @@ $('#menuBtn').addEventListener('click', () => {
       else if (m === 'gif') exportImagesDialog();
       else if (m === 'cover') coverDialog();
       else if (m === 'scenes') shotsDialog();
+      else if (m === 'tpl') tplDialog();
+      else if (m === 'board') storyboardDialog();
       else if (m === 'fxclear') fxcDialog();
       else if (m === 'projects') projectsDialog();
       else if (m === 'sync') syncDialog();
