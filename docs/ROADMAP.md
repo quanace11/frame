@@ -293,12 +293,12 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 - **Cách làm:** lấy mẫu tư thế theo đồng hồ phát → ghi vào các frame tương ứng → giảm số keyframe bằng thuật toán đơn giản hoá đường (Ramer–Douglas–Peucker) rồi nội suy bằng ease đang có. Toàn bộ 1 lượt thu = 1 bước undo. Chỉ ghi các mảnh người dùng đã chạm, không ghi đè mảnh khác.
 - **Xong khi:** thu 5 giây trên tablet không giật; hoàn tác 1 lần là về như trước khi thu.
 
-#### 28. ⏱ Công cụ thời gian cho keyframe — ✓ (key-time.js, test_thoi_gian_keyframe; nút ⏱ Thời gian `#lgKt` trên Dòng layer → hộp có dải xem trước ◆ cũ/mới; vùng = frame ☑ hoặc keyframe đầu → cuối; ↔ chip ×0,5–×2 hoặc kéo vạch cam; ⇄ đổi chiều ease; 🔁 ×N, Nối tiếp chỗ đứng, đầu ≠ cuối thì giữ 1 frame rồi về; 🪜 1–3 frame theo thứ tự bảng Layer, bỏ tích layer; ô Cả các layer khác; 1 bước undo; chưa dời 〰 đường đi `lip.mv`)
+#### 28. ⏱ Công cụ thời gian cho keyframe — ✓ PR #194 (key-time.js, test_thoi_gian_keyframe; nút ⏱ Thời gian `#lgKt` trên Dòng layer → hộp có dải xem trước ◆ cũ/mới; vùng = frame ☑ hoặc keyframe đầu → cuối; ↔ chip ×0,5–×2 hoặc kéo vạch cam; ⇄ đổi chiều ease; 🔁 ×N, Nối tiếp chỗ đứng, đầu ≠ cuối thì giữ 1 frame rồi về; 🪜 1–3 frame theo thứ tự bảng Layer, bỏ tích layer; ô Cả các layer khác; 1 bước undo; chưa dời 〰 đường đi `lip.mv`)
 - **Kiểm tra trước:** đã có chép/dán keyframe (`layer-timeline.js`). Tôi không thấy giãn thời gian hay lệch nhịp cho keyframe.
 - **Giao diện:** chọn nhiều keyframe trên dòng layer → thanh nổi có 4 nút: "↔ Giãn/Co" (kéo tay nắm ở 2 đầu vùng chọn) · "⇄ Đảo ngược" · "🔁 Lặp ×N" · "🪜 Lệch nhịp" (mỗi layer trễ hơn layer trước 1–3 frame, tạo cảm giác mềm, theo sau).
 - **Cách làm:** thao tác thuần trên dữ liệu keyframe, 1 bước undo cho mỗi lệnh. Khi co lại làm 2 keyframe trùng 1 frame: giữ cái sau, báo bằng `toast`.
 
-#### 29. ⚙ Vật lý đơn giản (rơi, nảy, lăn) — ✓ (physics.js, test_tha_roi; nút ⚙ Thả rơi `#phBtn` tab Tạo frame của bảng Ghép + 🔎 Tìm; chế độ trên khung: kéo mũi tên = ném, chấm ⇕ = mặt đất, thanh `#phBar` 🏀 Bóng nảy · 🪨 Nặng · 🍃 Nhẹ như lá + số frame/lần chạm đất; đường bay chấm chấm cập nhật ngay; ✓ Tạo = mỗi frame 1 keyframe của layer (ease Đều), bẹp–giãn, bóng lăn thì xoay, nảy ở 2 mép khung; 1 bước undo; chưa có: va chạm với layer khác, nghiêng mặt đất)
+#### 29. ⚙ Vật lý đơn giản (rơi, nảy, lăn) — ✓ PR #195 (physics.js, test_tha_roi; nút ⚙ Thả rơi `#phBtn` tab Tạo frame của bảng Ghép + 🔎 Tìm; chế độ trên khung: kéo mũi tên = ném, chấm ⇕ = mặt đất, thanh `#phBar` 🏀 Bóng nảy · 🪨 Nặng · 🍃 Nhẹ như lá + số frame/lần chạm đất; đường bay chấm chấm cập nhật ngay; ✓ Tạo = mỗi frame 1 keyframe của layer (ease Đều), bẹp–giãn, bóng lăn thì xoay, nảy ở 2 mép khung; 1 bước undo; chưa có: va chạm với layer khác, nghiêng mặt đất)
 - **Kiểm tra trước:** chỉ thấy nhắc trọng lực trong `assets/anim-fx.js`; `ball-gags.js` đã có quỹ đạo bóng theo mẫu.
 - **Mục tiêu:** thả 1 vật là nó tự rơi và nảy đúng kiểu hoạt hình.
 - **Giao diện:** chọn hình/mảnh → "⚙ Thả rơi". Kéo mũi tên để đặt hướng và lực ném; chọn chất: Bóng nảy · Nặng · Nhẹ như lá. Vạch đất kéo lên xuống được. Đường bay chấm chấm hiện trước khi bấm "Tạo".
@@ -306,7 +306,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 
 ### H. Vẽ
 
-#### 30. 🖌 Nét có độ dày thay đổi + bộ bút
+#### 30. 🖌 Nét có độ dày thay đổi + bộ bút — ✓ (stroke-width.js, test_net_do_day; bảng bút: 6 kiểu đầu nét có hình xem trước, nét vector có `st.wp` = độ dày chia đều theo chiều dài nét (chèn/bớt điểm không lệch); Sửa nét → 📏 Độ dày: nắm mép nét kéo ra = dày, vào = mảnh, lan mềm sang 2 bên; ô Kiểu nét… đổi đầu nét cho nét đang chọn; lớp Nhân vật (pixel) chỉ thon đầu nét vì lúc vẽ chưa biết cuối nét; 💾 Bút của tôi = loại bút + cỡ + kiểu đầu nét + chống run + độ đậm, theo máy, ✕ xoá có ↶ Lấy lại; chưa có: tẩy cắt nét giữ đúng đoạn độ dày (mảnh cắt giãn cả hồ sơ độ dày))
 - **Kiểm tra trước:** `draw/strokes.js`, `ui/pickers.js` đã có lực nhấn và vuốt nhọn ở mức nào.
 - **Ý tưởng từ:** Width tool của Animate, stroke profile của Moho.
 - **Giao diện:** trong bảng bút: 6 kiểu đầu nét có hình xem trước (Đều · Nhọn 2 đầu · Nhọn cuối · Phồng giữa · Mực tàu · Bút dạ). Với nét vector đã vẽ: ở Sửa nét, kéo 1 điểm ra/vào theo chiều ngang nét để đổi độ dày tại chỗ đó. Lưu được "Bút của tôi" (cỡ + kiểu + độ mượt).
