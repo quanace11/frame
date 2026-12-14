@@ -25,6 +25,7 @@ const FEATURES = [
   { id: 'import', e: '🖼', name: 'Nhập ảnh / tách nền', desc: 'Đưa ảnh vào: tách nền, cắt nhân vật, ảnh mờ để đồ.', kw: 'nhap anh tach nen xoa phong cat nhan vat import anh mo do', ...fdClick('#importBtn') },
   { id: 'walk', need: 1, e: '🚶', name: 'Cho nhân vật đi bộ / chạy', desc: 'Nhân vật bước đi sang trái, phải hoặc tới chỗ bạn kéo.', kw: 'di bo chay buoc walk run sang ben', ...fdPP('frames', '[data-walk="1"]') },
   { id: 'path', need: 1, e: '〰', name: 'Đường đi', desc: 'Vẽ đường, nhân vật đi theo qua nhiều frame.', kw: 'duong di quy dao path', ...fdPP('frames', '#ppPathBtn') },
+  { id: 'alive', need: 1, e: '😌', name: 'Tự sống động', desc: 'Nhân vật tự chớp mắt, thở, đung đưa nhẹ khi phát và xuất video.', kw: 'song dong chop mat tho dung dua blink breathe idle', ...fdPP('frames', '#alBtn') },
   { id: 'gest', need: 1, e: '👋', name: 'Cử chỉ', desc: 'Vẫy tay, chỉ tay, quỳ gối… cho nhân vật đang chọn.', kw: 'cu chi vay tay quy goi gesture', ...fdPP('frames', '#ppGests') },
   { id: 'pose', e: '🤸', name: 'Tạo dáng', desc: 'Kéo tay chân, keyframe, lật nhân vật.', kw: 'tao dang tu the keyframe lat', ...fdPP('pose') },
   { id: 'parts', e: '🧩', name: 'Mảnh & hình của nhân vật', desc: 'Đổi hình mảnh, kho nhân vật, cắt từng bộ phận.', kw: 'manh hinh bo phan kho nhan vat cat', ...fdPP('parts') },

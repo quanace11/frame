@@ -58,7 +58,8 @@ function propsFor(s) {
     if (root) rows.push({ k: 'off', label: 'Ở frame này', type: 'btn', get: () => ppOffAt(f, rid), text: () => (ppOffAt(f, rid) ? '👁 Hiện lại' : '🙈 Ẩn'), run: () => ppOffToggle(rid) });
     if (root) rows.push(...ceRows(s, keyOf));
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
-    rows.push(...tgRows(s));   // 🎯 (attach.js)   // 🎨 Màu theo bản thể (color-fx.js)
+    rows.push(...tgRows(s));   // 🎯 (attach.js)
+    if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)   // 🎨 Màu theo bản thể (color-fx.js)
     const key = ppLayerKey(f, rid);
     out.push({ id: root ? 'layer' : 'part', title: (root ? 'Layer: ' : 'Mảnh: ') + (root ? lyrName(p) : p.name || (PP_ROLES[p.role] || p.role || 'mảnh')), rows,
       note: key ? '◆ Keyframe: đổi số ở đây là đặt dáng ở frame này' : '◇ Frame tự chuyển: đổi số ở đây thì frame này thành keyframe',

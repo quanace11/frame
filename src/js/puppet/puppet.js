@@ -183,6 +183,7 @@ function drawPuppet(ctx, pose, lip) {
   if (lip && lip.mv) pose = ppApplyMv(pose, lip.mv);
   if (lip && lip.off) pose = ppApplyOff(pose, lip.off);
   pose = smPose(pose);   // 🧠 driven pieces also switch picture
+  pose = alPose(pose);   // 😌 Tự sống động (only while playing / exporting)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p);
   const off = lyrOff('lh');
   const order = [...S.pp.parts].sort((a, b) => a.z - b.z), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
@@ -1106,7 +1107,7 @@ function ppSyncBar() { syncSizeOp(); optSync(); lyrSync(); skSync(); dwFaceSync(
     if (sel) { const q2 = curFrame().pp && curFrame().pp[sel.id], cv = q2 && q2.v ? q2.v : 0;
       [sel.c, ...(sel.alts || []).map(a => a.c)].forEach((cc, i) => { const t = makeCanvas(36, 36), tx = t.getContext('2d'); const k2 = Math.min(34 / cc.width, 34 / cc.height); tx.drawImage(cc, (36 - cc.width * k2) / 2, (36 - cc.height * k2) / 2, cc.width * k2, cc.height * k2); t.className = 'vthumb' + (i === cv ? ' on' : ''); t.title = i ? 'Hình ' + (i + 1) : 'Hình gốc'; t.addEventListener('click', () => ppEdit(q => { if (i) q.v = i; else delete q.v; })); vs2.append(t); }); }
     ['#ppVarAdd', '#ppVarDup', '#ppVarDel', '#ppEraseBtn', '#ppDelChar', '#ppLibSave'].forEach(id => $(id).disabled = !sel);
-    ppPaintSync(sel); ppJESync(); jlSync(); swSync(); ppPrevSync(); plStripSync(); }
+    ppPaintSync(sel); ppJESync(); jlSync(); swSync(); alSync(); ppPrevSync(); plStripSync(); }
   { const f = curFrame(), k = ppIsKey(f); const kb = $('#ppKeyBtn'); kb.textContent = k ? '🔑 Keyframe' : '∿ Tự động (bấm để khoá)'; kb.classList.toggle('on', k);
     const ez = ecShown(f, k); $('#ppEase').innerHTML = Object.entries(EASE_LABEL).map(([k2, v]) => `<option value="${k2}" ${ez === k2 ? 'selected' : ''}>${v}</option>`).join(''); $('#ppEase').disabled = !k; ecPickerSync($('#ppEase'), ez);
     const ps = $('#ppPoseSel'), cur = ps.value; ps.innerHTML = ppPoseList().map(o => `<option value="${o.id}">${o.name.replace(/</g, '&lt;')}</option>`).join(''); if (cur) ps.value = cur; }
