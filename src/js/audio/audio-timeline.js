@@ -76,6 +76,7 @@ function atlDraw() {
   // film end
   x.fillStyle = 'rgba(255,255,255,.35)'; for (let y = ATL_RUL; y < h; y += 6) x.fillRect(X(tot), y, 1, 3);
   // clips
+  const duck = auDuckSpans(L.T, null);   // 🔉 where the music ducks (volume.js)
   const vdrag = atlDrag && atlDrag.moved && atlDrag.mode === 'm' && atlDrag.o.kind === 'video' ? atlDrag : null;
   for (const o of L.clips) {
     const st = vdrag && vdrag.o.c === o.c ? vdrag.vx : o.st, a = X(st), b = X(st + o.len); if (b < -2 || a > w + 2) continue;
@@ -99,11 +100,12 @@ function atlDraw() {
         if (m > 0.02) { const v = Math.max(1, m * (hh - 14) / 2); x.fillRect(px, mid - v, 1, v * 2); }
       }
     }
+    auDrawEnv(x, o, a, b, y, hh, false, duck);
     x.fillStyle = '#fff'; x.font = 'bold ' + Math.round(10 * clamp(ATL_LANE / 36, 1, 1.5)) + 'px system-ui,sans-serif'; x.textBaseline = 'top';
     x.fillText((o.load ? '⏳ ' : '') + String(o.name).slice(0, 40), Math.max(a, 0) + 5, y + 3);
     x.restore();
     x.lineWidth = sel ? 2 : 1; x.strokeStyle = sel ? '#fff' : o.col; x.beginPath(); x.roundRect ? x.roundRect(a + 0.5, y + 0.5, Math.max(3, b - a) - 1, hh - 1, 6) : x.rect(a + 0.5, y + 0.5, b - a - 1, hh - 1); x.stroke();
-    if (sel) { x.fillStyle = '#fff'; for (const ex of [a + 1, b - 7]) { x.beginPath(); x.roundRect ? x.roundRect(ex, y + 4, 6, hh - 8, 3) : x.rect(ex, y + 4, 6, hh - 8); x.fill(); } x.fillStyle = '#15171d'; x.fillRect(a + 3.5, y + hh / 2 - 5, 1, 10); x.fillRect(b - 4.5, y + hh / 2 - 5, 1, 10); }
+    if (sel) { x.fillStyle = '#fff'; for (const ex of [a + 1, b - 7]) { x.beginPath(); x.roundRect ? x.roundRect(ex, y + 4, 6, hh - 8, 3) : x.rect(ex, y + 4, 6, hh - 8); x.fill(); } x.fillStyle = '#15171d'; x.fillRect(a + 3.5, y + hh / 2 - 5, 1, 10); x.fillRect(b - 4.5, y + hh / 2 - 5, 1, 10); auDrawEnv(x, o, a, b, y, hh, true, duck, true); }
   }
   // track names (stay at the left edge)
   x.font = '10px system-ui,sans-serif'; x.textBaseline = 'bottom';
@@ -122,7 +124,7 @@ function atlSync() {
   const v = o ? o.c.vol ?? (o.kind === 'music' ? 0.6 : o.kind === 'sfx' ? 0.9 : 1) : 1, isV = !!(o && o.kind === 'video');
   for (const id of ['atlVFit', 'atlVMute']) document.getElementById(id).hidden = !isV;
   if (isV) { document.getElementById('atlVFit').textContent = o.c.fit === 'contain' ? '⬛ Vừa khung' : '🔳 Lấp đầy'; document.getElementById('atlVMute').textContent = (o.c.vol ?? 1) > 0.001 ? '🔊 Có tiếng' : '🔇 Tắt tiếng'; }
-  document.getElementById('atlFrHere').disabled = !vtOn();
+  document.getElementById('atlFrHere').disabled = !vtOn(); auDuckSync();
   document.getElementById('atlVol').value = Math.round(v * 100); document.getElementById('atlVolVal').textContent = o ? Math.round(v * 100) + '%' : '';
   document.getElementById('atlInfo').textContent = o ? `${String(o.name).slice(0, 24)} · ${o.st.toFixed(2)}s → ${(o.st + o.len).toFixed(2)}s (${o.len.toFixed(2)}s)` : atlLay && atlLay.clips.length ? 'Chạm 1 đoạn để chọn · kéo giữa = dời (video: đổi chỗ) · kéo mép = cắt bớt · chạm chỗ trống = đặt vạch đỏ' : 'Chưa có gì: ＋ Video để cắt ghép video, ＋ Nhạc, ＋ Giọng, hoặc gắn tiếng động ở tab Âm thanh';
 }
@@ -155,6 +157,7 @@ function atlHit(px, py) {
 function atlDragMove(dx) {
   const g = atlDrag, o = g.o, c = o.c, T = atlLay.T, dt = dx / atl.pps;
   if (g.mode === 'pan') { atl.x0 = Math.max(-0.2, g.xs0 - dt); return; }
+  if (g.mode === 'fi' || g.mode === 'fo') { auFadeDrag(g, dt); return; }   // 🎚 fade dots (volume.js)
   if (o.kind === 'video') { vtDragMove(g, c, dt); return; }
   if (g.mode === 'm') {
     let t = Math.max(0, g.st0 + dt); const s1 = atlSnapT(t, c), s2 = atlSnapT(t + g.len0, c);
@@ -201,8 +204,9 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); waveKey = ''; updateWaves(
     }
     if (atl.ptrs.size > 2) return;
     if (playing) stopPlay();
-    const [px, py] = loc(e), hit = py > ATL_RUL ? atlHit(px, py) : null;
-    if (hit) {
+    const [px, py] = loc(e), fh = py > ATL_RUL ? auFadeHit(px, py) : null, hit = fh || (py > ATL_RUL ? atlHit(px, py) : null);
+    if (fh) atlDrag = { o: fh.o, mode: fh.mode, x0: e.clientX, fi0: +fh.o.c.fi || 0, fo0: +fh.o.c.fo || 0, len0: fh.o.len, moved: false };
+    else if (hit) {
       atlSel = hit.o.c.id;
       atlDrag = { o: hit.o, mode: hit.mode, x0: e.clientX, st0: hit.o.st, off0: hit.o.off, len0: hit.o.len, sd: hit.o.sd, moved: false };
       if (hit.o.load && hit.mode !== 'm') atlDrag.mode = 'm';   // can't trim until the file is read
@@ -250,7 +254,7 @@ function atlSplit() {
     const k = ph - o.st, b = { ...o.c, id: newId() };
     if (o.kind === 'video') { b.off = Math.round((o.off + k) * 1000) / 1000; b.len = Math.round((o.len - k) * 1000) / 1000; o.c.len = Math.round(k * 1000) / 1000; const arr = S.bgVideo.clips; arr.splice(arr.indexOf(o.c) + 1, 0, b); last = b; continue; }
     b.off = Math.round((o.off + k) * 1000) / 1000; if (o.c.len != null) b.len = Math.round((o.len - k) * 1000) / 1000; else delete b.len;
-    o.c.len = Math.round(k * 1000) / 1000; clipSetStart(b, o.kind, ph, T);
+    o.c.len = Math.round(k * 1000) / 1000; delete o.c.fo; delete b.fi; clipSetStart(b, o.kind, ph, T);
     atlList(o.kind).push(b); last = b;
   }
   atlSel = last.id; atlChanged(`✂ Đã cắt ${list.length > 1 ? list.length + ' đoạn' : 'làm 2'} tại ${ph.toFixed(2)}s`);

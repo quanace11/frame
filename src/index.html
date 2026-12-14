@@ -481,6 +481,8 @@
         <button class="chip small" id="atlVFit" hidden title="Đoạn video này: lấp đầy khung (cắt bớt 2 bên) hay vừa khung (thấy cả hình, có viền đen)">🔳 Lấp đầy</button><button class="chip small" id="atlVMute" hidden title="Bật / tắt tiếng của đoạn video này">🔊 Có tiếng</button>
         <button class="chip small" id="atlFrHere" title="Tách frame đang xem tại vạch đỏ: từ chỗ này là frame mới, vẽ ở đó chỉ hiện từ chỗ này trở đi">➕ Frame ở vạch đỏ</button>
         <span class="lbl">Âm lượng</span><input type="range" id="atlVol" min="0" max="150" style="width:90px"><span class="val" id="atlVolVal"></span>
+        <button class="chip small" id="atlFade" title="Đoạn đang chọn to dần lúc vào, nhỏ dần lúc ra (1 giây). Kéo 2 chấm trắng ở góc trên của đoạn để chỉnh dài ngắn">〰 To/nhỏ dần</button>
+        <button class="chip small" id="atlDuck" title="Nhạc tự nhỏ lại ở chỗ có giọng nói, hết lời thì to lại">🔉 Tự hạ nhạc khi có lời</button><select class="chip small" id="atlDuckLv" title="Nhạc nhỏ xuống còn bao nhiêu khi có lời"></select>
         <button class="chip small on" id="atlSnap" title="Khi kéo, mép đoạn tự hút vào đầu frame, vạch đỏ, nhịp nhạc và mép đoạn khác">🧲 Hút</button>
         <button class="chip small" id="atlZo" aria-label="Thu nhỏ" title="Thu nhỏ (hoặc chụm 2 ngón)">−</button><button class="chip small" id="atlZi" aria-label="Phóng to" title="Phóng to (hoặc mở 2 ngón)">＋</button><button class="chip small" id="atlFit" title="Xem vừa cả phim">⤢ Vừa</button>
         <span class="lbl" id="atlInfo"></span></div>
@@ -518,6 +520,7 @@
 <script src="js/audio/waveform.js"></script>
 <script src="js/audio/audio-timeline.js"></script>
 <script src="js/audio/beats.js"></script>
+<script src="js/audio/volume.js"></script>
 <script src="js/audio/record.js"></script>
 <script src="js/audio/subtitles.js"></script>
 <script src="js/timeline/playback.js"></script>
