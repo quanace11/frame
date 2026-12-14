@@ -8,7 +8,7 @@ function idbOpen() {
   return dbp;
 }
 async function idbPut(k, v) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
-async function idbGet(k) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readonly'); const r = tx.objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbGet(k) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readonly'); const r = tx.objectStore('kv').get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); tx.onabort = () => rej(tx.error || new Error('abort')); }); }
 function setSaveState(t) { const el = $('#saveState'); el.textContent = t || (storageOk ? '✓ Đã lưu' : '⚠ Chưa lưu được'); el.title = storageOk ? 'Bài được tự lưu trên máy này' : 'Chưa lưu được, app sẽ thử lại. Nên Xuất ZIP để giữ bài'; }
 // Big data (frame PNGs, audio, background video) lives in its own keys "blob:<project>:<name>" and is only
 // rewritten when it changed. The project record keeps { ref: key } in its place, so an autosave after a
@@ -40,12 +40,12 @@ async function resolveProjectRefs(p, pid) {
 }
 async function copyProjectBlobs(fromId, toId, rec) {
   const db = await idbOpen();
-  const keys = await new Promise((res, rej) => { const r = db.transaction('kv', 'readonly').objectStore('kv').getAllKeys(blobRange(fromId)); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const keys = await new Promise((res, rej) => { const tx = db.transaction('kv', 'readonly'), r = tx.objectStore('kv').getAllKeys(blobRange(fromId)); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); tx.onabort = () => rej(tx.error || new Error('abort')); });
   for (const k of keys) { const v = await idbGet(k); await idbPut(blobPrefix(toId) + k.slice(blobPrefix(fromId).length), v); }
   const fix = o => { if (!o || typeof o !== 'object') return; if (typeof o.ref === 'string' && o.ref.startsWith(blobPrefix(fromId))) o.ref = blobPrefix(toId) + o.ref.slice(blobPrefix(fromId).length); else for (const k in o) if (k !== 'buf' || !(o[k] instanceof ArrayBuffer)) fix(o[k]); };
   fix(rec); return rec;
 }
-async function deleteProjectBlobs(id) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(blobRange(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function deleteProjectBlobs(id) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(blobRange(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); }); }
 async function saveProject() {
   if (saving) { saveAgain = true; return; }
   saving = true; clearTimeout(saveRetryT); $('#saveState').textContent = 'Đang lưu…';
@@ -87,6 +87,13 @@ async function saveProject() {
   }
   saving = false;
   if (saveAgain) { saveAgain = false; saveProject(); }
+}
+// save right now and wait until it is really written (also a save that was already running + the one queued after it)
+async function saveNow(maxMs = 8000) {
+  clearTimeout(saveT); saveT = null; const t0 = Date.now();
+  await saveProject();
+  while ((saving || saveAgain) && Date.now() - t0 < maxMs) await new Promise(r => setTimeout(r, 40));
+  return storageOk;
 }
 async function loadProjectData(p) {
   W = p.W; H = p.H; setupWorkCanvases();
