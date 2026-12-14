@@ -861,3 +861,18 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .lpR.bad { color: var(--warn, #ffcc66); }
 .lpChk[hidden] { display: none; }
 #pfPh .pfSeamL { align-self: center; font-size: 13px; padding: 0 8px; }
+
+/* 🏷 Kênh của tôi (brand.js) */
+.brWrap { display: flex; flex-direction: column; gap: 8px; }
+.brRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.brRow > span:first-child { min-width: 110px; font-weight: 600; }
+.brRow input#brName { flex: 1; min-width: 160px; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); }
+.brCol { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 2px; background: var(--panel2); }
+.brLogo { height: 44px; max-width: 120px; object-fit: contain; background: repeating-conic-gradient(#ccc 0 25%, #fff 0 50%) 0 0 / 12px 12px; border-radius: 6px; }
+.brClip { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--line); border-radius: 12px; }
+.brThumb { width: 54px; height: 96px; flex: none; border-radius: 8px; overflow: hidden; background: var(--panel2); display: grid; place-items: center; }
+.brThumb img { width: 100%; height: 100%; object-fit: cover; }
+.brInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.brBtns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.brNew { display: flex; align-items: center; gap: 8px; margin: 6px 0; min-height: 42px; }
+.brNew input { width: 22px; height: 22px; }
