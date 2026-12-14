@@ -186,7 +186,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 - **Giao diện:** 1 công tắc trong hộp thoại xuất: "💨 Nhoè khi chuyển động nhanh" + mức Nhẹ/Vừa/Mạnh; nút xem thử trên frame hiện tại.
 - **Cách làm:** mỗi frame xuất ra = trung bình 3–5 lần vẽ ở các thời điểm lệch nhỏ. Chỉ dùng khi xuất và xem thử, không dùng khi vẽ. Báo thời gian xuất tăng bao nhiêu lần.
 
-#### 16. 🎭 Bộ miệng + bộ tay chuẩn (Moho: switch layer; Animate: lip-sync) — ✓ (switch-ring.js, test_vong_doi_hinh; vòng 🎭 cạnh mảnh miệng/tay, 👄 Điền đủ bộ miệng / ✋ bộ tay ở tab Mảnh & hình, ảnh nhỏ + kéo đổi chỗ trên Dòng layer; nhép miệng dùng `lipv`; chưa có mục Menu)
+#### 16. 🎭 Bộ miệng + bộ tay chuẩn (Moho: switch layer; Animate: lip-sync) — ✓ PR #181 (switch-ring.js, test_vong_doi_hinh; vòng 🎭 cạnh mảnh miệng/tay, 👄 Điền đủ bộ miệng / ✋ bộ tay ở tab Mảnh & hình, ảnh nhỏ + kéo đổi chỗ trên Dòng layer; nhép miệng dùng `lipv`; chưa có mục Menu)
 - **Mục tiêu:** đổi hình miệng/bàn tay nhanh và đồng bộ với giọng nói.
 - **Kiểm tra trước:** đã có `alts` (hình thay thế), nhép miệng (`f.lip`) và Kho bộ phận. Chỉ làm phần giao diện còn thiếu.
 - **Giao diện:** chọn miệng hoặc bàn tay → một vòng tròn các hình thay thế hiện quanh ngón tay, trượt tới hình muốn rồi thả (1 thao tác). Trên dòng layer, mỗi lần đổi hình là 1 ô có ảnh nhỏ, kéo được. Nút "Điền đủ bộ miệng": tạo 6–8 hình miệng chuẩn từ Kho hình cho nhân vật mới.
@@ -254,7 +254,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 
 ### F. Animation
 
-#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa)
+#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa) — ✓ (auto-alive.js, test_tu_song_dong; `p.alive` trên mảnh gốc, chỉ cộng lúc phát/xuất 🌊 nên khung sửa đứng yên; chớp mắt cần mảnh Mắt (đổi sang hình Nhắm nếu là mắt từ 👀 Kho hình); nút ở tab Tạo frame + hàng ở Thuộc tính)
 - **Kiểm tra trước:** đã có chớp mắt/biểu cảm ở `rig.js`, `bone-moves.js`; kiểm tra xem đã tự động cho cả đoạn chưa.
 - **Mục tiêu:** nhân vật đứng yên không bị "chết": 1 công tắc là có sức sống.
 - **Giao diện:** chọn nhân vật → "😌 Tự sống động": 3 công tắc (Chớp mắt · Thở · Đung đưa nhẹ) + mức Ít/Vừa/Nhiều. Áp cho đoạn frame đang chọn hoặc cả cảnh.
