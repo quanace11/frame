@@ -180,6 +180,7 @@ function lgDraw(rows, sel) {
       if (ppLayerKey(f, r.id)) lgDiamond(x, cx, cy, 7, r.id === sel ? acc : '#e8e8ee', '#111');
       else if (!keys.length || i > keys[keys.length - 1] || i < keys[0]) lgDiamond(x, cx, cy, 4.5, null, '#9aa0aa');   // ◇ holds still, no keyframe
     }
+    swLgDraw(x, r.id, y, cw, rh, LG.drag && LG.drag.moved ? LG.drag : null);   // 🎭 picture changes (switch-ring.js)
   });
   // cell lines + the frame being viewed (playhead)
   x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1; for (let i = 1; i < n; i++) { x.beginPath(); x.moveTo(i * cw + 0.5, 0); x.lineTo(i * cw + 0.5, h); x.stroke(); }
@@ -306,8 +307,9 @@ function lgWire() {
   const cell = e => { const b = cv.getBoundingClientRect(); return { i: clamp(Math.floor((e.clientX - b.left) / LG.cw), 0, S.frames.length - 1), ri: Math.floor((e.clientY - b.top - LG.hd) / LG.rh) }; };
   cv.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
-    const c = cell(e), r = lgRows()[c.ri], key = !!(r && r.pp && S.pp && ppLayerKey(S.frames[c.i], r.id));
-    LG.drag = { id: e.pointerId, x0: e.clientX, s0: sc.scrollLeft, i: c.i, j: c.i, ri: c.ri, rid: r && r.id, key, moved: false, bg: r && r.bg ? lgBgSpanAt(c.i) : null, tx: null };
+    const c = cell(e), r = lgRows()[c.ri], b0 = cv.getBoundingClientRect(), sw = r && r.pp && S.pp ? swLgHit(r.id, c.i, e.clientX - b0.left - c.i * LG.cw, e.clientY - b0.top - LG.hd - c.ri * LG.rh, LG.cw, LG.rh) : null;
+    const key = !sw && !!(r && r.pp && S.pp && ppLayerKey(S.frames[c.i], r.id));
+    LG.drag = { id: e.pointerId, x0: e.clientX, s0: sc.scrollLeft, i: c.i, j: c.i, ri: c.ri, rid: r && r.id, key, sw, moved: false, bg: r && r.bg ? lgBgSpanAt(c.i) : null, tx: null };
     if (r && r.tx) {
       // grab inside a bar: its first cell moves the start, the rest moves the end; one cell past an end grabs that end too
       const sps = lgTxSpans(r.tx), sp = sps.find(s => s.a <= c.i && c.i <= s.b) || sps.find(s => s.b === c.i - 1) || sps.find(s => s.a === c.i + 1);
@@ -318,13 +320,14 @@ function lgWire() {
   cv.addEventListener('pointermove', e => {
     const d = LG.drag; if (!d || d.id !== e.pointerId) return;
     if (Math.abs(e.clientX - d.x0) > 6) d.moved = true; if (!d.moved) return;
-    if (d.key || d.bg || d.tx) { const j = cell(e).i; if (j !== d.j) { d.j = j; lgDraw(lgRows(), lgSelRoot()); } }
+    if (d.key || d.bg || d.tx || d.sw) { const j = cell(e).i; if (j !== d.j) { d.j = j; lgDraw(lgRows(), lgSelRoot()); } }
     else sc.scrollLeft = d.s0 - (e.clientX - d.x0);
   });
   const up = e => {
     const d = LG.drag; if (!d || d.id !== e.pointerId) return; LG.drag = null;
     if (e.type === 'pointercancel') { lgSync(true); return; }
     if (!d.moved) { const rows = lgRows(); if (d.ri < 0) lgPick(d.i, null); else if (rows[d.ri]) lgPick(d.i, rows[d.ri].id); return; }
+    if (d.sw) { swLgMove(d.sw, d.j); return; }
     if (d.bg) { lgBgStretch(d.bg, d.bg.b + (d.j - d.i)); return; }
     if (d.tx) { const e0 = d.side === 'b' ? d.tx.b : d.tx.a; lgTxStretch(d.rid.slice(3), d.tx, d.side, e0 + (d.j - d.i)); return; }
     if (d.key && d.j !== d.i) lgMoveKey(d.rid, d.i, d.j); else lgSync(true);
