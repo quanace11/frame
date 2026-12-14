@@ -302,7 +302,7 @@
         <span class="lbl">Vào</span><select id="txIn" class="chip small"></select><span class="lbl">Lặp</span><select id="txLp" class="chip small"></select><span class="lbl">Ra</span><select id="txOut" class="chip small"></select>
         <button class="chip small" id="txPrev" title="Phát đoạn có chữ này để xem chữ chuyển động">▶ Xem thử</button><span class="lbl" id="txInfo" style="font-size:11px"></span></div>
       <div class="mrow" data-tab="cam"><span class="lbl"><b>Camera:</b> Zoom</span><input type="range" id="fxZoom" min="100" max="800"><span class="val" id="fxZoomVal"></span>
-        <button class="chip small" id="fxPick" title="Chạm lên khung để chọn chỗ camera nhìn vào">📍 Chạm đặt tâm</button><button class="chip small" id="fxCamKey" title="Camera key = chỗ đổi khung camera. Zoom giữ nguyên ở các frame sau cho tới key tiếp theo.">🎥 Camera key</button><button class="chip small" id="camWide" title="Từ frame này hết zoom, về lại toàn cảnh (thấy hết khung)">↩ Bỏ zoom từ đây</button>
+        <button class="chip small" id="fxPick" title="Chạm lên khung để chọn chỗ camera nhìn vào">📍 Chạm đặt tâm</button><button class="chip small" id="fxCamKey" title="Camera key = chỗ đổi khung camera. Zoom giữ nguyên ở các frame sau cho tới key tiếp theo.">🎥 Camera key</button><button class="chip small" id="zdBtn" title="Layer gần chạy nhanh, layer xa chạy chậm khi camera lia/zoom: xem các layer từ bên cạnh và kéo đổi độ sâu">👀 Độ sâu layer</button><button class="chip small" id="camWide" title="Từ frame này hết zoom, về lại toàn cảnh (thấy hết khung)">↩ Bỏ zoom từ đây</button>
         <span class="lbl">Rung</span><input type="range" id="fxShake" min="0" max="60"><button class="chip small" id="fxFlash" title="Chớp trắng ở frame này">⚡ Chớp sáng</button></div>
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Bóng mờ lướt (残影): vài bản mờ của nhân vật ở các frame trước hiện phía sau, như cú sút/cú đá thật nhanh"><b>👻 Bóng mờ lướt:</b></span><button class="chip small" id="ghBtn" title="Bật/tắt bóng mờ ở frame này (hoặc mọi frame đang chọn nhiều)">👻 Bật ở frame này</button>
         <span class="lbl">Số bóng</span><span id="ghN"><button class="chip small" data-ghn="2">2</button><button class="chip small" data-ghn="3">3</button><button class="chip small" data-ghn="5">5</button></span>
@@ -548,6 +548,7 @@
 <script src="js/puppet/switch-ring.js"></script>
 <script src="js/puppet/auto-alive.js"></script>
 <script src="js/puppet/layer-mask.js"></script>
+<script src="js/puppet/z-depth.js"></script>
 <script src="js/puppet/poses.js"></script>
 <script src="js/puppet/layers.js"></script>
 <script src="js/puppet/layer-timeline.js"></script>

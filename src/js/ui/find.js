@@ -31,6 +31,7 @@ const FEATURES = [
   { id: 'parts', e: '🧩', name: 'Mảnh & hình của nhân vật', desc: 'Đổi hình mảnh, kho nhân vật, cắt từng bộ phận.', kw: 'manh hinh bo phan kho nhan vat cat', ...fdPP('parts') },
   { id: 'text', e: '🔤', name: 'Chữ', desc: 'Thêm chữ, phụ đề, chữ động.', kw: 'chu text phu de tieu de chu dong', ...fdFX('text', '#fxAddTxt') },
   { id: 'cam', e: '🎥', name: 'Camera', desc: 'Zoom, lia máy, cận cảnh.', kw: 'camera zoom lia can canh may quay', ...fdFX('cam') },
+  { id: 'zdepth', need: 1, e: '👀', name: 'Độ sâu layer (gần / xa)', desc: 'Camera lia/zoom thì layer gần chạy nhanh, layer xa chạy chậm. Kéo layer theo độ sâu.', kw: 'do sau gan xa parallax z depth camera lop', run: () => zdDialog(), at: '#zdPrev' },
   { id: 'music', e: '🎵', name: 'Nhạc nền', desc: 'Thêm nhạc cho phim.', kw: 'nhac am thanh music bai hat', ...fdFX('audio', '#fxMusicPick') },
   { id: 'voice', e: '🎤', name: 'Lồng tiếng / giọng nói', desc: 'Thêm câu thoại, nhân vật nhép miệng theo.', kw: 'long tieng giong noi thoai nhep mieng voice', ...fdFX('audio', '#fxVoicePick') },
   { id: 'rec', e: '🎙', name: 'Thu giọng bằng micro', desc: 'Nói vào micro trong lúc phim phát, thành 1 câu thoại.', kw: 'thu am ghi am micro long tieng record', run: () => recDialog(), at: '#fxVoiceRec' },
