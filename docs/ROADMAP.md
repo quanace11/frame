@@ -169,24 +169,24 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 
 ### C. Xương và chuyển động
 
-#### 13. 📐 Giới hạn góc khớp + ghim tay/chân (Moho: angle constraint, bone lock) — ✓ (joint-limits.js, test_gioi_han_goc; giới hạn lưu `p.al = [min, max]` thay cho amin/amax; dáng mẫu/cử chỉ/đi bộ chưa bị kẹp; 📌 giữ khi kéo trên 1 frame, chưa giữ chân khi tween giữa 2 keyframe)
+#### 13. 📐 Giới hạn góc khớp + ghim tay/chân (Moho: angle constraint, bone lock) — ✓ PR #171 (joint-limits.js, test_gioi_han_goc; giới hạn lưu `p.al = [min, max]` thay cho amin/amax; dáng mẫu/cử chỉ/đi bộ chưa bị kẹp; 📌 giữ khi kéo trên 1 frame, chưa giữ chân khi tween giữa 2 keyframe)
 - **Kiểm tra trước:** tôi không thấy giới hạn góc trong `puppet/`. `gait.js` đã giữ chân chạm đất khi đi.
 - **Giao diện:** trong 🔧 Sửa khớp: khi chọn 1 khớp hiện cung tròn có 2 tay nắm = góc nhỏ nhất/lớn nhất; kéo quá thì dừng lại, có rung nhẹ nếu máy hỗ trợ. Nút 📌 trên bàn tay/bàn chân: mảnh đó đứng yên trên màn hình khi kéo thân (IK tự giải phần còn lại); 📌 đặt keyframe được.
 - **Dữ liệu:** `amin`, `amax` trên mảnh (qua `ppPartMeta`); trạng thái ghim trong tư thế frame.
 - **Cách làm:** kẹp góc ở cuối bước giải IK (`puppet/ik.js`) và khi kéo tay.
 - **Xong khi:** khuỷu tay không gập ngược được; kéo hông xuống thì bàn chân đã ghim không trượt.
 
-#### 14. 🎯 Điểm nhìn theo và gắn theo (Moho: target bone, layer parenting)
+#### 14. 🎯 Điểm nhìn theo và gắn theo (Moho: target bone, layer parenting) — ✓ PR #173 (attach.js, test_gan_theo; đích là mảnh / layer bất kỳ (quả bóng = layer ảnh), chưa bám theo hình vẽ pixel trong frame; 🔗 Gắn chặt = đi + xoay theo)
 - **Mục tiêu:** tay luôn cầm quả bóng, mắt luôn nhìn theo vật, mũ đi theo đầu.
 - **Giao diện:** chọn mảnh → bảng thuộc tính → "Gắn vào…" rồi chạm thứ muốn theo (mảnh khác, hình trong frame, bóng). Một sợi dây chấm nối 2 thứ để thấy quan hệ. Kiểu: Đi theo (vị trí) · Xoay hướng về · Cả hai. Tắt/bật theo từng đoạn frame.
 - **Kiểm tra trước:** đã có quan hệ cha–con giữa các mảnh và `ball-gags.js`; chỉ thêm phần còn thiếu ("xoay hướng về" và gắn vào thứ ngoài nhân vật).
 
-#### 15. 💨 Nhoè chuyển động khi xuất (motion blur)
+#### 15. 💨 Nhoè chuyển động khi xuất (motion blur) — ✓ PR #179 (motion-blur.js, test_nhoe_chuyen_dong; chỉ MP4 ⚡ Xuất nhanh, chưa cho GIF / quay thường; nhoè theo cả khung hình (nhân vật 🌊, camera, chữ động), chưa chọn riêng từng layer)
 - **Kiểm tra trước:** chỉ thấy nhoè trong `fx/transitions.js`.
 - **Giao diện:** 1 công tắc trong hộp thoại xuất: "💨 Nhoè khi chuyển động nhanh" + mức Nhẹ/Vừa/Mạnh; nút xem thử trên frame hiện tại.
 - **Cách làm:** mỗi frame xuất ra = trung bình 3–5 lần vẽ ở các thời điểm lệch nhỏ. Chỉ dùng khi xuất và xem thử, không dùng khi vẽ. Báo thời gian xuất tăng bao nhiêu lần.
 
-#### 16. 🎭 Bộ miệng + bộ tay chuẩn (Moho: switch layer; Animate: lip-sync)
+#### 16. 🎭 Bộ miệng + bộ tay chuẩn (Moho: switch layer; Animate: lip-sync) — ✓ PR #181 (switch-ring.js, test_vong_doi_hinh; vòng 🎭 cạnh mảnh miệng/tay, 👄 Điền đủ bộ miệng / ✋ bộ tay ở tab Mảnh & hình, ảnh nhỏ + kéo đổi chỗ trên Dòng layer; nhép miệng dùng `lipv`; chưa có mục Menu)
 - **Mục tiêu:** đổi hình miệng/bàn tay nhanh và đồng bộ với giọng nói.
 - **Kiểm tra trước:** đã có `alts` (hình thay thế), nhép miệng (`f.lip`) và Kho bộ phận. Chỉ làm phần giao diện còn thiếu.
 - **Giao diện:** chọn miệng hoặc bàn tay → một vòng tròn các hình thay thế hiện quanh ngón tay, trượt tới hình muốn rồi thả (1 thao tác). Trên dòng layer, mỗi lần đổi hình là 1 ô có ảnh nhỏ, kéo được. Nút "Điền đủ bộ miệng": tạo 6–8 hình miệng chuẩn từ Kho hình cho nhân vật mới.
@@ -254,20 +254,20 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 
 ### F. Animation
 
-#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa)
+#### 24. 😌 Tự sống động (chớp mắt, thở, đung đưa) — ✓ PR #182 (auto-alive.js, test_tu_song_dong; `p.alive` trên mảnh gốc, chỉ cộng lúc phát/xuất 🌊 nên khung sửa đứng yên; chớp mắt cần mảnh Mắt (đổi sang hình Nhắm nếu là mắt từ 👀 Kho hình); nút ở tab Tạo frame + hàng ở Thuộc tính)
 - **Kiểm tra trước:** đã có chớp mắt/biểu cảm ở `rig.js`, `bone-moves.js`; kiểm tra xem đã tự động cho cả đoạn chưa.
 - **Mục tiêu:** nhân vật đứng yên không bị "chết": 1 công tắc là có sức sống.
 - **Giao diện:** chọn nhân vật → "😌 Tự sống động": 3 công tắc (Chớp mắt · Thở · Đung đưa nhẹ) + mức Ít/Vừa/Nhiều. Áp cho đoạn frame đang chọn hoặc cả cảnh.
 - **Cách làm:** lớp cộng thêm lúc vẽ, tính từ thời gian + `seed` (như Hạt ở đợt 1), KHÔNG ghi keyframe, nên không làm rối dòng thời gian và tắt là hết. Chớp mắt ngẫu nhiên 2–5 giây nhưng cố định theo seed.
 
-#### 25. 🎭 Mặt nạ layer (Moho: masking)
+#### 25. 🎭 Mặt nạ layer (Moho: masking) — ✓ PR #183 (layer-mask.js, test_mat_na_layer; `clipTo` cả layer (nút 🎭 trên dòng 🗂 Layer = chỉ hiện bên trong layer ngay dưới, dòng thụt vào + vạch nối) hoặc từng mảnh trong cùng nhân vật (hàng 🎭 ở Thuộc tính); 🧍 Kho đổi id theo; layer đích ẩn thì layer bị che cũng ẩn)
 - **Kiểm tra trước:** có nhiều chỗ dùng `clip()` nhưng tôi không chắc đã có mặt nạ do người dùng đặt.
 - **Mục tiêu:** con ngươi chỉ hiện trong lòng trắng mắt; bóng đổ chỉ hiện trên thân; logo chỉ hiện trên áo.
 - **Giao diện:** trong 🗂 Layer, kéo một layer vào dưới layer khác rồi bấm "🎭 Chỉ hiện bên trong"; layer con thụt vào và có vạch nối. Chạm lần nữa để bỏ.
 - **Dữ liệu:** `clipTo: partId` trên mảnh (qua `ppPartMeta`).
 - **Cách làm:** vẽ mảnh con vào canvas tạm rồi `destination-in` với hình mảnh cha. Xem `logo-wrap.js`, có thể đã làm việc tương tự cho logo trên áo.
 
-#### 26. 🎥 Camera có chiều sâu (Moho: Z depth)
+#### 26. 🎥 Camera có chiều sâu (Moho: Z depth) — ✓ (z-depth.js, test_do_sau_layer; `p.zd` −2…2 trên mảnh gốc = Rất gần…Rất xa, hệ số dời 1,6/1,3/1/0,6/0,3 + zoom z^k, chỉ áp lúc phát/xuất 🌊 (cần Phát mượt), khung sửa không đổi; hàng 🎥 Gần ↔ Xa ở Thuộc tính, 👀 Độ sâu layer ở tab Camera = 5 cột kéo thẻ + camera lắc thử; nền/vẽ tay/chữ = nấc Giữa. Sửa thêm: `alive` (24) giờ được lưu qua ppPartMeta)
 - **Kiểm tra trước:** 🌄 nền dài đã có lớp chạy nhanh/chậm (`L.k`); camera có zoom/pan.
 - **Mục tiêu:** khi camera di chuyển, vật gần chạy nhanh, vật xa chạy chậm, cho MỌI layer chứ không riêng nền dài.
 - **Giao diện:** mỗi layer có thanh "Gần ↔ Xa" (5 nấc). Nút xem "nhìn từ bên cạnh": các layer xếp thành hàng theo độ sâu, kéo để đổi. Lắc camera nhẹ để xem thử.

@@ -133,7 +133,7 @@ function drawFrameBase(ctx, f, bg, live) {
   if (S.showVec) drawVec(ctx, f.vec);
 }
 // what goes over the cached frame picture when the puppet moves smoothly: the in-between pose, then the vector lines
-const ppLiveOver = (i, tIn, wrap) => ctx => { const f = S.frames[i]; jgClock = (f.lip && (f.lip.jg || f.lip.bw)) ? jgTime(f.lip) + tIn : null; dynAt = { i, tIn }; try { drawPuppet(ctx, ppPoseAt(i, tIn, wrap), bwLipAt(i, tIn, ppLipAt(i, tIn))); } finally { jgClock = null; dynAt = null; } if (S.showVec && f.vec && f.vec.length) drawVec(ctx, f.vec); };
+const ppLiveOver = (i, tIn, wrap) => ctx => { const f = S.frames[i]; jgClock = (f.lip && (f.lip.jg || f.lip.bw)) ? jgTime(f.lip) + tIn : null; dynAt = { i, tIn }; alClock = { i, t: alStartT(i) + tIn }; try { drawPuppet(ctx, ppPoseAt(i, tIn, wrap), bwLipAt(i, tIn, ppLipAt(i, tIn))); } finally { jgClock = null; dynAt = null; alClock = null; } if (S.showVec && f.vec && f.vec.length) drawVec(ctx, f.vec); };
 function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   if (!(!trSkip && S.frames.some(f => f.tr || f.tre) && trRender(ctx, i, baseImg, tsec, tInFrame, vid, over, frameStartTimes()))) drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over);
   drawSubs(ctx, tsec);   // 💬 word subtitles (subtitles.js), on the film clock
@@ -143,7 +143,7 @@ function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);
   ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy }, (f.shake || 0) + cf.sh, tsec, i);
   if (S.bgVideo) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
-  ctx.drawImage(baseImg, 0, 0, W, H); if (over) over(ctx); drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
+  ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
   drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); drawFilter(ctx, f);
   pipDraw(ctx, tsec);   // 📺 Hình trong hình: outside the camera, under the texts (pip.js)
   drawTexts(ctx, f, null, i, tInFrame);

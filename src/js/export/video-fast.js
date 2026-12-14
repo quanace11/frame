@@ -90,7 +90,8 @@ async function exportVideoFast(msg, isCancelled) {
       const t = n / VX_FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
       if (i !== bi) { const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); drawFrameBase(bx, f, bg, live); bi = i; evictSoon(); }
       await ts.prep(t, T); if (vtOn()) await vtSeekAt(t); if (pipOn()) await pipSeekAt(t);
-      drawFrameFx(ox, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null);
+      if (mbOn()) mbDrawFx(ox, i, base, t, t - T[i], T, live);   // 💨 motion-blur.js
+      else drawFrameFx(ox, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null);
       const vf = new VideoFrame(out, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / VX_FPS) });
       enc.encode(vf, { keyFrame: n % (VX_FPS * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 1));
