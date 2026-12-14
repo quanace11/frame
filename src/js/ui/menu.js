@@ -47,45 +47,89 @@ function helpHtml() {
 <li><b>Menu → Xuất ZIP</b> rồi gửi cho Claude dựng video. Bài tự lưu trên máy này, nhưng nên xuất ZIP để sao lưu.</li>
 </ul>`;
 }
+/* Menu chia nhóm theo docs/ui-rules.md mục 6: Tệp · Sửa · Xem · Chèn · Nhân vật · Xuất · Trợ giúp.
+ *  Mỗi mục = [data-m, icon (UI_ICONS), tên ngắn, phím tắt, cờ] — cờ 'p' = mục chính (tô màu), 'd' = xoá nhiều dữ liệu
+ *  (cuối nhóm, màu cảnh báo, sau 1 vạch). GIỮ NGUYÊN giá trị data-m: test bấm theo đó. Thêm mục: 1 dòng ở đây +
+ *  1 nhánh trong menuRun. */
+const MENU_GROUPS = [
+  ['Tệp', [
+    ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
+    ['tpl', 'template', 'Dự án mới từ mẫu'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
+    ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật']]],
+  ['Sửa', [
+    ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['fxclear', 'broom', 'Gỡ hiệu ứng'],
+    ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
+  ['Xem', [
+    ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
+    ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh']]],
+  ['Chèn', [
+    ['img', 'image', 'Ảnh'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo']]],
+  ['Nhân vật', [
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'],
+    ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
+  ['Xuất', [
+    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts']]],
+  ['Trợ giúp', [
+    ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
+    ['install', 'install', 'Cài Frame thành app'], ['update', 'refresh', 'Kiểm tra cập nhật']]]];
+
+function menuHtml() {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const item = ([m, ic, name, key, fl]) => `<button class="mnI${fl === 'p' || (m === 'install' && !appInstalled()) ? ' pri' : ''}${fl === 'd' ? ' dng' : ''}" data-m="${m}">` +
+    `${uiIcon(ic)}<span class="mnT">${esc(name)}</span>${key ? `<kbd>${esc(key)}</kbd>` : ''}</button>`;
+  return `<div class="mnWrap">${MENU_GROUPS.map(([g, items]) => {
+    const safe = items.filter(x => x[4] !== 'd'), dng = items.filter(x => x[4] === 'd');
+    return `<section class="mnG"><h3>${g}</h3><div class="mnList">${safe.map(item).join('')}${dng.length ? `<hr class="mnSep">${dng.map(item).join('')}` : ''}</div></section>`;
+  }).join('')}</div>`;
+}
+
+async function menuRun(m) {
+  if (m === 'wizard') wizard();
+  else if (m === 'undo') undo();
+  else if (m === 'redo') redo();
+  else if (m === 'onion') $('#onionBtn').click();
+  else if (m === 'safe') $('#safeBtn').click();
+  else if (m === 'update') checkUpdate();
+  else if (m === 'install') installDialog();
+  else if (m === 'fullscr') fullscreenToggle();
+  else if (m === 'keys') scDialog();
+  else if (m === 'logo') lwOpen();
+  else if (m === 'scene') sceneDialog();
+  else if (m === 'vidframes') $('#vidFramesFile').click();
+  else if (m === 'video') exportVideoAsk();
+  else if (m === 'gif') exportImagesDialog();
+  else if (m === 'cover') coverDialog();
+  else if (m === 'scenes') shotsDialog();
+  else if (m === 'tpl') tplDialog();
+  else if (m === 'board') storyboardDialog();
+  else if (m === 'fxclear') fxcDialog();
+  else if (m === 'projects') projectsDialog();
+  else if (m === 'sync') syncDialog();
+  else if (m === 'mbox') mboxDialog();
+  else if (m === 'fscin') fscPickFiles();
+  else if (m === 'gon') gonDialog();
+  else if (m === 'export') exportZip();
+  else if (m === 'open') $('#zipFile').click();
+  else if (m === 'img') $('#imgFile').click();
+  else if (m === 'rigstudio') rsOpen();
+  else if (m === 'drawrig') dwOpenAuto();
+  else if (m === 'partlib') plDialog();
+  else if (m === 'aichar') aiCharDialog();
+  else if (m === 'aifx') aiFxDialog();
+  else if (m === 'aikey') aiKeyDialog();
+  else if (m === 'help') modal({ title: 'Hướng dẫn nhanh', html: helpHtml() });
+  else if (m === 'tovec') convertPixelsToVector(false);
+  else if (m === 'delall') deleteAllFrames();
+  else if (m === 'new916' || m === 'new169') {
+    stopPlay(); floating = null; hideSelbar(); await createProject(m === 'new916' ? 1080 : 1920, m === 'new916' ? 1920 : 1080); toast('Đã tạo dự án mới — dự án cũ vẫn giữ trong 📁 Dự án');
+  }
+}
+
 $('#menuBtn').addEventListener('click', () => {
   if (playing) stopPlay();
-  const html = `
-<div class="menu-grid">
-  <button class="btn primary" data-m="wizard">🚀 Làm video nhanh (từng bước)</button>
-  <button class="btn" data-m="projects">📁 Dự án của bạn</button>
-  <button class="btn" data-m="sync">☁ Làm tiếp trên máy khác</button>
-  <button class="btn" data-m="mbox">📮 Hộp thư: gửi / nhận nhân vật, ảnh</button>
-  <button class="btn" data-m="fscin">📥 Nhập file nhân vật / ảnh</button>
-  <button class="btn" data-m="gon">📱 Chế độ gọn cho tablet (vẽ + cắt nhân vật)</button>
-  <button class="btn${appInstalled() ? '' : ' primary'}" data-m="install">📲 Cài Frame thành app trên máy này</button>
-  <button class="btn" data-m="fullscr">⛶ Toàn màn hình (bật / tắt)</button>
-  <button class="btn" data-m="update">🔄 Kiểm tra cập nhật</button>
-  <button class="btn primary" data-m="video">🎬 Xuất video (MP4)</button>
-  <button class="btn" data-m="gif">🖼 Xuất GIF / ảnh PNG</button>
-  <button class="btn" data-m="cover">📸 Ảnh bìa Shorts (chữ to)</button>
-  <button class="btn" data-m="fxclear">🧹 Gỡ hiệu ứng (1 frame / nhiều frame / cả phim)</button>
-  <button class="btn" data-m="scenes">🎬 Cảnh: chia phim dài, dời cả cảnh</button>
-  <button class="btn primary" data-m="export">⬇ Xuất ZIP (gửi Claude)</button>
-  <button class="btn" data-m="open">📂 Mở dự án từ ZIP</button>
-  <button class="btn" data-m="scene">🏞 Nền vẽ sẵn (phòng, lớp học, phố, biển…)</button>
-  <button class="btn" data-m="vidframes">🎬 Thêm video (ghép theo video / theo frame)</button>
-  <button class="btn" data-m="logo">🏷 Dán logo lên áo (uốn theo áo, như Photoshop)</button>
-  <button class="btn" data-m="img">🖼 Nhập ảnh (đồ theo / tách nhân vật / lấy nét)</button>
-  <button class="btn" data-m="partlib">🧩 Kho bộ phận (đầu, thân, tay, chân để ghép nhanh)</button>
-  <button class="btn" data-m="drawrig">✏️ Xưởng vẽ xương (vẽ từng lớp bằng nét, gắn xương kiểu Moho)</button>
-  <button class="btn" data-m="rigstudio">🦴 Xưởng ghép xương (ghép mảnh, gắn xương, vẽ lại mảnh)</button>
-  <button class="btn" data-m="aichar">🤖 AI tạo nhân vật từ ảnh</button>
-  <button class="btn" data-m="aifx">🪄 AI vẽ đẹp (làm sạch nét, tô màu, frame giữa)</button>
-  <button class="btn" data-m="aikey">🔑 Key Gemini (AI)</button>
-  <button class="btn" data-m="help">❓ Hướng dẫn</button>
-  <button class="btn" data-m="keys">⌨ Phím tắt & cử chỉ (bấm ?)</button>
-  <button class="btn" data-m="tovec">✏️ Nét pixel lớp Nhân vật → nét vector</button>
-  <button class="btn" data-m="delall" style="color:var(--danger)">🗑 Xoá hết frame</button>
-  <button class="btn" data-m="new916">＋ Dự án mới 9:16 (Shorts)</button>
-  <button class="btn" data-m="new169">＋ Dự án mới 16:9</button>
-  <button class="btn" data-m="tpl">🧩 Dự án mới từ mẫu…</button>
-  <button class="btn" data-m="board">🗂 Phân cảnh</button>
-</div>
+  const setOpen = lsGet('fs-menu-set') === '1';
+  const html = `${menuHtml()}
+<details class="mnSet"${setOpen ? ' open' : ''}><summary>${uiIcon('gear')}<span>Cài đặt</span></summary>
 <div class="set-row"><span>👆 Nút to cho ngón tay (chấm màu, lớp, nút công cụ)</span><input type="checkbox" class="switch" id="sBigUi" ${S.bigUi ? 'checked' : ''}></div>
 <div class="set-row"><span>⚡ Xuất video nhanh (không phải chờ hết phim)</span><input type="checkbox" class="switch" id="sFastV" ${S.fastVideo !== false ? 'checked' : ''}></div>
 <div class="set-row"><span>📝 Nhân vật ghép mờ như giấy can khi cầm Bút / Tẩy / Đổ màu (để đồ qua, đổ màu lên trên)</span><input type="checkbox" class="switch" id="sTrace" ${S.ppTrace !== false ? 'checked' : ''}></div>
@@ -96,8 +140,9 @@ $('#menuBtn').addEventListener('click', () => {
 <div class="set-row"><span>Độ mờ onion skin</span><input type="range" id="sOnion" min="5" max="70" value="${Math.round(S.onionAlpha * 100)}"></div>
 <div class="set-row"><span>Onion skin: số frame trước / sau</span><button class="chip small" id="sOnionN">${S.onionPrev ?? 1} / ${S.onionNext ?? 1} ▸</button></div>
 <div class="set-row"><span>Thời lượng mặc định frame mới (giây)</span><input type="number" id="sDur" min="0.02" max="10" step="0.02" value="${S.defaultDur}"></div>
-<div class="set-row"><span>Kích thước khung</span><span class="lbl">${W} × ${H}</span></div>`;
+<div class="set-row"><span>Kích thước khung</span><span class="lbl">${W} × ${H}</span></div></details>`;
   modal({ title: 'Menu', html, buttons: [{ label: 'Đóng', value: null, primary: true }], onOpen: (ov, close) => {
+    ov.querySelector('.dlg').classList.add('mnDlg');
     ov.querySelector('#sFinger').addEventListener('change', e => { S.fingerDraw = e.target.checked; saveSettings(); });
     ov.querySelector('#sBigUi').addEventListener('change', e => { S.bigUi = e.target.checked; applyBigUi(); saveSettings(); });
     ov.querySelector('#sFastV').addEventListener('change', e => { S.fastVideo = e.target.checked; saveSettings(); });
@@ -108,44 +153,8 @@ $('#menuBtn').addEventListener('click', () => {
     ov.querySelector('#sOnionN').addEventListener('click', () => { close(null); onionDialog(); });
     ov.querySelector('#sOnion').addEventListener('input', e => { S.onionAlpha = e.target.value / 100; saveSettings(); requestRender(); });
     ov.querySelector('#sDur').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) { S.defaultDur = v; saveSettings(); } });
-    ov.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', async () => {
-      const m = b.dataset.m; close(null);
-      if (m === 'wizard') wizard();
-      else if (m === 'update') checkUpdate();
-      else if (m === 'install') installDialog();
-      else if (m === 'fullscr') fullscreenToggle();
-      else if (m === 'keys') scDialog();
-      else if (m === 'logo') lwOpen();
-      else if (m === 'scene') sceneDialog();
-      else if (m === 'vidframes') $('#vidFramesFile').click();
-      else if (m === 'video') exportVideoAsk();
-      else if (m === 'gif') exportImagesDialog();
-      else if (m === 'cover') coverDialog();
-      else if (m === 'scenes') shotsDialog();
-      else if (m === 'tpl') tplDialog();
-      else if (m === 'board') storyboardDialog();
-      else if (m === 'fxclear') fxcDialog();
-      else if (m === 'projects') projectsDialog();
-      else if (m === 'sync') syncDialog();
-      else if (m === 'mbox') mboxDialog();
-      else if (m === 'fscin') fscPickFiles();
-      else if (m === 'gon') gonDialog();
-      else if (m === 'export') exportZip();
-      else if (m === 'open') $('#zipFile').click();
-      else if (m === 'img') $('#imgFile').click();
-      else if (m === 'rigstudio') rsOpen();
-      else if (m === 'drawrig') dwOpenAuto();
-      else if (m === 'partlib') plDialog();
-      else if (m === 'aichar') aiCharDialog();
-      else if (m === 'aifx') aiFxDialog();
-      else if (m === 'aikey') aiKeyDialog();
-      else if (m === 'help') modal({ title: 'Hướng dẫn nhanh', html: helpHtml() });
-      else if (m === 'tovec') convertPixelsToVector(false);
-      else if (m === 'delall') deleteAllFrames();
-      else if (m === 'new916' || m === 'new169') {
-        stopPlay(); floating = null; hideSelbar(); await createProject(m === 'new916' ? 1080 : 1920, m === 'new916' ? 1920 : 1080); toast('Đã tạo dự án mới — dự án cũ vẫn giữ trong 📁 Dự án');
-      }
-    }));
+    ov.querySelector('.mnSet').addEventListener('toggle', e => lsSet('fs-menu-set', e.target.open ? '1' : '0'));
+    ov.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { close(null); menuRun(b.dataset.m); }));
   } });
 });
 

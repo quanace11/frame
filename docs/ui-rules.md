@@ -72,4 +72,25 @@ Học theo CÁCH SẮP XẾP, không chép icon, màu, tên riêng hay hình dá
 - Nút tối thiểu 42–44 px và các luật tablet trong `CLAUDE.md` vẫn giữ nguyên.
 
 ## Bảng từ
-(Chưa chốt. Bản đề xuất đầu tiên sẽ được thêm ở PR chuyển đổi Menu, để Quan duyệt.)
+**Bản đề xuất (PR chuyển đổi Menu), chờ Quan duyệt.** Cột trái = từ dùng ở mọi nơi; cột phải = từ đang có trong app, sẽ đổi dần ở các PR chuyển đổi sau.
+
+| Dùng | Không dùng nữa | Nghĩa |
+|---|---|---|
+| Layer | Lớp (khi nói về layer nhân vật/ảnh) | một hàng trong bảng Layer / dòng thời gian |
+| Lớp vẽ | Lớp (Nét, Màu, Nền, Vẽ tay) | 4 lớp pixel/nét của 1 frame |
+| Frame | Khung hình, khung (khi nói về frame) | 1 ô trên dòng thời gian |
+| Khung vẽ | Khung, canvas | vùng giữa màn hình để vẽ |
+| Keyframe | Khung chính, 🔑 khoá | frame đặt dáng; ◆ trên dòng thời gian |
+| Tự chuyển | Tween, ∿, nội suy | frame app tự tính giữa 2 keyframe |
+| Hiệu ứng | FX | 🌈, rung, chớp, lửa… |
+| Chữ | Text, chữ & FX | |
+| Nhân vật | Nhân vật ghép, puppet | layer có xương |
+| Mảnh | Bộ phận (trong nhân vật) | 1 hình trong nhân vật; "Bộ phận" chỉ dùng cho 🧩 Kho bộ phận |
+| Xương | Bone, khớp (khi nói về đoạn) | đoạn nối 2 khớp; "Khớp" = điểm xoay |
+| Kho | Thư viện | 🧍 Kho nhân vật, 🧩 Kho bộ phận, 🎨 Kho hình |
+| Xưởng | Workshop, màn hình riêng | 🦴 Xưởng ghép xương, ✏️ Xưởng vẽ xương, 🌄 xưởng nền dài |
+| Dự án | Bài, project | 1 file làm phim |
+| Xuất | Lưu ra, export | tạo video / GIF / PNG / ZIP |
+| Hoàn tác / Làm lại | Undo / Redo, ↶ ↷ | |
+| Onion skin | Bóng mờ frame | (giữ tên quen của phần mềm hoạt hình) |
+
