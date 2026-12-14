@@ -1093,7 +1093,7 @@ function updPanelPill() {
 }
 function hidePanel(t) { panelHidden[t] = true; saveSettings(); updVecBar(); ppSyncBar(); fxSyncBar(); updPanelPill(); }
 function showPanel() { panelHidden[S.tool] = false; saveSettings(); updVecBar(); ppSyncBar(); fxSyncBar(); updPanelPill(); }
-function ppSyncBar() { syncSizeOp(); optSync(); lyrSync(); skSync(); dwFaceSync(); actSync(); setSync(); vwSync(); pgSync(); kitViewSync(); lgSync(); ppScopeSync(); ppBlinkInfo(); ppCycSync(); { const a = $('#ppSoftChk'), b = $('#ppSmoothChk'); if (a) a.checked = !!S.ppSoft; if (b) b.checked = !!S.ppSmooth; }
+function ppSyncBar() { syncSizeOp(); optSync(); pcSync(); lyrSync(); skSync(); dwFaceSync(); actSync(); setSync(); vwSync(); pgSync(); kitViewSync(); lgSync(); ppScopeSync(); ppBlinkInfo(); ppCycSync(); { const a = $('#ppSoftChk'), b = $('#ppSmoothChk'); if (a) a.checked = !!S.ppSoft; if (b) b.checked = !!S.ppSmooth; }
   const bar = $('#ppbar'), show = S.tool === 'puppet' && (!panelHidden.puppet || !!ppSetup);
   bar.hidden = !show; updPanelPill(); if (!show) return;
   $('#ppSetupSec').hidden = !ppSetup; $('#ppPoseSec').hidden = !!ppSetup || !S.pp;
@@ -1338,6 +1338,7 @@ async function ppShowAsk(rid, fresh) {
 }
 const ppPoseFor = f => {   // 🔧 Sửa khớp shows the rest pose; 🦴 gập thử (ppPrev) bends limbs while redrawing a piece
   if (!f || f !== curFrame()) return ppPoseFor0(f);
+  if (pcOn()) return ppPoseFor0(PC.ff);   // 🎬 đang diễn trực tiếp (perf-capture.js)
   let P = ppJEOn() ? ppJEPose(ppPoseFor0(f)) : ppPoseFor0(f); if (ppPrevOn()) P = ppPrevApply(P); return P;
 };
 const ppPoseFor0 = f => { if (!f) return f; let P = f.pp; if (f.lip && f.lip.mv) P = ppApplyMv(P, f.lip.mv); if (f.lip && f.lip.off) P = ppApplyOff(P, f.lip.off); return P; };

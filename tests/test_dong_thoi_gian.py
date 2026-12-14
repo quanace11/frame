@@ -32,7 +32,7 @@ async def main():
             await pg.evaluate(FIG); await pg.wait_for_timeout(200)   # one layer (before there are 3 frames: no 'show on which frames?' box)
             # transport
             ids = await pg.evaluate("[...document.querySelectorAll('#tlTrans button')].map(b=>b.id)")
-            check(f'{nm}: transport ⏮ ◀ ▶ ▶ ⏭ 🔁 1× in order', ids == ['tpFirst','tpPrev','playBtn','tpNext','tpLast','loopBtn','speedBtn'], ids)
+            check(f'{nm}: transport ⏮ ◀ ▶ ▶ ⏭ 🔁 1× in order', ids == ['tpFirst','tpPrev','playBtn','pcRecBtn','tpNext','tpLast','loopBtn','speedBtn'], ids)
             small = await pg.evaluate("[...document.querySelectorAll('#tlTrans button')].filter(b=>{const r=b.getBoundingClientRect();return r.height<42||r.width<40}).map(b=>b.id)")
             check(f'{nm}: transport buttons are finger size', small == [], small)
             check(f'{nm}: frame bar is one row', (await pg.evaluate(BOX, '#tlBar'))['h'] < 60)

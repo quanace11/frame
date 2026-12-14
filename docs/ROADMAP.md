@@ -267,7 +267,7 @@ D (an toàn + trợ giúp, làm trước): 17 → 18 → 19.  E (âm thanh, vide
 - **Dữ liệu:** `clipTo: partId` trên mảnh (qua `ppPartMeta`).
 - **Cách làm:** vẽ mảnh con vào canvas tạm rồi `destination-in` với hình mảnh cha. Xem `logo-wrap.js`, có thể đã làm việc tương tự cho logo trên áo.
 
-#### 26. 🎥 Camera có chiều sâu (Moho: Z depth) — ✓ (z-depth.js, test_do_sau_layer; `p.zd` −2…2 trên mảnh gốc = Rất gần…Rất xa, hệ số dời 1,6/1,3/1/0,6/0,3 + zoom z^k, chỉ áp lúc phát/xuất 🌊 (cần Phát mượt), khung sửa không đổi; hàng 🎥 Gần ↔ Xa ở Thuộc tính, 👀 Độ sâu layer ở tab Camera = 5 cột kéo thẻ + camera lắc thử; nền/vẽ tay/chữ = nấc Giữa. Sửa thêm: `alive` (24) giờ được lưu qua ppPartMeta)
+#### 26. 🎥 Camera có chiều sâu (Moho: Z depth) — ✓ PR #184 (z-depth.js, test_do_sau_layer; `p.zd` −2…2 trên mảnh gốc = Rất gần…Rất xa, hệ số dời 1,6/1,3/1/0,6/0,3 + zoom z^k, chỉ áp lúc phát/xuất 🌊 (cần Phát mượt), khung sửa không đổi; hàng 🎥 Gần ↔ Xa ở Thuộc tính, 👀 Độ sâu layer ở tab Camera = 5 cột kéo thẻ + camera lắc thử; nền/vẽ tay/chữ = nấc Giữa. Sửa thêm: `alive` (24) giờ được lưu qua ppPartMeta)
 - **Kiểm tra trước:** 🌄 nền dài đã có lớp chạy nhanh/chậm (`L.k`); camera có zoom/pan.
 - **Mục tiêu:** khi camera di chuyển, vật gần chạy nhanh, vật xa chạy chậm, cho MỌI layer chứ không riêng nền dài.
 - **Giao diện:** mỗi layer có thanh "Gần ↔ Xa" (5 nấc). Nút xem "nhìn từ bên cạnh": các layer xếp thành hàng theo độ sâu, kéo để đổi. Lắc camera nhẹ để xem thử.
@@ -285,7 +285,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 
 ### G. Diễn hoạt nhanh
 
-#### 27. 🎬 Diễn trực tiếp (thu chuyển động khi đang phát)
+#### 27. 🎬 Diễn trực tiếp (thu chuyển động khi đang phát) — ✓ PR #185 (perf-capture.js, test_dien_truc_tiep; nút ⏺ `#pcRecBtn` cạnh ▶ khi Ghép + chọn nhân vật; kéo mảnh gốc = dời, mảnh khác = IK như kéo thường, nhiều ngón cùng lúc; hộp Giữ/Thu lại/Bỏ + thanh Làm mượt (RDP) + xem thử; 1 bước undo; thu quá cuối phim thì thêm frame; tối đa 30 s; chưa có: thu cả xương mềm `b`, đổi hình miệng/tay khi thu)
 - **Ý tưởng từ:** Adobe Character Animator (record take).
 - **Kiểm tra trước:** tôi không thấy tính năng thu chuyển động theo thời gian thực.
 - **Mục tiêu:** thay vì đặt từng keyframe, người dùng bấm Thu, nhạc/giọng nói chạy, họ kéo tay/đầu nhân vật bằng ngón tay và app ghi lại.
