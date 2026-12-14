@@ -4,7 +4,7 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 
 ## Thứ tự làm hiện tại
 
-**Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm: chờ Quan chọn (đề xuất: ngay sau đợt 1, vì mục 8 Bảng thuộc tính, 9 Kho chung, 10 Mốc thời gian của đợt 2 chính là Bảng bên và Dòng thời gian mới).
+**Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm (Quan chốt 2026-12-14): **ngay sau đợt 1, trước đợt 2**.
 
 1. **Brief 7 tính năng** (mục II bên dưới), làm trước theo đúng thứ tự trong brief:
    sửa nhỏ → 1 📈 Đồ thị chuyển động → 2 🌧 Hạt → 3 📤 Xuất thêm định dạng → 4 🧩 Dự án mẫu + phân cảnh → 5 💬 Phụ đề từng chữ → 6 🔀 Biến hình nét → 7 🧠 Xương thông minh.
