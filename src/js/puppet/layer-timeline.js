@@ -91,7 +91,7 @@ function lgSync(force) {
   $('#lgSplit').classList.toggle('on', !!k);
   const seg = has && lgSegAt(sel, S.cur), es = $('#lgEase');
   es.innerHTML = Object.entries(EASE_LABEL).map(([k2, v]) => `<option value="${k2}">${v}</option>`).join('');
-  es.disabled = !seg; $('#lgEaseRow').classList.toggle('off', !seg); if (seg) es.value = ppLayerEase(S.frames[seg[0]], sel);
+  es.disabled = !seg; $('#lgEaseRow').classList.toggle('off', !seg); if (seg) { es.value = ppLayerEase(S.frames[seg[0]], sel); ecPickerSync(es, ppLayerEase(S.frames[seg[0]], sel)); } { const b = $('#lgEcOpen'); if (b) b.disabled = !seg; }
   $('#lgOnion').classList.toggle('on', !!(S.onion && S.onionLayer)); $('#lgOnion').disabled = !has;
   $('#lgSymSave').disabled = !has; $('#lgSymPut').disabled = !has;
   { const off = has && ppOffAt(f, sel), b = $('#lgOff'); b.disabled = !has; b.textContent = off ? '👁 Hiện' : '🙈 Ẩn'; b.title = off ? 'Hiện lại layer đang chọn ở frame này' : 'Ẩn layer đang chọn CHỈ ở frame đang xem, các frame khác vẫn giữ'; b.classList.toggle('on', !!off); }
@@ -141,7 +141,7 @@ function lgDraw(rows, sel) {
       const x0 = a * cw + cw / 2, x1 = b * cw + cw / 2;
       x.fillStyle = 'rgba(140,110,255,.35)'; x.fillRect(x0, y + 7, x1 - x0, rh - 14);
       x.strokeStyle = '#b9a8ff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0 + 8, y + rh / 2); x.lineTo(x1 - 8, y + rh / 2); x.lineTo(x1 - 13, y + rh / 2 - 4); x.moveTo(x1 - 8, y + rh / 2); x.lineTo(x1 - 13, y + rh / 2 + 4); x.stroke();
-      const el = x1 - x0 > 76 && EASE_SHORT[ppLayerEase(S.frames[a], r.id)];
+      const el = x1 - x0 > 76 && (easeCurve(ppLayerEase(S.frames[a], r.id)) ? '📈 tự chỉnh' : EASE_SHORT[ppLayerEase(S.frames[a], r.id)]);
       if (el) { x.font = '10px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; const tw = x.measureText(el).width + 10, mx = (x0 + x1) / 2; x.fillStyle = '#2a2350'; x.fillRect(mx - tw / 2, y + rh / 2 - 7, tw, 14); x.fillStyle = '#d9d0ff'; x.fillText(el, mx, y + rh / 2 + 1); }
     }
     for (let i = 0; i < n; i++) {
@@ -199,7 +199,7 @@ function lgSetEase(e) {
   const rid = lgSelRoot(), seg = rid && lgSegAt(rid, S.cur); if (!seg) return;
   const A = S.frames[seg[0]], before = ppState(A); ppLayerSetEase(A, rid, e);
   pushEntry(ppEntry(A, before, ppState(A))); markEdited(A); ppRetween(); ppSyncBar(); updateFrameUI(); requestRender(); lgSync(true);
-  toast(`Đoạn frame ${seg[0] + 1} → ${seg[1] + 1}: ${EASE_LABEL[e]}`, 1800);
+  toast(`Đoạn frame ${seg[0] + 1} → ${seg[1] + 1}: ${ecName(e)}`, 1800);
 }
 // ⧉ / 📋: copy the picked layer's pose on this frame, paste it on another frame (as a keyframe) — same layer by part,
 // another layer by body role (head, arms…) with the root taking the root's place
@@ -256,7 +256,7 @@ function lgWire() {
   $('#lgAdd').addEventListener('click', lgAddFrame);
   $('#lgAddSec').addEventListener('click', lgAddSecond);
   $('#lgBgNew').addEventListener('click', lgBgNewFrom);
-  $('#lgEase').addEventListener('change', e => lgSetEase(e.target.value));
+  $('#lgEase').addEventListener('change', e => { if (e.target.value === 'curve') { lgSync(true); ecOpen(); } else lgSetEase(e.target.value); });
   $('#lgOnion').addEventListener('click', () => {
     const on = !(S.onion && S.onionLayer); S.onionLayer = on; if (on) S.onion = true;
     if (!lgSelRoot() || S.tool !== 'puppet') { const r = lyrOrder()[0]; if (r) lyrSelect(r.id); }

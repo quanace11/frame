@@ -5,6 +5,37 @@ const EASE = {
   bounce: t => { const n1 = 7.5625, d1 = 2.75; if (t < 1 / d1) return n1 * t * t; if (t < 2 / d1) return n1 * (t -= 1.5 / d1) * t + 0.75; if (t < 2.5 / d1) return n1 * (t -= 2.25 / d1) * t + 0.9375; return n1 * (t -= 2.625 / d1) * t + 0.984375; },
   hold: t => 0
 };
+/* 📈 an ease is a name from EASE (old projects: always a string, meaning unchanged) or a custom curve
+   { c: [x1, y1, x2, y2] } = cubic-bezier from (0,0) to (1,1). easeFn() is the ONE place that turns an ease into
+   t → progress, used by ppRetween (frames in between keyframes), so playback, export and thumbnails all agree. */
+const EASE_ALIAS = { over: 'back' };
+function bezierEase(x1, y1, x2, y2) {
+  const bx = t => ((1 - 3 * x2 + 3 * x1) * t + (3 * x2 - 6 * x1)) * t * t + 3 * x1 * t;
+  const by = t => ((1 - 3 * y2 + 3 * y1) * t + (3 * y2 - 6 * y1)) * t * t + 3 * y1 * t;
+  const dx = t => 3 * (1 - 3 * x2 + 3 * x1) * t * t + 2 * (3 * x2 - 6 * x1) * t + 3 * x1;
+  return x => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    let t = x;
+    for (let k = 0; k < 5; k++) { const e = bx(t) - x, d = dx(t); if (Math.abs(e) < 1e-6) return by(t); if (Math.abs(d) < 1e-6) break; t -= e / d; }
+    if (!(t >= 0 && t <= 1) || Math.abs(bx(t) - x) > 1e-4) {   // Newton went astray (flat spot): bisection, x(t) is monotone since 0 ≤ x1, x2 ≤ 1
+      let a = 0, b = 1; t = x;
+      for (let k = 0; k < 40; k++) { t = (a + b) / 2; if (bx(t) < x) a = t; else b = t; }
+    }
+    return by(t);
+  };
+}
+const easeCurve = e => !!(e && typeof e === 'object' && Array.isArray(e.c) && e.c.length === 4 && e.c.every(Number.isFinite));
+const easeKey = e => easeCurve(e) ? 'c:' + e.c.map(v => +(+v).toFixed(4)).join(',') : (EASE_ALIAS[e] || e || 'inout');
+const easeSame = (a, b) => easeKey(a) === easeKey(b);
+const EASE_FN_CACHE = new Map();
+function easeFn(e) {
+  if (easeCurve(e)) {
+    const k = easeKey(e); let fn = EASE_FN_CACHE.get(k);
+    if (!fn) { const [x1, y1, x2, y2] = e.c; fn = bezierEase(clamp(x1, 0, 1), y1, clamp(x2, 0, 1), y2); if (EASE_FN_CACHE.size > 200) EASE_FN_CACHE.clear(); EASE_FN_CACHE.set(k, fn); }
+    return fn;
+  }
+  return EASE[EASE_ALIAS[e] || e] || EASE.inout;
+}
 const EASE_LABEL = { inout: 'Mượt (chậm–nhanh–chậm)', linear: 'Đều', out: 'Chậm dần', in: 'Nhanh dần', back: 'Vượt đà rồi về', bounce: 'Nảy', hold: 'Giữ nguyên rồi nhảy' };
 const ppIsKey = f => f.ppKey !== false;
 const ppState = f => ({ pp: ppClone(f.pp), k: ppIsKey(f), e: f.ppEase || 'inout', K: f.ppK ? { ...f.ppK } : null, E: f.ppE ? { ...f.ppE } : null });
@@ -26,7 +57,7 @@ function ppMarkKey(f, pid) {
 /* ease per layer: f.ppE = { rootId: easeName } on a layer's keyframe sets how that layer moves to its next keyframe
    (Animate: each tween span has its own easing); missing = the frame's own f.ppEase */
 const ppLayerEase = (f, rid) => (f.ppE && f.ppE[rid]) || f.ppEase || 'inout';
-function ppLayerSetEase(f, rid, e) { const o = { ...(f.ppE || {}) }; if (e === (f.ppEase || 'inout')) delete o[rid]; else o[rid] = e; if (Object.keys(o).length) f.ppE = o; else delete f.ppE; }
+function ppLayerSetEase(f, rid, e) { const o = { ...(f.ppE || {}) }; if (easeSame(e, f.ppEase || 'inout')) delete o[rid]; else o[rid] = e; if (Object.keys(o).length) f.ppE = o; else delete f.ppE; }
 function ppRetween() {
   if (!S.pp) return;
   const groups = new Map();
@@ -39,7 +70,7 @@ function ppRetween() {
     const put = (i, pp) => { for (const id of ids) { if (pp[id]) out[i][id] = pp[id]; else delete out[i][id]; } };
     for (let i = 0; i < keys[0]; i++) put(i, ppClone(sub(S.frames[keys[0]].pp)));
     for (let k = 0; k < keys.length - 1; k++) {
-      const a = keys[k], b = keys[k + 1], A = S.frames[a], B = S.frames[b], ez = EASE[ppLayerEase(A, rid)] || EASE.inout;
+      const a = keys[k], b = keys[k + 1], A = S.frames[a], B = S.frames[b], ez = easeFn(ppLayerEase(A, rid));
       for (let i = a + 1; i < b; i++) put(i, ppLerpPose(sub(A.pp), sub(B.pp), ez((i - a) / (b - a))));
     }
     for (let i = keys[keys.length - 1] + 1; i < S.frames.length; i++) put(i, ppClone(sub(S.frames[keys[keys.length - 1]].pp)));

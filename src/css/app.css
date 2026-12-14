@@ -509,3 +509,23 @@ body.gon #lyrPanel, body.gon #ppbar [data-t=frames], body.gon #ppbar [data-tab=f
 .sc-row{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}
 .sc-k{flex:0 0 auto;min-width:96px;white-space:nowrap}
 kbd{display:inline-block;min-width:1.4em;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:#0003;font:600 12px/1.5 system-ui,sans-serif;text-align:center}
+/* 📈 Tự chỉnh tốc độ (ease-curve.js): bottom sheet; the backdrop stays see-through so the character is visible */
+#ecWrap{background:#0003;align-items:flex-end;padding:0}
+#ecWrap .ecSheet{background:var(--panel);border:1px solid var(--line);border-bottom:none;border-radius:18px 18px 0 0;padding:12px 14px calc(12px + env(safe-area-inset-bottom));width:min(720px,100%);box-shadow:0 -8px 30px #0008;animation:ecUp .18s ease-out;color:var(--text)}
+@keyframes ecUp{from{transform:translateY(40%);opacity:.4}to{transform:none;opacity:1}}
+#ecWrap .ecHead{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;font-size:17px}
+#ecWrap .ecPre{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
+#ecWrap .ecP{min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;padding:4px 2px;line-height:1.1}
+#ecWrap .ecP span{font-size:20px}
+#ecWrap .ecMid{display:flex;gap:14px;align-items:center}
+#ecWrap .ecBox{position:relative;width:240px;height:240px;flex:none;touch-action:none}
+#ecWrap .ecBox canvas{width:100%;height:100%;display:block;background:var(--panel2);border-radius:12px}
+#ecWrap .ecH{position:absolute;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#ffb02e33;border:3px solid #ffb02e;touch-action:none;cursor:grab}
+#ecWrap .ecH::after{content:'';position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#ffb02e}
+#ecWrap .ecH.off{opacity:.45;border-style:dashed}
+#ecWrap .ecSide{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+#ecWrap .ecTrack{position:relative;height:28px;border-radius:14px;background:var(--panel2);border:1px solid var(--line)}
+#ecWrap .ecDot{position:absolute;top:-1px;width:28px;height:28px;border-radius:50%;background:#7cf;box-shadow:0 0 10px #7cf8}
+#ecWrap .ecBtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+#ecWrap .ecBtns .chip,#ecWrap #ecPlay{min-height:44px}
+@media (max-width:560px){#ecWrap .ecPre{grid-template-columns:repeat(3,1fr)}#ecWrap .ecMid{flex-direction:column;align-items:stretch}#ecWrap .ecBox{align-self:center}}
