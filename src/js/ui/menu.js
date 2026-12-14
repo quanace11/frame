@@ -63,7 +63,7 @@ const MENU_GROUPS = [
     ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
     ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh']]],
   ['Chèn', [
-    ['img', 'image', 'Ảnh'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo']]],
+    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo']]],
   ['Nhân vật', [
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
@@ -114,6 +114,7 @@ async function menuRun(m) {
   else if (m === 'rigstudio') rsOpen();
   else if (m === 'drawrig') dwOpenAuto();
   else if (m === 'partlib') plDialog();
+  else if (m === 'kho') sdOpen('kho');
   else if (m === 'aichar') aiCharDialog();
   else if (m === 'aifx') aiFxDialog();
   else if (m === 'aikey') aiKeyDialog();

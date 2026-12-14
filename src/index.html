@@ -380,10 +380,20 @@
         <div class="lyrFoot"><button id="lyrAdd" title="Nhập ảnh thành layer mới">＋ Ảnh</button><button id="lyrUp" title="Đưa layer đang chọn lên trước">▲</button><button id="lyrDown" title="Đưa layer đang chọn ra sau">▼</button><button id="lyrRen" title="Đổi tên layer">✎</button><button id="lyrCut" title="✂ Cắt layer đang chọn thành nhân vật: khoanh từng bộ phận ngay trên layer này">✂</button><button id="lyrDel" title="Xoá layer đang chọn">🗑</button></div>
       </div>
       <div class="sdPane" data-pane="kho" id="sdKho">
-        <button class="sdKhoI" data-kho="char"><b>🧍</b><span>Kho nhân vật<small>Nhân vật đã lưu, dùng chung mọi dự án</small></span></button>
-        <button class="sdKhoI" data-kho="part"><b>🧩</b><span>Kho bộ phận<small>Đầu, thân, tay, chân để đổi nhanh</small></span></button>
-        <button class="chip small sdKhoI" id="assetBtn" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay"><b>🎨</b><span>Kho hình<small>Hiệu ứng động, mắt, miệng, tay</small></span></button>
-        <button class="sdKhoI" data-kho="scene"><b>🏞</b><span>Nền vẽ sẵn<small>Phòng, lớp học, phố, sân bóng…</small></span></button>
+        <div class="libTop"><input id="libQ" type="search" placeholder="🔍 Tìm theo tên…" aria-label="Tìm trong kho" autocomplete="off"><button id="libFavOnly" class="libStarB" title="Chỉ hiện thứ đã ⭐ yêu thích" aria-label="Chỉ hiện yêu thích">☆</button></div>
+        <div class="libTabs" id="libTabs" role="tablist"></div>
+        <div class="libSec" id="libRecent"><div class="libH">🕘 Dùng gần đây</div><div class="libRow" id="libRecentRow"></div></div>
+        <div class="libH" id="libHead"></div>
+        <div class="libGrid" id="libGrid"></div>
+        <div class="libHint">Chạm = dùng · Kéo thẻ thả vào khung = đặt đúng chỗ (thả lên nhân vật = gắn cho nhân vật đó)</div>
+        <div class="libFull">
+          <button class="sdKhoI" data-kho="char" data-libt="char"><b>🧍</b><span>Mở Kho nhân vật đầy đủ<small>Lưu, đổi tên, xoá, 📋 hồ sơ, phiên bản</small></span></button>
+          <button class="sdKhoI" data-kho="part" data-libt="part"><b>🧩</b><span>Mở Kho bộ phận đầy đủ<small>＋ Ảnh, lưu mảnh, sửa khớp, ghép nhân vật</small></span></button>
+          <button class="chip small sdKhoI" id="assetBtn" data-libt="asset" title="Kho hình: hiệu ứng động (choáng, đánh nhau, chữ âm thanh), mắt, miệng, tay"><b>🎨</b><span>Mở Kho hình đầy đủ<small>Màu da, cỡ, lật, đặt vào mảnh / layer / frame</small></span></button>
+          <button class="sdKhoI" data-kho="scene" data-libt="scene"><b>🏞</b><span>Mở Nền vẽ sẵn đầy đủ<small>Áp cho cả nhóm frame hoặc chỉ frame này</small></span></button>
+          <button class="sdKhoI" data-kho="motion" data-libt="motion"><b>⭐</b><span>Lưu / xoá chuyển động<small>Hàng ⭐ Chuyển động của tôi (bảng Ghép)</small></span></button>
+          <button class="sdKhoI" data-kho="sym" data-libt="sym"><b>🎬</b><span>Danh sách symbol<small>Thả lên layer đang chọn, xoá</small></span></button>
+        </div>
       </div>
     </div>
   </main>
@@ -575,6 +585,7 @@
 <script src="js/ui/options-bar.js"></script>
 <script src="js/ui/side-panel.js"></script>
 <script src="js/ui/props-panel.js"></script>
+<script src="js/ui/library.js"></script>
 <script src="js/ui/modal.js"></script>
 <script src="js/project/persistence.js"></script>
 <script src="js/project/zip.js"></script>

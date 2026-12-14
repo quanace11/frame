@@ -12,6 +12,7 @@ function sdApply() {
   pan.dataset.tab = S.sideTab;
   pan.querySelectorAll('.sdTab').forEach(b => { const on = b.dataset.sd === S.sideTab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   if (S.sideTab === 'props') sdPropsSync(true);
+  if (S.sideTab === 'kho' && S.lyrOpen) libSync();
 }
 // tab Thuộc tính: các nhóm hàng của thứ đang chọn (propsFor trong props-panel.js), vẽ lại khi giá trị đổi
 var SD = { groups: [], rows: {} };
@@ -93,7 +94,7 @@ function sdWire() {
   });
   $('#sdKho').addEventListener('click', e => {
     const b = e.target.closest('[data-kho]'); if (!b) return;
-    const k = b.dataset.kho; if (k === 'char') charLibDialog(); else if (k === 'part') plDialog(); else if (k === 'scene') sceneDialog();
+    const k = b.dataset.kho; if (k === 'char') charLibDialog(); else if (k === 'part') plDialog(); else if (k === 'scene') sceneDialog(); else if (k === 'motion') sdMore('puppet', 'pp', 'frames'); else if (k === 'sym') symDialog();
   });
   // màn dọc: tấm trượt từ dưới đẩy các bảng công cụ (Ghép, Chữ & FX…) lên trên nó
   new ResizeObserver(() => { const r = pan.hidden ? 0 : pan.getBoundingClientRect(), bottomSheet = r && r.width > stage.getBoundingClientRect().width * 0.6; stage.style.setProperty('--sheetH', bottomSheet ? Math.round(r.height) + 'px' : '0px'); }).observe(pan);

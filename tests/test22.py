@@ -20,7 +20,7 @@ async def main():
         await pg.goto('http://localhost:8794/index.html'); await pg.wait_for_timeout(800)
         await pg.click('text=Bắt đầu vẽ')
         # asset sheet render
-        await pg.evaluate("sdOpen('kho')"); await pg.click('#assetBtn'); await pg.wait_for_timeout(300)
+        await pg.evaluate("(async()=>{LIB.tab='asset'; sdOpen('kho'); await libSync()})()"); await pg.wait_for_timeout(300); await pg.click('#assetBtn'); await pg.wait_for_timeout(300)
         for cat in ['eyes','mouth','face','hand','fx']:
             await pg.click(f'[data-acat={cat}]'); await pg.wait_for_timeout(150); await pg.screenshot(path=f'a_{cat}.png')
         await pg.click('.dlg .btns >> text=Đóng')
