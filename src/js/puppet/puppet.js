@@ -163,6 +163,7 @@ function ppPoseAt(i, tIn, wrap) {
     if (snapOf(id)) continue; moved = true;
     { const sb = skCubicB(q, u); if (sb) o.b = sb; }   // 🦴 Xương mềm angles blend too
     { const m = ppSwMix(b.sw, c.sw, u); if (m) o.swm = m; }
+    { const ce = (b.ce || c.ce) && ceLerp(b.ce, c.ce, u); if (ce) o.ce = ce; }   // 🎨
     // rotations: unwrap so 179° -> -179° goes the short way; a big jump (> 150°) is a deliberate cut, keep it
     let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
@@ -196,14 +197,21 @@ function drawPuppet(ctx, pose, lip) {
     if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(cx, p, im, M, js); return; } }
     cx.save(); cx.transform(...M[p.id]); cx.drawImage(im.c, im.x, im.y); cx.restore();
   };
-  const bwDone = new Set();
+  const bwDone = new Set(), ceDone = new Set();
+  const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
+  const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   for (const p of order) {
     if (!shown(p)) continue;
-    const rid = lip && lip.bw ? ppCharOf(p) || p.id : null, bo = rid && lip.bw[rid];
-    if (bo && bo.p && bo.p.length) {   // 🫠 Uốn mềm cả người: the whole character at once, through the pin warp
-      if (bwDone.has(rid)) continue; bwDone.add(rid);
+    const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
+    if (ce && ceOn(ce)) {   // 🎨 Màu theo bản thể: the whole character at once, through the colour effect
+      if (ceDone.has(rid)) continue; ceDone.add(rid);
       const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid);
-      if (!bwDraw(ctx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(ctx, x));
+      ceDraw(ctx, ceOf({ ce }), cx => drawChar(cx, rid, mine));
+      continue;
+    }
+    if (bwOf(rid)) {   // 🫠 Uốn mềm cả người: the whole character at once, through the pin warp
+      if (bwDone.has(rid)) continue; bwDone.add(rid);
+      drawChar(ctx, rid, order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid));
       continue;
     }
     drawOne(ctx, p);
@@ -928,6 +936,7 @@ function ppLerpPose(A, B, t) {
     out[id] = { r: lerpA(a.r || 0, b.r || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t), sx: lerp(a.sx == null ? 1 : a.sx, b.sx == null ? 1 : b.sx, t), sy: lerp(a.sy == null ? 1 : a.sy, b.sy == null ? 1 : b.sy, t), fl: t < 0.5 ? a.fl : b.fl, h: t < 0.5 ? a.h : b.h, v: t < 1 ? a.v : b.v };
     if (a.ws || b.ws) out[id].ws = t < 0.5 ? a.ws : b.ws;
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
+    { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
   }
   return out;
