@@ -24,6 +24,7 @@ function ppIKDrag(part, target, f, flip) {
     const dd = wrap(Math.atan2(target.y - P0.y, target.x - P0.x) - Math.atan2(H0.y - P0.y, H0.x - P0.x));
     qOf(part).r = (qOf(part).r || 0) + dd / DEG;
   }
+  jlFixIK(part, target, f);   // 📐 stop at the joint's limits (joint-limits.js)
 }
 
 // ⇄ Đổi hướng gập: the elbow / knee of the selected arm or leg bends to the other side, the hand / foot stays where it is

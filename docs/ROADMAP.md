@@ -169,7 +169,7 @@ A (dễ dùng, làm trước): 8 → 9 → 10.  B (vẽ): 11 → 12.  C (xương
 
 ### C. Xương và chuyển động
 
-#### 13. 📐 Giới hạn góc khớp + ghim tay/chân (Moho: angle constraint, bone lock)
+#### 13. 📐 Giới hạn góc khớp + ghim tay/chân (Moho: angle constraint, bone lock) — ✓ (joint-limits.js, test_gioi_han_goc; giới hạn lưu `p.al = [min, max]` thay cho amin/amax; dáng mẫu/cử chỉ/đi bộ chưa bị kẹp; 📌 giữ khi kéo trên 1 frame, chưa giữ chân khi tween giữa 2 keyframe)
 - **Kiểm tra trước:** tôi không thấy giới hạn góc trong `puppet/`. `gait.js` đã giữ chân chạm đất khi đi.
 - **Giao diện:** trong 🔧 Sửa khớp: khi chọn 1 khớp hiện cung tròn có 2 tay nắm = góc nhỏ nhất/lớn nhất; kéo quá thì dừng lại, có rung nhẹ nếu máy hỗ trợ. Nút 📌 trên bàn tay/bàn chân: mảnh đó đứng yên trên màn hình khi kéo thân (IK tự giải phần còn lại); 📌 đặt keyframe được.
 - **Dữ liệu:** `amin`, `amax` trên mảnh (qua `ppPartMeta`); trạng thái ghim trong tư thế frame.
