@@ -29,7 +29,7 @@ async def main():
         # ---------- each rule ----------
         # text at the bottom (under the channel name) on frames 2-3, and a long sentence shown 1 s on frame 1
         await pg.evaluate("""S.frames[1].texts = [{ id: 'tb', str: 'Bấm theo dõi', x: 540, y: 1820, size: 90 }]; S.frames[2].texts = [{ id: 'tb', str: 'Bấm theo dõi', x: 540, y: 1820, size: 90 }];
-          S.frames[0].texts = [{ id: 'tl', str: 'Đây là một câu khá dài\\nmà người xem không kịp đọc hết', x: 540, y: 900, size: 44, style: 'caption' }]; 0""")
+          S.frames[0].texts = [{ id: 'tl', str: 'Đây là một câu\\nkhá dài mà người\\nxem không kịp\\nđọc hết', x: 540, y: 900, size: 36, style: 'caption' }]; 0""")
         l = await pg.evaluate(KINDS); print('texts', l)
         ok('🔴 text under the Shorts UI, once, at its first frame', len([x for x in l if x.startswith('red:')]) == 1 and 'lòi ra mép dưới' in l[0] and l[0].endswith(':1'))
         ok('🔴 comes first', l[0].startswith('red:'))
