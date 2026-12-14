@@ -293,7 +293,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 - **Cách làm:** lấy mẫu tư thế theo đồng hồ phát → ghi vào các frame tương ứng → giảm số keyframe bằng thuật toán đơn giản hoá đường (Ramer–Douglas–Peucker) rồi nội suy bằng ease đang có. Toàn bộ 1 lượt thu = 1 bước undo. Chỉ ghi các mảnh người dùng đã chạm, không ghi đè mảnh khác.
 - **Xong khi:** thu 5 giây trên tablet không giật; hoàn tác 1 lần là về như trước khi thu.
 
-#### 28. ⏱ Công cụ thời gian cho keyframe
+#### 28. ⏱ Công cụ thời gian cho keyframe — ✓ (key-time.js, test_thoi_gian_keyframe; nút ⏱ Thời gian `#lgKt` trên Dòng layer → hộp có dải xem trước ◆ cũ/mới; vùng = frame ☑ hoặc keyframe đầu → cuối; ↔ chip ×0,5–×2 hoặc kéo vạch cam; ⇄ đổi chiều ease; 🔁 ×N, Nối tiếp chỗ đứng, đầu ≠ cuối thì giữ 1 frame rồi về; 🪜 1–3 frame theo thứ tự bảng Layer, bỏ tích layer; ô Cả các layer khác; 1 bước undo; chưa dời 〰 đường đi `lip.mv`)
 - **Kiểm tra trước:** đã có chép/dán keyframe (`layer-timeline.js`). Tôi không thấy giãn thời gian hay lệch nhịp cho keyframe.
 - **Giao diện:** chọn nhiều keyframe trên dòng layer → thanh nổi có 4 nút: "↔ Giãn/Co" (kéo tay nắm ở 2 đầu vùng chọn) · "⇄ Đảo ngược" · "🔁 Lặp ×N" · "🪜 Lệch nhịp" (mỗi layer trễ hơn layer trước 1–3 frame, tạo cảm giác mềm, theo sau).
 - **Cách làm:** thao tác thuần trên dữ liệu keyframe, 1 bước undo cho mỗi lệnh. Khi co lại làm 2 keyframe trùng 1 frame: giữ cái sau, báo bằng `toast`.
