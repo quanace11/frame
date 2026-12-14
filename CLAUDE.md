@@ -3,6 +3,8 @@
 Web app vẽ và làm hoạt hình (Shorts 9:16) chạy trên tablet. Là PWA, host bằng GitHub Pages: https://quanace11.github.io/frame/
 Chủ dự án: Quan (frontend dev, nói tiếng Việt). **Toàn bộ chữ trên giao diện viết bằng tiếng Việt**, dễ hiểu cho người mới.
 
+**Luật giao diện (bắt buộc cho mọi tính năng mới và mọi lần sửa giao diện): xem `docs/ui-rules.md`. Việc cần làm và thứ tự: `docs/ROADMAP.md`.**
+
 ## Cấu trúc repo
 ```
 src/

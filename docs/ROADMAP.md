@@ -4,6 +4,8 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 
 ## Thứ tự làm hiện tại
 
+**Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm: chờ Quan chọn (đề xuất: ngay sau đợt 1, vì mục 8 Bảng thuộc tính, 9 Kho chung, 10 Mốc thời gian của đợt 2 chính là Bảng bên và Dòng thời gian mới).
+
 1. **Brief 7 tính năng** (mục II bên dưới), làm trước theo đúng thứ tự trong brief:
    sửa nhỏ → 1 📈 Đồ thị chuyển động → 2 🌧 Hạt → 3 📤 Xuất thêm định dạng → 4 🧩 Dự án mẫu + phân cảnh → 5 💬 Phụ đề từng chữ → 6 🔀 Biến hình nét → 7 🧠 Xương thông minh.
 2. Sau đó **brief đợt 2** (mục III): 8 → 9 → 10 → 11 → 12 → 13 → 14 → 15 → 16. Trước mỗi mục sẽ rà code và báo phần đã có.
@@ -11,7 +13,8 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 4. Sau đó **brief đợt 4** (mục III-c): 27 → 28 → 29 → 30 → 31 → 32 → 33 → 34 → 35 → 36.
 5. Sau đó **brief đợt 5** (mục III-d): 37 → 38 → 39 → 40 → 41 → 42 → 43 → 44 → 45 → 46. Ghi chú: 43 phần góc nhìn đã có ở A3 (🔄 Góc nhìn, PR #150); 46 cần khoá Gemini trả phí (hiện khoá của Quan chưa dùng được) nên làm sau cùng, luôn có lối chia cảnh bằng tay.
 6. Sau đó **brief đợt 6** (mục III-e): 47 → 48 → 49 → 50 → 51 → 52 → 53 → 54 → 55 → 56.
-7. Rồi làm tiếp **lộ trình Võ Lâm** (mục I), bắt đầu từ B1.
+7. Sau đó **brief đợt 7** (mục III-f): 57 → 64.
+8. Rồi làm tiếp **lộ trình Võ Lâm** (mục I), bắt đầu từ B1.
 
 B1 mới ở bước đọc code, chưa viết dòng nào, nên dừng ở đó và làm brief trước.
 
@@ -496,6 +499,46 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Kiểm tra trước:** không thấy danh sách các bước hoàn tác; `undoStack` đã có sẵn (tối đa 400 bước).
 - **Giao diện:** chạm giữ nút ↶ → danh sách các bước gần đây, mỗi dòng có tên dễ hiểu ("Vẽ nét", "Dời tay trái", "Đổi thời lượng") và giờ; chạm 1 dòng để quay về đúng lúc đó (các bước sau mờ đi, chạm lại để làm lại). Ghi chú: chạm giữ 1 frame → "📝 Ghi chú"; frame có ghi chú hiện chấm vàng; danh sách mọi ghi chú trong Menu, chạm để nhảy tới.
 - **Cách làm:** mỗi `pushEntry` thêm 1 nhãn chữ (tham số tuỳ chọn, mặc định "Chỉnh sửa") để không phải sửa hết mọi chỗ gọi ngay. Nhảy nhiều bước = gọi undo/redo đã có nhiều lần, không viết cơ chế mới. Ghi chú là field frame mới `f.note`, không hiện trong video.
+
+
+---
+
+## III-f. Brief đợt 7: 8 tính năng (đợt cuối, đánh giá lại sau) (nguyên văn của Quan, 2026-12-14; làm SAU đợt 6)
+
+Áp dụng "0. Luật chung" (đợt 1). Mỗi mục: ĐỌC KHUNG TRANG `src/index.html` và code liên quan trước, vì nhiều thứ đã có dưới tên khác; đã có thì báo lại, chỉ làm phần thiếu.
+
+#### 57. 🎥 Camera tự bám nhân vật
+- **Giao diện:** trong tab 🎥 Camera: công tắc "Bám theo" + chọn nhân vật hoặc mảnh (vd. đầu) + 3 mức Sát/Vừa/Lỏng. Khung camera trên hình chạy theo, có "vùng chết" ở giữa để camera không rung theo từng cử động nhỏ.
+- **Cách làm:** tính vị trí camera từ vị trí nhân vật các frame lân cận rồi làm mượt; ghi thành keyframe camera thường (sửa tay được), 1 bước undo.
+
+#### 58. 🖌 Tô bằng khoanh vùng + bút miết, bút làm mờ
+- **Giao diện:** thêm vào danh sách loại bút (`#brushBtn`): "Khoanh để tô" (vẽ 1 vòng, thả tay là tô kín bằng màu đang chọn vào lớp Màu), "Miết màu", "Làm mờ".
+- **Cách làm:** khoanh để tô dùng lại đường khoanh của công cụ Chọn vùng. Bút miết và làm mờ thay đổi pixel: phải `pushEntry` có `bytes`.
+
+#### 59. 🪞 Lật khung nhìn + bảng ảnh tham khảo
+- **Giao diện:** cạnh nút Xoay 90°: "Lật ngang khung nhìn" (chỉ lật cách nhìn để soát lỗi hình, không đổi bài vẽ; có nhãn "Đang lật" trên khung). "📌 Ảnh tham khảo": cửa sổ nổi nhỏ kéo, phóng được, chứa 1–4 ảnh để nhìn theo (khác "Ảnh mờ" dùng để đồ).
+- **Cách làm:** lật là trạng thái khung nhìn trong `core/view.js`; toạ độ bút phải đổi theo. Ảnh tham khảo lưu theo dự án, không vào video.
+
+#### 60. 🔁 Tìm và thay hàng loạt
+- **Giao diện:** Menu → "🔁 Thay hàng loạt", 3 tab: Màu (chạm màu trên hình → màu mới, phạm vi: frame / cảnh / cả dự án, có độ lệch màu cho phép) · Chữ (tìm → thay) · Font và cỡ chữ. Luôn hiện "Sẽ đổi N chỗ ở M frame" và xem trước, rồi mới áp.
+- **Cách làm:** chạy theo lô có `progress()` và nút Huỷ; `await ensureLoaded(f)` cho từng frame; cả lệnh là 1 bước undo. Dự án lớn: cảnh báo dung lượng undo.
+
+#### 61. 💾 Lưu kiểu dùng lại (chữ, camera, hiệu ứng)
+- **Giao diện:** mỗi bảng Chữ, Camera, Hiệu ứng, Chuyển cảnh có hàng "Kiểu của tôi": các ô đã lưu + nút ＋ lưu thiết lập đang dùng. Chạm 1 ô là áp. Chạm giữ để đổi tên/xoá.
+- **Cách làm:** 1 cơ chế chung `presetSave(nhóm, dữ liệu)` / `presetList(nhóm)`, lưu theo máy trong IndexedDB, có trong ☁ đồng bộ và mục 40 (bộ nhận diện kênh).
+
+#### 62. 🎙 Làm sạch giọng nói
+- **Giao diện:** chạm clip giọng nói → "✨ Làm sạch": 3 công tắc (Cân âm lượng · Bớt tiếng ồn nền · Cắt khoảng lặng đầu/cuối), nghe thử Trước/Sau, tạo clip mới và giữ clip gốc.
+- **Cách làm:** xử lý trước thành buffer mới. Cân âm lượng theo đỉnh và mức trung bình; bớt ồn bản 1 = cổng ồn đơn giản (dưới ngưỡng thì giảm nhỏ), nói rõ là không lọc được tiếng ồn lớn.
+
+#### 63. ⏩ Video quá trình vẽ (time-lapse)
+- **Mục tiêu:** video "xem tôi vẽ" là nội dung Shorts phổ biến, lấy được từ chính việc đang làm.
+- **Giao diện:** công tắc trong Cài đặt "Ghi lại quá trình vẽ". Menu → "⏩ Xuất quá trình vẽ": chọn độ dài (15/30/60 giây), có giữ 2 giây hình hoàn chỉnh ở cuối.
+- **Cách làm:** sau mỗi vài nét, lưu 1 ảnh JPEG nhỏ của khung vẽ vào IndexedDB (khoá riêng theo dự án, giới hạn số ảnh, quá thì bỏ bớt xen kẽ). Mặc định TẮT vì tốn dung lượng; hiện dung lượng đang dùng và nút xoá.
+
+#### 64. 📷 Chụp hình vẽ trên giấy
+- **Giao diện:** trong Nhập ảnh thêm "📷 Chụp": mở camera sau, có khung gióng; chụp xong kéo 4 góc tờ giấy để nắn thẳng, thanh kéo "Sạch giấy" (bỏ nền giấy, giữ nét) rồi chuyển tiếp vào các bước Nhập ảnh đang có (đồ theo / tách nét / tách nhân vật).
+- **Cách làm:** `<input type="file" accept="image/*" capture="environment">` là đủ, không cần xin quyền camera riêng. Nắn 4 góc bằng phép biến đổi phối cảnh tự viết. Dùng lại tách nét trong `image/processing.js`.
 
 
 ---
