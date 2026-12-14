@@ -100,6 +100,7 @@ function ppBoxMove(p, f) {
     else { q.sx = (q0.sx == null ? 1 : q0.sx) * r.kx; q.sy = (q0.sy == null ? 1 : q0.sy) * r.ky; }
     const d = xbKeep(a.b.M, ppMats(ppPoseFor(f))[a.root], A); q.dx = (q.dx || 0) + d.dx; q.dy = (q.dy || 0) + d.dy;
   }
+  jlPinHold(a, f);   // 📌
   f.ver++; requestRender();
 }
 

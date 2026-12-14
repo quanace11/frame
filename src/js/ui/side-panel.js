@@ -34,6 +34,8 @@ function sdPropsSync(force) {
   const groups = propsFor(sdSel()), g = sdGroups();
   const sig = JSON.stringify([S.cur, S.frames.length, g, groups.map(G => [G.id, G.title, G.note, G.rows.map(r => [r.k, r.get(), r.key && r.key.on, r.text && r.text()])])]);
   if (!force && sig === sdSig) return; sdSig = sig;
+  const who = groups.length ? groups[0].id + '|' + groups[0].title : '';
+  if (who !== SD.who) { SD.who = who; for (let e = box; e && e !== document.body; e = e.parentElement) if (e.scrollTop) e.scrollTop = 0; }   // another thing chosen: start at the top
   SD.groups = groups; SD.rows = {}; groups.forEach(G => G.rows.forEach(r => { SD.rows[r.k] = r; }));
   box.innerHTML = groups.map(G => `<details class="sdGrp" data-g="${G.id}"${g[G.id] === false ? '' : ' open'}><summary>${sdEsc(G.title)}</summary>`
     + G.rows.map(sdRowHtml).join('') + (G.note ? `<div class="sdNote">${sdEsc(G.note)}</div>` : '')
