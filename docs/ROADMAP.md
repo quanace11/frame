@@ -512,7 +512,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 
 Áp dụng "0. Luật chung" (đợt 1). Mỗi mục: ĐỌC KHUNG TRANG `src/index.html` và code liên quan trước, vì nhiều thứ đã có dưới tên khác; đã có thì báo lại, chỉ làm phần thiếu.
 
-#### 57. 🎥 Camera tự bám nhân vật
+#### 57. 🎥 Camera tự bám nhân vật — ✓ (cam-follow.js, test_camera_bam; nút 🎯 Bám nhân vật… ở hàng 🧍 Cỡ cảnh của tab Camera mở hộp thoại thay vì công tắc, để không thêm hàng mới)
 - **Giao diện:** trong tab 🎥 Camera: công tắc "Bám theo" + chọn nhân vật hoặc mảnh (vd. đầu) + 3 mức Sát/Vừa/Lỏng. Khung camera trên hình chạy theo, có "vùng chết" ở giữa để camera không rung theo từng cử động nhỏ.
 - **Cách làm:** tính vị trí camera từ vị trí nhân vật các frame lân cận rồi làm mượt; ghi thành keyframe camera thường (sửa tay được), 1 bước undo.
 

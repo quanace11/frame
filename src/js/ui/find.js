@@ -13,6 +13,7 @@ function fdPP(tab, at) { const t = `[data-tabs="pp"] .tabb[data-t="${tab}"]`; re
 function fdFX(tab, at) { const t = `[data-tabs="fx"] .tabb[data-t="${tab}"]`; return { run: () => { setTool('fx'); openTab('fx', tab); }, at: at ? [at, t] : t }; }
 function fdClick(sel) { return { run: () => { const b = document.querySelector(sel); if (b) b.click(); }, at: sel }; }
 const FEATURES = [
+  { id: 'camfollow', e: '🎯', name: 'Camera bám nhân vật', desc: 'Camera tự chạy theo nhân vật hoặc đầu nhân vật, có vùng chết để không rung, mỗi frame thành camera key sửa tay được.', kw: 'camera bam theo nhan vat follow track tu dong chay theo dau', run: () => cfDialog() },
   { id: 'brush', e: '✏️', name: 'Bút vẽ', desc: 'Vẽ nét lên frame, có lực nhấn bút.', kw: 'but ve net pen brush', ...fdTool('brush') },
   { id: 'eraser', e: '🧽', name: 'Tẩy', desc: 'Xoá nét vẽ, có cỡ tẩy riêng.', kw: 'tay xoa eraser', ...fdTool('eraser') },
   { id: 'fill', e: '🪣', name: 'Đổ màu', desc: 'Chạm vào vùng kín để tô màu.', kw: 'do mau to mau fill bucket', ...fdTool('fill') },
