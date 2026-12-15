@@ -25,6 +25,7 @@ function xpDecor(el, f) {
   g.addEventListener('pointerdown', e => xpGripDown(e, el, f));
   g.addEventListener('click', e => e.stopPropagation());
   el.append(g);
+  if (typeof xnDot === 'function') xnDot(el, f);
 }
 function xpGripDown(e, el, f) {
   if (e.button > 0) return;
