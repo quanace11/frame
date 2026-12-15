@@ -106,7 +106,7 @@ function ppBoxMove(p, f) {
 
 /* --- a picture becomes its own layer (Nhập ảnh, like importing to a new layer in Animate) --- */
 SETTINGS_KEYS.push('impLayer'); S.impLayer = true;
-async function imgToLayer(img, col, name, at) {   // at = {x, y}: giữa layer ở đó (📚 Kho: kéo thả vào khung)
+async function imgToLayer(img, col, name, at, extra) {   // at = {x, y}: giữa layer ở đó (📚 Kho: kéo thả vào khung); extra = field thêm cho mảnh (🗡 prop)
   if (playing) stopPlay(); commitFloating(); histFlush();
   const w0 = img.width, h0 = img.height, c0 = makeCanvas(w0, h0), x0c = c0.getContext('2d');
   if (col) x0c.drawImage(col, 0, 0, w0, h0); x0c.drawImage(img, 0, 0, w0, h0);
@@ -121,7 +121,7 @@ async function imgToLayer(img, col, name, at) {   // at = {x, y}: giữa layer �
   // the 2nd / 3rd … layer goes beside the ones already there (left, right…) instead of exactly on top of them
   const cxs = lyrRoots().map(r => r.ox + (r.c ? r.c.width : 0) / 2), slot = [0.5, 0.27, 0.73, 0.38, 0.62].map(t => t * W).find(x => cxs.every(c => Math.abs(c - x) > W * 0.1));
   const ox = Math.round(at ? at.x - tw / 2 : (slot ?? W / 2) - tw / 2), oy = Math.round(at ? at.y - th / 2 : (H - th) / 2);
-  const p = { id: newId(), name, lname: name, role: '', parent: null, z: 0, ox, oy, px: ox + tw / 2, py: oy + th / 2, c, alts: [] };
+  const p = { id: newId(), name, lname: name, role: '', parent: null, z: 0, ox, oy, px: ox + tw / 2, py: oy + th / 2, c, alts: [], ...(extra || {}) };
   p.z = S.pp && S.pp.parts.length ? Math.max(...S.pp.parts.map(q => q.z)) + 1 : 0;
   await encodePart(p); ppPushChar([p]);
   lyrShowNew(p);
