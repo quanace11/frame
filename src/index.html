@@ -302,6 +302,7 @@
         <button class="chip small" id="fxDelTxt" style="color:var(--danger)">🗑</button></div>
         <div class="mrow" data-tab="text" id="bbRow" hidden><span class="lbl">💬 Dáng:</span><button class="chip small" data-bbk="say">💬 Nói</button><button class="chip small" data-bbk="think">💭 Nghĩ</button><button class="chip small" data-bbk="yell">💥 Hét</button><button class="chip small" data-bbk="whisper">🤫 Thì thầm</button><button class="chip small" id="bbFollow" title="Thả chấm hồng ở mũi đuôi lên nhân vật thì đuôi đi theo nhân vật ở mọi frame">🎯 Bám theo</button></div>
       <div class="mrow ufRow" data-tab="text" id="ufRow"></div>
+      <div class="mrow msRow" data-tab="text" data-msg="text" style="flex-wrap:wrap"></div>
       <div class="mrow" data-tab="text" style="flex-wrap:wrap"><span class="lbl" title="Như chữ động của CapCut / 万彩: chữ bật ra, gõ từng chữ, rơi xuống nảy… Áp cho chữ này ở mọi frame liền nhau có nó"><b>✨ Chữ động:</b></span>
         <span class="lbl">Vào</span><select id="txIn" class="chip small"></select><span class="lbl">Lặp</span><select id="txLp" class="chip small"></select><span class="lbl">Ra</span><select id="txOut" class="chip small"></select>
         <button class="chip small" id="txPrev" title="Phát đoạn có chữ này để xem chữ chuyển động">▶ Xem thử</button><span class="lbl" id="txInfo" style="font-size:11px"></span></div>
@@ -318,12 +319,14 @@
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Các cách zoom hay dùng khi làm phim. Chạm nút rồi chạm lên chỗ cần chú ý (mặt nhân vật, cái TV…)"><b>🎬 Kỹ thuật zoom phim:</b></span><button class="chip small" id="camCutIn" title="Chạm nút rồi chạm lên chỗ cần chú ý: cắt thẳng sang cận cảnh">🔍 Cận cảnh</button><button class="chip small" id="camPushIn" title="Push-in: chạm nút rồi chạm lên chỗ cần chú ý, camera từ từ đẩy vào (tạo căng thẳng, cảm xúc)">🎬 Đẩy vào từ từ</button><span id="camFxBtns"></span>
         <label class="lbl" title="Gắn tiếng (vút, trống) cho zoom giật / 3 nhịp"><input type="checkbox" id="camSnd" checked> 🔊 Kèm tiếng</label></div>
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Khung hình theo cỡ cảnh trong phim, tính theo nhân vật (hoặc hình) trên frame này"><b>🧍 Cỡ cảnh:</b></span><span id="camShotBtns"></span><button class="chip small" id="cfBtn" title="Camera tự chạy theo nhân vật (hoặc đầu nhân vật), có vùng chết ở giữa để không rung theo cử động nhỏ">🎯 Bám nhân vật…</button></div>
+      <div class="mrow msRow" data-tab="cam" data-msg="cam" style="flex-wrap:wrap"></div>
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap" id="camMoveRow"><span class="lbl"><b>Chỉnh khung:</b></span><button class="chip small" data-camside="start" title="Sửa khung lúc camera BẮT ĐẦU chạy (khung xanh)">▶ Khung đầu</button><button class="chip small" data-camside="end" title="Sửa khung lúc camera chạy TỚI NƠI (khung cam)">⏹ Khung cuối</button><button class="chip small" id="camSwap" title="Đổi chỗ khung đầu và khung cuối (đẩy vào ⇄ kéo ra)">⇄ Đảo chiều</button>
         <span class="lbl">Kiểu chạy</span><select id="camEase" class="chip small"></select>
         <button class="chip small" id="camHit" title="Camera rung mạnh lúc tới nơi rồi tắt dần (như cú va chạm)">💥 Rung khi tới</button><button class="chip small" id="camHand" title="Camera hơi lắc lư như quay cầm tay, tới camera key sau">📷 Cầm tay</button><button class="chip small" id="camPrev" title="Phát từ frame này để xem camera chạy">▶ Xem thử</button></div>
       <div class="mrow" data-tab="cam"><span class="lbl" id="camStat" style="flex-basis:100%;color:#ffb21e"></span></div>
       <div class="mrow" data-tab="cam"><span class="lbl" style="font-size:11px">Kéo trên khung để vẽ khung camera (vd. quanh người + TV) · kéo trong khung để dời · kéo chấm góc để to/nhỏ (góc đối diện đứng yên). Camera chạy mượt có 2 khung: ▶ Khung đầu và ⏹ Khung cuối, chọn khung nào thì kéo khung đó.</span></div>
       <div class="mrow" data-tab="look" style="flex-wrap:wrap"><button class="chip small fxcOpen" id="fxcBtn2" title="Xem các hiệu ứng đang có và gỡ ở 1 frame hoặc nhiều frame">🧹 Gỡ hiệu ứng…</button></div>
+      <div class="mrow msRow" data-tab="look" data-msg="look" style="flex-wrap:wrap"></div>
       <div class="mrow" data-tab="look" style="flex-wrap:wrap"><span class="lbl" title="Nền rộng hơn khung (cả con phố, cả sân), khung nhìn trượt dần qua các frame; nhiều lớp chạy nhanh chậm khác nhau"><b>🌄 Nền dài:</b></span><button class="chip small" id="pnOpen">🌄 Nền dài chạy dần…</button><span class="lbl" id="pnStat"></span></div>
       <div class="mrow" data-tab="look" style="flex-wrap:wrap"><span class="lbl" title="Nền trượt liên tục qua các frame: nhân vật chạy tại chỗ mà như đang lao trên sân. Ảnh nền nối tiếp kiểu soi gương nên không thấy đường nối"><b>🏃 Nền chạy:</b></span><span id="lkBgsD"></span><button class="chip small" data-bgsd="">Tắt</button>
         <span class="lbl">Tốc độ</span><span id="lkBgsV"></span></div>
@@ -359,6 +362,7 @@
       <div class="mrow" data-tab="trans"><span class="lbl"><b>Đặt ở:</b></span><button class="chip small" data-trat="in" title="Chuyển cảnh ở chỗ nối giữa frame trước và frame này (ở frame 1 = mở đầu phim)">⏮ Đầu frame này</button><button class="chip small" data-trat="out" title="Chuyển cảnh ở chỗ nối giữa frame này và frame sau (ở frame cuối = kết thúc phim)">Sau frame này ⏭</button>
         <span class="lbl">Dài</span><input type="range" id="trD" min="0.2" max="3" step="0.1" style="width:100px"><span class="val" id="trDVal"></span><button class="chip small" id="trSnd" title="Tự thêm tiếng cho chuyển cảnh (tiếng tách tắt TV, vút, rè…)">🔊 Tiếng</button></div>
       <div class="mrow" data-tab="trans" style="flex-wrap:wrap;gap:4px"><span class="lbl"><b>Chạm 1 kiểu để thêm:</b></span><span id="trKinds" class="mrow" style="flex-wrap:wrap;gap:4px"></span></div>
+      <div class="mrow msRow" data-tab="trans" data-msg="trans" style="flex-wrap:wrap"></div>
       <div class="mrow" data-tab="trans"><span class="lbl" id="trStat" style="flex:1;color:#c9b8ff"></span><button class="chip small" id="trPrev" title="Phát thử đoạn quanh chuyển cảnh">▶ Xem thử</button><button class="chip small" id="trDel" style="color:var(--danger)" title="Bỏ chuyển cảnh ở chỗ đang chọn">🗑 Bỏ</button></div>
       <div class="mrow" data-tab="audio"><span class="lbl"><b>Nhạc nền:</b></span><span class="lbl" id="fxMusicName"></span><button class="chip small" id="fxMusicPick">Chọn file</button><button class="chip small" id="fxMusicDel">✕</button><span class="lbl">Âm lượng</span><input type="range" id="fxMusicVol" min="0" max="100"></div>
       <div class="mrow" data-tab="audio" style="flex-wrap:wrap"><span class="lbl" title="App nghe nhạc nền và tìm nhịp (beat), như tự động bắt nhịp của CapCut: vạch vàng trên timeline = nhịp"><b>🥁 Nhịp nhạc:</b></span><span class="lbl" id="beatInfo"></span>
@@ -622,6 +626,7 @@
 <script src="js/fx/speech-bubbles.js"></script>
 <script src="js/fx/particles.js"></script>
 <script src="js/fx/fx-clear.js"></script>
+<script src="js/fx/my-styles.js"></script>
 <script src="js/vector/trace.js"></script>
 <script src="js/vector/snap.js"></script>
 <script src="js/vector/pixel-to-vec.js"></script>

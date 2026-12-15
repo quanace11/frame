@@ -528,7 +528,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** Menu → "🔁 Thay hàng loạt", 3 tab: Màu (chạm màu trên hình → màu mới, phạm vi: frame / cảnh / cả dự án, có độ lệch màu cho phép) · Chữ (tìm → thay) · Font và cỡ chữ. Luôn hiện "Sẽ đổi N chỗ ở M frame" và xem trước, rồi mới áp.
 - **Cách làm:** chạy theo lô có `progress()` và nút Huỷ; `await ensureLoaded(f)` cho từng frame; cả lệnh là 1 bước undo. Dự án lớn: cảnh báo dung lượng undo.
 
-#### 61. 💾 Lưu kiểu dùng lại (chữ, camera, hiệu ứng)
+#### 61. 💾 Lưu kiểu dùng lại (chữ, camera, hiệu ứng) ✓ (`fx/my-styles.js`; chưa đi theo ☁ và 🏷 Kênh của tôi)
 - **Giao diện:** mỗi bảng Chữ, Camera, Hiệu ứng, Chuyển cảnh có hàng "Kiểu của tôi": các ô đã lưu + nút ＋ lưu thiết lập đang dùng. Chạm 1 ô là áp. Chạm giữ để đổi tên/xoá.
 - **Cách làm:** 1 cơ chế chung `presetSave(nhóm, dữ liệu)` / `presetList(nhóm)`, lưu theo máy trong IndexedDB, có trong ☁ đồng bộ và mục 40 (bộ nhận diện kênh).
 
