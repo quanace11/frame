@@ -4,7 +4,7 @@
 //   (mảnh cứng `hard`, khớp = chỗ 2 lớp chồng nhau) hoặc mỗi lớp 1 layer riêng; vị trí giữa các lớp giữ nguyên.
 // - SVG: đọc bằng DOMParser (KHÔNG chèn vào trang), path/rect/circle/ellipse/line/polyline/polygon thành nét ở lớp Nét
 //   (màu tô + viền, chuyển màu, transform, class trong <style>); thứ không đọc được thì bỏ qua và báo số lượng.
-// - PSD: không đọc (cần bộ giải mã lớn): hướng dẫn xuất PNG từng lớp.
+// - PSD: `psdRead` (psd.js) đọc từng lớp (8 bit RGB/xám), giữ thứ tự + lớp ẩn; đọc không được thì hướng dẫn xuất PNG từng lớp.
 // Vào từ: 🖼 Nhập ảnh / ＋ Ảnh (chọn nhiều file, ZIP hoặc SVG), Menu → Chèn → Nhiều lớp / SVG, kéo thả file vào cửa sổ.
 
 const ML_IMG = /\.(png|webp|jpe?g|gif|bmp)$/i;
@@ -16,12 +16,18 @@ function mlWants(files) {
 async function mlRoute(files) {
   const fs = [...files]; if (!mlWants(fs)) return false;
   if (playing) stopPlay();
-  if (fs.some(f => /\.psd$/i.test(f.name))) mlPsdHelp();
   for (const f of fs.filter(f => /\.svg$/i.test(f.name) || /svg/.test(f.type || ''))) await svgImport(await f.text(), f.name);
   const zips = fs.filter(f => /\.zip$/i.test(f.name) || /zip/.test(f.type || ''));
   const imgs = fs.filter(f => !zips.includes(f) && ML_IMG.test(f.name));
   const items = imgs.map(f => ({ name: f.name, blob: f }));
   let zipName = '';
+  for (const f of fs.filter(f => /\.psd$/i.test(f.name))) {
+    try {
+      const r = psdRead(await f.arrayBuffer());
+      r.layers.forEach((L, i) => items.push({ name: L.name, k: f.name + '#' + String(i).padStart(4, '0'), blob: L.c, off: L.hidden }));
+      zipName = zipName || f.name.replace(/\.psd$/i, '');
+    } catch (e) { mlPsdHelp(e.message); }
+  }
   for (const z of zips) {
     try {
       const m = await readZip(z); zipName = zipName || z.name.replace(/\.zip$/i, '');
@@ -38,8 +44,9 @@ async function mlRoute(files) {
   else if (items.length > 1) await mlDialog(items, zipName);
   return true;
 }
-function mlPsdHelp() {
-  modal({ title: '📥 File PSD', html: `<p>App chưa đọc được file PSD (cần bộ giải mã rất lớn).</p><p>Cách làm: trong Photoshop / Procreate / Krita, xuất <b>mỗi lớp 1 file PNG</b> (cùng kích thước khung), đặt tên theo bộ phận như <b>dau.png, than.png, tay-trai.png</b>… (hoặc gom vào 1 file ZIP), rồi 🖼 Nhập ảnh chọn tất cả cùng lúc.</p>`, buttons: [{ label: 'Đã hiểu', value: 1, primary: true }] });
+function mlPsdHelp(why) {
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  modal({ title: '📥 File PSD', html: `<p>Không đọc được file PSD này${why ? ': ' + esc(why) : ''}. App đọc được PSD 8 bit RGB hoặc xám.</p><p>Cách khác: trong Photoshop / Procreate / Krita, xuất <b>mỗi lớp 1 file PNG</b> (cùng kích thước khung), đặt tên theo bộ phận như <b>dau.png, than.png, tay-trai.png</b>… (hoặc gom vào 1 file ZIP), rồi 🖼 Nhập ảnh chọn tất cả cùng lúc.</p>`, buttons: [{ label: 'Đã hiểu', value: 1, primary: true }] });
 }
 async function mlBitmap(blob) { try { return await createImageBitmap(blob); } catch (_) { return null; } }
 // sắp xếp tên kiểu người đọc: "lop 2" trước "lop 10"
@@ -66,11 +73,11 @@ function mlGuessRole(name) {
 /* --- đọc các lớp: canvas chung (lớp cùng cỡ = giữ đúng chỗ) --- */
 async function mlLoad(items) {
   const out = [];
-  for (const it of items.slice().sort((a, b) => mlCmp(a.name, b.name))) {
+  for (const it of items.slice().sort((a, b) => mlCmp(a.k ?? a.name, b.k ?? b.name))) {
     const b = await mlBitmap(it.blob); if (!b) continue;
     const c = makeCanvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); if (b.close) b.close();
     const box = mlBox(c); if (!box) continue;
-    out.push({ id: newId(), name: it.name.replace(/\.[a-z0-9]+$/i, ''), c, box, on: true, role: mlGuessRole(it.name) });
+    out.push({ id: newId(), name: it.k ? it.name : it.name.replace(/\.[a-z0-9]+$/i, ''), c, box, on: !it.off, role: mlGuessRole(it.name) });
   }
   // chưa biết bên trái/phải: theo chỗ trên hình (trái màn hình = trái, như ⚽ Cầu thủ mẫu)
   for (const k of ['arm', 'fore', 'leg', 'shin']) {
