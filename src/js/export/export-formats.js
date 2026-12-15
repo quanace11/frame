@@ -64,7 +64,7 @@ function xfRowHtml() {
   const o = S.xfOpt, ch = (attr, obj, cur) => Object.entries(obj).map(([k, v]) => `<button class="chip small${String(k) === String(cur) ? ' on' : ''}" data-${attr}="${k}">${v}</button>`).join('');
   return `<div class="mrow" id="xfRow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl"><b>Định dạng</b></span>${ch('xff', XF_FMTS, o.fmt)}</div>
     <div class="mrow" id="xfGifRow" style="display:${o.fmt === 'gif' ? 'flex' : 'none'};gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl">Cỡ ngang</span>${ch('xfw', { 480: '480', 720: '720' }, o.gw)}<span class="lbl" style="margin-left:6px">Khung/giây</span>${ch('xfr', XF_FPS, o.fps)}</div>
-    ${spRowHtml()}<p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>${xsRowHtml()}${xrRowHtml()}`;
+    ${spRowHtml()}<p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>${xsRowHtml()}${xrRowHtml()}${vqRowHtml()}`;
 }
 function xfNote(fmt) {
   if (fmt === 'sprite') return spNote();   // 🧩 sprite.js
@@ -92,7 +92,7 @@ function xfWire(ov) {
   ov.querySelectorAll('[data-xff]').forEach(b => b.addEventListener('click', () => set('fmt', b.dataset.xff)));
   ov.querySelectorAll('[data-xfw]').forEach(b => b.addEventListener('click', () => set('gw', +b.dataset.xfw)));
   ov.querySelectorAll('[data-xfr]').forEach(b => b.addEventListener('click', () => set('fps', +b.dataset.xfr)));
-  upd(); xrWire(ov); xsWire(ov); spWire(ov);
+  upd(); xrWire(ov); xsWire(ov); spWire(ov); vqWire(ov);
 }
 // the main button of the export dialog was tapped
 async function xfRun() { return xsRun(xfRun0); }   // ✂ the chosen part only (range.js)

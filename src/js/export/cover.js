@@ -99,7 +99,7 @@ async function exportVideo(q) {
       drawFrameBase(tx, f, bg, live); evictSoon(); blobs[i] = (await new Promise(r => tmp.toBlob(r, S.bgVideo ? 'image/png' : 'image/jpeg', 0.93)));
     }
     tmp.width = 0;
-    const [ow, oh] = xrOut(), out = makeCanvas(ow, oh), ox = out.getContext('2d'), stream = out.captureStream(30);   // 📐 other ratio: aspect.js
+    const [ow, oh] = xrOut(), out = makeCanvas(ow, oh), ox = out.getContext('2d'), stream = out.captureStream(vxFps());   // 📐 other ratio: aspect.js
     const ac = new (window.AudioContext || window.webkitAudioContext)(), dest = ac.createMediaStreamDestination();
     const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta;
     let vid = null;

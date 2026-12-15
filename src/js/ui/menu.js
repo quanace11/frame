@@ -68,7 +68,7 @@ const MENU_GROUPS = [
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
-    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ'], ['srt', 'board', 'Phụ đề SRT']]],
+    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ'], ['xscenes', 'film', 'Xuất từng cảnh'], ['srt', 'board', 'Phụ đề SRT']]],
   ['Trợ giúp', [
     ['find', 'search', 'Tìm tính năng', '/'], ['learn', 'school', 'Bài học'], ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
     ['install', 'install', 'Cài Frame thành app'], ['update', 'refresh', 'Kiểm tra cập nhật']]]];
@@ -112,6 +112,7 @@ async function menuRun(m) {
   else if (m === 'beatcuts') bcDialog();
   else if (m === 'slo') sloDialog();
   else if (m === 'tlapse') tlDialog();
+  else if (m === 'xscenes') vqScenes();
   else if (m === 'rplall') rpDialog();
   else if (m === 'scenes') shotsDialog();
   else if (m === 'tpl') tplDialog();
