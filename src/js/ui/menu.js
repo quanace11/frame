@@ -61,7 +61,7 @@ const MENU_GROUPS = [
     ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
   ['Xem', [
     ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
-    ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh']]],
+    ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['pq', 'film', 'Chất lượng xem thử']]],
   ['Chèn', [
     ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
@@ -86,6 +86,7 @@ function menuHtml() {
 async function menuRun(m) {
   if (m === 'wizard') wizard();
   else if (m === 'find') findDialog('');
+  else if (m === 'pq') pqDialog();
   else if (m === 'learn') lessonsDialog();
   else if (m === 'undo') undo();
   else if (m === 'redo') redo();

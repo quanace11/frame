@@ -66,6 +66,7 @@ const FEATURES = [
   { id: 'add', e: '➕', name: 'Thêm frame', desc: 'Thêm 1 frame trống sau frame này.', kw: 'them frame moi trong', ...fdClick('#addBtn') },
   { id: 'dup', e: '⧉', name: 'Nhân bản frame', desc: 'Chép frame này ra ngay sau.', kw: 'nhan ban chep frame copy', ...fdClick('#dupBtn') },
   { id: 'msel', e: '☑', name: 'Chọn nhiều frame', desc: 'Xoá, nhân bản, đổi thời lượng nhiều frame.', kw: 'chon nhieu frame xoa nhieu', ...fdClick('#mselBtn') },
+  { id: 'pq', e: '⚡', name: 'Chất lượng xem thử', desc: 'Phát nhanh hơn trên máy yếu (½, ¼); video xuất ra vẫn đủ nét. Vạch xanh = frame đã dựng sẵn.', kw: 'chat luong xem thu nhanh giat lag cham preview quality do phan giai', run: () => pqDialog(), at: '#pqBtn' },
   { id: 'play', e: '▶', name: 'Phát thử', desc: 'Xem phim chạy.', kw: 'phat xem thu play chay', ...fdClick('#playBtn') }
 ];
 let fdMenuCache = null;

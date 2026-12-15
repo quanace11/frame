@@ -336,7 +336,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 - **Giao diện:** Nhập → "Nhiều lớp": chọn nhiều PNG cùng lúc hoặc 1 file ZIP. App xếp lớp theo tên file, hiện danh sách để kéo đổi thứ tự, đoán bộ phận theo tên ("tay-trai", "arm_L", "dau", "head") và cho sửa lại, rồi tạo nhân vật ghép. Nhập SVG: các hình thành nét ở lớp Nét.
 - **Cách làm:** SVG đọc bằng `DOMParser` có sẵn của trình duyệt; bản 1 chỉ hỗ trợ `path`, `rect`, `circle`, `ellipse`, `polygon`, màu tô và viền, `transform` cơ bản. Thứ không hỗ trợ thì bỏ qua và báo số lượng. KHÔNG chèn SVG vào trang bằng `innerHTML` (an toàn). PSD: không làm (cần bộ giải mã lớn); hướng dẫn người dùng xuất PNG từng lớp.
 
-#### 35. ⚡ Chất lượng xem thử + thanh "đã dựng sẵn"
+#### 35. ⚡ Chất lượng xem thử + thanh "đã dựng sẵn" — ✓ PR này (timeline/preview-quality.js, test_xem_thu_nhanh; nút `#pqBtn` cạnh 1× HD → ½ → ¼, vạch xanh dưới thanh tua, ⚡ Tự hạ ở Menu → Xem → Chất lượng xem thử)
 - **Kiểm tra trước:** frame có cache phát (`f.play`, `f.playKey`). Tôi không thấy chế độ xem thử độ phân giải thấp.
 - **Mục tiêu:** phát mượt trên tablet yếu khi cảnh có nhiều hiệu ứng.
 - **Giao diện:** nút nhỏ cạnh Phát: "Đủ nét · Nhanh (½) · Rất nhanh (¼)". Trên thước thời gian có vạch xanh mảnh ở các frame đã dựng sẵn trong bộ nhớ. Tuỳ chọn "Tự hạ chất lượng khi phát bị chậm".

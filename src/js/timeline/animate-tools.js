@@ -47,6 +47,7 @@ function scrubDraw() {
   // a tick every second
   x.fillStyle = 'rgba(255,255,255,.55)'; x.font = '10px system-ui,sans-serif'; x.textBaseline = 'top';
   for (let s = 1; s < tot; s++) { const px = s / tot * w; x.fillRect(px, 0, 1, 5); if (tot < 40 || s % 5 === 0) x.fillText(s + 's', px + 2, 0); }
+  pqScrubDraw(x, w, h, T, tot);   // ⚡ frames already in the play cache (preview-quality.js)
   mkScrubDraw(x, w, h, T, tot);   // 🏷 flags + 🔁 loop grips (markers.js)
   const ph = (T[cur] + (T[cur + 1] - T[cur]) / 2) / tot * w;
   x.fillStyle = '#fff'; x.fillRect(ph - 1, 0, 2, h);
