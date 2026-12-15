@@ -11,10 +11,19 @@ function resizeView() {
   if (keep) { setViewAnchor(keep.x, keep.y, view.width / 2, view.height / 2); requestRender(); } else fitView();
 }
 let vr = 0;   // view rotation (radians)
-const viewMat = () => { const c = Math.cos(vr) * vs, s2 = Math.sin(vr) * vs; return [c, s2, -s2, c, vtx, vty]; };
-function scrToDocWith(px, py, s0, r0, tx, ty) { const dx = px - tx, dy = py - ty, c = Math.cos(r0), s2 = Math.sin(r0); return { x: (c * dx + s2 * dy) / s0, y: (-s2 * dx + c * dy) / s0 }; }
+let vf = 1;   // 🪞 view flipped left–right (-1): only how the frame is shown, the drawing is not changed (flipView)
+const viewMat = () => { const c = Math.cos(vr) * vs, s2 = Math.sin(vr) * vs; return [c * vf, s2 * vf, -s2, c, vtx, vty]; };
+function scrToDocWith(px, py, s0, r0, tx, ty) { const dx = px - tx, dy = py - ty, c = Math.cos(r0), s2 = Math.sin(r0); return { x: vf * (c * dx + s2 * dy) / s0, y: (-s2 * dx + c * dy) / s0 }; }
 const scrToDoc = (px, py) => scrToDocWith(px, py, vs, vr, vtx, vty);
-function setViewAnchor(dx, dy, px, py) { const c = Math.cos(vr) * vs, s2 = Math.sin(vr) * vs; vtx = px - (c * dx - s2 * dy); vty = py - (s2 * dx + c * dy); }
+function setViewAnchor(dx, dy, px, py) { const c = Math.cos(vr) * vs, s2 = Math.sin(vr) * vs; vtx = px - (c * vf * dx - s2 * dy); vty = py - (s2 * vf * dx + c * dy); }
+// 🪞 Lật khung nhìn: mirror the view around the middle of the screen to spot drawing mistakes; pen input follows (scrToDoc)
+function flipView(on) {
+  const want = on == null ? -vf : (on ? -1 : 1); if (want === vf) return;
+  const c = scrToDoc(view.width / 2, view.height / 2); vf = want; setViewAnchor(c.x, c.y, view.width / 2, view.height / 2);
+  const b = document.getElementById('flipBadge'); if (b) b.hidden = vf === 1;
+  const btn = document.getElementById('flipBtn'); if (btn) btn.classList.toggle('on', vf === -1);
+  requestRender(); toast(vf === -1 ? '🪞 Đang lật khung nhìn (chỉ để soát hình, bài vẽ không đổi)' : 'Khung nhìn về như cũ', 1600);
+}
 function fitView(resetRot) {
   if (resetRot) vr = 0;
   const m = 18 * DPR, ac = Math.abs(Math.cos(vr)), as = Math.abs(Math.sin(vr)), bw = ac * W + as * H, bh = as * W + ac * H, band = freeBand();

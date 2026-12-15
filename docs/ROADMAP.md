@@ -520,7 +520,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** thêm vào danh sách loại bút (`#brushBtn`): "Khoanh để tô" (vẽ 1 vòng, thả tay là tô kín bằng màu đang chọn vào lớp Màu), "Miết màu", "Làm mờ".
 - **Cách làm:** khoanh để tô dùng lại đường khoanh của công cụ Chọn vùng. Bút miết và làm mờ thay đổi pixel: phải `pushEntry` có `bytes`.
 
-#### 59. 🪞 Lật khung nhìn + bảng ảnh tham khảo
+#### 59. 🪞 Lật khung nhìn + bảng ảnh tham khảo — ✓ (view.js `flipView`, ref-board.js, test_lat_khung_tham_khao; Ảnh tham khảo là thẻ nhỏ ghim trên khung vẽ, mở từ Menu → Xem, không thêm nút ở thanh công cụ)
 - **Giao diện:** cạnh nút Xoay 90°: "Lật ngang khung nhìn" (chỉ lật cách nhìn để soát lỗi hình, không đổi bài vẽ; có nhãn "Đang lật" trên khung). "📌 Ảnh tham khảo": cửa sổ nổi nhỏ kéo, phóng được, chứa 1–4 ảnh để nhìn theo (khác "Ảnh mờ" dùng để đồ).
 - **Cách làm:** lật là trạng thái khung nhìn trong `core/view.js`; toạ độ bút phải đổi theo. Ảnh tham khảo lưu theo dự án, không vào video.
 

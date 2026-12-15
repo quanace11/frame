@@ -112,7 +112,8 @@
       <svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6" stroke-dasharray="2.5 2"/></svg></button><button aria-label="Vừa khung" class="vbtn" id="fitBtn" title="Vừa khung">
       <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button aria-label="An toàn" class="vbtn" id="safeBtn" title="Vùng an toàn Shorts/TikTok: chỗ bị chữ, nút like, mô tả che khi đăng (Z). Bấm lần nữa để thêm lưới 1/3">
       <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8" y="6" width="7" height="10" stroke-dasharray="2 1.5"/></svg></button><button aria-label="Xoay 90°" class="vbtn" id="rotBtn" title="Xoay khung vẽ 90° (hoặc xoay bằng 2 ngón)">
-      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><button aria-label="Ẩn công cụ" class="vbtn" id="focusBtn" title="Ẩn công cụ để vẽ toàn màn hình">
+      <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg></button><button aria-label="Lật khung nhìn" class="vbtn" id="flipBtn" title="Lật ngang khung nhìn để soát lỗi hình">
+      <svg viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M9 7L3 12l6 5z"/><path d="M15 7l6 5-6 5z" stroke-dasharray="2 1.5"/></svg></button><button aria-label="Ẩn công cụ" class="vbtn" id="focusBtn" title="Ẩn công cụ để vẽ toàn màn hình">
       <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/><path d="M9 9l-5-5M15 9l5-5M9 15l-5 5M15 15l5 5"/></svg></button></div>
     <div id="lassobar" hidden>
       <button class="chip small" data-selm="pic" title="Nét vẽ + màu + nét vector trong vòng khoanh, không lấy nền">👤 Cả hình</button><button class="chip small" data-selm="part" title="Chỉ lấy mảng nằm gọn trong vòng (tóc, mặt…). Mảng lòi ra ngoài nhiều như TV, áo, nền thì để lại">🧩 Từng mảng</button><button class="chip small" data-selm="warp" title="Khoanh 1 chỗ rồi kéo để uốn nét + màu (vd. kéo lông mày xuống cho mặt tức giận), như Nhiều chấm: trong vòng = chấm vàng đi theo, ngoài = chấm xanh đứng yên">🫳 Kéo uốn</button><button class="chip small" data-selm="layer" title="Chỉ lấy 1 lớp: Nhân vật, Màu, Nét hoặc Nền">📄 1 lớp</button><button class="chip small" data-selm="all" title="Mọi thứ trong vòng, kể cả hình ở lớp Nền">🔲 Cả nền</button>
@@ -630,6 +631,7 @@
 <script src="js/ui/pickers.js"></script>
 <script src="js/ui/tool-groups.js"></script>
 <script src="js/ui/history-list.js"></script>
+<script src="js/ui/ref-board.js"></script>
 <script src="js/ui/options-bar.js"></script>
 <script src="js/ui/side-panel.js"></script>
 <script src="js/ui/props-panel.js"></script>
