@@ -256,7 +256,7 @@ function gestureEnd() {
 }
 view.addEventListener('pointerdown', e => {
   e.preventDefault();
-  try { view.setPointerCapture(e.pointerId); } catch (_) {}
+  try { view.setPointerCapture(e.pointerId); } catch (_) { softFail('input:259', _); }
   if (playing) { stopPlay(); return; }
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, { x: e.clientX, y: e.clientY });

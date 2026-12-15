@@ -21,7 +21,7 @@ function drawCoverText(ctx, o) {
 }
 async function coverDialog() {
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
-  try { await document.fonts.load('100px Bangers'); } catch (e) {}
+  try { await document.fonts.load('100px Bangers'); } catch (e) { softFail('cover:24', e); }
   await panoReady();
   if (coverOpt.fi == null || coverOpt.fi >= S.frames.length) coverOpt.fi = S.cur;
   if (!coverOpt.text) { const t = S.frames.flatMap(f => f.texts || []).find(t => t.str); coverOpt.text = t ? t.str.slice(0, 40) : (S.projName && S.projName !== 'Dự án' ? S.projName : ''); }
@@ -73,7 +73,7 @@ async function exportVideo(q) {
   const types = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
   const mime = types.find(t => MediaRecorder.isTypeSupported(t)); if (!mime) { toast('Không có định dạng video hỗ trợ'); return null; }
   const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-  try { await document.fonts.load('100px Bangers'); } catch (e) {}
+  try { await document.fonts.load('100px Bangers'); } catch (e) { softFail('cover:76', e); }
   await panoReady();
   let cancelled = false;
   const ov = document.createElement('div'); ov.className = 'ov'; ov.innerHTML = '<div class="dlg" style="max-width:360px;text-align:center"><h3>Đang xuất video…</h3><div class="body" id="vxMsg">Chuẩn bị frame…</div><div class="btns" style="justify-content:center"><button class="btn" id="vxCancel">Huỷ</button></div></div>';
@@ -107,7 +107,7 @@ async function exportVideo(q) {
       vid = document.createElement('video'); vid.playsInline = true; vid.setAttribute('playsinline', ''); vid.loop = true; vid.muted = !S.bgVideo.audio; vid.src = bgVid.url || URL.createObjectURL(new Blob([S.bgVideo.buf], { type: S.bgVideo.type || 'video/mp4' }));
       vid.style.cssText = 'position:fixed;width:2px;height:2px;opacity:0;pointer-events:none'; document.body.append(vid);
       await new Promise(r => { if (vid.readyState >= 2) r(); else { vid.onloadeddata = r; vid.onerror = r; } });
-      try { vid.currentTime = ((S.bgVideo.offset || 0) + ta) % (vid.duration || 1); } catch (e) {}
+      try { vid.currentTime = ((S.bgVideo.offset || 0) + ta) % (vid.duration || 1); } catch (e) { softFail('cover:110', e); }
       await new Promise(r => { vid.onseeked = r; setTimeout(r, 800); });
     }
     const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
@@ -119,7 +119,7 @@ async function exportVideo(q) {
     const rts = trSrcCache(live); await rts.prep(ta, T);
     let bmp = await createImageBitmap(blobs[ia]), bmpI = ia, nextP = blobs[ia + 1] ? createImageBitmap(blobs[ia + 1]) : null;
     xrDraw(ox, x => drawFrameFx(x, ia, bmp, ta, 0, vid, live ? ppLiveOver(ia, 0, false) : null));
-    if (vid) { try { await vid.play(); } catch (e) {} }
+    if (vid) { try { await vid.play(); } catch (e) { softFail('cover:122', e); } }
     if (vtOn()) { await vtSeekAt(ta); vtPlayTick(ta); }
     rec.start(250); let stopAudio = () => {}; if (hasAudio) stopAudio = await scheduleAudio(ac, dest, ta, tb);
     const t0 = performance.now();

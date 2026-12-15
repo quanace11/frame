@@ -7,7 +7,7 @@ const AI_DEFAULT_PROMPT = 'Redraw the person in photo 2 in the exact style of im
 // always added: no logos (trademark risk) + a pose that the quick-make cutter handles well
 const AI_FIXED_PROMPT = 'Do not draw any logos, team crests, brand marks, sponsor text or numbers on the clothes; keep the clothing plain. Face the viewer, arms hanging slightly away from the body so every limb is clearly separated. Draw only this one character, no other objects, no text.';
 const lsGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
-const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) {} };
+const lsSet = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k); } catch (e) { softFail('ai-char:10', e); } };
 const aiKey = () => lsGet(AI_KEY_LS).trim();
 const aiModel = () => lsGet(AI_MODEL_LS).trim() || AI_DEFAULT_MODEL;
 const aiPrompt = () => lsGet(AI_PROMPT_LS).trim() || AI_DEFAULT_PROMPT;
@@ -103,7 +103,7 @@ async function geminiGenerate({ key, model, prompt, refImg, photoImg, images, as
     try { r = await fetchFn(AI_ENDPOINT + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(mk(withCfg)) }); }
     catch (e) { if ((signal && signal.aborted) || e.name === 'AbortError') throw e; throw Object.assign(new Error('📶 Không kết nối được Google. Kiểm tra mạng (cần có Internet để dùng AI) rồi thử lại.'), { aiStatus: 0 }); }
-    let j = null; try { j = await r.json(); } catch (e) {}
+    let j = null; try { j = await r.json(); } catch (e) { softFail('ai-char:106', e); }
     return { r, j };
   };
   let { r, j } = await call(true);
@@ -142,7 +142,7 @@ function aiKeyDialog() {
         const ov = document.querySelector('#aiKeyIn').closest('.ov'), m = ov.querySelector('#aiKeyMsg'), k = ov.querySelector('#aiKeyIn').value.trim(), md = ov.querySelector('#aiModelIn').value.trim() || AI_DEFAULT_MODEL;
         if (!k) { m.textContent = 'Chưa dán key.'; return false; }
         m.textContent = 'Đang kiểm tra…';
-        try { const r = await fetch(AI_ENDPOINT + encodeURIComponent(md), { headers: { 'x-goog-api-key': k } }); let j = null; try { j = await r.json(); } catch (e) {}
+        try { const r = await fetch(AI_ENDPOINT + encodeURIComponent(md), { headers: { 'x-goog-api-key': k } }); let j = null; try { j = await r.json(); } catch (e) { softFail('ai-char:145', e); }
           m.textContent = r.ok ? '✅ Key dùng được với model ' + md + '.' : aiErrMsg(r.status, j).message; }
         catch (e) { m.textContent = '📶 Không kết nối được Google. Kiểm tra mạng.'; }
         return false; } },
@@ -157,7 +157,7 @@ function aiKeyDialog() {
 async function aiCharDialog() {
   if (playing) stopPlay();
   const st = { photo: null, photoUrl: '', refBlob: null, refUrl: '', ctl: null, result: null, resultUrl: '', urls: [] };
-  try { st.refBlob = (await idbGet(AI_REF_KEY)) || null; } catch (e) {}
+  try { st.refBlob = (await idbGet(AI_REF_KEY)) || null; } catch (e) { softFail('ai-char:160', e); }
   const url = b => { const u = URL.createObjectURL(b); st.urls.push(u); return u; };
   const builtinRefUrl = aiStyleRefCanvas().toDataURL('image/png');
   const box = 'width:110px;height:140px;border-radius:10px;border:1px dashed var(--line);background:#fff;object-fit:contain;display:block';
@@ -197,8 +197,8 @@ async function aiCharDialog() {
     };
     keyState(); refShow(); libShow();
     q('#aiPhotoBtn').addEventListener('click', async () => { const f = await pick(); if (!f) return; st.photo = f; q('#aiPhotoPv').src = url(f); showErr(''); });
-    q('#aiRefBtn').addEventListener('click', async () => { const f = await pick(); if (!f) return; st.refBlob = f; try { await idbPut(AI_REF_KEY, f); } catch (e) {} refShow(); toast('Đã dùng ảnh mẫu của bạn'); });
-    q('#aiRefReset').addEventListener('click', async () => { st.refBlob = null; try { await idbDel(AI_REF_KEY); } catch (e) {} refShow(); toast('Dùng lại ảnh mẫu có sẵn'); });
+    q('#aiRefBtn').addEventListener('click', async () => { const f = await pick(); if (!f) return; st.refBlob = f; try { await idbPut(AI_REF_KEY, f); } catch (e) { softFail('ai-char:200', e); } refShow(); toast('Đã dùng ảnh mẫu của bạn'); });
+    q('#aiRefReset').addEventListener('click', async () => { st.refBlob = null; try { await idbDel(AI_REF_KEY); } catch (e) { softFail('ai-char:201', e); } refShow(); toast('Dùng lại ảnh mẫu có sẵn'); });
     q('#aiPromptReset').addEventListener('click', () => { q('#aiPromptIn').value = AI_DEFAULT_PROMPT; lsSet(AI_PROMPT_LS, ''); });
     q('#aiPromptIn').addEventListener('change', e => { const v = e.target.value.trim(); lsSet(AI_PROMPT_LS, v && v !== AI_DEFAULT_PROMPT ? v : ''); });
     q('#aiKeyBtn').addEventListener('click', async () => { ov.style.display = 'none'; await aiKeyDialog(); ov.style.display = ''; keyState(); });

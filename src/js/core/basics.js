@@ -1,5 +1,12 @@
 'use strict';
 /* ========= Basics ========= */
+/* Lỗi nhỏ được bỏ qua (localStorage bị chặn, video chưa sẵn sàng, ảnh hỏng…): app chạy tiếp nhưng ghi lại để còn tìm ra.
+   Mỗi chỗ chỉ in console 1 lần; softFail.log = 50 lỗi gần nhất (xem trong DevTools: softFail.log). */
+function softFail(where, e) {
+  const seen = softFail.seen || (softFail.seen = new Set()), log = softFail.log || (softFail.log = []);
+  log.push({ where, msg: String((e && e.message) || e), t: Date.now() }); if (log.length > 50) log.shift();
+  if (!seen.has(where)) { seen.add(where); console.warn('[Frame] bỏ qua lỗi ở ' + where + ':', e); }
+}
 const $ = s => document.querySelector(s);
 const DPR = Math.min(window.devicePixelRatio || 1, 2);
 let W = 1080, H = 1920;
@@ -33,8 +40,8 @@ function toast(msg, ms = 1800) { const t = $('#toast'); t.textContent = msg; t.c
 
 /* ========= Settings ========= */
 const SETTINGS_KEYS = ['color','size','eSize','opacity','pressure','onion','onionAlpha','fingerDraw','smooth','defaultDur','loop','snap','snapR','tlCollapsed','rotGesture','vdm','mbendR','lineLayer','uiHide','panelHidden','brush','eraserType','recentColors','favColors','brushOp','sizeScreen','bigUi','fastVideo','selMode','warpSoft','atlOpen','tlScale'];
-function loadSettings() { try { const o = JSON.parse(localStorage.getItem('fs-settings') || '{}'); for (const k of SETTINGS_KEYS) if (k in o) { if (k === 'panelHidden') Object.assign(panelHidden, o[k]); else S[k] = o[k]; } } catch (e) {}
+function loadSettings() { try { const o = JSON.parse(localStorage.getItem('fs-settings') || '{}'); for (const k of SETTINGS_KEYS) if (k in o) { if (k === 'panelHidden') Object.assign(panelHidden, o[k]); else S[k] = o[k]; } } catch (e) { softFail('basics:43', e); }
   S.uiHide = Object.assign({ rail: false, top: false, tl: false }, S.uiHide); }
 function applyBigUi() { document.body.classList.toggle('bigui', !!S.bigUi); }
-function saveSettings() { try { const o = {}; for (const k of SETTINGS_KEYS) o[k] = S[k]; localStorage.setItem('fs-settings', JSON.stringify(o)); } catch (e) {} }
+function saveSettings() { try { const o = {}; for (const k of SETTINGS_KEYS) o[k] = S[k]; localStorage.setItem('fs-settings', JSON.stringify(o)); } catch (e) { softFail('basics:46', e); } }
 

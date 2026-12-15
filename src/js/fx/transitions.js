@@ -193,7 +193,7 @@ async function renderFinalFrame(ctx, i, base, tIn = 0, withTr = false) {
   const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
   const bx = base.getContext('2d'); drawFrameBase(bx, f, bg);
   if (vtOn()) await vtSeekAt(frameStartTimes()[i] + tIn);
-  else if (S.bgVideo && bgVid.ready) { const v = bgVid.el; try { v.currentTime = bgVideoTimeAt(i); await new Promise(r => { v.onseeked = r; setTimeout(r, 600); }); } catch (e) {} }
+  else if (S.bgVideo && bgVid.ready) { const v = bgVid.el; try { v.currentTime = bgVideoTimeAt(i); await new Promise(r => { v.onseeked = r; setTimeout(r, 600); }); } catch (e) { softFail('transitions:196', e); } }
   if (pipOn()) await pipSeekAt(frameStartTimes()[i] + tIn);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.restore();
   trSkip = !withTr; try { drawFrameFx(ctx, i, base, frameStartTimes()[i] + tIn, tIn); } finally { trSkip = false; }

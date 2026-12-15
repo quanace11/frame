@@ -11,7 +11,7 @@ const KIT_HAIR = { short: 'Tóc ngắn', spiky: 'Tóc dựng', bun: 'Búi tóc',
 const KIT_HAIRC = ['#1b1b1b', '#5d4037', '#a1887f', '#f9d976', '#c62828'];
 const KIT_VIEWS = [['front', 'Trước'], ['q', '3/4'], ['side', 'Nghiêng'], ['back', 'Sau']];   // torso picture 0 + alts 1..3
 let kitOpt = { c: 0, pat: 'plain', num: 10, skin: 1, hair: 'short', hc: 0, shorts: '', socks: '', boots: '#212121' };
-try { Object.assign(kitOpt, JSON.parse(localStorage.getItem('fs-kit') || '{}')); } catch (e) {}
+try { Object.assign(kitOpt, JSON.parse(localStorage.getItem('fs-kit') || '{}')); } catch (e) { softFail('kit:14', e); }
 const KIT_INK = '#1d1d24';
 // the colour slots of a kit: picked colours win, else the old preset pair (KIT_COLS[c])
 function kitCols(o) {
@@ -227,7 +227,7 @@ function kitDialog() {
       grp('kc', v => { o.c = +v; delete o.body; delete o.trim; delete o.collar; o.shorts = o.socks = ''; }); grp('kp', v => o.pat = v); grp('ks', v => o.skin = +v); grp('kh', v => o.hair = v); grp('khc', v => o.hc = +v);
       ov.querySelector('#kitNum').addEventListener('input', e => { o.num = e.target.value.replace(/\D/g, '').slice(0, 2); prev(); });
       ov.querySelector('.dlg').style.maxWidth = '640px'; prev();
-    } }).then(v => { if (v === 'maker') { kitMaker(null, o); return; } if (v !== 'add') return; kitOpt = o; try { localStorage.setItem('fs-kit', JSON.stringify(o)); } catch (e) {} kitAdd(o).then(ps => ppAskNew(ps && ps[0] && ppCharOf(ps[0]))); });
+    } }).then(v => { if (v === 'maker') { kitMaker(null, o); return; } if (v !== 'add') return; kitOpt = o; try { localStorage.setItem('fs-kit', JSON.stringify(o)); } catch (e) { softFail('kit:230', e); } kitAdd(o).then(ps => ppAskNew(ps && ps[0] && ppCharOf(ps[0]))); });
 }
 /* --- 🔄 Đổi hình mảnh: put another picture (e.g. a caricature head) on the selected part, keeping its joint, poses and children.
    The new picture is fitted to the old piece's height, centred, its bottom on the old bottom (a head sits on the neck). White paper

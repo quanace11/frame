@@ -315,7 +315,7 @@ function lgWire() {
       const sps = lgTxSpans(r.tx), sp = sps.find(s => s.a <= c.i && c.i <= s.b) || sps.find(s => s.b === c.i - 1) || sps.find(s => s.a === c.i + 1);
       if (sp) { LG.drag.tx = sp; LG.drag.side = c.i < sp.a || (c.i === sp.a && sp.a !== sp.b) ? 'a' : 'b'; LG.drag.i = c.i < sp.a ? sp.a : c.i > sp.b ? sp.b : c.i; LG.drag.j = LG.drag.i; }
     }
-    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    try { cv.setPointerCapture(e.pointerId); } catch (_) { softFail('layer-timeline:318', _); }
   });
   cv.addEventListener('pointermove', e => {
     const d = LG.drag; if (!d || d.id !== e.pointerId) return;

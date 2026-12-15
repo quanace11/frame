@@ -35,7 +35,7 @@ async function gh(cfg, path, { method = 'GET', body, raw } = {}) {
     try { r = await fetch(SYNC_API + '/repos/' + cfg.repo + path, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.tok, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined }); }
     catch (e) { const er = new Error('Không kết nối được GitHub (đang offline?)'); er.offline = true; throw er; }
     if (!r.ok) {
-      let j = null; try { j = await r.json(); } catch (e) {}
+      let j = null; try { j = await r.json(); } catch (e) { softFail('sync:38', e); }
       const m = j && j.message || '', ra = +(r.headers.get('retry-after') || 0), left = r.headers.get('x-ratelimit-remaining'), reset = +(r.headers.get('x-ratelimit-reset') || 0) * 1000;
       if ((r.status === 403 || r.status === 429) && (/rate limit/i.test(m) || ra || left === '0') && attempt < 8) {
         const ms = ra ? ra * 1000 : left === '0' && reset ? reset - Date.now() + 1000 : 60000;
@@ -50,8 +50,8 @@ async function gh(cfg, path, { method = 'GET', body, raw } = {}) {
 let GH_PACE = 800;
 // blobs this device already put in the repo (by git sha): a sync cut off half way does not upload them again
 let syncKnown = null;
-async function syncKnownGet(repo) { if (!syncKnown || syncKnown.repo !== repo) { let k = null; try { k = await idbGet('sync-known'); } catch (e) {} syncKnown = k && k.repo === repo ? { repo, set: new Set(k.shas) } : { repo, set: new Set() }; } return syncKnown.set; }
-async function syncKnownSave() { if (syncKnown) try { await idbPut('sync-known', { repo: syncKnown.repo, shas: [...syncKnown.set].slice(-20000) }); } catch (e) {} }
+async function syncKnownGet(repo) { if (!syncKnown || syncKnown.repo !== repo) { let k = null; try { k = await idbGet('sync-known'); } catch (e) { softFail('sync:53', e); } syncKnown = k && k.repo === repo ? { repo, set: new Set(k.shas) } : { repo, set: new Set() }; } return syncKnown.set; }
+async function syncKnownSave() { if (syncKnown) try { await idbPut('sync-known', { repo: syncKnown.repo, shas: [...syncKnown.set].slice(-20000) }); } catch (e) { softFail('sync:54', e); } }
 const u8b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
 const strU8 = s => new TextEncoder().encode(s);
 async function gitSha(u8) { const h = strU8('blob ' + u8.length + '\0'), all = new Uint8Array(h.length + u8.length); all.set(h); all.set(u8, h.length); return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(b => b.toString(16).padStart(2, '0')).join(''); }
@@ -93,7 +93,7 @@ async function syncWriteLocal(pid, rec, blobs, item) {   // old blobs go, except
   const L = await projIndex(), it = L.find(x => x.id === pid), row = { id: pid, name: item.name, updated: item.updated, frames: item.frames, thumb: item.thumb || '' };
   if (it) Object.assign(it, row); else L.push(row); await idbPut('projects', L);
 }
-async function syncState() { try { const s = await idbGet('sync-state'); if (s && s.items) return s; } catch (e) {} return { repo: '', items: {}, dels: [] }; }
+async function syncState() { try { const s = await idbGet('sync-state'); if (s && s.items) return s; } catch (e) { softFail('sync:96', e); } return { repo: '', items: {}, dels: [] }; }
 async function syncNoteDeleted(id) { if (!syncCfg()) return; const s = await syncState(); if (s.items[id] && !s.dels.includes(id)) { s.dels.push(id); await idbPut('sync-state', s); } syncSoon(); }
 function syncSoon(ms = 8000) { clearTimeout(syncT); if (syncCfg() && syncAuto()) syncT = setTimeout(() => syncNow({ quiet: true }), ms); }
 function syncNow(opt = {}) {
@@ -111,7 +111,7 @@ async function syncRun(opt) {
   // joining with a session code on a fresh device: the untouched blank project would only clutter the other device's list
   if (opt.join) {
     const L = await projIndex(), st = await syncState();
-    if (L.length === 1 && L[0].id === curProjId && !st.items[curProjId] && S.frames.length === 1 && vfBlank(S.frames[0]) && !hasAudio()) { const id = curProjId; await idbDel('project:' + id); try { await deleteProjectBlobs(id); } catch (e) {} await idbPut('projects', []); curProjId = null; }
+    if (L.length === 1 && L[0].id === curProjId && !st.items[curProjId] && S.frames.length === 1 && vfBlank(S.frames[0]) && !hasAudio()) { const id = curProjId; await idbDel('project:' + id); try { await deleteProjectBlobs(id); } catch (e) { softFail('sync:114', e); } await idbPut('projects', []); curProjId = null; }
   }
   const out = { pushed: 0, pulled: 0, copies: 0, deleted: 0, reloaded: false };
   try {

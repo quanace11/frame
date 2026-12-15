@@ -81,7 +81,7 @@ function sdWire() {
   box.addEventListener('pointerdown', e => {
     const el = e.target.closest('.sdNum'); if (!el) return; e.preventDefault();
     const d = sdBegin(el); if (!d) return; d.x0 = e.clientX; d.moved = false; sdDrag = d;
-    try { el.setPointerCapture(e.pointerId); } catch (er) {}
+    try { el.setPointerCapture(e.pointerId); } catch (er) { softFail('side-panel:84', er); }
     el.classList.add('on');
     const mv = ev => { const dx = ev.clientX - d.x0; if (!d.moved && Math.abs(dx) < 4) return; d.moved = true; sdSet(d, d.v0 + Math.round(dx) * d.r.step); };
     const up = () => {

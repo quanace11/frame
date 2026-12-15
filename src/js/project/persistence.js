@@ -122,7 +122,7 @@ async function loadProjectData(p) {
   if (p.pp && p.pp.parts) {
     const parts = [];
     const dec = async png => { const bmp = await decodePng(png); const c = makeCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close && bmp.close(); return c; };
-    for (const q of p.pp.parts) { try { const c = await dec(q.png); const alts = []; for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) {} } parts.push({ ...q, c, alts }); } catch (e) { console.error(e); } }
+    for (const q of p.pp.parts) { try { const c = await dec(q.png); const alts = []; for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) { softFail('persistence:125', e); } } parts.push({ ...q, c, alts }); } catch (e) { console.error(e); } }
     S.pp = { parts };
   }
   clearRef(true);

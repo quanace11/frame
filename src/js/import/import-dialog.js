@@ -324,7 +324,7 @@ ${st.lineOut === 'vec'
     prevEl.addEventListener('pointerdown', e => {
       if (!ED_MODES[st.mode]) return;
       if (e.pointerType === 'pen') penSeen = true;
-      try { prevEl.setPointerCapture(e.pointerId); } catch (er) {}
+      try { prevEl.setPointerCapture(e.pointerId); } catch (er) { softFail('import-dialog:327', er); }
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now(), type: e.pointerType });
       e.preventDefault();
       if (ptrs.size === 2) {

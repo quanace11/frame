@@ -6,13 +6,13 @@ async function fastVideoCfg(w, h, fps = 30) {
   const br = Math.min(80e6, Math.round(VX_BITRATE * Math.max(1, w * h / (1080 * 1920)) * (fps > 30 ? 1.5 : 1)));   // 🎞 4K / 60 fps get more bits (quality.js)
   for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640033', 'avc1.4d0033', 'avc1.42e033', 'avc1.640034', 'avc1.4d0034']) {
     const c = { codec, width: w, height: h, bitrate: br, framerate: fps, avc: { format: 'avc' } };
-    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {}
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) { softFail('video-fast:9', e); }
   }
   return null;
 }
 async function fastAudioCfg(sr, ch) {
   if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
-  for (const codec of ['mp4a.40.2', 'opus']) { const c = { codec, sampleRate: sr, numberOfChannels: ch, bitrate: 160000 }; try { if ((await AudioEncoder.isConfigSupported(c)).supported) return c; } catch (e) {} }
+  for (const codec of ['mp4a.40.2', 'opus']) { const c = { codec, sampleRate: sr, numberOfChannels: ch, bitrate: 160000 }; try { if ((await AudioEncoder.isConfigSupported(c)).supported) return c; } catch (e) { softFail('video-fast:15', e); } }
   return null;
 }
 const vxU8 = v => v instanceof Uint8Array ? v : v instanceof ArrayBuffer ? new Uint8Array(v) : new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
@@ -99,7 +99,7 @@ async function exportVideoFast(msg, isCancelled) {
       if (n % 5 === 0) { msg(`⚡ Xuất nhanh: ${(t - ta).toFixed(1)} / ${total.toFixed(1)} giây`); await new Promise(r => setTimeout(r, 0)); }
     }
     await enc.flush(); if (err) throw err;
-  } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = mid.width = 0; if (vtOn()) bgVideoSync(true); }
+  } finally { try { enc.close(); } catch (e) { softFail('video-fast:102', e); } ts.done(); out.width = base.width = mid.width = 0; if (vtOn()) bgVideoSync(true); }
   if (!vDesc || !vSamples.length) return null;
   let audio = null;
   if (hasAudio()) {
@@ -115,7 +115,7 @@ async function exportVideoFast(msg, isCancelled) {
         const ad = new AudioData({ format: 'f32-planar', sampleRate: sr, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round(o / sr * 1e6), data });
         aenc.encode(ad); ad.close(); if (aerr) break;
       }
-      await aenc.flush(); try { aenc.close(); } catch (e) {}
+      await aenc.flush(); try { aenc.close(); } catch (e) { softFail('video-fast:118', e); }
       if (!aerr && samples.length) audio = { codec: acfg.codec === 'opus' ? 'opus' : 'aac', sr, ch, desc: adesc, samples };
       else console.error(aerr);
     }

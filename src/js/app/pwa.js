@@ -2,9 +2,9 @@
 const APP_VERSION = '__APP_VERSION__';
 let swReg = null, swUpdating = false;
 (function setupPWA() {
-  let top = false; try { top = window.top === window; } catch (e) {}
+  let top = false; try { top = window.top === window; } catch (e) { softFail('pwa:5', e); }
   if (!top || !('serviceWorker' in navigator) || location.protocol === 'file:' || APP_VERSION.startsWith('__')) return;
-  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { softFail('pwa:7', e); }
   navigator.serviceWorker.register('./sw.js').then(reg => {
     swReg = reg;
     const ask = w => { if (!w) return; modal({ title: '✨ Có bản cập nhật mới', html: '<p>Tải lại để dùng bản mới? Bài của bạn đã được tự lưu.</p>', buttons: [{ label: 'Để sau', value: false }, { label: 'Tải lại ngay', value: true, primary: true }] }).then(async ok => { if (!ok) return; const pm = progress('Đang lưu bài trước khi tải lại…'); try { if (stroke) strokeEnd(); commitFloating(); await saveNow(); } catch (e) { console.error(e); } pm.close(); swUpdating = true; w.postMessage('skipWaiting'); setTimeout(() => location.reload(), 2500); }); };
@@ -30,7 +30,7 @@ function appInstalled() {
 }
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault(); installEvt = e;
-  let told = false; try { told = sessionStorage.getItem('fs-install-told') === '1'; sessionStorage.setItem('fs-install-told', '1'); } catch (er) {}
+  let told = false; try { told = sessionStorage.getItem('fs-install-told') === '1'; sessionStorage.setItem('fs-install-told', '1'); } catch (er) { softFail('pwa:33', er); }
   if (!told && !appInstalled()) toast('📲 Cài được Frame thành app (toàn màn hình): Menu → 📲 Cài Frame thành app', 5000);
 });
 window.addEventListener('appinstalled', () => { installEvt = null; toast('✅ Đã cài Frame: mở bằng biểu tượng Frame Studio trên màn hình chính'); });

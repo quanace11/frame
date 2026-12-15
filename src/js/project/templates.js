@@ -117,7 +117,7 @@ async function storyboardDialog() {
       ov.querySelectorAll('.sbCard').forEach(c => c.addEventListener('pointerdown', e => {
         if (e.target.closest('[data-sbn]')) return;
         const k = +c.dataset.k, x0 = e.clientX, y0 = e.clientY; let moved = false, ghost = null, over = null;
-        try { c.setPointerCapture(e.pointerId); } catch (er) {}
+        try { c.setPointerCapture(e.pointerId); } catch (er) { softFail('templates:120', er); }
         const mv = ev => {
           if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 10) return;
           if (!moved) { moved = true; ghost = c.cloneNode(true); ghost.classList.add('sbGhost'); document.body.append(ghost); c.classList.add('sbDrag'); }

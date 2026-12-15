@@ -2,7 +2,7 @@
 var flipPeek = null;
 function flipHold(btn, onTap, onHold, onRelease) {
   let t = null, held = false;
-  btn.addEventListener('pointerdown', e => { e.preventDefault(); if (btn.disabled) return; held = false; try { btn.setPointerCapture(e.pointerId); } catch (_) {} clearTimeout(t); t = setTimeout(() => { held = true; onHold(); }, 320); });
+  btn.addEventListener('pointerdown', e => { e.preventDefault(); if (btn.disabled) return; held = false; try { btn.setPointerCapture(e.pointerId); } catch (_) { softFail('flipper:5', _); } clearTimeout(t); t = setTimeout(() => { held = true; onHold(); }, 320); });
   const up = () => { clearTimeout(t); if (held) { held = false; onRelease && onRelease(); } else if (t) onTap(); t = null; };
   btn.addEventListener('pointerup', up); btn.addEventListener('pointercancel', () => { clearTimeout(t); t = null; if (held) { held = false; onRelease && onRelease(); } });
   btn.addEventListener('contextmenu', e => e.preventDefault());

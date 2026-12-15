@@ -15,9 +15,9 @@ async function drawThumb(f) {
   const bg = bgOf(f);
   if (f.pan) drawPano(x, f, t.width, t.height);
   if (bg && bg.canvas) x.drawImage(bg.canvas, 0, 0, t.width, t.height);
-  else if (bg && bg.png) { try { const b = await decodePng(bg.png); x.drawImage(b, 0, 0, t.width, t.height); b.close && b.close(); } catch (e) {} }
+  else if (bg && bg.png) { try { const b = await decodePng(bg.png); x.drawImage(b, 0, 0, t.width, t.height); b.close && b.close(); } catch (e) { softFail('edits:18', e); } }
   if (f.canvas) { drawCol(x, f, t.width, t.height); x.drawImage(f.canvas, 0, 0, t.width, t.height); }
-  else for (const buf of [S.showCol && f.colPng, f.png]) if (buf) { try { const b = await decodePng(buf); x.drawImage(b, 0, 0, t.width, t.height); b.close && b.close(); } catch (e) {} }
+  else for (const buf of [S.showCol && f.colPng, f.png]) if (buf) { try { const b = await decodePng(buf); x.drawImage(b, 0, 0, t.width, t.height); b.close && b.close(); } catch (e) { softFail('edits:20', e); } }
   if (S.pp && S.showPP) { x.save(); x.scale(t.width / W, t.height / H); drawPuppet(x, f.pp, f.lip); x.restore(); }
   if (f.vec && f.vec.length) { x.save(); x.scale(t.width / W, t.height / H); drawVec(x, f.vec); x.restore(); }
 }

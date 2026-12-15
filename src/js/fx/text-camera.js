@@ -421,7 +421,7 @@ async function sfxBuffer(kind) {
   if (GS_SYN[kind]) GS_SYN[kind]({ oc, out, d, noise, osc, envAt, thump, hiss });   // 🤡 tiếng hài (gag-sound.js)
   const buf = await oc.startRendering(); sfxCache[kind] = buf; return buf;
 }
-async function sfxPreview(kind) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const b = await sfxBuffer(kind); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(); setTimeout(() => ac.close(), (SFX[kind].dur + 0.3) * 1000); } catch (e) {} }
+async function sfxPreview(kind) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const b = await sfxBuffer(kind); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(); setTimeout(() => ac.close(), (SFX[kind].dur + 0.3) * 1000); } catch (e) { softFail('text-camera:424', e); } }
 /* --- audio playback / mixing --- */
 const decCache = new WeakMap();
 const vtNoSound = new WeakSet();
@@ -472,7 +472,7 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   for (const [buf, at, off, vol, dur, pts, skip, rate] of jobs) {
     try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; if (rate && rate !== 1) s.playbackRate.value = rate; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
   }
-  return () => srcs.forEach(s => { try { s.stop(); } catch (e) {} });
+  return () => srcs.forEach(s => { try { s.stop(); } catch (e) { softFail('text-camera:475', e); } });
 }
 /* --- lip sync from a voice track --- */
 // each voice clip moves the mouth of its own character (clip.mouth); a clip without one uses the selected character's mouth

@@ -102,8 +102,8 @@ async function vidFramesDialog(file) {
       };
       const setA = t => { st.a = clamp(+t || 0, 0, Math.max(0, dur - 0.1)); if (st.b <= st.a) st.b = Math.min(dur, st.a + 1); sync(); };
       const setB = t => { st.b = clamp(+t || 0, 0, dur); if (st.b <= st.a) st.a = Math.max(0, st.b - 1); sync(); };
-      A.addEventListener('change', () => { setA(A.value); try { pv.currentTime = st.a; } catch (e) {} });
-      B.addEventListener('change', () => { setB(B.value); try { pv.currentTime = st.b; } catch (e) {} });
+      A.addEventListener('change', () => { setA(A.value); try { pv.currentTime = st.a; } catch (e) { softFail('video-frames:105', e); } });
+      B.addEventListener('change', () => { setB(B.value); try { pv.currentTime = st.b; } catch (e) { softFail('video-frames:106', e); } });
       ov.querySelector('#vfAHere').addEventListener('click', () => setA(pv.currentTime));
       ov.querySelector('#vfBHere').addEventListener('click', () => setB(pv.currentTime));
       ov.querySelectorAll('[data-vffps]').forEach(b => b.addEventListener('click', () => { st.fps = +b.dataset.vffps; sync(); }));

@@ -139,13 +139,13 @@ async function projTrash(id) {
 
 /* --- 💾 nhắc Xuất ZIP --- */
 function zipLastAt() { let t = 0; try { t = +localStorage.getItem('fs-zip-at') || 0; if (!t) { t = Date.now(); localStorage.setItem('fs-zip-at', String(t)); } } catch (e) { t = Date.now(); } return t; }
-function zipNoteDone() { try { localStorage.setItem('fs-zip-at', String(Date.now())); } catch (e) {} const n = document.getElementById('zipNag'); if (n) n.hidden = true; }
+function zipNoteDone() { try { localStorage.setItem('fs-zip-at', String(Date.now())); } catch (e) { softFail('history:142', e); } const n = document.getElementById('zipNag'); if (n) n.hidden = true; }
 function zipDue() { return Date.now() - zipLastAt() > ZIP_REMIND_DAYS * DAY_MS; }
 function zipNagCheck() {
   if (!zipDue()) return false;
-  let day = ''; try { day = localStorage.getItem('fs-zip-nag') || ''; } catch (e) {}
+  let day = ''; try { day = localStorage.getItem('fs-zip-nag') || ''; } catch (e) { softFail('history:146', e); }
   const today = new Date().toDateString(); if (day === today) return false;
-  try { localStorage.setItem('fs-zip-nag', today); } catch (e) {}
+  try { localStorage.setItem('fs-zip-nag', today); } catch (e) { softFail('history:148', e); }
   let n = document.getElementById('zipNag');
   if (!n) {
     n = document.createElement('div'); n.id = 'zipNag';

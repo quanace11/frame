@@ -14,8 +14,8 @@ async function charRecOf(id, v) {
 }
 // delete every record of a kho entry (current + older versions)
 async function charDelRecs(e) {
-  try { await idbDel('char:' + e.id); } catch (err) {}
-  for (const x of charVers(e)) if (x.v !== charVer(e)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) {} }
+  try { await idbDel('char:' + e.id); } catch (err) { softFail('char-lib:17', err); }
+  for (const x of charVers(e)) if (x.v !== charVer(e)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) { softFail('char-lib:18', err); } }
 }
 async function charLib() { try { return (await idbGet(CHAR_LIB_KEY)) || []; } catch (e) { return []; } }
 const charBaseName = n => String(n || '').replace(/ \((NV\d+|kho)\)$/, '');
@@ -72,7 +72,7 @@ async function charPutRec(rec, o) {
       if (cur) await idbPut(`char:${e.id}@${v0}`, cur);
       await idbPut('char:' + e.id, rec);
       const vers = [{ v, t, n: o.n, ...(o.note ? { note: o.note } : {}) }, ...charVers(e)];
-      for (const x of vers.splice(CHAR_VER_MAX)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) {} }
+      for (const x of vers.splice(CHAR_VER_MAX)) { try { await idbDel(`char:${e.id}@${x.v}`); } catch (err) { softFail('char-lib:75', err); } }
       Object.assign(e, { v, vers, t, n: o.n, thumb: o.thumb || e.thumb });
       L.splice(L.indexOf(e), 1); L.unshift(e);
       await idbPut(CHAR_LIB_KEY, L);
@@ -112,7 +112,7 @@ async function charAddRec(rec, link) {
     const zb = S.pp && S.pp.parts.length ? Math.max(...S.pp.parts.map(q => q.z)) + 1 : 0, parts = [];
     for (const q of rec.parts) {
       const c = await dec(q.png), alts = [];
-      for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) {} }
+      for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) { softFail('char-lib:115', e); } }
       parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
     // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
