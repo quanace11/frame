@@ -63,6 +63,7 @@ function shGradPts(st) {
 function shStart(p, base) {
   const f = curFrame();
   if (!S.showVec) { toast('Lớp Nét đang ẩn — bấm 👁 để hiện'); return; }
+  if (shOpt.kind === 'pen') { bzStart(p, base); return; }   // ✒ Bút Bézier (bez-pen.js)
   const cur = shCurSt(f), tol = 22 * DPR / vs;
   if (cur && cur.fill && typeof cur.fill === 'object') {
     const G = shGradPts(cur), k = G.findIndex(q => Math.hypot(q.x - p.x, q.y - p.y) < tol);
@@ -73,6 +74,7 @@ function shStart(p, base) {
 }
 function shMove(p, e) {
   const a = action;
+  if (a.kind.startsWith('shbz')) { bzMove(p); return; }
   if (a.kind === 'shgrad') {
     const st = curFrame().vec.find(s => s.id === a.sid); if (!st) return;
     const b = vecBox(st), u = (p.x - b.x0) / (b.w || 1), v = (p.y - b.y0) / (b.h || 1);
@@ -82,6 +84,7 @@ function shMove(p, e) {
 }
 const shSq = () => !!(shOpt.sq || (action && (action.sq > 0 || action.shift)));
 function shEnd() {
+  if (action.kind.startsWith('shbz')) { bzEnd(); return; }
   const a = action, f = curFrame(), sq = shSq(); action = null;
   if (a.kind === 'shgrad') { if (a.moved) { pushVecUndo(f, a.before); markEdited(f); } requestRender(); return; }
   if (!a.st) {   // tap: pick the closed shape under the finger (top first) as the one the options change
@@ -95,7 +98,7 @@ function shEnd() {
   SH.cur = st.cl ? { f, id: st.id } : null; shSyncBar(); requestRender();
   if (st.fill && typeof st.fill === 'object' && !shOpt.gHint) { shOpt.gHint = 1; shSaveOpt(); toast('🌈 Kéo 2 chấm trên hình để đổi hướng chuyển màu', 3000); }
 }
-function shHint() { return shOpt.kind === 'poly' || shOpt.kind === 'star' ? 'Kéo từ tâm ra để vẽ ' + shName().toLowerCase() + ' (ngón thứ 2 / Shift = giữ đều)' : 'Kéo từ góc này tới góc kia để vẽ ' + shName().toLowerCase() + ' (ngón thứ 2 chạm màn hình / Shift = vuông, tròn)'; }
+function shHint() { if (shOpt.kind === 'pen') return '✒ Chạm = điểm góc, chạm rồi kéo = điểm cong. Chạm điểm đầu = khép kín, chạm điểm cuối = xong'; return shOpt.kind === 'poly' || shOpt.kind === 'star' ? 'Kéo từ tâm ra để vẽ ' + shName().toLowerCase() + ' (ngón thứ 2 / Shift = giữ đều)' : 'Kéo từ góc này tới góc kia để vẽ ' + shName().toLowerCase() + ' (ngón thứ 2 chạm màn hình / Shift = vuông, tròn)'; }
 function shName() { return (SH_KINDS.find(k => k[0] === shOpt.kind) || SH_KINDS[1])[2]; }
 // a second finger touches the screen while a shape is being dragged = keep it square / round until the drag ends (input.js)
 function shSecond() { if (!action || action.kind !== 'shape') return; action.sq = 1; shMove(action.b); }
@@ -109,7 +112,7 @@ function vecBox(st) {
 function vecInside(st, p) { const P = st.pts; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < (P[j].x - P[i].x) * (p.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; }
 
 /* --- options bar (#shapeOpts, ctx "shape") --- */
-function shSetKind(k) { shOpt.kind = k; shSaveOpt(); shSyncBar(); toast(shHint(), 2200); }
+function shSetKind(k) { if (k !== 'pen' && BZ) bzFinish(false); shOpt.kind = k; shSaveOpt(); shSyncBar(); bzSyncBar(); toast(shHint(), 2200); }
 // change the fill kind: for new shapes, and right away for the shape being edited (1 undo step)
 function shSetFill(mode) {
   shOpt.fill = mode; shSaveOpt();
@@ -179,7 +182,7 @@ function shSyncBar() {
   $('#shSides').hidden = !(shOpt.kind === 'poly' || shOpt.kind === 'star'); $('#shSides').textContent = (shOpt.kind === 'star' ? '★ ' : '⬠ ') + (shOpt.sides | 0) + (shOpt.kind === 'star' ? ' cánh' : ' cạnh');
 }
 { const box = $('#shapeOpts');
-  box.innerHTML = '<button class="chip small" id="shKindBtn" title="Kiểu hình: đường thẳng, chữ nhật, bo góc, tròn / elip, đa giác, sao"></button>'
+  box.innerHTML = '<button class="chip small" id="shKindBtn" title="Kiểu hình: đường thẳng, chữ nhật, bo góc, tròn / elip, đa giác, sao, ✒ bút Bézier"></button>'
     + '<button class="chip small" id="shFillBtn" title="Tô hình kín: không tô, tô màu đang chọn, hoặc chuyển màu (thẳng / tròn)"></button>'
     + '<button class="chip small" id="shSides" title="Số cạnh của đa giác / số cánh của sao: chạm để đổi"></button>'
     + '<button class="chip small" id="shSq" title="Giữ hình vuông / tròn / thẳng góc 45° (hoặc chạm ngón thứ 2 trong lúc kéo, hoặc giữ Shift)">◻ Giữ đều</button>';
@@ -195,6 +198,7 @@ function shSyncBar() {
 /* --- drawing on the edit canvas: the shape being dragged + the gradient bar of the shape being edited --- */
 function shOverlay(c, f, px) {
   if (S.tool !== 'shape') return;
+  bzOverlay(c, f, px);
   if (action && action.kind === 'shape' && action.st) drawVec(c, [action.st]);
   const st = shCurSt(f); if (!st) return;
   const b = vecBox(st);
