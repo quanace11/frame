@@ -298,6 +298,7 @@
         <button class="chip small" id="fxColorTxt" title="Đổi màu chữ thành màu đang chọn ở thanh trên">Màu</button>
         <button class="chip small" id="fxKeep" title="Chép chữ này sang các frame tiếp theo">Giữ cho</button><input type="number" id="fxKeepN" value="5" min="1" max="200" style="width:50px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 6px"><span class="lbl">frame sau</span>
         <button class="chip small" id="fxDelTxt" style="color:var(--danger)">🗑</button></div>
+        <div class="mrow" data-tab="text" id="bbRow" hidden><span class="lbl">💬 Dáng:</span><button class="chip small" data-bbk="say">💬 Nói</button><button class="chip small" data-bbk="think">💭 Nghĩ</button><button class="chip small" data-bbk="yell">💥 Hét</button><button class="chip small" data-bbk="whisper">🤫 Thì thầm</button><button class="chip small" id="bbFollow" title="Thả chấm hồng ở mũi đuôi lên nhân vật thì đuôi đi theo nhân vật ở mọi frame">🎯 Bám theo</button></div>
       <div class="mrow" data-tab="text" style="flex-wrap:wrap"><span class="lbl" title="Như chữ động của CapCut / 万彩: chữ bật ra, gõ từng chữ, rơi xuống nảy… Áp cho chữ này ở mọi frame liền nhau có nó"><b>✨ Chữ động:</b></span>
         <span class="lbl">Vào</span><select id="txIn" class="chip small"></select><span class="lbl">Lặp</span><select id="txLp" class="chip small"></select><span class="lbl">Ra</span><select id="txOut" class="chip small"></select>
         <button class="chip small" id="txPrev" title="Phát đoạn có chữ này để xem chữ chuyển động">▶ Xem thử</button><span class="lbl" id="txInfo" style="font-size:11px"></span></div>
@@ -603,6 +604,7 @@
 <script src="js/export/brand.js"></script>
 <script src="js/fx/ball-gags.js"></script>
 <script src="js/fx/fire.js"></script>
+<script src="js/fx/speech-bubbles.js"></script>
 <script src="js/fx/particles.js"></script>
 <script src="js/fx/fx-clear.js"></script>
 <script src="js/vector/trace.js"></script>

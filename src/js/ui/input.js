@@ -25,6 +25,7 @@ function startAction(e, isTouch) {
   if (pipStart(p, base)) return;   // 📺 the picture-in-picture selected on 🎚: move / size / turn (pip.js)
   if (S.tool === 'fx' && ballMode) { ballMode.pts = [p]; action = { ...base, kind: 'ballpath' }; requestRender(); return; }
   // a finger tap only counts when the finger lifts without a 2nd finger joining (that is a pinch / 2-finger undo)
+  if (S.tool === 'fx' && bbStart(p, base)) return;   // 💬 kéo mũi đuôi bong bóng (speech-bubbles.js)
   if (isTouch && S.tool === 'fx' && !(fxHit(f, p)) && (gagMode || camPresetMode || fxCamPick)) { action = { ...base, kind: 'fxtap', p }; return; }
   if (S.tool === 'fx' && gagMode) { const k = gagMode; gagMode = null; ballSyncBar(); gagRun(k, p); return; }
   if (S.tool === 'fx') {
@@ -98,6 +99,7 @@ function moveAction(e) {
     else { action.r = [Math.min(action.p0.x, p.x), Math.min(action.p0.y, p.y), Math.max(action.p0.x, p.x), Math.max(action.p0.y, p.y)]; if (Math.max(action.r[2] - action.r[0], action.r[3] - action.r[1]) > 40) camSetBox(f, camFromRect(...action.r)); }
     requestRender();
   } else if (action.kind === 'fitap') { fiMove(toDoc(e, action.rect));
+  } else if (action.kind === 'bbtail') { bbMove(toDoc(e, action.rect));
   } else if (action.kind.startsWith('gl')) { glMove(toDoc(e, action.rect));
   } else if (action.kind === 'fxmove') {
     const p = toDoc(e, action.rect); action.t.x += p.x - action.last.x; action.t.y += p.y - action.last.y; action.last = p; requestRender();
@@ -128,6 +130,7 @@ function endAction() {
   if (action.kind === 'fxtap') { const a = action; action = null; if (!a.moved) startAction({ clientX: 0, clientY: 0, pointerType: 'touch', pointerId: a.id, tapAt: a.p }, false); action = null; return; }
   if (action.kind === 'pick') { const p = action.p; action = null; doPick(p); return; }
   if (action.kind === 'fitap') { fiEnd(); return; }
+  if (action.kind === 'bbtail') { bbEnd(); return; }
   if (action.kind.startsWith('pip')) { pipEnd(); return; }
   if (action.kind.startsWith('gl')) { glEnd(); return; }
   if (action.kind === 'stroke') strokeEnd();
@@ -209,7 +212,7 @@ function fingerActs(e) {
   if (plPin && S.tool === 'puppet') return true;   // 📍 Kho bộ phận: a finger tap places the part
   if (ppSetup) { if (ppSetup.stage === 'paint') return false; const tol = 24 * DPR / vs; return RJ.some(j => Math.hypot(ppSetup.J[j].x - p.x, ppSetup.J[j].y - p.y) <= tol); }
   if (S.tool === 'fx') {
-    if (ballMode || gagMode || camPresetMode || fxCamPick || fxHit(f, p)) return true;
+    if (ballMode || gagMode || camPresetMode || fxCamPick || fxHit(f, p) || bbHit(p)) return true;
     if (glOn() && (glPick || glHit(f, p))) return true;
     if (fiOn() && (fiTap || fiDrawOn)) return true;
     if (TABS.fx === 'cam' && !panelHidden.fx) { const b = camBox(camEditBox(S.cur)), tol = 30 * DPR / vs; return [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([sx, sy]) => Math.hypot(p.x - (b.cx + sx * b.hw), p.y - (b.cy + sy * b.hh)) <= tol) || (b.z > 1.001 && Math.abs(p.x - b.cx) < b.hw && Math.abs(p.y - b.cy) < b.hh); }

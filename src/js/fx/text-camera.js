@@ -60,6 +60,7 @@ function txWins(T) {
   return out;
 }
 function drawTexts(ctx, f, selId, fi, tIn) {
+  const T0 = ctx.getTransform();   // 💬 mũi đuôi bong bóng (speech-bubbles.js) tính từ đây
   for (const t of (f.texts || [])) {
     const A = fi != null && !trSkip ? txAnim(t, fi, tIn || 0) : null;
     if (A && (A.a <= 0.003 || A.k <= 0.003 || A.ch === 0)) continue;
@@ -75,11 +76,7 @@ function drawTexts(ctx, f, selId, fi, tIn) {
       txt = txt.map((l, k) => ({ l, x: -ws[k] / 2 }));
     }
     if (t.style === 'bubble') {
-      const rx = w / 2 + s * 0.6, ry = h / 2 + s * 0.45;
-      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-      ctx.moveTo(-rx * 0.35, ry * 0.8); ctx.lineTo(-rx * 0.65 + (t.tx || 0), ry * 1.55 + (t.ty || 0)); ctx.lineTo(-rx * 0.05, ry * 0.95);
-      ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = s * 0.08; ctx.strokeStyle = '#111'; ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(0, 0, rx - s * 0.04, ry - s * 0.04, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      bbDraw(ctx, t, w, h, s, f, fi, tIn, T0);   // 💬 4 dáng + đuôi bám theo (speech-bubbles.js)
     } else if (t.style === 'shout') {
       const R = Math.max(w, h) / 2 + s * 0.7, n = 14; ctx.beginPath();
       for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2, rr = i % 2 ? R * 0.72 : R; ctx.lineTo(Math.cos(a) * rr * (w / Math.max(w, h) * 0.5 + 0.6), Math.sin(a) * rr * (h / Math.max(w, h) * 0.5 + 0.55)); }
@@ -233,7 +230,7 @@ function fxSyncBar() { updateWaves(); lgSync(); camBadges(); trBadges(); trSyncB
   const bar = $('#fxbar'), show = S.tool === 'fx' && !panelHidden.fx; bar.hidden = !show; updPanelPill(); if (!show) return;
   const f = curFrame(), t = (f.texts || []).find(x => x.id === fxSel);
   ['#fxEditTxt', '#fxSize', '#fxRot', '#fxDelTxt', '#fxKeep', '#fxColorTxt', '#txIn', '#txLp', '#txOut', '#txPrev'].forEach(id => $(id).disabled = !t);
-  txSyncBar(t);
+  txSyncBar(t); bbSync();
   document.querySelectorAll('[data-fxs]').forEach(b => b.classList.toggle('on', t ? t.style === b.dataset.fxs : fxNewStyle === b.dataset.fxs));
   if (t) { $('#fxSize').value = t.size || 90; $('#fxRot').value = t.rot || 0; }
   const cam = camEditBox(S.cur); $('#fxZoom').value = Math.round(cam.z * 100); $('#fxZoomVal').textContent = Math.round(cam.z * 100) + '%';
@@ -284,7 +281,7 @@ async function fxAskText(init) {
 }
 async function fxAddText() {
   const str = await fxAskText(''); if (!str) return;
-  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0 };
+  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0 }; bbInit(t);
   fxEdit(f => { f.texts = f.texts || []; f.texts.push(t); }); fxSel = t.id; fxSyncBar();
 }
 /* --- quick subtitles: paste the script, lines are timed to the voice track (or spread evenly) --- */
