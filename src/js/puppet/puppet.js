@@ -202,14 +202,21 @@ function drawPuppet(ctx, pose, lip) {
     if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(cx, p, im, M, js); return; } }
     cx.save(); cx.transform(...M[p.id]); cx.drawImage(im.c, im.x, im.y); cx.restore();
   };
-  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set();
+  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set(), blDone = new Set();
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   for (const p of order) {
     if (!shown(p)) continue;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
     if (lip && lip.nb && lip.nb[rid] && !nbDone.has(rid)) { nbDone.add(rid); const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid); nbDraw(ctx, rid, mine.map(x => x.id), pose, M, lip, cx => drawChar(cx, rid, mine)); }   // 🌑 bóng chân + ⬜ viền (stand-out.js)
-    const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo];
+    const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo], blM = blOf(byId[rid]);
+    if (blM) {   // 🔀 Kiểu hoà trộn (blend.js): cả layer vẽ riêng rồi trộn với những gì bên dưới
+      if (blDone.has(rid)) continue; blDone.add(rid);
+      const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid), tgt = lmT && !lmT.parent && lmT.id !== rid ? order.filter(x => shown(x) && (ppCharOf(x) || x.id) === lmT.id) : null;
+      const body = cx => (ce && ceOn(ce) ? ceDraw(cx, ceOf({ ce }), c2 => drawChar(c2, rid, mine)) : drawChar(cx, rid, mine));
+      blDraw(ctx, blM, cx => (tgt ? lmDraw(cx, body, c2 => tgt.forEach(x => drawOne(c2, x))) : body(cx)));
+      continue;
+    }
     if (lmT && !lmT.parent && lmT.id !== rid) {   // 🎭 Mặt nạ layer: cả layer chỉ hiện bên trong layer kia
       if (lmDone.has(rid)) continue; lmDone.add(rid);
       const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid), tgt = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === lmT.id);
@@ -607,7 +614,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
