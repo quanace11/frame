@@ -316,7 +316,7 @@
         </div>
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Các cách zoom hay dùng khi làm phim. Chạm nút rồi chạm lên chỗ cần chú ý (mặt nhân vật, cái TV…)"><b>🎬 Kỹ thuật zoom phim:</b></span><button class="chip small" id="camCutIn" title="Chạm nút rồi chạm lên chỗ cần chú ý: cắt thẳng sang cận cảnh">🔍 Cận cảnh</button><button class="chip small" id="camPushIn" title="Push-in: chạm nút rồi chạm lên chỗ cần chú ý, camera từ từ đẩy vào (tạo căng thẳng, cảm xúc)">🎬 Đẩy vào từ từ</button><span id="camFxBtns"></span>
         <label class="lbl" title="Gắn tiếng (vút, trống) cho zoom giật / 3 nhịp"><input type="checkbox" id="camSnd" checked> 🔊 Kèm tiếng</label></div>
-      <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Khung hình theo cỡ cảnh trong phim, tính theo nhân vật (hoặc hình) trên frame này"><b>🧍 Cỡ cảnh:</b></span><span id="camShotBtns"></span></div>
+      <div class="mrow" data-tab="cam" style="flex-wrap:wrap"><span class="lbl" title="Khung hình theo cỡ cảnh trong phim, tính theo nhân vật (hoặc hình) trên frame này"><b>🧍 Cỡ cảnh:</b></span><span id="camShotBtns"></span><button class="chip small" id="cfBtn" title="Camera tự chạy theo nhân vật (hoặc đầu nhân vật), có vùng chết ở giữa để không rung theo cử động nhỏ">🎯 Bám nhân vật…</button></div>
       <div class="mrow" data-tab="cam" style="flex-wrap:wrap" id="camMoveRow"><span class="lbl"><b>Chỉnh khung:</b></span><button class="chip small" data-camside="start" title="Sửa khung lúc camera BẮT ĐẦU chạy (khung xanh)">▶ Khung đầu</button><button class="chip small" data-camside="end" title="Sửa khung lúc camera chạy TỚI NƠI (khung cam)">⏹ Khung cuối</button><button class="chip small" id="camSwap" title="Đổi chỗ khung đầu và khung cuối (đẩy vào ⇄ kéo ra)">⇄ Đảo chiều</button>
         <span class="lbl">Kiểu chạy</span><select id="camEase" class="chip small"></select>
         <button class="chip small" id="camHit" title="Camera rung mạnh lúc tới nơi rồi tắt dần (như cú va chạm)">💥 Rung khi tới</button><button class="chip small" id="camHand" title="Camera hơi lắc lư như quay cầm tay, tới camera key sau">📷 Cầm tay</button><button class="chip small" id="camPrev" title="Phát từ frame này để xem camera chạy">▶ Xem thử</button></div>
@@ -616,6 +616,7 @@
 <script src="js/export/brand.js"></script>
 <script src="js/fx/ball-gags.js"></script>
 <script src="js/fx/fire.js"></script>
+<script src="js/fx/cam-follow.js"></script>
 <script src="js/fx/speech-bubbles.js"></script>
 <script src="js/fx/particles.js"></script>
 <script src="js/fx/fx-clear.js"></script>
