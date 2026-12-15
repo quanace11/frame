@@ -170,6 +170,7 @@ async function assetStampAnim(fl, keep) {
     fr.ver++; queueThumbFor(fr);
   }
   const multi = [...pix]; if (added.length) multi.push({ t: targetOf(S.frames[S.frames.indexOf(added[0]) - 1]), add: { frames: added, index: S.frames.indexOf(added[0]), dur0: base.dur, dur1: base.dur }, bytes: 0 });
+  if (typeof mfxShakeEntries === 'function') multi.push(...mfxShakeEntries(A, i0, total));
   if (multi.length) pushEntry({ multi, t: targetOf(base) });
   const sk = A.sound && ASSET_CATS[A.cat].items[A.key][2].sfx;
   if (sk && SFX[sk]) { S.audio = S.audio || {}; S.audio.sfx = S.audio.sfx || []; S.audio.sfx.push({ id: newId(), frameId: base.id, kind: sk, vol: 0.9 }); }
