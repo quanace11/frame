@@ -439,7 +439,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 
 ### N. Trau chuốt hình ảnh
 
-#### 47. ⭐ Bóng dưới chân + viền quanh nhân vật
+#### 47. ⭐ Bóng dưới chân + viền quanh nhân vật — ✓ PR này (puppet/stand-out.js, test_bong_vien; tab Thuộc tính → Layer: 🌑 Bóng dưới chân / ⬜ Viền quanh, áp cho cả cảnh, `f.lip.nb`, ⇕ kéo vạch đất ở ⬚ Cả nhóm)
 - **Kiểm tra trước:** tôi chỉ thấy bóng trong `fx/transitions.js` và `render.js`; viền có trong công cụ vẽ, không thấy viền cho cả nhân vật.
 - **Mục tiêu:** nhân vật "đứng" trên nền thay vì trôi lơ lửng, và nổi bật trên nền rối (kiểu nhãn dán viền trắng hay gặp ở Shorts).
 - **Giao diện:** chọn nhân vật → bảng thuộc tính → 2 công tắc: "Bóng dưới chân" (thanh kéo Đậm/Nhạt, Rộng/Hẹp; kéo vạch đất trên khung vẽ) và "Viền" (màu + độ dày).

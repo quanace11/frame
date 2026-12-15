@@ -17,6 +17,7 @@ const FXC_KINDS = [
   ['pt', '🌧 Hạt', f => !!f.pt, f => { delete f.pt; }],
   ['pan', '🌄 Nền dài', f => !!f.pan, f => { delete f.pan; }],
   ['ce', '🎨 Màu nhân vật (nhuộm, mờ, sáng)', f => Object.values(f.pp || {}).some(q => q && q.ce), f => { for (const id in f.pp || {}) if (f.pp[id] && f.pp[id].ce) { const q = { ...f.pp[id] }; delete q.ce; f.pp[id] = q; } }],
+  ['nb', '🌑 Bóng dưới chân + ⬜ viền nhân vật', f => !!(f.lip && f.lip.nb), f => fxcLip(f, 'nb')],
   ['txa', '🔤 Chữ động (chữ vẫn giữ, chỉ đứng yên)', f => (f.texts || []).some(t => t.an || t.lp || t.ao), f => { f.texts = (f.texts || []).map(t => { const n = { ...t }; delete n.an; delete n.lp; delete n.ao; return n; }); }],
 ];
 function fxcLip(f, k) { const l = { ...(f.lip || {}) }; delete l[k]; f.lip = Object.keys(l).length ? l : null; }
