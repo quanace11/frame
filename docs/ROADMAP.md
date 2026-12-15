@@ -452,7 +452,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** chọn mảnh hoặc hình → "💨 Vệt": 3 kiểu (Vạch tốc độ · Bóng mờ kéo dài · Nhoè theo hướng) + độ dài. Công tắc "Chỉ hiện khi chuyển động nhanh" (mặc định bật) để không phải bật/tắt theo từng frame.
 - **Cách làm:** tốc độ = khoảng cách vị trí giữa frame trước và frame này; dưới ngưỡng thì không vẽ. Tính thuần từ dữ liệu frame nên tua và xuất ra giống nhau.
 
-#### 49. 🐢 Quay chậm và tua nhanh một đoạn
+#### 49. 🐢 Quay chậm và tua nhanh một đoạn ✓ (`timeline/speed-ramp.js`)
 - **Kiểm tra trước:** `timeline/playback.js` và `look.js` có nhắc; xác định đó là tốc độ phát thử hay tốc độ thật trong video.
 - **Mục tiêu:** quay chậm cú sút, tua nhanh đoạn đi bộ.
 - **Giao diện:** chọn nhiều frame → "🐢 Tốc độ": 0,25× · 0,5× · 2× · 4×, hoặc kéo đường tốc độ để chậm dần rồi nhanh lại. Âm thanh trong đoạn: chọn "Giữ nguyên / Đổi theo".
