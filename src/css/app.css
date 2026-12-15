@@ -959,3 +959,10 @@ body.light #zoomBox{background:#ffffffd0}
 .paWrap{display:flex;justify-content:center;background:#111;border-radius:8px;padding:6px;margin:6px 0}
 .paWrap canvas{max-width:100%;max-height:58vh;touch-action:none;cursor:crosshair}
 #impPaper{margin:0 0 8px}
+/* 📏 Trợ giúp vẽ (draw-aids.js) */
+.pop.aidPop{display:flex;flex-direction:column;gap:8px;min-width:260px;max-width:min(440px,calc(100vw - 16px))}
+.aidPop .more-h{font-size:13px}
+.aidRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.aidRow > b{min-width:92px;font-size:13px}
+.aidRow .chip{min-height:40px}
+.aidNote,.aidCnt{font-size:12px;color:var(--muted);line-height:1.3}

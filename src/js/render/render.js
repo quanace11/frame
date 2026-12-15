@@ -144,7 +144,7 @@ function render() {
   }
   if (floating && floatPlace() === 'top') drawFloating(c);
   if (stroke) drawStrokePred(c);
-  if (S.sym && (S.tool === 'brush' || S.tool === 'eraser')) { const q = 1 / vs * DPR; c.save(); c.setLineDash([10 * q, 8 * q]); c.lineWidth = 1.5 * q; c.strokeStyle = 'rgba(125,107,255,.85)'; c.beginPath(); if (S.sym !== 2) { c.moveTo(W / 2, 0); c.lineTo(W / 2, H); } if (S.sym !== 1) { c.moveTo(0, H / 2); c.lineTo(W, H / 2); } c.stroke(); c.restore(); }
+  aidDraw(c, 1 / vs * DPR);   // ⇋ axis, ▦ grid, 📏 guides, 🎯 vanishing point (draw-aids.js)
   const px = 1 / vs * DPR;
   if (S.pp && S.showPP && !ppSetup && !trace) { ppPaintFocus = ppPaintFocusId(); const jp = (pcOn() || ppJEOn() || ppPrevOn()) && ppPoseFor(f), ed = jp || (ppPaint && S.tool === 'puppet');
     // 🔧 Sửa khớp / ✎ Vẽ lại mảnh: the picture without 🫠 Uốn mềm / 🫨 Rung, or the joint dots and the brush land off the drawing

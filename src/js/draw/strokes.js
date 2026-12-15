@@ -206,7 +206,7 @@ function growDirty(x, y, r) {
   b[0] = Math.min(b[0], x - r); b[1] = Math.min(b[1], y - r); b[2] = Math.max(b[2], x + r); b[3] = Math.max(b[3], y + r);
 }
 // symmetry: a second brush engine draws the mirrored stroke into the same layer
-const symPt = p => S.sym === 2 ? { ...p, y: H - p.y } : S.sym === 3 ? { ...p, x: W - p.x, y: H - p.y } : { ...p, x: W - p.x };
+const symPt = p => aidSym(p);   // axis can be moved / turned: draw-aids.js
 function strokeEngines() {
   const st = stroke, o = { brush: st.B, color: S.color, size: bsz(), pressure: S.pressure, flowK: st.B.kind === 'dab' && !st.erase ? Math.max(1, curOp() / (st.B.op0 || 1)) : 1, smooth: st.shape ? 0 : S.smooth, erase: st.erase, dirty: growDirty, prof: st.erase || st.shape ? null : wdRasterProf(bsz()) };
   st.eng = makeBrushEngine(sctx, o); st.eng2 = S.sym ? makeBrushEngine(sctx, o) : null;
@@ -219,14 +219,15 @@ function strokeBegin(p, t) {
   t = t != null ? t : performance.now();
   stroke = { t: targetOf(o), o, cv: isCol ? colOf(o, true) : o.canvas, col: isCol, erase, B, pred: null,
     bbox: [Infinity, Infinity, -Infinity, -Infinity], dirty: [0, 0, W, H], full: true, opacity: erase || B.kind !== 'dab' ? curOp() : Math.min(1, curOp() / (B.op0 || 1)),
-    raw: [{ ...p, t }], shape: !erase && S.shapeMode ? S.shapeMode : null, hold: { x: p.x, y: p.y }, clip: !erase && !!S.clipIn };
+    raw: [{ ...p, t }], shape: !erase && S.shapeMode ? S.shapeMode : null, hold: { x: p.x, y: p.y }, clip: !erase && !!S.clipIn, aidPersp: aidPerspOn(erase) };
+  p = aidBegin(stroke, p); stroke.raw[0] = { ...p, t };
   sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalCompositeOperation = 'source-over'; sctx.globalAlpha = 1; sctx.clearRect(0, 0, W, H);
   strokeEngines(); strokeFeed(p, t);
   if (!erase) addRecentColor(S.color);
   requestRender();
 }
 function strokePoint(raw, t) {
-  raw = snapPoint(raw); t = t != null ? t : performance.now();
+  raw = aidPt(stroke, snapPoint(raw)); t = t != null ? t : performance.now();
   const st = stroke; st.raw.push({ ...raw, t });
   if (st.shape) { if (!st.locked) { st.end = raw; shapeRedraw(); } }
   else {

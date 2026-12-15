@@ -11,7 +11,7 @@ function optCtx() {
     : t === 'lasso' || t === 'vedit' || t === 'fx' ? t : 'other';
 }
 // nút trong "Thêm…" theo ngữ cảnh (nút thật được dời vào hộp rồi trả về #moreHold khi đóng, như 🖼 Nền ▾)
-const OPT_MORE = { draw: ['symBtn', 'snapBtn', 'pressBtn'], erase: ['symBtn', 'pressBtn'], vedit: ['pressBtn'], ppd: ['pressBtn'] };
+const OPT_MORE = { draw: ['symBtn', 'aidBtn', 'snapBtn', 'pressBtn'], erase: ['symBtn', 'aidBtn', 'pressBtn'], vedit: ['pressBtn'], ppd: ['pressBtn'] };
 const OPT_ALWAYS = ['wizBtn'];
 function optSync() {
   const top = document.getElementById('top'); if (!top) return;

@@ -59,7 +59,7 @@ async def main():
             # Thêm…
             await pg.evaluate("setTool('brush')"); await pg.click('#moreBtn'); await pg.wait_for_timeout(200)
             ids = await pg.evaluate("[...document.querySelectorAll('.morePop .more-row > button')].map(b=>b.id)")
-            check(f'{nm}: Thêm… for Bút {ids}', ids == ['symBtn', 'snapBtn', 'pressBtn', 'wizBtn'])
+            check(f'{nm}: Thêm… for Bút {ids}', ids == ['symBtn', 'aidBtn', 'snapBtn', 'pressBtn', 'wizBtn'])
             pb2 = await pg.evaluate(BOX, '.morePop')
             check(f'{nm}: Thêm… on screen', pb2['x'] >= 0 and pb2['r'] <= w and pb2['b'] <= h)
             check(f'{nm}: every row has a name + a note', await pg.evaluate("[...document.querySelectorAll('.morePop .more-row')].every(r=>r.querySelector('button').innerText.trim().length>1&&r.querySelector('span').textContent.length>3)"))
@@ -69,7 +69,7 @@ async def main():
             await pg.evaluate("setTool('eraser')"); await pg.wait_for_timeout(100)
             check(f'{nm}: changing tool closes Thêm…, buttons go back', not await pg.is_visible('.morePop') and await pg.evaluate("document.getElementById('symBtn').parentElement.id==='moreHold'"))
             await pg.click('#moreBtn'); await pg.wait_for_timeout(150)
-            check(f'{nm}: Thêm… for Tẩy (no Hút nét)', await pg.evaluate("[...document.querySelectorAll('.morePop .more-row > button')].map(b=>b.id)") == ['symBtn', 'pressBtn', 'wizBtn'])
+            check(f'{nm}: Thêm… for Tẩy (no Hút nét)', await pg.evaluate("[...document.querySelectorAll('.morePop .more-row > button')].map(b=>b.id)") == ['symBtn', 'aidBtn', 'pressBtn', 'wizBtn'])
             await pg.click('.morePop #wizBtn'); await pg.wait_for_timeout(300)
             check(f'{nm}: Làm nhanh opens from Thêm…', await pg.is_visible('#wizSteps') and not await pg.evaluate("!!document.querySelector('.morePop')"))
             await pg.keyboard.press('Escape'); await pg.wait_for_timeout(150)
