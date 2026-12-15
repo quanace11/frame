@@ -524,7 +524,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** cạnh nút Xoay 90°: "Lật ngang khung nhìn" (chỉ lật cách nhìn để soát lỗi hình, không đổi bài vẽ; có nhãn "Đang lật" trên khung). "📌 Ảnh tham khảo": cửa sổ nổi nhỏ kéo, phóng được, chứa 1–4 ảnh để nhìn theo (khác "Ảnh mờ" dùng để đồ).
 - **Cách làm:** lật là trạng thái khung nhìn trong `core/view.js`; toạ độ bút phải đổi theo. Ảnh tham khảo lưu theo dự án, không vào video.
 
-#### 60. 🔁 Tìm và thay hàng loạt
+#### 60. 🔁 Tìm và thay hàng loạt ✓ (`ui/replace-all.js`)
 - **Giao diện:** Menu → "🔁 Thay hàng loạt", 3 tab: Màu (chạm màu trên hình → màu mới, phạm vi: frame / cảnh / cả dự án, có độ lệch màu cho phép) · Chữ (tìm → thay) · Font và cỡ chữ. Luôn hiện "Sẽ đổi N chỗ ở M frame" và xem trước, rồi mới áp.
 - **Cách làm:** chạy theo lô có `progress()` và nút Huỷ; `await ensureLoaded(f)` cho từng frame; cả lệnh là 1 bước undo. Dự án lớn: cảnh báo dung lượng undo.
 
