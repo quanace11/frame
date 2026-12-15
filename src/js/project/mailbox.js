@@ -226,6 +226,7 @@ window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTrans
 window.addEventListener('drop', async e => {
   const files = e.dataTransfer && [...e.dataTransfer.files]; if (!files || !files.length) return;
   e.preventDefault();
+  if (await mlRoute(files)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
   for (const file of files) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name);
 });
 

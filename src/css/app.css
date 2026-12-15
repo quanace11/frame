@@ -913,3 +913,14 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .cs-row input[type=color] { width: 52px; height: 42px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
 .cs-row input[type=text], #csVerName { min-width: 0; min-height: 42px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
 .cs-ver { display: inline-flex; gap: 2px; }
+/* 📥 Nhập nhiều lớp (layer-import.js) */
+.ml-wrap{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+#mlPrev{width:220px;height:300px;border-radius:10px;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/16px 16px;flex:none}
+#mlList{max-height:46vh;overflow:auto;min-width:300px}
+.ml-row{display:flex;align-items:center;gap:6px;min-height:46px;padding:2px 4px;border-radius:10px;background:var(--panel2);margin:3px 0}
+.ml-row.off{opacity:.45}
+.ml-row img{width:44px;height:44px;object-fit:contain;background:#fff;border-radius:6px}
+.ml-row .ml-n{flex:1;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ml-row select{min-height:40px;border-radius:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);max-width:150px}
+.ml-row input[type=checkbox]{width:22px;height:22px}
+.ml-row .chip{min-width:42px;min-height:42px}
