@@ -68,7 +68,7 @@ const MENU_GROUPS = [
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
-    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi']]],
+    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ']]],
   ['Trợ giúp', [
     ['find', 'search', 'Tìm tính năng', '/'], ['learn', 'school', 'Bài học'], ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
     ['install', 'install', 'Cài Frame thành app'], ['update', 'refresh', 'Kiểm tra cập nhật']]]];
@@ -111,6 +111,7 @@ async function menuRun(m) {
   else if (m === 'brand') brDialog();
   else if (m === 'beatcuts') bcDialog();
   else if (m === 'slo') sloDialog();
+  else if (m === 'tlapse') tlDialog();
   else if (m === 'rplall') rpDialog();
   else if (m === 'scenes') shotsDialog();
   else if (m === 'tpl') tplDialog();
@@ -152,6 +153,7 @@ $('#menuBtn').addEventListener('click', () => {
 <div class="set-row"><span>🖐 Thuận tay trái, lực bút, giao diện sáng / tối</span><button class="chip small" id="sMe">Mở ▸</button></div>
 <div class="set-row"><span>👆 Nút to cho ngón tay (chấm màu, lớp, nút công cụ)</span><input type="checkbox" class="switch" id="sBigUi" ${S.bigUi ? 'checked' : ''}></div>
 <div class="set-row"><span>⚡ Xuất video nhanh (không phải chờ hết phim)</span><input type="checkbox" class="switch" id="sFastV" ${S.fastVideo !== false ? 'checked' : ''}></div>
+<div class="set-row"><span>🔴 Ghi lại quá trình vẽ (để xuất video time-lapse, tốn dung lượng)</span><input type="checkbox" class="switch" id="sTlRec" ${S.tlRec ? 'checked' : ''}></div>
 <div class="set-row"><span>📝 Nhân vật ghép mờ như giấy can khi cầm Bút / Tẩy / Đổ màu (để đồ qua, đổ màu lên trên)</span><input type="checkbox" class="switch" id="sTrace" ${S.ppTrace !== false ? 'checked' : ''}></div>
 <div class="set-row"><span>Ngón tay cũng vẽ (khi không có bút)</span><input type="checkbox" class="switch" id="sFinger" ${S.fingerDraw ? 'checked' : ''}></div>
 <div class="set-row"><span>Xoay khung bằng 2 ngón</span><input type="checkbox" class="switch" id="sRotG" ${S.rotGesture !== false ? 'checked' : ''}></div>
@@ -169,6 +171,7 @@ $('#menuBtn').addEventListener('click', () => {
     ov.querySelector('#sFinger').addEventListener('change', e => { S.fingerDraw = e.target.checked; saveSettings(); });
     ov.querySelector('#sBigUi').addEventListener('change', e => { S.bigUi = e.target.checked; applyBigUi(); saveSettings(); });
     ov.querySelector('#sFastV').addEventListener('change', e => { S.fastVideo = e.target.checked; saveSettings(); });
+    ov.querySelector('#sTlRec').addEventListener('change', e => { S.tlRec = e.target.checked; saveSettings(); });
     ov.querySelector('#sTrace').addEventListener('change', e => { S.ppTrace = e.target.checked; saveSettings(); requestRender(); });
     ov.querySelector('#sRotG').addEventListener('change', e => { S.rotGesture = e.target.checked; saveSettings(); });
     ov.querySelector('#sSnapR').addEventListener('input', e => { S.snapR = +e.target.value; snapField = null; saveSettings(); });
