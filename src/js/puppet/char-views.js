@@ -144,3 +144,37 @@ async function vwSetupDialog(rid) {
   toast('🔄 Đã lưu góc nhìn. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
 }
 $('#vwSetBtn').addEventListener('click', () => vwSetupDialog());
+
+/* --- 🧍 cả nhóm góc nhìn = 1 nhân vật trong Kho (A3b) ---
+   💾 Lưu nhân vật đang chọn mà nó có ≥ 2 góc: hỏi lưu cả nhóm hay chỉ góc này. Cả nhóm = 1 bản ghi `char:<id>` chứa mảnh của
+   mọi góc, mảnh gốc giữ `vw = {k}` (không có g); mục kho có `views` = số góc (không nối 📋 hồ sơ: 🔄 cập nhật chỉ cho 1 góc).
+   Thêm vào dự án (`charAddRec` → `vwAfterAdd`): nhóm mới (g mới), chỉ góc Chính diện (hoặc góc đầu) hiện từ frame này,
+   góc khác ẩn (`lip.off`) để 🔄 Góc đổi sang. */
+async function vwLibAsk(rid) {
+  const group = vwGroup(rid), r = vwRootOf(rid); let name = charBaseName(lyrName(r)), all = true;
+  const inp = 'width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px';
+  const v = await modal({ title: '💾 Lưu vào Kho nhân vật', html: `<p>Nhân vật này có <b>${group.length} góc nhìn</b> (${group.map(q => VW_LONG[q.vw.k] || '').filter(Boolean).join(', ')}). Lưu cả nhóm thì thêm vào dự án khác là đổi 🔄 Góc được ngay.</p>
+<label class="lbl">Tên nhân vật<br><input id="vwLibName" maxlength="40" value="${escHtml(name)}" style="${inp}"></label>`,
+    buttons: [{ label: 'Huỷ', value: null }, { label: 'Chỉ góc này', value: 'one', action: () => { all = false; } }, { label: `🔄 Lưu cả ${group.length} góc`, primary: true, value: 'all', action: () => { name = $('#vwLibName').value.trim() || 'Nhân vật'; } }] });
+  return v ? { all, name } : null;
+}
+// thumbnail: the views side by side
+function vwThumb(group, size = 160) {
+  const c = makeCanvas(size, size), x = c.getContext('2d'), n = group.length, w = size / n;
+  group.forEach((r, i) => { const t = charThumb(charParts(r), size); x.drawImage(t, (size - w) / 2, 0, w, size, i * w, 0, w, size); });
+  return c;
+}
+async function vwLibSave(rid, name) {
+  const group = vwGroup(rid).filter(q => q.vw); if (group.length < 2) return null;
+  const parts = group.flatMap(r => charParts(r));
+  return charLibStore(parts, name, { views: group.length, link: false, thumb: vwThumb(group) });
+}
+// after a kho record was added: its views become one new group, one view shows. Returns the shown root (null = not a group).
+function vwAfterAdd(parts) {
+  const roots = parts.filter(q => !q.parent && q.vw && q.vw.k);
+  if (roots.length < 2) { for (const q of roots) q.vw = null; return null; }
+  const g = newId(); for (const q of roots) q.vw = { g, k: q.vw.k };
+  const show = roots.find(q => q.vw.k === 'front') || roots[0];
+  for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
+  return show;
+}

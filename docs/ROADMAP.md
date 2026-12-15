@@ -31,7 +31,7 @@ B1 mới ở bước đọc code, chưa viết dòng nào, nên dừng ở đó 
 
 Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu + test tương thích). Mỗi tính năng làm xong thì tự đánh giá, quay video thử trên iPad, sửa chỗ khó dùng rồi mới báo.
 
-- [ ] **A3b** Lưu cả nhóm góc nhìn vào 1 hồ sơ trong 🧍 Kho.
+- [x] **A3b** Lưu cả nhóm góc nhìn vào 1 hồ sơ trong 🧍 Kho. (💾 Lưu hỏi "Lưu cả N góc"; thêm từ kho = nhóm 🔄 Góc mới, chỉ Chính diện hiện. Bản nhiều góc không nối 📋 hồ sơ phiên bản.)
 - [x] **B1 Thư viện chuyển động** — ✓ xong (`puppet/motion-lib.js`, `tests/test_thu_vien_chuyen_dong.py`; chiêu kiếm chỉ cử động tay, chưa có đạo cụ kiếm): 7 nhóm (Cơ bản, Hội thoại, Hài, Võ thuật, Kiếm, Khinh công, Cảm xúc) + bộ võ hiệp (đấm, đá, đỡ, né, rút kiếm, chém, đâm, nhảy, đáp, té, giật mình, run). Gộp ⭐ Chuyển động của tôi + 🎭 hành động của nhân vật vào cùng 1 hộp.
 - [x] **B2 Trộn chuyển động** (nối 2 chuyển động mượt, chồng 1 chuyển động lên 1 phần cơ thể).
 - [x] **B3 Chuyển động phụ** (tóc, tay áo, râu lắc theo) — ✓ `puppet/secondary.js`, hàng 🎐 Lắc theo ở Thuộc tính của mảnh con, `tests/test_chuyen_dong_phu.py`.
