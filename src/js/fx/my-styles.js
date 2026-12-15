@@ -1,7 +1,7 @@
 /* ===== 💾 Kiểu của tôi: lưu thiết lập chữ / camera / hiệu ứng / chuyển cảnh để dùng lại (ROADMAP 61) =====
    One shared mechanism: MS_GROUPS[g] = {tab, name, grab() → data | null (+ why), apply(data) → message | null}.
    msSave(g, name, data) / msList(g) / msRemove(g, id) / msRename(g, id, name); stored per device in IndexedDB `my-styles`
-   = {text: [{id, n, d, t}], cam: [...], look: [...], trans: [...]} (dùng chung mọi dự án, chưa đi theo ☁ — như ⭐ Font riêng).
+   = {text: [{id, n, d, t}], cam: [...], look: [...], trans: [...]} (dùng chung mọi dự án, đi theo ☁ qua machine-sync.js — như ⭐ Font riêng).
    UI: one row `.msRow[data-msg=g]` in each tab of Chữ & FX (index.html): tiles of saved styles + ＋ Lưu kiểu này.
    Tap = apply, hold / right-click = đổi tên / xoá (msManage). Applying goes through the normal edit paths:
    chữ = the selected text's whole run (txRun) or the next new text (msTextNext in fxAddText); camera = fxEdit (1 undo step);
@@ -54,7 +54,7 @@ async function msLoad() {
   msSyncAll();
 }
 const msList = g => MS.data[g] || [];
-async function msStore() { try { await idbPut(MS_KEY, jcopy(MS.data)); } catch (e) { toast('Không lưu được kiểu (bộ nhớ máy đầy?)', 2500); } }
+async function msStore() { try { await idbPut(MS_KEY, jcopy(MS.data)); msyChanged(); } catch (e) { toast('Không lưu được kiểu (bộ nhớ máy đầy?)', 2500); } }
 async function msSave(g, name, d) { const e = { id: newId(), n: String(name || '').slice(0, 30) || MS_GROUPS[g].name, d: jcopy(d), t: Date.now() }; MS.data[g] = [...msList(g), e]; await msStore(); msSync(g); return e; }
 async function msRemove(g, id) { MS.data[g] = msList(g).filter(e => e.id !== id); await msStore(); msSync(g); }
 async function msRename(g, id, name) { MS.data[g] = msList(g).map(e => e.id === id ? { ...e, n: String(name).slice(0, 30) || e.n } : e); await msStore(); msSync(g); }
