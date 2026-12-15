@@ -126,7 +126,8 @@ async function importZip(file) {
   } catch (e) { pm.close(); console.error(e); toast('Không mở được: ' + e.message, 3500); }
 }
 $('#imgFile').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fs = [...e.target.files], f = fs[0]; e.target.value = ''; if (!f) return;
+  if (await mlRoute(fs)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
   let bmp;
   try { bmp = await createImageBitmap(f); } catch (err) { toast('Không đọc được ảnh'); return; }
   openImport(bmp);
