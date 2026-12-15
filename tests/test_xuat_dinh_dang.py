@@ -30,7 +30,7 @@ async def main():
           window._got = []; deliverFile = async (blob, name) => { window._got.push([name, blob.size]); window._gif = blob; }; })()""")
         # ---------- the dialog ----------
         await pg.evaluate("void exportVideoAsk()"); await pg.wait_for_timeout(300)
-        check('format row in the export dialog', await pg.evaluate("document.querySelectorAll('[data-xff]').length===5 && document.querySelector('[data-xff=mp4]').classList.contains('on')"))
+        check('format row in the export dialog', await pg.evaluate("document.querySelectorAll('[data-xff]').length===6 && document.querySelector('[data-xff=mp4]').classList.contains('on')"))
         check('GIF options hidden for MP4', await pg.evaluate("getComputedStyle(document.querySelector('#xfGifRow')).display==='none'"))
         await pg.click('[data-xff=gif]'); await pg.wait_for_timeout(100)
         check('GIF options show + button says Xuất GIF', await pg.evaluate("getComputedStyle(document.querySelector('#xfGifRow')).display!=='none' && document.querySelector('.ov .btns .btn.primary').textContent.includes('GIF')"))

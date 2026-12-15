@@ -49,7 +49,7 @@ function xrCompose(ctx, full, k = XR) {
 function xrDraw(ctx, fn) {
   if (!XR || xrSame(XR)) { fn(ctx); return; }
   if (!xrFull || xrFull.width !== W || xrFull.height !== H) xrFull = makeCanvas(W, H);
-  const fx = xrFull.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); fx.fillStyle = '#fff'; fx.fillRect(0, 0, W, H);
+  const fx = xrFull.getContext('2d'); fx.setTransform(1, 0, 0, 1, 0, 0); if (XA) fx.clearRect(0, 0, W, H); else { fx.fillStyle = '#fff'; fx.fillRect(0, 0, W, H); }
   fn(fx); xrCompose(ctx, xrFull, XR);
 }
 // frames whose text sticks out of the crop box (centre of the text when its drawn box is unknown)

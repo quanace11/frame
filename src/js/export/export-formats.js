@@ -5,7 +5,7 @@
    đúng hàm của xuất video (`renderFinalFrame` → `drawFrameFx`: chữ động, camera, hạt, logo…); ảnh giống hệt ảnh trước
    được gộp thành 1 ảnh dài hơn. Bộ mã hoá = `gifEncoder` (bảng 256 màu + LZW, transitions.js). Chuỗi PNG = `exportPngSeq`.
    Mọi bước dài dùng `xfProgress` có nút Huỷ: huỷ thì dừng ở ảnh kế tiếp, không giao file, app không treo.
-   WebM nền trong suốt KHÔNG làm: VideoEncoder/MediaRecorder trên Chrome Android/iPad không giữ kênh alpha. */
+   🫥 WebM nền trong suốt = định dạng `webma` (alpha-video.js, MediaRecorder; máy làm mất alpha thì báo). */
 const XF_FMTS = { mp4: '🎬 MP4', gif: '🎞 GIF', png: '🗂 Chuỗi PNG' };
 const XF_FPS = { 10: '10', 12: '12', 15: '15', 0: 'Theo frame' };
 SETTINGS_KEYS.push('xfOpt'); S.xfOpt = { fmt: 'mp4', gw: 480, fps: 12 };
@@ -68,6 +68,7 @@ function xfRowHtml() {
 }
 function xfNote(fmt) {
   if (fmt === 'sprite') return spNote();   // 🧩 sprite.js
+  if (fmt === 'webma') return xaNote();   // 🫥 alpha-video.js
   if (fmt === 'svg') return svNote();   // 🔷 svg-export.js
   return fmt === 'gif' ? '<span id="xfEst">Đang ước tính dung lượng…</span> · GIF không có tiếng, lặp mãi.'
     : fmt === 'png' ? `Mỗi frame 1 ảnh PNG ${W}×${H}, gói trong ZIP, kèm thoi-luong.txt. Không có tiếng.` : 'Video MP4 có tiếng, đăng Shorts được ngay.';
@@ -100,6 +101,7 @@ async function xfRun() { return xsRun(xfRun0); }   // ✂ the chosen part only (
 async function xfRun0() {
   const o = S.xfOpt;
   if (o.fmt === 'sprite') return spExport();   // 🧩 sprite.js
+  if (o.fmt === 'webma') return xaExport();   // 🫥 alpha-video.js
   if (o.fmt === 'svg') return svExport();   // 🔷 svg-export.js
   if (o.fmt === 'gif') { await fontsReady(); return xfGif(o.gw, o.fps); }
   if (o.fmt === 'png') { await fontsReady(); return exportPngSeq(); }
