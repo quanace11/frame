@@ -49,9 +49,9 @@ function ppCurAbs(f, charId) {
 const angLerp = (a, b, t) => a + wrapRad((b - a) * DEG) / DEG * t;
 async function ppGesture(id, o = {}) {
   if (!S.pp || !S.pp.parts.length) { toast('Cần nhân vật ghép trước — Nhập ảnh → Tách thành nhân vật ghép'); return; }
-  const G = o.g || GESTURES[id], f0 = curFrame(), ch = ppSelChar(), parts = S.pp.parts.filter(p => ppCharOf(p) === ch), byRole = r => parts.find(p => p.role === r);
+  const G = o.g || GESTURES[id], f0 = o.f0 || curFrame(), ch = o.ch || ppSelChar(), parts = S.pp.parts.filter(p => ppCharOf(p) === ch), byRole = r => parts.find(p => p.role === r);
   if (!byRole('armR') && !byRole('armL') && !byRole('head')) { toast('Nhân vật chưa có vai trò tay/đầu — dùng ✂ Tự cắt hoặc đặt Vai trò cho mảnh', 4000); return; }
-  const mir = gestMirror, mapRole = r => mir ? r.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : r, mapAng = a => mir ? 180 - a : a, sg = mir ? -1 : 1;
+  const mir = o.mir != null ? !!o.mir : gestMirror, mapRole = r => mir ? r.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : r, mapAng = a => mir ? 180 - a : a, sg = mir ? -1 : 1;
   const start = ppCurAbs(f0, ch), tor = byRole('torso'), hgt = tor ? Math.max(200, tor.c.height * 2.2) : H * 0.6, dur = Math.round((o.dur || +$('#ppPDur').value || 0.08) * 1000);
   const base = ppClone(f0.pp || {}), poses = [], isKey = [];
   const z0 = { head: 0, torso: 0, dy: 0, dx: 0, sh: 0, mouth: 0, sy: {} };
@@ -90,6 +90,7 @@ async function ppGesture(id, o = {}) {
     if (k.sfx && poses.length > seg) sfxAt.push([seg, k.sfx]);
     prev = tgt;
   }
+  if (o.raw) return { poses, isKey, dur };   // 🥋 Biên đạo chiến đấu (fight-choreo.js) writes them itself
   if (o.part) return mxOverlay(poses, ch, o.part, dur);   // 🔀 Trộn: only these body parts, onto the frames that are there (motion-lib.js)
   const c = await ppInsertFrames(poses, dur); f0.dur = dur; f0.ppKey = true;
   const added = S.frames.slice(S.cur + 1, S.cur + 1 + c);

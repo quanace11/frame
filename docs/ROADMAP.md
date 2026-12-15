@@ -36,7 +36,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - [x] **B2 Trộn chuyển động** (nối 2 chuyển động mượt, chồng 1 chuyển động lên 1 phần cơ thể).
 - [x] **B3 Chuyển động phụ** (tóc, tay áo, râu lắc theo) — ✓ `puppet/secondary.js`, hàng 🎐 Lắc theo ở Thuộc tính của mảnh con, `tests/test_chuyen_dong_phu.py`.
 - [x] **C1 Hiệu ứng chiến đấu** (vệt chém, chưởng, va chạm, khói, rung).
-- [ ] **C2 Biên đạo chiến đấu** (chuỗi chiêu 2 nhân vật, đánh – đỡ – phản đòn).
+- [x] **C2 Biên đạo chiến đấu** (chuỗi chiêu 2 nhân vật, đánh – đỡ – phản đòn) — ✓ `puppet/fight-choreo.js`, nút 🥋 Đánh nhau… ở hàng Cử chỉ + Menu → Nhân vật, `tests/test_bien_dao_chien_dau.py`.
 - [ ] **D1–D3 Thoại + diễn xuất**: kịch bản → cảnh, nhép miệng theo âm tiếng Việt, tự đổi biểu cảm theo câu, xuất SRT.
 - [ ] **F1–F3 Cấu trúc phim**: Phim → Hồi → Tập → Cảnh → Shot.
 - [ ] **E1–E2 Bối cảnh + đạo cụ tương tác**.
