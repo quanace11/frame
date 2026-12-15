@@ -122,11 +122,11 @@ async function replayMake() {
 }
 /* --- final frame composition (used by playback & video export) --- */
 function drawFrameBase(ctx, f, bg, live) {
-  if (S.bgVideo) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
+  if (S.bgVideo || XA) ctx.clearRect(0, 0, W, H); else { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); }
   const fi = S.frames.indexOf(f);
-  if (S.showBg) drawPano(ctx, f);
-  if (bg && bg.canvas && S.showBg) drawBgImg(ctx, fi, bg.canvas);
-  drawSpeedLines(ctx, f, fi); drawGlowBack(ctx, f, fi); cwDraw(ctx, f, fi);
+  if (S.showBg && !XA) drawPano(ctx, f);   // 🫥 XA = video trong suốt: no background (alpha-video.js)
+  if (bg && bg.canvas && S.showBg && !XA) drawBgImg(ctx, fi, bg.canvas);
+  if (!XA) drawSpeedLines(ctx, f, fi); drawGlowBack(ctx, f, fi); cwDraw(ctx, f, fi);
   drawCol(ctx, f); drawGhosts(ctx, f);
   if (f.canvas && S.showChar) ctx.drawImage(f.canvas, 0, 0);
   if (live) return;   // puppet + lines are drawn per video frame (smooth motion)
@@ -143,9 +143,9 @@ function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
 function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);
   ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy, r: cam.r }, (f.shake || 0) + cf.sh, tsec, i);
-  if (S.bgVideo) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
+  if (S.bgVideo && !XA) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
   ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
-  drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); drawFilter(ctx, f);
+  drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); if (!XA) drawFilter(ctx, f);
   pipDraw(ctx, tsec);   // 📺 Hình trong hình: outside the camera, under the texts (pip.js)
   igDraw(ctx, f, i, tInFrame);   // 📊 Đồ hoạ thông tin (infographics.js)
   drawTexts(ctx, f, null, i, tInFrame);
