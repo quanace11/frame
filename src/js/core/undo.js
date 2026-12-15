@@ -8,7 +8,7 @@ function pushEntry(e, lb) {
   if (typeof histLabel === 'function') histLabel(e, lb);   // 🕘 name + time for the history list (history-list.js)
   if (!histPushing && histT && !histCovered && histBase && !histLight(e)) { clearTimeout(histT); histCheck(true); }   // a light change made just before this pixel / line step becomes its own step first
   e.bytes = e.bytes != null && !e.multi ? e.bytes : e.add ? 0 : e.ppose ? 200 : e.multi ? e.multi.reduce((a, x) => a + (x.bytes || 0), 0) : e.vec ? vecBytes(e.before) + vecBytes(e.after) : e.before.data.length + e.after.data.length;
-  undoStack.push(e); undoBytes += e.bytes;
+  undoStack.push(e); undoBytes += e.bytes; tlNote();   // ⏩ time-lapse (export/timelapse.js)
   for (const x of redoStack) undoBytes -= x.bytes; redoStack.length = 0;
   while (undoStack.length > 1 && (undoStack.length > UNDO_MAX || undoBytes > UNDO_BYTES)) undoBytes -= undoStack.shift().bytes;
   if (!histPushing) histCover(e);

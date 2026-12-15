@@ -83,7 +83,7 @@ async function trashMove(id) {
   return true;
 }
 async function trashPurge(id) {
-  try { await idbDel('project:' + id); await deleteProjectBlobs(id); } catch (e) { console.error(e); }
+  try { await idbDel('project:' + id); await deleteProjectBlobs(id); await tlClear(id); } catch (e) { console.error(e); }
   histLast.delete(id); await idbPut('trash', (await trashList()).filter(x => x.id !== id));
 }
 async function trashRestore(id) {

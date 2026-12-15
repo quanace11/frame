@@ -536,7 +536,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** chạm clip giọng nói → "✨ Làm sạch": 3 công tắc (Cân âm lượng · Bớt tiếng ồn nền · Cắt khoảng lặng đầu/cuối), nghe thử Trước/Sau, tạo clip mới và giữ clip gốc.
 - **Cách làm:** xử lý trước thành buffer mới. Cân âm lượng theo đỉnh và mức trung bình; bớt ồn bản 1 = cổng ồn đơn giản (dưới ngưỡng thì giảm nhỏ), nói rõ là không lọc được tiếng ồn lớn.
 
-#### 63. ⏩ Video quá trình vẽ (time-lapse)
+#### 63. ⏩ Video quá trình vẽ (time-lapse) — ✓ (timelapse.js, test_qua_trinh_ve; mỗi bước undo hẹn chụp 1 ảnh JPEG 360 px sau 0,6 s, cách nhau ≥ 1,2 s; quá 900 ảnh bỏ xen kẽ; Menu → Xuất → Video quá trình vẽ; chưa đi theo ☁)
 - **Mục tiêu:** video "xem tôi vẽ" là nội dung Shorts phổ biến, lấy được từ chính việc đang làm.
 - **Giao diện:** công tắc trong Cài đặt "Ghi lại quá trình vẽ". Menu → "⏩ Xuất quá trình vẽ": chọn độ dài (15/30/60 giây), có giữ 2 giây hình hoàn chỉnh ở cuối.
 - **Cách làm:** sau mỗi vài nét, lưu 1 ảnh JPEG nhỏ của khung vẽ vào IndexedDB (khoá riêng theo dự án, giới hạn số ảnh, quá thì bỏ bớt xen kẽ). Mặc định TẮT vì tốn dung lượng; hiện dung lượng đang dùng và nút xoá.
