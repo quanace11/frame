@@ -485,7 +485,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Cách làm:** lưu file font trong IndexedDB theo máy, nạp bằng `new FontFace(tên, dữ liệu)` khi mở app, vẫn chạy offline. Chữ lưu `font: tên`. Dự án mở trên máy chưa có font đó: dùng font mặc định và báo 1 lần. Font đi kèm trong ZIP xuất ra và trong ☁ đồng bộ; nhắc người dùng chỉ dùng font họ có quyền dùng.
 - **Chú ý khi xuất video:** phải chờ `document.fonts.ready` trước khi vẽ frame đầu tiên, nếu không chữ ra sai font.
 
-#### 54. 🎤 Đổi giọng (cao, trầm, robot, vang)
+#### 54. 🎤 Đổi giọng (cao, trầm, robot, vang) — ✓ (voice-change.js, test_doi_giong; nút 🎤 Đổi giọng trên 🎚 khi chọn đoạn giọng; đổi cao độ GIỮ độ dài nên nhép miệng không cần tính lại; file gốc giữ trong `src0`, chọn 🙂 Gốc để quay lại)
 - **Kiểm tra trước:** `fx/text-camera.js` có nhắc tới pitch; xem đã áp cho clip giọng nói chưa.
 - **Mục tiêu:** 1 người lồng tiếng được nhiều nhân vật.
 - **Giao diện:** chạm clip giọng nói → "🎤 Đổi giọng": 6 nút (Gốc · Trẻ con · Ông già · Sóc chuột · Robot · Trong hang) + thanh kéo mức độ; nghe thử ngay; "Dùng" tạo clip mới, clip gốc vẫn giữ để quay lại.
