@@ -1058,3 +1058,18 @@ body.light #zoomBox{background:#ffffffd0}
 .dlRow .dlT{font-variant-numeric:tabular-nums;color:var(--muted,#999);min-width:44px}
 .dlRow .dlS{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dlRow select{min-height:40px}
+/* 🗂 Cấu trúc phim (structure.js) */
+.stHead{display:flex;gap:10px;flex-wrap:wrap}
+.stHead label{display:flex;gap:6px;align-items:center}
+.stHead input{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
+.stHead #stEp{width:70px}
+.stTools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.stTree{display:flex;flex-direction:column;gap:4px;max-height:45vh;overflow:auto}
+.stRow{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:10px;cursor:pointer;min-height:44px}
+.stRow.on{background:var(--panel2)}
+.stRow .stN{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stRow .stI{font-size:12px;color:var(--muted,#999);white-space:nowrap}
+.stL0 .stN{font-weight:700}
+.stL1{margin-left:16px}
+.stL2{margin-left:32px}
+.scb.stShot{background:#2b6cb0}

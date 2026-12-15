@@ -11,6 +11,8 @@ function xsSpan(T) { T = T || frameStartTimes(); const [a, b] = xsIdx(); return 
 function xsChoices() {
   const n = S.frames.length, out = { all: ['Cả video', 0, n - 1] };
   const sc = sceneList(); if (sc.length > 1) { const s = sc.find(x => S.cur >= x.a && S.cur <= x.b) || sc[0]; out.scene = [`🎬 ${s.name}`, s.a, s.b]; }
+  const ac = stActs(); if (ac.length > 1) { const s = stAt(ac, S.cur) || ac[0]; out.act = [`📚 ${s.name}`, s.a, s.b]; }
+  const sh = stShots(), ss = stAt(sh, S.cur); if (ss && sh.length > sceneList().length) out.shot = [`📷 ${ss.name}`, ss.a, ss.b];
   if (msel && msel.size >= 2) { const ix = S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0); if (ix.length >= 2) out.sel = ['☑ Frame đã chọn', ix[0], ix[ix.length - 1]]; }
   if (MK && MK.loop) { const [a, b] = mkLoopIdx(); if (a > 0 || b < n - 1) out.loop = ['🔁 Vùng lặp', a, b]; }
   if (mkList().length) out.mk = ['🏷 Từ mốc… đến mốc…', ...xsMkIdx()];

@@ -63,7 +63,7 @@ async function exportZip() {
         files.push({ name: linesName, data: new Uint8Array(await (await toBlob(comp)).arrayBuffer()) });
       }
       meta.push({ index: i + 1, file: `frames/frame_${n}.png`, char_layer: `layers/char_${n}.png`, color_layer: colorName, lines_layer: linesName, bg_layer: bgFile.get(f.bgId), duration_ms: f.dur,
-        pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], camera: camAt(i), cam_key: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, xn: f.xn || null, bb: f.bb || null, ig: f.ig || null, cw: f.cw || null,
+        pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], camera: camAt(i), cam_key: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, xn: f.xn || null, bb: f.bb || null, ig: f.ig || null, cw: f.cw || null, act: f.act || null, shot: f.shot || null,
         vector: f.vec.map(st => ({ c: st.c, w: +(+st.w || 0).toFixed(2), a: st.a, ...vecXtra(st), pts: st.pts.map(q => [+q.x.toFixed(1), +q.y.toFixed(1)]) })) });
     }
     comp.width = 0;
@@ -79,7 +79,7 @@ async function exportZip() {
     }
     const panos = (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => { const file = `pano/${P.id}_${L.id}.png`; files.push({ name: file, data: new Uint8Array(L.png) }); return { id: L.id, name: L.name, k: L.k, file }; }) }));
     const fonts = await ufZipOut(files);   // ⭐ font riêng đang dùng (fonts.js)
-    const timing = { fonts, app: 'frame-studio', version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
+    const timing = { fonts, app: 'frame-studio', version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, ser: S.ser || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
     const enc = new TextEncoder();
     files.unshift({ name: 'timing.json', data: enc.encode(JSON.stringify(timing, null, 2)) });
     files.push({ name: 'README.txt', data: enc.encode(
@@ -112,7 +112,7 @@ async function importZip(file) {
       if (!bgId) { bgId = newId(); bgs.push({ id: bgId, png: null }); }
       const vec = (fr.vector || []).map(st => ({ id: newId(), c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(([x, y]) => ({ x, y })) }));
       const dc = fr.color_layer && z.get(fr.color_layer);
-      return { id: newId(), dur: fr.duration_ms || 100, bgId, vec, col: dc ? dc.buffer.slice(dc.byteOffset, dc.byteOffset + dc.byteLength) : null, pp: fr.pp || {}, ppKey: fr.ppKey, ppK: fr.ppK || undefined, ppE: fr.ppE || undefined, ppEase: fr.ppEase, texts: fr.texts || [], cam: fr.cam_key || null, shake: fr.shake || 0, flash: !!fr.flash, lip: fr.lip || null, scene: fr.scene || undefined, tr: fr.tr || undefined, tre: fr.tre || undefined, ghost: fr.ghost || undefined, bgs: fr.bgs || undefined, sl: fr.sl || undefined, flt: fr.flt || undefined, gl: fr.gl || undefined, pan: fr.pan || undefined, fire: fr.fire || undefined, pt: fr.pt || undefined, sn: fr.sn || undefined, brand: fr.brand || undefined, xn: fr.xn || undefined, bb: fr.bb || undefined, ig: fr.ig || undefined, cw: fr.cw || undefined, png: d ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : null };
+      return { id: newId(), dur: fr.duration_ms || 100, bgId, vec, col: dc ? dc.buffer.slice(dc.byteOffset, dc.byteOffset + dc.byteLength) : null, pp: fr.pp || {}, ppKey: fr.ppKey, ppK: fr.ppK || undefined, ppE: fr.ppE || undefined, ppEase: fr.ppEase, texts: fr.texts || [], cam: fr.cam_key || null, shake: fr.shake || 0, flash: !!fr.flash, lip: fr.lip || null, scene: fr.scene || undefined, tr: fr.tr || undefined, tre: fr.tre || undefined, ghost: fr.ghost || undefined, bgs: fr.bgs || undefined, sl: fr.sl || undefined, flt: fr.flt || undefined, gl: fr.gl || undefined, pan: fr.pan || undefined, fire: fr.fire || undefined, pt: fr.pt || undefined, sn: fr.sn || undefined, brand: fr.brand || undefined, xn: fr.xn || undefined, bb: fr.bb || undefined, ig: fr.ig || undefined, cw: fr.cw || undefined, act: fr.act || undefined, shot: fr.shot || undefined, png: d ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : null };
     });
     if (!frames.length) throw new Error('ZIP không có frame nào');
     pm.set('Đang mở…');
@@ -122,7 +122,7 @@ async function importZip(file) {
     const panos = (t.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: (P.layers || []).map(L => ({ id: L.id, name: L.name, k: L.k, png: zbuf(L.file) })).filter(L => L.png) }));
     const marks = (t.marks || []).filter(m => frames[(m.frame | 0) - 1]).map(m => ({ id: newId(), at: frames[(m.frame | 0) - 1].id, name: String(m.name || ''), col: m.col || '#ffb21e' }));
     await ufZipIn(t.fonts, zbuf);
-    await loadProjectData({ W: t.width, H: t.height, cur: 0, bgs, frames, pp: ppData, panos, marks, refs: t.refs || null });
+    await loadProjectData({ W: t.width, H: t.height, cur: 0, bgs, frames, pp: ppData, panos, marks, refs: t.refs || null, ser: t.ser || null });
     S.frames.forEach(f => f.pngVer = 0); S.bgs.forEach(b => b.pngVer = 0);
     pm.close(); toast('Đã mở dự án'); scheduleSave();
   } catch (e) { pm.close(); console.error(e); toast('Không mở được: ' + e.message, 3500); }
