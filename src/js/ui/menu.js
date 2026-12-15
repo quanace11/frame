@@ -54,7 +54,7 @@ function helpHtml() {
 const MENU_GROUPS = [
   ['Tệp', [
     ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
-    ['tpl', 'template', 'Dự án mới từ mẫu'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
+    ['tpl', 'template', 'Dự án mới từ mẫu'], ['script', 'template', 'Từ kịch bản ra phân cảnh'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
     ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy']]],
   ['Sửa', [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['hlist', 'undo', 'Lịch sử thao tác'], ['fxclear', 'broom', 'Gỡ hiệu ứng'], ['beatcuts', 'film', 'Xếp cảnh theo nhịp nhạc'], ['slo', 'film', 'Quay chậm / tua nhanh'], ['rplall', 'refresh', 'Thay hàng loạt'],
@@ -115,6 +115,7 @@ async function menuRun(m) {
   else if (m === 'rplall') rpDialog();
   else if (m === 'scenes') shotsDialog();
   else if (m === 'tpl') tplDialog();
+  else if (m === 'script') ksDialog('new');
   else if (m === 'board') storyboardDialog();
   else if (m === 'fxclear') fxcDialog();
   else if (m === 'projects') projectsDialog();
