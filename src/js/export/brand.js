@@ -5,13 +5,14 @@
    Lấy đoạn từ frame ☑ chọn nhiều, không thì cảnh đang xem (`brSrcIdx`). Chèn (`brInsert`) = frame mới, mỗi frame 1 nền riêng chứa ảnh, frame có
    `f.brand = {k: intro|outro, v}` (H_FKEYS, lưu + ZIP), đầu đoạn có tên cảnh; 1 bước undo (`ppSnapStep`). Sửa bộ nhận diện KHÔNG đổi dự án cũ:
    `brStale()` so `v`, nút 🔄 Cập nhật trong dự án này bỏ frame `brand` cũ rồi chèn bản mới. Dự án mới: ô tích trong 📁 Dự án (`brNewRowHtml`).
-   Logo = logo kênh có sẵn (`vxLogo`, logo.js). 📤 Xuất / 📥 Nhập 1 file `.fsbrand.json` (kèm logo) để mang sang máy khác. */
+   Logo = logo kênh có sẵn (`vxLogo`, logo.js). 📤 Xuất / 📥 Nhập 1 file `.fsbrand.json` (kèm logo) để mang sang máy khác;
+   bật ☁ thì tự đi theo (machine-sync.js; logo kênh ở localStorage thì chưa). */
 const BR_KEY = 'brand-kit', BR_MAX = 90;
 const BR_STYLES = { comic: 'Truyện tranh', bubble: 'Bóng thoại', shout: 'Hét to', caption: 'Phụ đề' };
 const BR_KIND = { intro: '🎬 Mở đầu', outro: '🏁 Kết thúc' };
 let BR = { name: '', cols: ['#ffe14d', '#e0141e', '#111111'], ts: 'comic', intro: null, outro: null };
 async function brLoad() { try { const o = await idbGet(BR_KEY); if (o && typeof o === 'object') BR = { ...BR, ...o }; } catch (e) { /* no IDB */ } return BR; }
-async function brSave() { try { await idbPut(BR_KEY, BR); return true; } catch (e) { toast('Không lưu được bộ nhận diện kênh: ' + e.message, 3000); return false; } }
+async function brSave() { try { await idbPut(BR_KEY, BR); msyChanged(); return true; } catch (e) { toast('Không lưu được bộ nhận diện kênh: ' + e.message, 3000); return false; } }
 setTimeout(brLoad, 0);   // after the whole script (idb helpers are further down)
 const brEsc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 // frames to save as a clip: ☑ selected frames, else the scene being viewed

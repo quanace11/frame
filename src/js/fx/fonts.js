@@ -40,7 +40,7 @@ async function ufAdd(name, buf, ext) {
   try { await ufRegister(name, buf); } catch (e) { toast('File này không phải font dùng được (.ttf, .otf, .woff, .woff2)', 3500); return null; }
   let e = UF.list.find(x => x.name === name);
   if (!e) { e = { id: newId(), name, ext: ext || 'ttf' }; UF.list.push(e); } else e.ext = ext || e.ext;
-  try { await idbPut('ufont:' + e.id, buf); await idbPut(UF_KEY, UF.list); } catch (err) { toast('Không lưu được font: ' + err.message, 3000); }
+  try { await idbPut('ufont:' + e.id, buf); await idbPut(UF_KEY, UF.list); msyChanged(); } catch (err) { toast('Không lưu được font: ' + err.message, 3000); }
   UF.warned.delete(name); ufSync(); requestRender(); return name;
 }
 function ufPick() {
@@ -54,11 +54,11 @@ function ufPick() {
 }
 async function ufRemove(name) {
   const e = UF.list.find(x => x.name === name); if (!e) return;
-  const ok = await modal({ title: 'Xoá font khỏi máy?', html: `<p>Font <b>${escHtml(name)}</b> sẽ bị xoá khỏi máy này. Chữ đang dùng font này chuyển về font có sẵn (thêm lại font thì hiện lại).</p>`,
+  const ok = await modal({ title: 'Xoá font khỏi máy?', html: `<p>Font <b>${escHtml(name)}</b> sẽ bị xoá khỏi máy này (cả máy khác nếu đang bật ☁ đồng bộ). Chữ đang dùng font này chuyển về font có sẵn (thêm lại font thì hiện lại).</p>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '🗑 Xoá', value: 'del', danger: true }] });
   if (ok !== 'del') return;
   UF.list = UF.list.filter(x => x !== e); const ff = UF.faces.get(name); if (ff) document.fonts.delete(ff); UF.faces.delete(name);
-  try { await idbDel('ufont:' + e.id); await idbPut(UF_KEY, UF.list); } catch (err) { /* ignore */ }
+  try { await idbDel('ufont:' + e.id); await idbPut(UF_KEY, UF.list); msyChanged(); } catch (err) { /* ignore */ }
   UF.warned.add(name); if (ufNew === name) ufNew = '';
   S.frames.forEach(f => { if ((f.texts || []).some(t => t.font === name)) f.ver++; });
   ufSync(); requestRender(); toast('Đã xoá font ' + name, 2000);

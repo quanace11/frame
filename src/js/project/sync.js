@@ -132,6 +132,7 @@ async function syncRun(opt) {
     else if (out.reloaded) toast('☁ Đã lấy bản mới nhất từ máy khác', 2600);
     else if (out.copyOpen) syncConflictDialog(out.copyOpen);
     else if (out.copies) toast(`☁ Hai máy cùng sửa 1 dự án: đã giữ cả 2 bản (bản kia tên "… (từ máy khác)")`, 4200);
+    else if (out.pulledMachine && !opt.join) toast('☁ Đã nhận từ máy khác: ' + out.pulledMachine.join(', '), 2600);
     else if (!opt.quiet) toast(out.pushed || out.pulled || out.deleted ? `☁ Đồng bộ xong: gửi ${out.pushed}, nhận ${out.pulled} dự án` : '☁ Đã đồng bộ, không có gì mới');
     return out;
   } catch (e) {
@@ -265,6 +266,12 @@ async function syncOnce(cfg, out, opt) {
       } else if (await pull(r, id)) newState[id] = { l: r.updated, r: r.updated };
     }
   }
+  // ☁ per-machine things (🏷 brand kit, ⭐ fonts, 💾 my styles) ride in the same commit (machine-sync.js)
+  try {
+    const getBin = async sha => gh(cfg, '/git/blobs/' + sha, { raw: true });
+    const m = await msySync(cfg, { paths, edits, upBlob, getBin, readJson });
+    out.machine = m; if (m.pulled.length) out.pulledMachine = m.pulled;
+  } catch (e) { if (e.status) throw e; softFail('sync:machine', e); }
   await flush(); syncHeadSeen = head;
   st.items = newState; st.dels = st.dels.filter(id => { const x = rIdx.find(y => y.id === id); return x && !x.del; });
   await idbPut('sync-state', st);
