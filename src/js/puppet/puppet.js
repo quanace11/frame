@@ -177,7 +177,7 @@ function drawPuppet(ctx, pose, lip) {
   if (!S.pp || !S.pp.parts.length) return;
   const pose0 = pose; let dyn; mtCache = null;   // 🌀 bones that swing behind need the time: which frame this pose is
   if (lip && lip.eb) { pose = { ...(pose || {}) }; for (const id in lip.eb) { const ep = ppPart(id), a = lip.eb[id]; if (!ep || !a) continue; const q = pose[id] = { ...(pose[id] || {}) }; if (ep.alts && ep.alts.length) { const L = ep.alts.length; if (a >= 1) q.v = L; else if (L >= 2) q.v = 1; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 - 0.9 * a); } }
-  const lipOpen = (pid, lv) => { const mp = ppPart(pid); if (mp) { const q = { ...((pose && pose[mp.id]) || {}) }; if (mp.alts && mp.alts.length) { const v = swLipV(mp, lv); if (v) q.v = v; else delete q.v; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * lv); pose = { ...(pose || {}), [mp.id]: q }; } };
+  const lipOpen = (pid, lv) => { const mp = ppPart(pid); if (mp) { const q = { ...((pose && pose[mp.id]) || {}) }; if (mp.alts && mp.alts.length) { const v = swLipV(mp, lv); if (v) q.v = v; else delete q.v; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * dlNum(lv)); pose = { ...(pose || {}), [mp.id]: q }; } };
   if (lip && lip.pid) lipOpen(lip.pid, lip.lv);
   if (lip && lip.m) for (const id in lip.m) if (id !== lip.pid) lipOpen(id, lip.m[id]);
   if (lip && lip.mv) pose = ppApplyMv(pose, lip.mv);

@@ -65,10 +65,10 @@ const MENU_GROUPS = [
   ['Chèn', [
     ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
-    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'],
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
-    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ']]],
+    ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ'], ['srt', 'board', 'Phụ đề SRT']]],
   ['Trợ giúp', [
     ['find', 'search', 'Tìm tính năng', '/'], ['learn', 'school', 'Bài học'], ['wizard', 'rocket', 'Làm video nhanh'], ['help', 'help', 'Hướng dẫn'], ['keys', 'keyboard', 'Phím tắt & cử chỉ', '?'],
     ['install', 'install', 'Cài Frame thành app'], ['update', 'refresh', 'Kiểm tra cập nhật']]]];
@@ -133,6 +133,8 @@ async function menuRun(m) {
   else if (m === 'rigstudio') rsOpen();
   else if (m === 'motionlib') { setTool('puppet'); mxDialog(); }
   else if (m === 'fight') { setTool('puppet'); fcDialog(); }
+  else if (m === 'dialog') dlDialog();
+  else if (m === 'srt') dlSrtExport();
   else if (m === 'drawrig') dwOpenAuto();
   else if (m === 'partlib') plDialog();
   else if (m === 'kho') sdOpen('kho');

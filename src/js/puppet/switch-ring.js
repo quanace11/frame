@@ -12,7 +12,7 @@ var SW_HANDS = ['open', 'fist', 'point', 'thumb', 'peace', 'ok', 'wave', 'up'];
 function swU() { return DPR / vs; }   // drawing units per screen pixel
 function swN(p) { return 1 + ((p && p.alts) || []).filter(a => a && a.c).length; }
 function swVAt(f, id) { const q = f && f.pp && f.pp[id]; return (q && q.v) || 0; }
-function swLipV(mp, lv) { return mp.lipv ? (mp.lipv[lv >= 0.75 ? 2 : lv >= 0.25 ? 1 : 0] || 0) : Math.round(lv * mp.alts.length); }   // Nhép miệng: which picture
+function swLipV(mp, lv) { if (typeof lv === 'string') { const i = swIdx(mp, lv); if (i || (mp.asset && mp.asset.keys && mp.asset.keys[0] === lv)) return i; lv = dlNum(lv); } return mp.lipv ? (mp.lipv[lv >= 0.75 ? 2 : lv >= 0.25 ? 1 : 0] || 0) : Math.round(lv * mp.alts.length); }   // Nhép miệng: which picture
 function swMode() { return S.tool === 'puppet' && !!S.pp && !playing && !ppSetup && !HC && !ppPaint && !ppJEOn() && !skMode && !bwMode && !jgMode && !ppPathMode && !ppWalkPick && !tgPick && !ppCutMode && !ppPatchMode; }
 function swParts(rid) { return rid ? S.pp.parts.filter(p => (ppCharOf(p) || p.id) === rid && swN(p) > 1) : []; }
 function swKnobs(f) {

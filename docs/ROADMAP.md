@@ -37,7 +37,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - [x] **B3 Chuyển động phụ** (tóc, tay áo, râu lắc theo) — ✓ `puppet/secondary.js`, hàng 🎐 Lắc theo ở Thuộc tính của mảnh con, `tests/test_chuyen_dong_phu.py`.
 - [x] **C1 Hiệu ứng chiến đấu** (vệt chém, chưởng, va chạm, khói, rung).
 - [x] **C2 Biên đạo chiến đấu** (chuỗi chiêu 2 nhân vật, đánh – đỡ – phản đòn) — ✓ `puppet/fight-choreo.js`, nút 🥋 Đánh nhau… ở hàng Cử chỉ + Menu → Nhân vật, `tests/test_bien_dao_chien_dau.py`.
-- [ ] **D1–D3 Thoại + diễn xuất**: kịch bản → cảnh, nhép miệng theo âm tiếng Việt, tự đổi biểu cảm theo câu, xuất SRT.
+- [x] **D1–D3 Thoại + diễn xuất** — ✓ `audio/dialogue.js` (nút 🎭 Diễn theo lời thoại… tab 🎵, Menu → Nhân vật / Xuất → Phụ đề SRT, `tests/test_thoai_dien_xuat.py`): nhép miệng theo vần tiếng Việt từ 💬 Phụ đề, tự đổi biểu cảm theo câu (bộ 😀 đặt tên Vui/Buồn/Tức/Ngạc nhiên/Bình thường hoặc mặt ✏️ Xưởng vẽ xương), xuất .srt. Kịch bản → cảnh đã có ở 46 (🤖 Từ kịch bản ra bảng phân cảnh). Chưa có: nhận dạng giọng nói tự động (vẫn dán lời rồi app chia chữ).
 - [ ] **F1–F3 Cấu trúc phim**: Phim → Hồi → Tập → Cảnh → Shot.
 - [ ] **E1–E2 Bối cảnh + đạo cụ tương tác**.
 - [ ] **G** Quản lý dự án/asset, kiểm tra trước khi xuất, sao lưu tự động.
