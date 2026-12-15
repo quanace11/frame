@@ -86,7 +86,10 @@ async def main():
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("!document.getElementById('ecWrap')"), 'Esc closes')
         # kept after reload
-        await pg.evaluate("saveProject()"); await pg.wait_for_timeout(1200); await pg.reload(); await pg.wait_for_timeout(1500)
+        await pg.evaluate("saveProject()"); await pg.wait_for_timeout(1200); await pg.reload()
+        try: await pg.wait_for_function("window.S && S.frames && S.frames[0] && S.frames[0].ppEase && Array.isArray(S.frames[0].ppEase.c)", timeout=10000)
+        except Exception: pass
+        await pg.wait_for_timeout(500)
         ok(await pg.evaluate("S.frames[0].ppEase && Array.isArray(S.frames[0].ppEase.c)"), 'curve kept after reload')
         ok(abs(await pg.evaluate(f"{DX}(3)") - await pg.evaluate(f"{DX}(0)") - d3) < 0.5, 'same in-between pose after reload (playback = export = thumbnails)')
         print('ERR', errs); await b.close()
