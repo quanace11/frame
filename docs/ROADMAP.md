@@ -34,7 +34,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - [ ] **A3b** Lưu cả nhóm góc nhìn vào 1 hồ sơ trong 🧍 Kho.
 - [x] **B1 Thư viện chuyển động** — ✓ xong (`puppet/motion-lib.js`, `tests/test_thu_vien_chuyen_dong.py`; chiêu kiếm chỉ cử động tay, chưa có đạo cụ kiếm): 7 nhóm (Cơ bản, Hội thoại, Hài, Võ thuật, Kiếm, Khinh công, Cảm xúc) + bộ võ hiệp (đấm, đá, đỡ, né, rút kiếm, chém, đâm, nhảy, đáp, té, giật mình, run). Gộp ⭐ Chuyển động của tôi + 🎭 hành động của nhân vật vào cùng 1 hộp.
 - [x] **B2 Trộn chuyển động** (nối 2 chuyển động mượt, chồng 1 chuyển động lên 1 phần cơ thể).
-- [ ] **B3 Chuyển động phụ** (tóc, tay áo, râu lắc theo).
+- [x] **B3 Chuyển động phụ** (tóc, tay áo, râu lắc theo) — ✓ `puppet/secondary.js`, hàng 🎐 Lắc theo ở Thuộc tính của mảnh con, `tests/test_chuyen_dong_phu.py`.
 - [ ] **C1 Hiệu ứng chiến đấu** (vệt chém, chưởng, va chạm, khói, rung).
 - [ ] **C2 Biên đạo chiến đấu** (chuỗi chiêu 2 nhân vật, đánh – đỡ – phản đòn).
 - [ ] **D1–D3 Thoại + diễn xuất**: kịch bản → cảnh, nhép miệng theo âm tiếng Việt, tự đổi biểu cảm theo câu, xuất SRT.
