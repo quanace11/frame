@@ -1,4 +1,4 @@
-# Lộ trình Frame Studio (cập nhật 2026-12-14)
+# Lộ trình Frame Studio (cập nhật 2026-12-15)
 
 File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong việc nào thì đánh dấu ✓ và ghi số PR.
 
@@ -21,7 +21,7 @@ File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong vi
 7. Sau đó **brief đợt 7** (mục III-f): 57 → 64.
 8. Rồi làm tiếp **lộ trình Võ Lâm** (mục I), bắt đầu từ B1.
 
-B1 mới ở bước đọc code, chưa viết dòng nào, nên dừng ở đó và làm brief trước.
+**Tình trạng 2026-12-15:** các bước 1–8 ở trên đã xong (brief đợt 1–7 và lộ trình Võ Lâm, PR tới #234). Mục duy nhất của các brief còn mở là **43 👥 Bảng diễn viên** (phần nhiều góc nhìn đã có ở 🔄 Góc nhìn). Việc tiếp theo nằm ở **mục IV** (từ bản đánh giá 2026-12-15), làm từ trên xuống, mỗi việc 1 PR.
 
 ---
 
@@ -562,3 +562,36 @@ Những chỗ brief không khớp code, và cách làm đã chọn:
 - **5 💬 Phụ đề:** đã có **📝 Phụ đề nhanh** (`quickSubtitles`, text-camera.js): dán lời, chia theo giọng bằng `voiceSegments` (dò khoảng lặng), mỗi câu là 1 chữ `sub: true` gắn vào frame. Phụ đề từng chữ sẽ dùng lại `voiceSegments` và lưu theo thời gian (`S.audio.subs`), vẽ trong `drawFrameFx` nên có trong MP4; bản cũ vẫn chạy.
 - **6 🔀 Biến hình:** ✨ Vẽ giữa (`inbetween`, `ibResample`, `ibPairs` trong animate-tools.js) đã nội suy nét vector giữa 2 frame liền nhau, có lấy mẫu lại và xoay điểm đầu cho nét kín. Biến hình = cùng phần nội suy đó, nhưng cho người dùng chọn đúng 2 nét ở 2 frame bất kỳ. `vector/motion.js` là chuyển động mẫu (lắc, nảy…), không có nội suy 2 nét.
 - **7 🧠 Xương thông minh:** nhân vật trong 🦴 Xưởng là `RS.pcs`, bấm ✓ Xong mới thành mảnh trong dự án. Để "lưu cùng Kho nhân vật" và đi theo nhân vật (như `p.acts`, `p.sets`), dữ liệu sẽ nằm trên **mảnh gốc** `p.smart` (qua `ppPartMeta`) thay vì `S.pp.smart`; id mảnh trong `d` theo `charRid` để vẫn khớp khi thêm từ Kho. Chỗ áp dụng: `ppMats` (nơi mọi đường vẽ/chạm đều đi qua) thay vì riêng `drawPuppet`, để chạm và khung 8 chấm khớp với hình.
+
+
+---
+
+## IV. Việc từ bản đánh giá 2026-12-15
+
+Mỗi việc 1 PR, làm từ trên xuống.
+
+### Lỗi và việc dọn dẹp
+- [x] **ZIP sao lưu đủ âm thanh + video** — ✓ PR #235 (`zipMediaOut`/`zipMediaIn`, giữ id frame, bỏ chữ "gửi Claude", `tests/test_zip_am_thanh.py`).
+- [x] **Tài liệu**: tiêu đề ROADMAP, số file trong CLAUDE.md, ghi chú ZIP của 🎤 Đổi giọng — PR này.
+- [ ] **Dữ liệu theo máy đi theo ☁**: bộ nhận diện kênh, font riêng, 💾 Kiểu của tôi, video quá trình vẽ.
+- [ ] **Bớt `catch {}` rỗng** (78 chỗ): ít nhất ghi `console.warn` ở chỗ lỗi làm mất dữ liệu.
+
+### Tính năng nhỏ
+- [x] **🎥 Camera nghiêng (roll)** — PR #236 (`f.cam.r`, hàng 🎥 Nghiêng ở Thuộc tính → Frame, `tests/test_xoay_camera.py`).
+- [ ] **Kiểu hoà trộn layer** (Nhân, Phủ, Sáng hơn…).
+- [ ] **Căn thẳng / chia đều** nhiều layer.
+- [ ] **Cỡ dự án tuỳ ý** (ngoài 9:16).
+
+### Tính năng vừa
+- [ ] **43 👥 Bảng diễn viên + thư mục layer + chỉ hiện 1 layer (solo)**.
+- [ ] **Bút Bézier có tay cầm**.
+- [ ] **Trừ / giao hình** giữ lỗ.
+- [ ] **Xuất SVG, video nền trong suốt, Lottie**.
+- [ ] **Nhập PSD** đủ lớp.
+- [ ] **Rig kiểu Moho mạnh hơn**.
+
+### Tính năng lớn (cần chốt thiết kế dữ liệu với Quan trước)
+- [ ] Symbol thật (lồng nhau, có timeline riêng).
+- [ ] Tween hình dạng trực tiếp.
+- [ ] Keyframe từng thuộc tính + bảng đồ thị (graph editor).
+- [ ] Nhép miệng tự động từ giọng nói.
