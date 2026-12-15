@@ -5,7 +5,7 @@ let vpoly = null, vpMinus = false, vpLastTap = null;   // vpMinus: "Khoanh bớt
 const vpGet = id => vsel.has(id) ? vpsel.get(id) : null;
 function vpCount() { let n = 0; for (const [id, s] of vpsel) if (vsel.has(id)) n += s.size; return n; }
 // ⬛ Hình (shapes.js): pk = góc nhọn, cl = khép kín, fill = màu / chuyển màu, sh = kiểu hình. Mọi chỗ chép nét gọi vecXtra để giữ chúng.
-const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; if (st.wp) o.wp = st.wp.slice(); return o; };
+const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; if (st.wp) o.wp = st.wp.slice(); if (st.bz) o.bz = st.bz.map(q => ({ ...q })); return o; };   // bz = ✒ điểm neo + tay cầm (bez-pen.js)
 const cloneVec = v => (v || []).map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ x: q.x, y: q.y })) }));
 function strokePath(ctx, pts) {
   ctx.beginPath(); const n = pts.length; if (!n) return;
