@@ -159,7 +159,7 @@ function render() {
   if (f.pt) { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); drawParticles(c, f, S.cur, 0); c.restore(); }   // 🌧 particles
   if (S.tool === 'fx' && TABS.fx === 'look') { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); drawFocusLines(c, f, S.cur, 0); drawFilter(c, f); c.restore(); }
   pipDrawEdit(c, px);   // 📺 Hình trong hình at the red playhead (pip.js)
-  if (f.texts && f.texts.length) drawTexts(c, f, S.tool === 'fx' ? fxSel : null);
+  if (f.texts && f.texts.length) { drawTexts(c, f, S.tool === 'fx' ? fxSel : null); bbEditDraw(c, f); }
   if (S.audio && S.audio.subs) drawSubs(c, frameStartTimes()[S.cur] + 0.05);   // 💬 subtitle said at this frame
   if (S.safe) drawSafeZone(c, px);
   if (S.tool === 'fx') {
