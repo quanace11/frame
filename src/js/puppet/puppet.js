@@ -175,7 +175,7 @@ function ppPoseAt(i, tIn, wrap) {
 }
 function drawPuppet(ctx, pose, lip) {
   if (!S.pp || !S.pp.parts.length) return;
-  const pose0 = pose; let dyn;   // 🌀 bones that swing behind need the time: which frame this pose is
+  const pose0 = pose; let dyn; mtCache = null;   // 🌀 bones that swing behind need the time: which frame this pose is
   if (lip && lip.eb) { pose = { ...(pose || {}) }; for (const id in lip.eb) { const ep = ppPart(id), a = lip.eb[id]; if (!ep || !a) continue; const q = pose[id] = { ...(pose[id] || {}) }; if (ep.alts && ep.alts.length) { const L = ep.alts.length; if (a >= 1) q.v = L; else if (L >= 2) q.v = 1; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 - 0.9 * a); } }
   const lipOpen = (pid, lv) => { const mp = ppPart(pid); if (mp) { const q = { ...((pose && pose[mp.id]) || {}) }; if (mp.alts && mp.alts.length) { const v = swLipV(mp, lv); if (v) q.v = v; else delete q.v; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * lv); pose = { ...(pose || {}), [mp.id]: q }; } };
   if (lip && lip.pid) lipOpen(lip.pid, lip.lv);
@@ -195,6 +195,7 @@ function drawPuppet(ctx, pose, lip) {
     let q = pose && pose[p.id]; let im = csImg(p, ppImg(p, q));   // 🎨 màu dùng chung (char-styles.js)
     if (p.sk && dynHas(p)) { if (dyn === undefined) dyn = dynWhen(pose0); const o = dyn && dynOffsets(p, dyn, q); if (o) q = { ...(q || {}), b: { ...((q && q.b) || {}), ...o } }; } if (lip && lip.jg && !ppPgRigid(p)) im = jgWarp(p, im, lip.jg, lip) || im;   // 🫨 Rung 1 chỗ
     if (foc) cx.globalAlpha = p === foc ? 1 : 0.35;
+    if (p.mt) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
     if (p.dv) { csDrawDv(p, () => dwDrawPart(cx, p, M[p.id], q)); return; }   // ✏️ drawn in the workshop: vector lines bent by its bones
     if (p.sk && skUse(p, q) && skDrawPiece(cx, p, im, M[p.id], q)) return;   // 🦴 Xương mềm: one picture bent by its bones
     if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(cx, p, im, M, js); return; } }
@@ -605,7 +606,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {

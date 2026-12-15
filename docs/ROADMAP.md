@@ -446,7 +446,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Cách làm:** bóng = elip mờ tại vạch đất, tự nhỏ và nhạt đi khi nhân vật nhảy lên (dùng khoảng cách từ điểm thấp nhất của nhân vật tới vạch đất). Viền = vẽ cả nhân vật ra canvas tạm, làm dày hình bóng rồi tô màu, đặt phía sau. Cache theo tư thế vì làm dày hình tốn thời gian.
 - **Dữ liệu:** thuộc tính của nhân vật trong frame (để bật/tắt theo cảnh), mặc định tắt.
 
-#### 48. 💨 Vệt chuyển động cho mọi thứ
+#### 48. 💨 Vệt chuyển động cho mọi thứ — ✓ PR này (puppet/motion-trail.js, test_vet_chuyen_dong; tab Thuộc tính → 💨 Vệt cho layer hoặc 1 mảnh: Vạch tốc độ · Bóng mờ kéo dài · Nhoè theo hướng, Độ dài, "Chỉ khi chuyển động nhanh"; `p.mt` qua ppPartMeta)
 - **Kiểm tra trước:** đã có vệt lửa sau bóng (`fx/fire.js`) và vệt trong `ball-gags.js`, `look.js`. Chỉ mở rộng, không viết lại.
 - **Mục tiêu:** tay vung, chân đá, nhân vật lao đi đều có vệt kiểu hoạt hình.
 - **Giao diện:** chọn mảnh hoặc hình → "💨 Vệt": 3 kiểu (Vạch tốc độ · Bóng mờ kéo dài · Nhoè theo hướng) + độ dài. Công tắc "Chỉ hiện khi chuyển động nhanh" (mặc định bật) để không phải bật/tắt theo từng frame.
