@@ -465,7 +465,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 
 ### O. Hỗ trợ vẽ
 
-#### 51. 🪞 Vẽ đối xứng + lưới, thước, đường phối cảnh
+#### 51. 🪞 Vẽ đối xứng + lưới, thước, đường phối cảnh ✓ (`draw/draw-aids.js`, test_tro_giup_ve)
 - **Kiểm tra trước:** `draw/strokes.js` có nhắc tới mirror; xác định đã có vẽ đối xứng trực tiếp chưa.
 - **Giao diện:** 1 nút "📏 Trợ giúp vẽ" mở 4 công tắc: Đối xứng (trục dọc kéo và xoay được; vẽ bên này bên kia hiện ngay) · Lưới (cỡ ô) · Thước (kéo từ mép khung ra đường gióng, nét vẽ hút vào) · Phối cảnh 1 điểm (kéo điểm tụ; nét thẳng tự hướng về điểm tụ).
 - **Cách làm:** đường trợ giúp chỉ vẽ trên lớp giao diện, không vào ảnh, không vào video. Đối xứng: mỗi nét sinh thêm nét soi gương, cả hai nằm trong CÙNG 1 bước undo.

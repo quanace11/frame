@@ -72,6 +72,7 @@ const FEATURES = [
   { id: 'msel', e: '☑', name: 'Chọn nhiều frame', desc: 'Xoá, nhân bản, đổi thời lượng nhiều frame.', kw: 'chon nhieu frame xoa nhieu', ...fdClick('#mselBtn') },
   { id: 'pq', e: '⚡', name: 'Chất lượng xem thử', desc: 'Phát nhanh hơn trên máy yếu (½, ¼); video xuất ra vẫn đủ nét. Vạch xanh = frame đã dựng sẵn.', kw: 'chat luong xem thu nhanh giat lag cham preview quality do phan giai', run: () => pqDialog(), at: '#pqBtn' },
   { id: 'me', e: '🖐', name: 'Cá nhân hoá', desc: 'Thuận tay trái (công cụ sang phải), đường cong lực bút, giao diện sáng / tối / theo máy.', kw: 'ca nhan hoa thuan tay trai left hand luc but pressure curve giao dien sang toi light dark theme', run: () => pzDialog() },
+  { id: 'aid', e: '📏', name: 'Trợ giúp vẽ', desc: 'Trục đối xứng dời / xoay được, lưới, thước nét hút vào, phối cảnh 1 điểm tụ. Chỉ hiện khi vẽ.', kw: 'tro giup ve doi xung mirror symmetry truc luoi grid thuoc guide ruler phoi canh perspective diem tu vanishing', run: () => { if (S.tool !== 'brush' && S.tool !== 'eraser') setTool('brush'); aidPop(); } },
   { id: 'play', e: '▶', name: 'Phát thử', desc: 'Xem phim chạy.', kw: 'phat xem thu play chay', ...fdClick('#playBtn') }
 ];
 let fdMenuCache = null;

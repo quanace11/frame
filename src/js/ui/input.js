@@ -51,6 +51,7 @@ function startAction(e, isTouch) {
   if (motion) { if (motion.type === 'swing') { motion.pivot = { x: p.x, y: p.y }; motion.pv = motionVec(f.vec, motion.k, motion); requestRender(); } return; }
   if (refEdit) { action = { ...base, kind: 'refmove', last: p }; return; }
   if (floating) { if (floating.c && floatXbStart(p, base)) return; action = { ...base, kind: 'move', last: p }; $('#selbar').classList.add('peek'); return; }
+  if (aidStart(p, base)) return;   // 📏 ✋ moving the drawing aids (draw-aids.js)
   if (S.tool === 'vedit') { vecStart(p, base); return; }
   if (S.tool === 'shape') { shStart(p, base); return; }   // ⬛ Hình (shapes.js)
   if (S.layer === 'vec' && (S.tool === 'brush' || S.tool === 'eraser')) {
@@ -73,6 +74,7 @@ function startAction(e, isTouch) {
 function moveAction(e) {
   const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
   const list = evs.length ? evs : [e];
+  if (action.kind === 'aid') { aidMove(toDoc(e, action.rect)); return; }
   if (action.kind === 'stroke' && stroke) {
     for (const ev of list) strokePoint(toDoc(ev, action.rect), ev.timeStamp);
     const pr = e.getPredictedEvents ? e.getPredictedEvents() : [];
@@ -131,6 +133,7 @@ function endAction() {
   if (action.kind === 'pick') { const p = action.p; action = null; doPick(p); return; }
   if (action.kind === 'fitap') { fiEnd(); return; }
   if (action.kind === 'bbtail') { bbEnd(); return; }
+  if (action.kind === 'aid') { aidEnd(); return; }
   if (action.kind.startsWith('pip')) { pipEnd(); return; }
   if (action.kind.startsWith('gl')) { glEnd(); return; }
   if (action.kind === 'stroke') strokeEnd();
