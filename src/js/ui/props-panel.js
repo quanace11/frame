@@ -110,7 +110,8 @@ function propsFor(s) {
     { k: 'flt', label: '🌈 Màu phim', type: 'select', opts: [['', '— không —'], ...Object.entries(FLT_KINDS).map(([id, K]) => [id, K[0] + ' ' + K[1]])], get: () => f.flt || '',
       set: v => { if (v) f.flt = v; else delete f.flt; f.ver++; f.playKey = ''; queueThumbFor(f); scheduleSave(); requestRender(); } },
     trSel('tr', '🎞 Chuyển cảnh vào', 'in'), trSel('tre', '🎞 Chuyển cảnh ra', 'out'),
-    { k: 'mk', label: '🏷 Mốc', type: 'btn', get: () => (mkAt(S.cur) ? 1 : 0), text: () => (mkAt(S.cur) ? '🏷 ' + mkAt(S.cur).name : '＋ Thêm mốc'), run: () => mkEdit(S.cur) }
+    { k: 'mk', label: '🏷 Mốc', type: 'btn', get: () => (mkAt(S.cur) ? 1 : 0), text: () => (mkAt(S.cur) ? '🏷 ' + mkAt(S.cur).name : '＋ Thêm mốc'), run: () => mkEdit(S.cur) },
+    { k: 'xn', label: '📝 Ghi chú', type: 'btn', get: () => (f.xn ? 1 : 0), text: () => (f.xn ? '📝 ' + (f.xn.length > 18 ? f.xn.slice(0, 18) + '…' : f.xn) : '＋ Thêm ghi chú'), run: () => xnEdit(S.cur) }
   ], note: s.kind === 'frame' ? sdHint() : '', more: ['Thêm… (Camera, hiệu ứng, chuyển cảnh)', () => sdMore('fx', 'fx', 'cam')] });
   return out;
 }

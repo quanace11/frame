@@ -986,3 +986,15 @@ body.light #zoomBox{background:#ffffffd0}
 .xpIn{width:52px;min-height:40px;text-align:center;font-size:16px}
 .xpNote{min-height:40px;width:100%}
 .xpI,.xpT{font-size:13px}
+/* 🕘 Lịch sử thao tác + 📝 ghi chú frame (history-list.js) */
+.hlPop { width: min(340px, 92vw); padding: 8px; }
+.hlPop .hlHead { font-size: 13px; color: var(--muted); padding: 2px 4px 6px; }
+.hlPop .hlList { max-height: min(60vh, 460px); overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.hlPop .hlRow { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 42px; padding: 6px 10px; border-radius: 10px; border: 1px solid transparent; background: var(--panel2); color: var(--text); font-size: 15px; text-align: left; }
+.hlPop .hlRow.fut { opacity: .45; }
+.hlPop .hlRow.on { border-color: var(--acc, #4da3ff); }
+.hlPop .hlT { font-size: 12px; color: var(--muted); flex: none; }
+.hlPop .hlNow { font-size: 11px; color: var(--muted); text-align: center; padding: 3px 0; border-top: 1px dashed var(--line); }
+.fr .xnDot { position: absolute; right: 4px; bottom: 22px; width: 10px; height: 10px; border-radius: 50%; background: #ffd23f; box-shadow: 0 0 0 2px rgba(0,0,0,.45); pointer-events: none; }
+.xnList { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
+.xnList .xnItem { text-align: left; white-space: normal; min-height: 44px; }

@@ -4,7 +4,8 @@ const undoStack = [], redoStack = [];
 const UNDO_MAX = 400, UNDO_BYTES = (navigator.deviceMemory || 4) >= 8 ? 450e6 : (navigator.deviceMemory || 4) >= 4 ? 280e6 : 160e6;
 let undoBytes = 0;
 function vecBytes(v) { let n = 0; for (const st of v) n += st.pts.length * 24 + 64; return n; }
-function pushEntry(e) {
+function pushEntry(e, lb) {
+  if (typeof histLabel === 'function') histLabel(e, lb);   // 🕘 name + time for the history list (history-list.js)
   if (!histPushing && histT && !histCovered && histBase && !histLight(e)) { clearTimeout(histT); histCheck(true); }   // a light change made just before this pixel / line step becomes its own step first
   e.bytes = e.bytes != null && !e.multi ? e.bytes : e.add ? 0 : e.ppose ? 200 : e.multi ? e.multi.reduce((a, x) => a + (x.bytes || 0), 0) : e.vec ? vecBytes(e.before) + vecBytes(e.after) : e.before.data.length + e.after.data.length;
   undoStack.push(e); undoBytes += e.bytes;

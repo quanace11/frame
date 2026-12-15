@@ -38,7 +38,7 @@ async def main():
         await pg.click('.dlg .btns >> text=Bắt đầu vẽ'); await pg.wait_for_timeout(300)
         await pg.evaluate("(async()=>{await addFrame(); await selectFrame(0); sdOpen('props')})()"); await pg.wait_for_timeout(300)
         # 1. frame
-        check('frame: rows', await pg.evaluate(KEYS) == 'dur,cz,bb,flt,tr,tre,mk', await pg.evaluate(KEYS))
+        check('frame: rows', await pg.evaluate(KEYS) == 'dur,cz,bb,flt,tr,tre,mk,xn', await pg.evaluate(KEYS))
         await choose(pg, 'flt', 'night')
         check('frame: 🌈 màu phim set', await pg.evaluate('curFrame().flt') == 'night')
         await undo(pg)
@@ -77,7 +77,7 @@ async def main():
         check('part: Thêm… opens the Ghép panel', await pg.is_visible('#ppbar'))
         # 3. vector stroke
         await pg.evaluate("(()=>{const f=curFrame(); f.vec=f.vec||[]; f.vec.push({id:'vs1',c:'#000000',w:8,pts:[{x:200,y:300},{x:500,y:320},{x:800,y:300}]}); setTool('vedit'); vsel.clear(); vsel.add('vs1'); updVecBar(); sdOpen('props')})()"); await sync(pg)
-        check('vec: rows', await pg.evaluate(KEYS) == 'c,w,a,fill,dur,cz,bb,flt,tr,tre,mk', await pg.evaluate(KEYS))
+        check('vec: rows', await pg.evaluate(KEYS) == 'c,w,a,fill,dur,cz,bb,flt,tr,tre,mk,xn', await pg.evaluate(KEYS))
         await choose(pg, 'c', '#ff0000')
         check('vec: colour', await pg.evaluate("curFrame().vec[0].c") == '#ff0000')
         await pg.evaluate('undo()'); await pg.wait_for_timeout(300)

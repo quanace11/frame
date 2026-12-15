@@ -500,7 +500,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 
 ### Q. Quy trình
 
-#### 56. 🕘 Bảng lịch sử thao tác + ghi chú trên frame
+#### 56. 🕘 Bảng lịch sử thao tác + ghi chú trên frame — ✓ (history-list.js, test_lich_su_thao_tac; ghi chú dùng chung `f.xn` với 📋 Bảng thời gian; chạm giữ frame đã dùng cho chọn nhiều/kéo đổi chỗ nên ghi chú mở ở Thuộc tính → Frame và Menu → Xem)
 - **Kiểm tra trước:** không thấy danh sách các bước hoàn tác; `undoStack` đã có sẵn (tối đa 400 bước).
 - **Giao diện:** chạm giữ nút ↶ → danh sách các bước gần đây, mỗi dòng có tên dễ hiểu ("Vẽ nét", "Dời tay trái", "Đổi thời lượng") và giờ; chạm 1 dòng để quay về đúng lúc đó (các bước sau mờ đi, chạm lại để làm lại). Ghi chú: chạm giữ 1 frame → "📝 Ghi chú"; frame có ghi chú hiện chấm vàng; danh sách mọi ghi chú trong Menu, chạm để nhảy tới.
 - **Cách làm:** mỗi `pushEntry` thêm 1 nhãn chữ (tham số tuỳ chọn, mặc định "Chỉnh sửa") để không phải sửa hết mọi chỗ gọi ngay. Nhảy nhiều bước = gọi undo/redo đã có nhiều lần, không viết cơ chế mới. Ghi chú là field frame mới `f.note`, không hiện trong video.
