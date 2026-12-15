@@ -98,10 +98,13 @@ function mfxDust(x, o) {
 }
 // 8 tia sét: a jagged bolt that flickers
 function mfxBolt(x, o) {
-  const t = o.t | 0; if (t % 3 === 2) return; const r = aRnd(13 + (t >> 1) * 7), P = [[200 + (r() - 0.5) * 60, 0]];
+  const t = o.t | 0, off = t % 3 === 2; const r = aRnd(13 + (t >> 1) * 7), P = [[200 + (r() - 0.5) * 60, 0]];
   for (let i = 1; i <= 8; i++) P.push([200 + (r() - 0.5) * 120, i * 36]);
-  for (const [w, c] of [[22, 'rgba(120,190,255,.55)'], [11, '#bfe4ff'], [4, '#fff']]) { x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = w; x.strokeStyle = c; x.beginPath(); P.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); }
+  // flicker frame: only a faint after-image of the bolt + its glow on the ground
+  if (off) { x.globalAlpha = 0.35; }
+  for (const [w, c] of (off ? [[10, 'rgba(120,190,255,.6)']] : [[22, 'rgba(120,190,255,.55)'], [11, '#bfe4ff'], [4, '#fff']])) { x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = w; x.strokeStyle = c; x.beginPath(); P.forEach(([px, py], i) => (i ? x.lineTo(px, py) : x.moveTo(px, py))); x.stroke(); }
   mfxGlow(x, P[8][0], 290, 60, 'rgba(255,255,255,.9)', 'rgba(120,190,255,.5)');
+  x.globalAlpha = 1;
 }
 const MFX_ITEMS = {
   slash: ['Vệt chém', mfxSlash, { ...AN(6, 'whoosh'), sh: { at: 2, a: [10, 5] } }],
