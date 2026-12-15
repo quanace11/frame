@@ -32,7 +32,8 @@ async function libList(tab) {
     const id = 'scene:' + k;
     return { id, tab, name: SCENES[k][0], sub: 'Nền vẽ sẵn', wide: true, thumb: () => libCanvasUrl(id, () => { const c = makeCanvas(160, Math.round(160 * H / W)); drawScene(c.getContext('2d'), k, c.width, c.height); return c; }), use: () => libUseScene(k) };
   });
-  if (tab === 'motion') return myMoLoad().map(m => ({ id: 'motion:' + m.id, tab, name: m.name, sub: m.frames.length + ' frame', icon: '⭐', use: pt => libUseMotion(m, pt) }));
+  if (tab === 'motion') return [...myMoLoad().map(m => ({ id: 'motion:' + m.id, tab, name: m.name, sub: m.frames.length + ' frame', icon: '⭐', use: pt => libUseMotion(m, pt) })),
+    ...mxLibItems(tab)];   // 🎬 Thư viện chuyển động (motion-lib.js)
   if (tab === 'sym') return symLoad().map(m => ({ id: 'sym:' + m.id, tab, name: m.name, sub: m.n + ' frame', icon: '🎬', use: pt => libUseSym(m, pt) }));
   return [];
 }

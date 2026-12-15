@@ -47,21 +47,21 @@ function ppCurAbs(f, charId) {
   return out;
 }
 const angLerp = (a, b, t) => a + wrapRad((b - a) * DEG) / DEG * t;
-async function ppGesture(id) {
+async function ppGesture(id, o = {}) {
   if (!S.pp || !S.pp.parts.length) { toast('Cần nhân vật ghép trước — Nhập ảnh → Tách thành nhân vật ghép'); return; }
-  const G = GESTURES[id], f0 = curFrame(), ch = ppSelChar(), parts = S.pp.parts.filter(p => ppCharOf(p) === ch), byRole = r => parts.find(p => p.role === r);
+  const G = o.g || GESTURES[id], f0 = curFrame(), ch = ppSelChar(), parts = S.pp.parts.filter(p => ppCharOf(p) === ch), byRole = r => parts.find(p => p.role === r);
   if (!byRole('armR') && !byRole('armL') && !byRole('head')) { toast('Nhân vật chưa có vai trò tay/đầu — dùng ✂ Tự cắt hoặc đặt Vai trò cho mảnh', 4000); return; }
   const mir = gestMirror, mapRole = r => mir ? r.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : r, mapAng = a => mir ? 180 - a : a, sg = mir ? -1 : 1;
-  const start = ppCurAbs(f0, ch), tor = byRole('torso'), hgt = tor ? Math.max(200, tor.c.height * 2.2) : H * 0.6, dur = Math.round((+$('#ppPDur').value || 0.08) * 1000);
+  const start = ppCurAbs(f0, ch), tor = byRole('torso'), hgt = tor ? Math.max(200, tor.c.height * 2.2) : H * 0.6, dur = Math.round((o.dur || +$('#ppPDur').value || 0.08) * 1000);
   const base = ppClone(f0.pp || {}), poses = [], isKey = [];
-  const z0 = { head: 0, torso: 0, dy: 0, sh: 0, mouth: 0, sy: {} };
+  const z0 = { head: 0, torso: 0, dy: 0, dx: 0, sh: 0, mouth: 0, sy: {} };
   let prev = { a: { ...start }, ...z0 };
   const startLegs = {}; for (const r of ['legL', 'legR', 'shinL', 'shinR']) if (start[r] != null) startLegs[r] = start[r];
   const mouth = byRole('mouth');
   const mk = (st, shiv = 0) => {
     const tf = { pp: ppClone(base) }; ppApplyAbs(tf, st.a, ch);
     const add = (role, prop, v) => { const p = byRole(role); if (!p || !v) return; const q = ppQ(tf, p.id); q[prop] = (q[prop] || 0) + v; };
-    add('head', 'r', st.head * sg - shiv * 0.6); add('torso', 'r', st.torso * sg * (ppDir || 1) + shiv); add('torso', 'dy', st.dy * hgt); add('torso', 'dx', shiv * hgt * 0.002);
+    add('head', 'r', st.head * sg - shiv * 0.6); add('torso', 'r', st.torso * sg * (ppDir || 1) + shiv); add('torso', 'dy', st.dy * hgt); add('torso', 'dx', (st.dx || 0) * hgt * sg); add('torso', 'dx', shiv * hgt * 0.002);
     if (st.sh) for (const r of ['armL', 'armR']) add(r, 'dy', -st.sh * hgt);   // shoulders up (arms hang from the torso, so lift their joints)
     if (mouth && st.mouth > 0.01) { const q = ppQ(tf, mouth.id); if (mouth.alts && mouth.alts.length) { if (st.mouth > 0.5) q.v = mouth.alts.length; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * st.mouth); }
     for (const [role, v] of Object.entries(st.sy || {})) { const p = byRole(role); if (p && v !== 1) { const q = ppQ(tf, p.id); q.sy = (q.sy == null ? 1 : q.sy) * v; } }   // squash (a shin pointing away from the camera)
@@ -76,11 +76,11 @@ async function ppGesture(id) {
   };
   const shakes = [], sfxAt = []; let tick = 0;
   for (const k of G[1]) {
-    const tgt = k.back ? { a: { ...start }, ...z0 } : { a: { ...prev.a }, head: k.head ?? prev.head, torso: k.torso ?? prev.torso, dy: k.dy ?? prev.dy, sh: k.sh ?? prev.sh, mouth: k.mouth ?? prev.mouth, sy: { ...prev.sy, ...(k.sy ? Object.fromEntries(Object.entries(k.sy).map(([r, v]) => [mapRole(r), v])) : {}) } };
+    const tgt = k.back ? { a: { ...start }, ...z0 } : { a: { ...prev.a }, head: k.head ?? prev.head, torso: k.torso ?? prev.torso, dy: k.dy ?? prev.dy, dx: k.dx ?? prev.dx, sh: k.sh ?? prev.sh, mouth: k.mouth ?? prev.mouth, sy: { ...prev.sy, ...(k.sy ? Object.fromEntries(Object.entries(k.sy).map(([r, v]) => [mapRole(r), v])) : {}) } };
     if (!k.back && k.a) for (const [r, v] of Object.entries(k.a)) tgt.a[mapRole(r)] = mapAng(v);
     const seg = poses.length, sv = () => k.shiv ? k.shiv * (tick++ % 2 ? 1 : -1) : 0;
     for (let i = 1; i <= (k.n || 0); i++) {
-      const t = i / k.n, e = t * t * (3 - 2 * t), st = { a: {}, head: lerp(prev.head, tgt.head, e), torso: lerp(prev.torso, tgt.torso, e), dy: lerp(prev.dy, tgt.dy, e), sh: lerp(prev.sh, tgt.sh, e), mouth: lerp(prev.mouth, tgt.mouth, e), sy: {} };
+      const t = i / k.n, e = t * t * (3 - 2 * t), st = { a: {}, head: lerp(prev.head, tgt.head, e), torso: lerp(prev.torso, tgt.torso, e), dy: lerp(prev.dy, tgt.dy, e), dx: lerp(prev.dx, tgt.dx, e), sh: lerp(prev.sh, tgt.sh, e), mouth: lerp(prev.mouth, tgt.mouth, e), sy: {} };
       for (const r of new Set([...Object.keys(prev.sy), ...Object.keys(tgt.sy)])) st.sy[r] = lerp(prev.sy[r] ?? 1, tgt.sy[r] ?? 1, e);
       for (const r of new Set([...Object.keys(prev.a), ...Object.keys(tgt.a)])) { const a0 = prev.a[r] ?? tgt.a[r], a1 = tgt.a[r] ?? a0; st.a[r] = angLerp(a0, a1, e); }
       poses.push(mk(st, sv())); isKey.push(i === k.n);
@@ -106,6 +106,7 @@ async function ppGesture(id) {
     extra = ' + tiếng hét, rung camera'; fxSyncBar(); scheduleSave();
   }
   updateFrameUI(); toast(`Đã tạo "${G[0].replace(/^\S+\s/, '')}" — ${c} frame${extra}. Muốn chỉnh: sửa tư thế ở frame 🔑, frame giữa tự cập nhật. Bấm Phát để xem.`, 4500);
+  return c;
 }
 
 function setFocus(on) {

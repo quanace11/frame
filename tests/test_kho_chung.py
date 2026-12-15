@@ -106,7 +106,7 @@ async def main():
         # Chuyển động tab: a saved motion played on the character it is dropped on
         await pg.evaluate("(async()=>{const ch=ppSelChar(); const f0=curFrame(); await addFrame(); const f1=curFrame(); const arm=S.pp.parts.find(p=>p.role==='armR'&&ppCharOf(p)===ch); ppQ(f1,arm.id).r=60; await selectFrame(0); const ref=myMoCapture(f0,ch); myMoStore([{id:'mo1',name:'Giơ tay',frames:[myMoCapture(f0,ch,ref),myMoCapture(f1,ch,ref)]}]); myMoSync()})()"); await pg.wait_for_timeout(400)
         await pg.click('#libTabs [data-libtab=motion]'); await pg.wait_for_timeout(500)
-        check('motion tab lists it', await pg.evaluate(IDS) == ['motion:mo1'])
+        check('motion tab lists it first', (await pg.evaluate(IDS))[:1] == ['motion:mo1'])
         n0 = await pg.evaluate("S.frames.length")
         await tap(pg, 'motion:mo1')
         check('tap motion = frames made', await pg.evaluate("S.frames.length") > n0, await pg.evaluate("S.frames.length"))

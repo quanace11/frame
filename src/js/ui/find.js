@@ -44,6 +44,7 @@ const FEATURES = [
   { id: 'pose', e: '🤸', name: 'Tạo dáng', desc: 'Kéo tay chân, keyframe, lật nhân vật.', kw: 'tao dang tu the keyframe lat', ...fdPP('pose') },
   { id: 'parts', e: '🧩', name: 'Mảnh & hình của nhân vật', desc: 'Đổi hình mảnh, kho nhân vật, cắt từng bộ phận.', kw: 'manh hinh bo phan kho nhan vat cat', ...fdPP('parts') },
   { id: 'text', e: '🔤', name: 'Chữ', desc: 'Thêm chữ, phụ đề, chữ động.', kw: 'chu text phu de tieu de chu dong', ...fdFX('text', '#fxAddTxt') },
+  { id: 'motionlib', e: '🎬', name: 'Thư viện chuyển động (võ thuật, kiếm, khinh công…)', desc: 'Một hộp cho mọi chuyển động có sẵn: cơ bản, hội thoại, hài, võ thuật (đấm, đá, đỡ, né, té), kiếm (rút, chém, đâm), khinh công (nhảy, đáp, bay lướt), cảm xúc + của tôi + của nhân vật.', kw: 'thu vien chuyen dong vo thuat vo hiep kiem khinh cong dam da do ne chem dam nhay dap te run motion library martial sword', run: () => { setTool('puppet'); mxDialog(); }, at: '#mxBtn' },
   { id: 'cam', e: '🎥', name: 'Camera', desc: 'Zoom, lia máy, cận cảnh.', kw: 'camera zoom lia can canh may quay', ...fdFX('cam') },
   { id: 'zdepth', need: 1, e: '👀', name: 'Độ sâu layer (gần / xa)', desc: 'Camera lia/zoom thì layer gần chạy nhanh, layer xa chạy chậm. Kéo layer theo độ sâu.', kw: 'do sau gan xa parallax z depth camera lop', run: () => zdDialog(), at: '#zdPrev' },
   { id: 'music', e: '🎵', name: 'Nhạc nền', desc: 'Thêm nhạc cho phim.', kw: 'nhac am thanh music bai hat', ...fdFX('audio', '#fxMusicPick') },
