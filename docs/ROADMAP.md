@@ -516,7 +516,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** trong tab 🎥 Camera: công tắc "Bám theo" + chọn nhân vật hoặc mảnh (vd. đầu) + 3 mức Sát/Vừa/Lỏng. Khung camera trên hình chạy theo, có "vùng chết" ở giữa để camera không rung theo từng cử động nhỏ.
 - **Cách làm:** tính vị trí camera từ vị trí nhân vật các frame lân cận rồi làm mượt; ghi thành keyframe camera thường (sửa tay được), 1 bước undo.
 
-#### 58. 🖌 Tô bằng khoanh vùng + bút miết, bút làm mờ
+#### 58. 🖌 Tô bằng khoanh vùng + bút miết, bút làm mờ — ✓ (paint-fx.js, test_to_khoanh_miet)
 - **Giao diện:** thêm vào danh sách loại bút (`#brushBtn`): "Khoanh để tô" (vẽ 1 vòng, thả tay là tô kín bằng màu đang chọn vào lớp Màu), "Miết màu", "Làm mờ".
 - **Cách làm:** khoanh để tô dùng lại đường khoanh của công cụ Chọn vùng. Bút miết và làm mờ thay đổi pixel: phải `pushEntry` có `bytes`.
 

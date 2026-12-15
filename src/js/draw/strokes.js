@@ -24,8 +24,8 @@ const ERASERS = {
 // so 100% can reach full darkness. At op0 they look exactly as designed.
 // erasing right now? Tẩy tool, or 🧽 Tẩy while ✎ Vẽ lại mảnh. The eraser has its own size (S.eSize) and opacity.
 function isErasing() { return S.tool === 'eraser' || (S.tool === 'puppet' && ppPaint === 'erase'); }
-function opKey() { return isErasing() ? 'e:' + (ERASERS[S.eraserType] ? S.eraserType : 'hard') : (BRUSHES[S.brush] ? S.brush : 'pen'); }
-function opDefault(k) { return k.startsWith('e:') ? 1 : (BRUSHES[k].op0 || BRUSHES[k].alpha || 1); }
+function opKey() { return isErasing() ? 'e:' + (ERASERS[S.eraserType] ? S.eraserType : 'hard') : (BRUSHES[S.brush] ? S.brush : typeof PFX !== 'undefined' && PFX[S.brush] ? 'x:' + S.brush : 'pen'); }
+function opDefault(k) { return k.startsWith('e:') ? 1 : k.startsWith('x:') ? (k === 'x:lfill' ? 1 : 0.6) : (BRUSHES[k].op0 || BRUSHES[k].alpha || 1); }
 function curOp() { const k = opKey(), v = (S.brushOp || {})[k]; return clamp(v != null ? v : opDefault(k), 0.05, 1); }
 function setOp(v) { S.brushOp = S.brushOp || {}; S.brushOp[opKey()] = clamp(Math.round(v * 100) / 100, 0.05, 1); syncSizeOp(); saveSettings(); }
 const SIZE_MAX = 150;   // the size slider is not linear: the left half covers 1–38 so thin lines are easy to set
@@ -217,6 +217,7 @@ function strokeBegin(p, t) {
   const o = activeObj(), erase = S.tool === 'eraser', B = brushOf(S.tool);
   const isCol = S.layer === 'col' && o.kind === 'char';
   t = t != null ? t : performance.now();
+  if (!erase && S.tool === 'brush' && PFX[S.brush]) { pfBegin(p, t, o, isCol); return; }   // 🖌 Khoanh để tô / Miết màu / Làm mờ (paint-fx.js)
   stroke = { t: targetOf(o), o, cv: isCol ? colOf(o, true) : o.canvas, col: isCol, erase, B, pred: null,
     bbox: [Infinity, Infinity, -Infinity, -Infinity], dirty: [0, 0, W, H], full: true, opacity: erase || B.kind !== 'dab' ? curOp() : Math.min(1, curOp() / (B.op0 || 1)),
     raw: [{ ...p, t }], shape: !erase && S.shapeMode ? S.shapeMode : null, hold: { x: p.x, y: p.y }, clip: !erase && !!S.clipIn, aidPersp: aidPerspOn(erase) };
@@ -228,7 +229,8 @@ function strokeBegin(p, t) {
 }
 function strokePoint(raw, t) {
   raw = aidPt(stroke, snapPoint(raw)); t = t != null ? t : performance.now();
-  const st = stroke; st.raw.push({ ...raw, t });
+  const st = stroke; if (st.pfx) { pfPoint(raw, t); return; }
+  st.raw.push({ ...raw, t });
   if (st.shape) { if (!st.locked) { st.end = raw; shapeRedraw(); } }
   else {
     strokeFeed(raw, t);
@@ -292,7 +294,7 @@ function quickShape(st) {
 }
 // predicted pointer positions: drawn on screen only (never saved) to hide input latency
 function drawStrokePred(c) {
-  const st = stroke; if (!st || !st.pred || !st.pred.length || st.erase || st.shape || st.eng2 || st.clip) return;
+  const st = stroke; if (!st || !st.eng || !st.pred || !st.pred.length || st.erase || st.shape || st.eng2 || st.clip) return;
   const B = st.B, pts = st.eng.E.pts, n = pts.length;
   if (B.kind !== 'line' || B.grain || st.opacity < 1 || S.smooth > 0.35 || n < 2) return;
   const a = pts[n - 2], b = pts[n - 1];
@@ -331,6 +333,7 @@ function rectFromBox(b, pad = 0) {
 }
 function strokeEnd() {
   if (!stroke) return;
+  if (stroke.pfx) { pfEnd(); return; }
   clearTimeout(stroke.holdT);
   if (stroke.shape && !stroke.shapeDone) shapeRedraw();
   if (!stroke.shapeDone) { stroke.eng.end(); if (stroke.eng2) stroke.eng2.end(); }
