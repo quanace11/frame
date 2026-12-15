@@ -44,7 +44,7 @@ function helpHtml() {
 <li><b>Phím tắt</b>: bấm <b>?</b> (hoặc ☰ Menu → ⌨ Phím tắt) để xem hết. Hay dùng: , . = frame trước/sau · D = nhân bản frame · N = frame trống · Space = phát · [ ] = cỡ bút · K = keyframe · chạm 2/3/4 ngón = hoàn tác / làm lại / phát.</li>
 <li>Làm chuyển động nhanh: <b>Nhân bản frame</b> → <b>Chọn vùng</b> khoanh tay/đầu → kéo, chỉnh <b>Xoay/Cỡ</b> → <b>Xong</b>.</li>
 <li>Khung giữ lâu (punchline): đặt <b>Thời lượng frame</b> 2–3 giây.</li>
-<li><b>Menu → Xuất ZIP</b> rồi gửi cho Claude dựng video. Bài tự lưu trên máy này, nhưng nên xuất ZIP để sao lưu.</li>
+<li><b>🎬 Xuất video</b> để ra file MP4. Bài tự lưu trên máy này, nhưng nên <b>Menu → Tệp → Lưu ra ZIP</b> để sao lưu (có cả âm thanh).</li>
 </ul>`;
 }
 /* Menu chia nhóm theo docs/ui-rules.md mục 6: Tệp · Sửa · Xem · Chèn · Nhân vật · Xuất · Trợ giúp.
@@ -54,7 +54,7 @@ function helpHtml() {
 const MENU_GROUPS = [
   ['Tệp', [
     ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
-    ['tpl', 'template', 'Dự án mới từ mẫu'], ['script', 'template', 'Từ kịch bản ra phân cảnh'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (gửi Claude)', '', 'p'],
+    ['tpl', 'template', 'Dự án mới từ mẫu'], ['script', 'template', 'Từ kịch bản ra phân cảnh'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (sao lưu)', '', 'p'],
     ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['assets', 'parts', 'Tài nguyên dự án'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy']]],
   ['Sửa', [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['hlist', 'undo', 'Lịch sử thao tác'], ['fxclear', 'broom', 'Gỡ hiệu ứng'], ['beatcuts', 'film', 'Xếp cảnh theo nhịp nhạc'], ['slo', 'film', 'Quay chậm / tua nhanh'], ['rplall', 'refresh', 'Thay hàng loạt'],
