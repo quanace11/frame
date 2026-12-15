@@ -16,6 +16,7 @@ const FXC_KINDS = [
   ['fire', '🔥 Vệt lửa', f => !!f.fire, f => { delete f.fire; }],
   ['pt', '🌧 Hạt', f => !!f.pt, f => { delete f.pt; }],
   ['bb', '🌫 Mờ nền', f => !!f.bb, f => { delete f.bb; }],
+  ['cw', '🏟 Đám đông', f => !!(f.cw && f.cw.length), f => { delete f.cw; }],
   ['ig', '📊 Đồ hoạ thông tin', f => !!(f.ig && f.ig.length), f => { delete f.ig; }],
   ['pan', '🌄 Nền dài', f => !!f.pan, f => { delete f.pan; }],
   ['ce', '🎨 Màu nhân vật (nhuộm, mờ, sáng)', f => Object.values(f.pp || {}).some(q => q && q.ce), f => { for (const id in f.pp || {}) if (f.pp[id] && f.pp[id].ce) { const q = { ...f.pp[id] }; delete q.ce; f.pp[id] = q; } }],

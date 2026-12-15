@@ -215,7 +215,8 @@ function fingerActs(e) {
   // the 8 handles + rotate knob of a ⬚ box stick out past the picture: a finger on them works the box instead of panning
   if (floating) { const k = floating.c && xbHit(floatXbox(), p, true); return !!k && k !== 'in'; }
   if (HC && S.tool === 'puppet') return !!hcHitJoint(p);
-  if (PHY && S.tool === 'puppet') return true;   // ⚙ Thả rơi: a finger drags the arrow / ground
+  if (PHY && S.tool === 'puppet') return true;
+  if (CW.pick && S.tool === 'puppet') return true;   // 🏟 Đám đông: a finger drags the box   // ⚙ Thả rơi: a finger drags the arrow / ground
   if (plPin && S.tool === 'puppet') return true;   // 📍 Kho bộ phận: a finger tap places the part
   if (ppSetup) { if (ppSetup.stage === 'paint') return false; const tol = 24 * DPR / vs; return RJ.some(j => Math.hypot(ppSetup.J[j].x - p.x, ppSetup.J[j].y - p.y) <= tol); }
   if (S.tool === 'fx') {

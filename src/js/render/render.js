@@ -112,7 +112,8 @@ function render() {
   if (floating && floatPlace() === 'bottom') { if (floating.bc) drawFloating(c, floating.bc); if (floating.cc) drawFloating(c, floating.cc); drawFloating(c); }
   else if (S.showBg && bg && bg.canvas) { if (floating || (S.layer === 'bg' && S.tool !== 'fx')) c.drawImage(stroke && stroke.t.type === 'bg' ? work : bg.canvas, 0, 0); else drawBgImg(c, S.cur, bg.canvas); }
   drawSpeedLines(c, f, S.cur);
-  if (f.gl && !(S.layer === 'bg' && S.tool !== 'fx')) glEditBack(c, f);   // ✨ light from a door at full strength, under the character layers (not while drawing on the background)
+  if (f.gl && !(S.layer === 'bg' && S.tool !== 'fx')) glEditBack(c, f);
+  if (f.cw) cwDraw(c, f, S.cur);   // 🏟 Đám đông (crowd.js)   // ✨ light from a door at full strength, under the character layers (not while drawing on the background)
   if (floating && floating.bc && floatPlace() !== 'bottom') drawFloating(c, floating.bc);
   if (floating && floatPlace() === 'bg') { if (floating.cc) drawFloating(c, floating.cc); drawFloating(c); }
   if (floating && floatPlace() === 'bottom' && S.showBg && bg && bg.canvas) c.drawImage(stroke && stroke.t.type === 'bg' ? work : bg.canvas, 0, 0); // bottom: picture was drawn first (below), background drawing goes over it
