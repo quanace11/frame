@@ -244,7 +244,7 @@ function brushPreview(cv, B, erase) {
 }
 function updBrushBtn() {
   const el = $('#brushName'); if (!el) return;
-  el.textContent = S.tool === 'eraser' ? (ERASERS[S.eraserType] || ERASERS.hard).name : (BRUSHES[S.brush] || BRUSHES.pen).name;
+  el.textContent = S.tool === 'eraser' ? (ERASERS[S.eraserType] || ERASERS.hard).name : (BRUSHES[S.brush] || PFX[S.brush] || BRUSHES.pen).name;
 }
 function brushPop() {
   const btn = $('#brushBtn');
@@ -253,6 +253,8 @@ function brushPop() {
   const d = openPop(btn, `
     <div class="cp-lbl">Loại bút</div>
     <div class="br-grid">${Object.entries(BRUSHES).map(([k, o]) => card(k, o, 'b')).join('')}</div>
+    <div class="cp-lbl">Tô &amp; làm mờ</div>
+    <div class="br-grid">${Object.entries(PFX).map(([k, o]) => card(k, o, 'b')).join('')}</div>
     <div class="cp-lbl">Kiểu tẩy</div>
     <div class="br-grid">${Object.entries(ERASERS).map(([k, o]) => card(k, o, 'e')).join('')}</div>
     <div class="br-tip"></div>
@@ -269,11 +271,11 @@ function brushPop() {
     const isE = S.tool === 'eraser';
     d.querySelectorAll('[data-b]').forEach(b => b.classList.toggle('on', !isE && b.dataset.b === S.brush));
     d.querySelectorAll('[data-e]').forEach(b => b.classList.toggle('on', isE && b.dataset.e === S.eraserType));
-    tip.textContent = isE ? (ERASERS[S.eraserType] || ERASERS.hard).tip : (BRUSHES[S.brush] || BRUSHES.pen).tip;
-    d.querySelector('.bp-opfor').textContent = '(' + (isE ? (ERASERS[S.eraserType] || ERASERS.hard).name : (BRUSHES[S.brush] || BRUSHES.pen).name).toLowerCase() + ')';
+    tip.textContent = isE ? (ERASERS[S.eraserType] || ERASERS.hard).tip : (BRUSHES[S.brush] || PFX[S.brush] || BRUSHES.pen).tip;
+    d.querySelector('.bp-opfor').textContent = '(' + (isE ? (ERASERS[S.eraserType] || ERASERS.hard).name : (BRUSHES[S.brush] || PFX[S.brush] || BRUSHES.pen).name).toLowerCase() + ')';
     updBrushBtn(); syncSizeOp();
   }
-  d.querySelectorAll('[data-b]').forEach(b => { brushPreview(b.querySelector('canvas'), BRUSHES[b.dataset.b], false);
+  d.querySelectorAll('[data-b]').forEach(b => { if (PFX[b.dataset.b]) pfxPreview(b.querySelector('canvas'), b.dataset.b); else brushPreview(b.querySelector('canvas'), BRUSHES[b.dataset.b], false);
     b.addEventListener('click', () => { S.brush = b.dataset.b; saveSettings(); if (S.tool !== 'brush') setTool('brush'); sync(); }); });
   d.querySelectorAll('[data-e]').forEach(b => { brushPreview(b.querySelector('canvas'), BRUSHES[ERASERS[b.dataset.e].base], true);
     b.addEventListener('click', () => { S.eraserType = b.dataset.e; saveSettings(); if (S.tool !== 'eraser') setTool('eraser'); sync(); }); });
