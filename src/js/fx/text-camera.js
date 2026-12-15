@@ -281,7 +281,7 @@ async function fxAskText(init) {
 }
 async function fxAddText() {
   const str = await fxAskText(''); if (!str) return;
-  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0, ...(ufNew ? { font: ufNew } : {}) }; bbInit(t);
+  const cam = camEdit(S.cur), t = { id: newId(), str, x: cam.x, y: cam.y - H / (cam.z * 5), size: fxNewStyle === 'caption' ? 64 : 110, color: '#ffe14d', style: fxNewStyle, rot: fxNewStyle === 'comic' ? -6 : 0, ...(ufNew ? { font: ufNew } : {}), ...msTextNext() }; bbInit(t);
   fxEdit(f => { f.texts = f.texts || []; f.texts.push(t); }); fxSel = t.id; fxSyncBar();
 }
 /* --- quick subtitles: paste the script, lines are timed to the voice track (or spread evenly) --- */
