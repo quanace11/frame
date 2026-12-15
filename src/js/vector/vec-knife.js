@@ -2,8 +2,9 @@
 // ✂ S.vdm = 'knife': vạch 1 đường qua nét → nét tách ở mọi chỗ giao (nét đang chọn, không chọn thì mọi nét). Mảnh đầu giữ id,
 //   mảnh sau id mới; hình kín bị cắt thành nét hở (bỏ tô, như tẩy); 🖌 độ dày st.wp được chia đúng theo chiều dài mỗi mảnh.
 // 🔗 S.vdm = 'join': kéo từ đầu nét này tới đầu nét kia (🧲 hút vào đầu nét gần nhất) → 1 nét; 2 đầu của cùng 1 nét = khép kín.
-// ⊕ vkUnion: ≥ 2 hình kín đang chọn chồng nhau → 1 hình (vẽ ra ảnh tạm rồi lấy đường viền ngoài `dwContours`, nên hình tự cắt
-//   chính nó cũng được); không chồng nhau thì báo, lỗ bên trong được lấp (bản 1). Kiểu (màu, viền, tô) theo hình nằm dưới cùng.
+// ⊕ vkUnion / ⊖ ⊗ vkBool (nút #vkBool ◐ Trừ / Giao): ≥ 2 hình kín đang chọn → vẽ ra ảnh tạm (gộp / khoét / giữ phần chung) rồi lấy
+//   viền `dwContours`: mỗi vùng ngoài = 1 hình, lỗ giữ lại trong pts + `hs` (tô evenodd); gộp mà không chồng nhau thì báo.
+//   Kiểu (màu, viền, tô) theo hình nằm dưới cùng.
 // 〰 vkReducePop: thanh kéo bớt điểm (RDP) cho nét đang chọn, xem thử ngay; đóng bảng = 1 bước undo.
 // Mọi thao tác = 1 bước undo `pushVecUndo`.
 
@@ -21,6 +22,11 @@ function vkWpSlice(wp, t0, t1, L) {
 }
 // tách 1 nét theo đường dao a→b; trả null nếu không giao
 function vkCutStroke(st, a, b) {
+  if (vecHs(st)) {   // ◐ hình có lỗ: cắt từng viền như 1 hình kín riêng, viền không trúng dao thành nét kín không tô
+    const res = vecLoopsOf(st).map((L, k) => { const q = { ...st, id: k ? newId() : st.id, pts: L }; delete q.hs; return [q, vkCutStroke(q, a, b)]; });
+    if (!res.some(r => r[1])) return null;
+    return res.flatMap(([q, r]) => { if (r) return r; const o = { ...q }; delete o.fill; delete o.sh; return [o]; });
+  }
   const cl = !!(st.cl && st.pts.length > 2), P = cl ? [...st.pts, st.pts[0]] : st.pts, c = cumLen(P), L = c[c.length - 1] || 1, X = [];
   for (let i = 0; i < P.length - 1; i++) { const h = vkSegX(P[i], P[i + 1], a, b); if (h) X.push({ i, t: h.t, s: c[i] + (c[i + 1] - c[i]) * h.t }); }
   if (!X.length) return null;
@@ -137,31 +143,51 @@ function vkOverlay(c, f, px) {
 
 /* ----- ⊕ Gộp hình ----- */
 const vkIsShape = st => !!(st.cl && st.pts.length > 2);
-function vkUnion() {
+// ◐ phép hình trên ảnh tạm: union = mọi hình, sub = hình dưới cùng trừ các hình trên, int = phần chung của mọi hình.
+// Kết quả giữ lỗ: mỗi vùng ngoài = 1 hình, lỗ của nó nối vào pts + `hs` (vecHs trong vector.js, tô evenodd).
+const VK_OPS = { union: ['⊕', 'Gộp'], sub: ['⊖', 'Trừ'], int: ['⊗', 'Giao'] };
+function vkBool(op) {
   const f = curFrame(), sel = f.vec.filter(st => vsel.has(st.id));
-  const shapes = sel.filter(vkIsShape);
-  if (shapes.length < 2) { toast('⊕ Chọn ít nhất 2 hình kín (dùng chế độ Cả nét để chạm chọn nhiều)'); return false; }
+  const shapes = sel.filter(vkIsShape), [ic, nm] = VK_OPS[op];
+  if (shapes.length < 2) { toast(ic + ' Chọn ít nhất 2 hình kín (dùng chế độ Cả nét để chạm chọn nhiều)'); return false; }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const st of shapes) for (const q of st.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
   const s = Math.min(4, 900 / Math.max(1, x1 - x0, y1 - y0)), pad = 3, w = Math.ceil((x1 - x0) * s) + pad * 2, h = Math.ceil((y1 - y0) * s) + pad * 2;
   const cv = makeCanvas(w, h), g = cv.getContext('2d'); g.setTransform(s, 0, 0, s, pad - x0 * s, pad - y0 * s); g.fillStyle = '#000';
-  for (const st of shapes) { vecPath(g, st); g.fill('nonzero'); }
+  shapes.forEach((st, k) => {
+    g.globalCompositeOperation = !k || op === 'union' ? 'source-over' : op === 'sub' ? 'destination-out' : 'destination-in';
+    vecPath(g, st); g.fill(vecHs(st) ? 'evenodd' : 'nonzero');
+  });
   const d = g.getImageData(0, 0, w, h).data, m = new Uint8Array(w * h); for (let i = 0; i < m.length; i++) m[i] = d[i * 4 + 3] > 127 ? 1 : 0;
   const area = L => { let a = 0; for (let i = 0, j = L.length - 1; i < L.length; j = i++) a += (L[j].x + L[i].x) * (L[j].y - L[i].y); return a / 2; };
   const loops = dwContours(m, w, h).filter(L => L.length > 4 && Math.abs(area(L)) > 4);
-  const outer = loops.filter(L => !loops.some(M => M !== L && Math.abs(area(M)) > Math.abs(area(L)) && pip(L[0], M)));
-  if (outer.length !== 1) { toast(outer.length > 1 ? 'Các hình không chồng lên nhau nên không gộp được' : 'Không gộp được các hình này'); return false; }
-  const holes = loops.length - 1;
-  const pts = dwSimplify(outer[0], 0.7).map(q => ({ x: Math.round(((q.x - pad) / s + x0) * 10) / 10, y: Math.round(((q.y - pad) / s + y0) * 10) / 10 }));
-  if (pts.length > 2 && Math.hypot(pts[0].x - pts[pts.length - 1].x, pts[0].y - pts[pts.length - 1].y) < 0.5) pts.pop();
-  const before = cloneVec(f.vec), bottom = f.vec.find(st => shapes.includes(st)), ids = new Set(shapes.map(st => st.id));
-  const st = { ...bottom, id: bottom.id, pts, pk: 1, cl: 1 }; delete st.wp; delete st.sh;
-  if (!st.fill && !(st.w > 0)) st.w = 3;
-  f.vec = f.vec.filter(q => !ids.has(q.id) || q === bottom).map(q => q === bottom ? st : q);
-  vsel.clear(); vsel.add(st.id);
+  const depth = L => loops.filter(M => M !== L && Math.abs(area(M)) > Math.abs(area(L)) && pip(L[0], M)).length;
+  const D = loops.map(depth), outer = loops.filter((L, i) => D[i] % 2 === 0);
+  if (!outer.length) { toast(op === 'int' ? '⊗ Các hình không có phần chung' : '⊖ Trừ xong không còn gì: hình trên che kín hình dưới'); return false; }
+  if (op === 'union' && outer.length > 1) { toast('Các hình không chồng lên nhau nên không gộp được'); return false; }
+  const toDoc = L => { const P = dwSimplify(L, 0.7).map(q => ({ x: Math.round(((q.x - pad) / s + x0) * 10) / 10, y: Math.round(((q.y - pad) / s + y0) * 10) / 10 })); if (P.length > 2 && Math.hypot(P[0].x - P[P.length - 1].x, P[0].y - P[P.length - 1].y) < 0.5) P.pop(); return P; };
+  const bottom = f.vec.find(st => shapes.includes(st)), ids = new Set(shapes.map(st => st.id)), before = cloneVec(f.vec);
+  let nh = 0;
+  const made = outer.map((O, k) => {
+    const io = loops.indexOf(O), holes = loops.filter((L, i) => D[i] === D[io] + 1 && pip(L[0], O)).map(toDoc).filter(L => L.length > 2);
+    const pts = toDoc(O), hs = []; for (const L of holes) { hs.push(pts.length); pts.push(...L); } nh += holes.length;
+    const st = { ...bottom, id: k ? newId() : bottom.id, pts, pk: 1, cl: 1 }; delete st.wp; delete st.sh; delete st.bz; delete st.hs;
+    if (hs.length) st.hs = hs;
+    if (!st.fill && !(st.w > 0)) st.w = 3;
+    return st;
+  });
+  f.vec = f.vec.flatMap(q => (q === bottom ? made : ids.has(q.id) ? [] : [q]));
+  vsel.clear(); for (const st of made) vsel.add(st.id);
   pushVecUndo(f, before); markEdited(f); updVecBar(); requestRender();
-  toast(`⊕ Đã gộp ${shapes.length} hình thành 1` + (holes > 0 ? ' (lỗ bên trong đã được lấp)' : ''));
+  toast(`${ic} Đã ${nm.toLowerCase()} ${shapes.length} hình` + (made.length > 1 ? ` → ${made.length} hình` : '') + (nh ? ` (giữ ${nh} lỗ)` : ''));
   return true;
+}
+const vkUnion = () => vkBool('union');
+function vkBoolPop() {
+  const d = openPop($('#vkBool'), '<div class="cp-lbl">Cắt / ghép hình kín đang chọn</div><div class="shRow">'
+    + '<button class="chip" data-vkb="sub" title="Hình nằm dưới cùng bị các hình trên khoét đi">⊖ Trừ</button>'
+    + '<button class="chip" data-vkb="int" title="Chỉ giữ phần các hình chồng lên nhau">⊗ Giao</button></div>');
+  d.querySelectorAll('[data-vkb]').forEach(b => b.addEventListener('click', () => { closePop(); vkBool(b.dataset.vkb); }));
 }
 
 /* ----- 〰 Bớt điểm (thanh kéo, xem thử ngay) ----- */
@@ -191,4 +217,5 @@ function vkReducePop(btn) {
   d._onClose = () => { if (+r.value) { pushVecUndo(f, before); markEdited(f); updVecBar(); } };
 }
 $('#vkUnion').addEventListener('click', vkUnion);
+$('#vkBool').addEventListener('click', vkBoolPop);
 $('#vkReduce').addEventListener('click', e => vkReducePop(e.currentTarget));
