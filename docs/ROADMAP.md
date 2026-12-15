@@ -42,7 +42,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - [x] **E1–E2 Bối cảnh + đạo cụ tương tác** — ✓ `assets/props.js` (Kho → Hình → 🗡 Đạo cụ, Menu → Chèn → Đạo cụ + bối cảnh, `tests/test_dao_cu.py`): 13 đạo cụ vẽ bằng code (kiếm, đao, gậy, quạt, chén trà, bình rượu, đèn lồng, cuộn giấy, bàn, ghế đẩu, tảng đá, bụi tre, bảng gỗ); thả lên nhân vật = cầm trong tay gần nhất; Thuộc tính → 🤲 Cầm bằng / ⬇ Thả rơi / ✋ Buông tại chỗ (1 bước hoàn tác). Bối cảnh = đạo cụ lớn làm layer + 🎥 Độ sâu để đưa ra tiền cảnh. Chưa có: ném theo đường bay (dùng ⚙ Thả rơi sau khi buông).
 - [x] **G Quản lý dự án/asset, kiểm tra trước khi xuất, sao lưu tự động** — ✓ `project/assets.js` (Menu → Tệp → 📦 Tài nguyên dự án, `tests/test_tai_nguyen.py`): liệt kê layer/nhân vật (số mảnh, số frame hiện), nền, nền dài, âm thanh, video, font riêng; 🧹 Dọn thứ không dùng (1 bước hoàn tác), 📍 Tới layer, 🕘 Sao lưu ngay + Bản trước, tóm tắt ✅ Kiểm tra trước khi xuất. Kiểm tra trước khi xuất (✅ preflight) và sao lưu tự động 10 phút (🕘 history) đã có từ trước.
 - [x] **H** Xuất 24/25/60 fps, 4K, từng cảnh / hàng loạt, xuất tiếp khi bị ngắt. (`export/quality.js`: hàng Khung/giây + Độ nét trong hộp Xuất video; Menu → Xuất → Xuất từng cảnh, nhớ cảnh đã xong. 2K/4K phóng mượt từ cỡ dự án, cần ⚡ Xuất nhanh.)
-- [ ] **5 xưởng**: biểu cảm hài, biến dạng hài (có giới hạn), hiệu ứng võ thuật mẫu, đạo diễn (cỡ cảnh/bố cục), âm thanh hài.
+- [x] **5 xưởng**: biểu cảm hài, biến dạng hài (có giới hạn), hiệu ứng võ thuật mẫu, đạo diễn (cỡ cảnh/bố cục), âm thanh hài. (😜 `assets/gag-face.js`, 🤪 `puppet/gag-deform.js`, 🎬 `fx/director.js`, 🤡 `fx/gag-sound.js`; ⚔ võ thuật mẫu = C1 ⚔ Kho → Võ thuật + C2 🥋 Biên đạo chiến đấu. `tests/test_xuong_hai.py`)
 
 ---
 
