@@ -1052,3 +1052,9 @@ body.light #zoomBox{background:#ffffffd0}
 .mxCard.on { border-color: var(--accent, #ffb020); box-shadow: 0 0 0 2px var(--accent, #ffb020) inset; }
 .mxAdd { border-style: dashed; }
 @media (orientation: portrait) { .mxMain { flex-direction: column; align-items: stretch; } .mxPrev { width: 120px; flex-basis: auto; align-self: center; } }
+/* 🎭 Thoại + diễn xuất (dialogue.js) */
+.dlRows{display:flex;flex-direction:column;gap:6px;max-height:40vh;overflow:auto;margin-top:8px}
+.dlRow{display:flex;gap:8px;align-items:center}
+.dlRow .dlT{font-variant-numeric:tabular-nums;color:var(--muted,#999);min-width:44px}
+.dlRow .dlS{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dlRow select{min-height:40px}
