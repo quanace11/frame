@@ -928,3 +928,26 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 #ufRow { flex-wrap: wrap; }
 #ufRow .ufc span { opacity: .8; font-weight: 400; }
 #ufRow .miss { color: #ffd23f; }
+
+/* 🖐 Cá nhân hoá (personalize.js): thuận tay trái + giao diện sáng */
+body.lefty #app{grid-template-columns:1fr auto;grid-template-areas:"top rail" "stage rail" "tl tl"}
+body.lefty #rail{border-right:0;border-left:1px solid var(--line)}
+@media (orientation:landscape){
+  body.lefty #app{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"top rail" "stage rail" "tl rail"}
+  body.lefty #lyrPanel{right:auto!important;left:10px!important}
+  body.lefty #zoomBox{right:auto!important;left:10px}
+}
+@media (min-width:1100px) and (orientation:landscape){
+  body.lefty #ppbar{right:auto!important;left:10px!important}
+  body.lefty #lyrPanel{left:auto!important;right:10px!important}
+}
+body.light{--bg:#f2f3f6;--panel:#ffffff;--panel2:#eceef3;--line:#cfd3dc;--text:#1c1e24;--muted:#5b6070;--accent:#e08e00;--accent-ink:#ffffff;--danger:#d92d45}
+body.light #stage{background:#dcdfe5}
+body.light #zoomBox{background:#ffffffd0}
+.pzSec{margin:4px 0 12px}
+.pzSec > b{display:block;margin-bottom:4px}
+.pzWrap{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-top:6px}
+#pzCurve{width:220px;height:220px;display:block;border-radius:10px;touch-action:none;cursor:pointer}
+#pzStrip{width:220px;height:30px;display:block;margin-top:4px}
+.pzPadBox{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}
+#pzPad{width:100%;height:190px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);touch-action:none}

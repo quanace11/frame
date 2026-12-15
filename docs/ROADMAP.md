@@ -342,7 +342,7 @@ G (diễn hoạt nhanh): 27 → 28 → 29.  H (vẽ): 30 → 31 → 32 → 33.  
 - **Giao diện:** nút nhỏ cạnh Phát: "Đủ nét · Nhanh (½) · Rất nhanh (¼)". Trên thước thời gian có vạch xanh mảnh ở các frame đã dựng sẵn trong bộ nhớ. Tuỳ chọn "Tự hạ chất lượng khi phát bị chậm".
 - **Cách làm:** chỉ đổi cỡ canvas xem thử; xuất video LUÔN dùng đủ độ phân giải. Khoá cache phải gồm cả mức chất lượng.
 
-#### 36. 🖐 Cá nhân hoá: thuận tay trái, đường cong lực bút, giao diện sáng
+#### 36. 🖐 Cá nhân hoá: thuận tay trái, đường cong lực bút, giao diện sáng — ✓ PR này (ui/personalize.js, test_ca_nhan_hoa; Menu → Cài đặt → 🖐, localStorage `fs-me`)
 - **Kiểm tra trước:** các kết quả "tay trái" tôi thấy đều là bộ phận nhân vật, không phải cài đặt giao diện.
 - **Giao diện:** trong Cài đặt: "Thuận tay: Phải / Trái" (đảo vị trí thanh công cụ và bảng) · "Lực bút": ô vuông có đường cong kéo được + vùng vẽ thử · "Giao diện: Tối / Sáng / Theo máy".
 - **Cách làm:** thuận tay = 1 class trên `<body>` + CSS đảo hướng. Giao diện sáng = đổi bộ biến CSS (`--panel2`, `--line`, `--text`, `--accent`…); rà các màu viết cứng trong `style="…"` của JS. Lưu vào settings qua cơ chế `GS_KEYS` đang có.
