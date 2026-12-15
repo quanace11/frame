@@ -226,7 +226,7 @@ function camBadges() {
     ck.title = g.cam ? 'Camera key ở frame này' : 'Vẫn đang zoom (giữ từ camera key trước)';
   });
 }
-function fxSyncBar() { updateWaves(); lgSync(); camBadges(); trBadges(); trSyncBar(); ghostSync(); lookSync();
+function fxSyncBar() { igSync(); updateWaves(); lgSync(); camBadges(); trBadges(); trSyncBar(); ghostSync(); lookSync();
   const bar = $('#fxbar'), show = S.tool === 'fx' && !panelHidden.fx; bar.hidden = !show; updPanelPill(); if (!show) return;
   const f = curFrame(), t = (f.texts || []).find(x => x.id === fxSel);
   ['#fxEditTxt', '#fxSize', '#fxRot', '#fxDelTxt', '#fxKeep', '#fxColorTxt', '#txIn', '#txLp', '#txOut', '#txPrev'].forEach(id => $(id).disabled = !t);

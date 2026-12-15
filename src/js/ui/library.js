@@ -25,6 +25,7 @@ async function libList(tab) {
       const id = `asset:${cat}:${key}`;
       L.push({ id, tab, name: it[0], sub: C.name, thumb: () => libCanvasUrl(id, () => assetRender(cat, key, 144 / Math.max(C.w, C.h), { ...assetOpt, flip: false, t: 0 })), use: pt => libUseAsset(cat, key, pt) });
     }
+    L.push(...igLibItems(tab));   // 📊 Đồ hoạ thông tin (infographics.js)
     return L;
   }
   if (tab === 'scene') return Object.keys(SCENES).map(k => {
