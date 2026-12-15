@@ -207,12 +207,14 @@ async function fscImageDialog(bmp, name, opt) {
       <label class="lbl">Đặt vào lớp <select id="fsiLyr" style="${sel}"><option value="char">Nhân vật</option><option value="bg">Nền</option></select></label>
       <span class="lbl"><b>✂ Cắt nhân vật</b>: mở Nhập ảnh (tách nền, nhân vật ghép, ✂ tự cắt từng phần).</span></div></div>`,
     buttons: [{ label: opt.mailbox ? 'Để sau' : 'Huỷ', value: null }, ...(opt.mailbox ? [{ label: '🗑 Bỏ', value: 'drop', cls: 'danger' }] : []),
+      ...(opt.drop ? [{ label: '👻 Ảnh đồ theo', value: 'ref', action: read }] : []),
       { label: '🖼 Đặt vào frame', value: 'img', action: read }, { label: '✂ Cắt nhân vật', value: 'cut', primary: true, action: read }] });
   URL.revokeObjectURL(url);
   if (!v) { bmp.close && bmp.close(); return false; }
   if (v === 'drop') { bmp.close && bmp.close(); return true; }
   if (at !== S.cur) await selectFrame(at);
   if (v === 'cut') { openImport(bmp); return true; }
+  if (v === 'ref') { const rc = makeCanvas(bmp.width, bmp.height); rc.getContext('2d').drawImage(bmp, 0, 0); bmp.close && bmp.close(); await setRef(rc); return true; }
   setLayer(lyr); floatFromImage(bmp); toast('🖼 Kéo để dời, 8 chấm để đổi cỡ, rồi bấm Xong', 3500);
   return true;
 }
@@ -226,8 +228,9 @@ window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTrans
 window.addEventListener('drop', async e => {
   const files = e.dataTransfer && [...e.dataTransfer.files]; if (!files || !files.length) return;
   e.preventDefault();
+  if (await dkDrop(files)) return;    // 🖱 âm thanh / video / ZIP dự án (desktop.js)
   if (await mlRoute(files)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
-  for (const file of files) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name);
+  for (const file of files) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name, { drop: 1 });
 });
 
 /* ---- 📮 Hộp thư (GitHub, nhánh hop-thu) ---- */

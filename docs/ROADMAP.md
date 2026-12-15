@@ -414,7 +414,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 
 ### M. Dùng trên máy tính và AI
 
-#### 45. 🖱 Chế độ máy tính
+#### 45. 🖱 Chế độ máy tính — ✓ xong (`ui/desktop.js`, `tests/test_che_do_may_tinh.py`)
 - **Kiểm tra trước:** đã có phím tắt (`ui/shortcuts.js`) và xử lý `contextmenu` ở vài chỗ; kéo-thả file mới có ở vài bảng.
 - **Mục tiêu:** dùng chuột và bàn phím thoải mái như Moho/Animate trên laptop.
 - **Giao diện:** chuột phải ở đâu cũng ra menu ngữ cảnh đúng thứ đang trỏ (frame, mảnh, nét, clip âm thanh), cùng các lệnh với chạm giữ trên tablet. Kéo file từ máy thả vào bất kỳ đâu: ảnh → hỏi "Nền / Nhân vật / Ảnh đồ theo", âm thanh → dòng âm thanh, video → nền video, ZIP → dự án. Rê chuột lên nút hiện tên + phím tắt. Cuộn chuột = zoom tại con trỏ; giữ Space + kéo = di khung.
