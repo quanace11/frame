@@ -17,6 +17,7 @@ BOX = "(s=>{const r=document.querySelector(s).getBoundingClientRect(); return {x
 KEYS = "[...document.querySelectorAll('#sdProps .sdRow [data-k]')].map(e=>e.dataset.k).filter((k,i,a)=>a.indexOf(k)===i).join()"
 TITLES = "[...document.querySelectorAll('#sdProps .sdGrp > summary')].map(e=>e.textContent).join('|')"
 async def drag(pg, sel, dx):
+    await pg.evaluate('s=>document.querySelector(s).scrollIntoView({block:"center"})', sel); await pg.wait_for_timeout(100)
     r = await pg.evaluate(BOX, sel); x, y = r['x'] + r['w'] / 2, r['y'] + r['h'] / 2
     await pg.mouse.move(x, y); await pg.mouse.down()
     for i in range(1, 11): await pg.mouse.move(x + dx * i / 10, y); await pg.wait_for_timeout(16)
