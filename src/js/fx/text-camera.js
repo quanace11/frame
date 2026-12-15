@@ -412,6 +412,7 @@ async function sfxBuffer(kind) {
     for (let k = 0; k < 16; k++) { const tt = 0.04 + Math.random() * (d - 0.2), c = noise(0.03), hp = oc.createBiquadFilter(), cg = oc.createGain(); hp.type = 'highpass'; hp.frequency.value = 2400; cg.gain.setValueAtTime(0.0001, tt); cg.gain.exponentialRampToValueAtTime(0.2 + Math.random() * 0.45, tt + 0.003); cg.gain.exponentialRampToValueAtTime(0.0001, tt + 0.03); c.connect(hp).connect(cg).connect(out); c.start(tt); }
   }
   if (kind === 'snaps') { for (let i = 0; i < 8; i++) shutter(i * 0.15 + Math.random() * 0.08, 0.45 + Math.random() * 0.5); }
+  if (GS_SYN[kind]) GS_SYN[kind]({ oc, out, d, noise, osc, envAt, thump, hiss });   // 🤡 tiếng hài (gag-sound.js)
   const buf = await oc.startRendering(); sfxCache[kind] = buf; return buf;
 }
 async function sfxPreview(kind) { try { const ac = new (window.AudioContext || window.webkitAudioContext)(); const b = await sfxBuffer(kind); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(); setTimeout(() => ac.close(), (SFX[kind].dur + 0.3) * 1000); } catch (e) {} }

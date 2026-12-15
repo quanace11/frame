@@ -61,11 +61,11 @@ const MENU_GROUPS = [
     ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
   ['Xem', [
     ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
-    ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['struct', 'board', 'Cấu trúc phim'], ['pq', 'film', 'Chất lượng xem thử'], ['xsheet', 'film', 'Bảng thời gian'], ['xnotes', 'film', 'Ghi chú frame'], ['vflip', 'refresh', 'Lật khung nhìn'], ['refs', 'image', 'Ảnh tham khảo']]],
+    ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['struct', 'board', 'Cấu trúc phim'], ['pq', 'film', 'Chất lượng xem thử'], ['xsheet', 'film', 'Bảng thời gian'], ['xnotes', 'film', 'Ghi chú frame'], ['vflip', 'refresh', 'Lật khung nhìn'], ['refs', 'image', 'Ảnh tham khảo'], ['director', 'film', 'Đạo diễn (cỡ cảnh, bố cục)']]],
   ['Chèn', [
-    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
+    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
-    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'],
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
     ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ'], ['xscenes', 'film', 'Xuất từng cảnh'], ['srt', 'board', 'Phụ đề SRT']]],
@@ -113,6 +113,10 @@ async function menuRun(m) {
   else if (m === 'slo') sloDialog();
   else if (m === 'tlapse') tlDialog();
   else if (m === 'xscenes') vqScenes();
+  else if (m === 'director') drDialog();
+  else if (m === 'gagsnd') gsDialog();
+  else if (m === 'gagface') gfDialog();
+  else if (m === 'gagdf') dfDialog();
   else if (m === 'rplall') rpDialog();
   else if (m === 'scenes') shotsDialog();
   else if (m === 'tpl') tplDialog();
