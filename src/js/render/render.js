@@ -180,6 +180,9 @@ function render() {
     }
     if (z > 1.001) { c.save(); c.fillStyle = 'rgba(0,0,0,.35)'; c.beginPath(); c.rect(0, 0, W, H); c.rect(cx - hw, cy - hh, hw * 2, hh * 2); c.fill('evenodd'); c.restore(); }
     c.save(); c.setLineDash([14 * px, 10 * px]); c.lineWidth = 3 * px; c.strokeStyle = camSide === 'start' && camCanStart(f) ? '#4fc3ff' : f.cam ? '#ffb21e' : '#9ad'; c.strokeRect(cx - hw, cy - hh, hw * 2, hh * 2); c.restore();
+    const cr = camEditBox(S.cur).r || 0;   // 🎥 tilted camera: what the turned shot really shows (it zooms in a little so no corner is empty)
+    if (cr) { const zr = camRollZ(z, cr), rw = W / (2 * zr), rh = H / (2 * zr); c.save(); c.translate(cx, cy); c.rotate(-cr * Math.PI / 180); c.lineWidth = 2 * px; c.strokeStyle = '#ff6ad5'; c.strokeRect(-rw, -rh, rw * 2, rh * 2);
+      c.font = `bold ${22 * px}px system-ui`; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.lineWidth = 5 * px; c.strokeStyle = '#000'; const t = `↻ ${cr > 0 ? '+' : ''}${cr}°`; c.strokeText(t, 0, -rh - 6 * px); c.fillStyle = '#ff6ad5'; c.fillText(t, 0, -rh - 6 * px); c.restore(); }
     if (TABS.fx === 'cam') {   // corner handles: drag to zoom in/out
       c.save(); c.fillStyle = '#ffb21e'; c.strokeStyle = '#111'; c.lineWidth = 2 * px; const r = 11 * px;
       for (const [qx, qy] of [[cx - hw, cy - hh], [cx + hw, cy - hh], [cx - hw, cy + hh], [cx + hw, cy + hh]]) { c.beginPath(); c.arc(qx, qy, r, 0, Math.PI * 2); c.fill(); c.stroke(); }

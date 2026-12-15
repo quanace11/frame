@@ -142,7 +142,7 @@ function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
 }
 function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);
-  ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy }, (f.shake || 0) + cf.sh, tsec, i);
+  ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy, r: cam.r }, (f.shake || 0) + cf.sh, tsec, i);
   if (S.bgVideo) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
   ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); ctx.restore();
   drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); drawFilter(ctx, f);
