@@ -109,7 +109,7 @@ function vecBox(st) {
   for (const q of st.pts) { if (q.x < x0) x0 = q.x; if (q.y < y0) y0 = q.y; if (q.x > x1) x1 = q.x; if (q.y > y1) y1 = q.y; }
   return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
 }
-function vecInside(st, p) { const P = st.pts; let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < (P[j].x - P[i].x) * (p.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; }
+function vecInside(st, p) { let c = false; for (const P of vecLoopsOf(st)) for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > p.y) !== (P[j].y > p.y) && p.x < (P[j].x - P[i].x) * (p.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) c = !c; return c; }   // ◐ lỗ = ngoài (evenodd)
 
 /* --- options bar (#shapeOpts, ctx "shape") --- */
 function shSetKind(k) { if (k !== 'pen' && BZ) bzFinish(false); shOpt.kind = k; shSaveOpt(); shSyncBar(); bzSyncBar(); toast(shHint(), 2200); }

@@ -5,7 +5,7 @@ let vpoly = null, vpMinus = false, vpLastTap = null;   // vpMinus: "Khoanh bớt
 const vpGet = id => vsel.has(id) ? vpsel.get(id) : null;
 function vpCount() { let n = 0; for (const [id, s] of vpsel) if (vsel.has(id)) n += s.size; return n; }
 // ⬛ Hình (shapes.js): pk = góc nhọn, cl = khép kín, fill = màu / chuyển màu, sh = kiểu hình. Mọi chỗ chép nét gọi vecXtra để giữ chúng.
-const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; if (st.wp) o.wp = st.wp.slice(); if (st.bz) o.bz = st.bz.map(q => ({ ...q })); return o; };   // bz = ✒ điểm neo + tay cầm (bez-pen.js)
+const vecXtra = st => { const o = {}; if (st.pk) o.pk = 1; if (st.cl) o.cl = 1; if (st.sh) o.sh = st.sh; if (st.fill) o.fill = typeof st.fill === 'object' ? { ...st.fill, stops: st.fill.stops.map(s => [s[0], s[1]]) } : st.fill; if (st.wp) o.wp = st.wp.slice(); if (st.bz) o.bz = st.bz.map(q => ({ ...q })); if (st.hs) o.hs = st.hs.slice(); return o; };   // bz = ✒ điểm neo + tay cầm (bez-pen.js)
 const cloneVec = v => (v || []).map(st => ({ id: st.id, c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(q => ({ x: q.x, y: q.y })) }));
 function strokePath(ctx, pts) {
   ctx.beginPath(); const n = pts.length; if (!n) return;
@@ -18,8 +18,12 @@ function strokePath(ctx, pts) {
   }
 }
 // path of one stroke: pk = straight segments (corners), cl = closed (smooth closed curve when not pk)
+// ◐ hình có lỗ (vec-knife.js ⊖ ⊗ ⊕): pts = viền ngoài rồi tới từng lỗ, hs = chỉ số điểm đầu mỗi lỗ; tô evenodd
+const vecHs = st => (st.hs && st.cl && st.hs.length && st.hs.every((h, k) => h > (k ? st.hs[k - 1] + 2 : 2) && h < st.pts.length - 2) ? st.hs : null);
+function vecLoopsOf(st) { const hs = vecHs(st); if (!hs) return [st.pts]; const ix = [0, ...hs, st.pts.length]; return ix.slice(0, -1).map((a, k) => st.pts.slice(a, ix[k + 1])); }
 function vecPath(ctx, st) {
   const P = st.pts, n = P.length;
+  if (vecHs(st)) { ctx.beginPath(); for (const L of vecLoopsOf(st)) { ctx.moveTo(L[0].x, L[0].y); for (let i = 1; i < L.length; i++) ctx.lineTo(L[i].x, L[i].y); ctx.closePath(); } return; }
   if (st.pk && n > 1) { ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); for (let i = 1; i < n; i++) ctx.lineTo(P[i].x, P[i].y); if (st.cl) ctx.closePath(); return; }
   if (st.cl && n > 2) {
     ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y);
@@ -47,7 +51,7 @@ function drawVec(ctx, strokes, solid) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   for (const st of strokes) {
     ctx.globalAlpha = solid || st.a == null ? 1 : st.a;
-    if (st.fill && st.cl) { vecPath(ctx, st); ctx.fillStyle = solid ? '#000' : vecFillStyle(ctx, st); ctx.fill(); if (!(st.w > 0)) continue; }
+    if (st.fill && st.cl) { vecPath(ctx, st); ctx.fillStyle = solid ? '#000' : vecFillStyle(ctx, st); ctx.fill(vecHs(st) ? 'evenodd' : 'nonzero'); if (!(st.w > 0)) continue; }
     else if (!(st.w > 0)) continue;
     if (st.wp && st.pts.length > 1) { wdDraw(ctx, st, solid ? '#000' : null); continue; }   // 🖌 độ dày theo điểm (stroke-width.js)
     ctx.strokeStyle = st.c; ctx.lineWidth = st.w; vecPath(ctx, st); ctx.stroke();
@@ -193,8 +197,10 @@ function segDist(p, a, b) {
 }
 function strokeDist(st, p) {
   const P = st.pts; if (P.length === 1) return Math.hypot(P[0].x - p.x, P[0].y - p.y);
-  let m = Infinity; for (let i = 0; i < P.length - 1; i++) m = Math.min(m, segDist(p, P[i], P[i + 1]));
-  if (st.cl && P.length > 2) { m = Math.min(m, segDist(p, P[P.length - 1], P[0])); if (st.fill && vecInside(st, p)) m = Math.min(m, (st.w || 0) / 2); }   // ⬛ filled shape: inside counts as on it
+  let m = Infinity;
+  if (vecHs(st)) for (const L of vecLoopsOf(st)) for (let i = 0; i < L.length; i++) m = Math.min(m, segDist(p, L[i], L[(i + 1) % L.length]));   // ◐ từng viền
+  else for (let i = 0; i < P.length - 1; i++) m = Math.min(m, segDist(p, P[i], P[i + 1]));
+  if (st.cl && P.length > 2) { if (!vecHs(st)) m = Math.min(m, segDist(p, P[P.length - 1], P[0])); if (st.fill && vecInside(st, p)) m = Math.min(m, (st.w || 0) / 2); }   // ⬛ filled shape: inside counts as on it
   return m;
 }
 function hitStroke(list, p, tol) {
@@ -394,9 +400,12 @@ function vecEraseAt(p) {
     if (strokeDist(st, p) - st.w / 2 > r) { out.push(st); continue; }
     hit = true;
     // a ⬛ shape becomes plain lines once it is cut: no fill, closed outline opened at the first point
-    const plain = { ...st }, P0 = st.cl ? [...st.pts, st.pts[0]] : st.pts; delete plain.cl; delete plain.fill; delete plain.sh;
+    const plain = { ...st }; delete plain.cl; delete plain.fill; delete plain.sh; delete plain.hs;
     if (!(plain.w > 0)) continue;   // fill-only shape: the eraser removes it
-    for (const pts of vecCutCircle(P0, p, r + st.w / 2)) out.push({ ...plain, id: out.some(q => q.id === st.id) ? newId() : st.id, pts });
+    for (const L of st.cl ? vecLoopsOf(st) : [st.pts]) {   // ◐ mỗi viền (ngoài + lỗ) cắt riêng
+      const P0 = st.cl ? [...L, L[0]] : L;
+      for (const pts of vecCutCircle(P0, p, r + st.w / 2)) out.push({ ...plain, id: out.some(q => q.id === st.id) ? newId() : st.id, pts });
+    }
   }
   if (hit) { f.vec = out; action.removed++; requestRender(); }
 }
@@ -497,7 +506,7 @@ function updVecBar() {
   if (sel.length && !vx) $('#vecW').value = sel[0].w;
   $('#vecBend').value = S.bendR; $('#vecBend').hidden = S.vdm !== 'soft';
   $('#wdProf').hidden = S.vdm !== 'wid'; $('#wdProf').disabled = !sel.length;
-  $('#vkUnion').hidden = sel.filter(st => st.cl && st.pts.length > 2).length < 2; $('#vkReduce').disabled = !sel.length;
+  $('#vkUnion').hidden = $('#vkBool').hidden = sel.filter(st => st.cl && st.pts.length > 2).length < 2; $('#vkReduce').disabled = !sel.length;
   document.querySelectorAll('[data-vdm]').forEach(b => b.classList.toggle('on', b.dataset.vdm === S.vdm));
   $('#vecHint').textContent = VEC_HINTS[S.vdm] || VEC_HINTS.point;
 }

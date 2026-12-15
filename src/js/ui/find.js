@@ -21,6 +21,7 @@ const FEATURES = [
   { id: 'eraser', e: '🧽', name: 'Tẩy', desc: 'Xoá nét vẽ, có cỡ tẩy riêng.', kw: 'tay xoa eraser', ...fdTool('eraser') },
   { id: 'fill', e: '🪣', name: 'Đổ màu', desc: 'Chạm vào vùng kín để tô màu.', kw: 'do mau to mau fill bucket', ...fdTool('fill') },
   { id: 'shape', e: '⬛', name: 'Vẽ hình', desc: 'Đường thẳng, chữ nhật, tròn, sao…', kw: 'hinh chu nhat tron elip sao duong thang shape', ...fdTool('shape') },
+  { id: 'vkbool', e: '◐', name: 'Trừ / giao hình (giữ lỗ)', desc: 'Khoét hình dưới bằng hình trên, hoặc giữ phần chung. Sửa nét → Cả nét → chọn 2 hình → ◐ Trừ.', kw: 'tru giao hinh khoet lo subtract intersect boolean pathfinder cat hinh', run: () => { setLayer('vec'); setTool('vedit'); S.vdm = 'move'; updVecBar(); }, at: '#vkBool' },
   { id: 'bezpen', e: '✒', name: 'Bút Bézier (tay cầm)', desc: 'Chấm điểm, kéo ra tay cầm để uốn cong như Pen tool. Công cụ Hình → ✒ Bút Bézier.', kw: 'but bezier pen tool tay cam duong cong diem neo handle path', run: () => { shSetKind('pen'); setTool('shape'); }, at: '#shKindBtn' },
   { id: 'pick', e: '💧', name: 'Hút màu', desc: 'Lấy màu từ chỗ chạm trên khung vẽ.', kw: 'hut mau do mau eyedropper', ...fdTool('pick') },
   { id: 'lasso', e: '➰', name: 'Chọn vùng', desc: 'Khoanh 1 phần hình để dời, xoay, phóng to.', kw: 'chon vung khoanh lasso cat dan', ...fdTool('lasso') },
