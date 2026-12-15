@@ -141,6 +141,7 @@ $('#menuBtn').addEventListener('click', () => {
   const setOpen = lsGet('fs-menu-set') === '1';
   const html = `<input type="search" id="mnFind" class="fdQ mnFind" placeholder="🔎 Tìm tính năng: đi bộ, tách nền, chữ…" autocomplete="off">${menuHtml()}
 <details class="mnSet"${setOpen ? ' open' : ''}><summary>${uiIcon('gear')}<span>Cài đặt</span></summary>
+<div class="set-row"><span>🖐 Thuận tay trái, lực bút, giao diện sáng / tối</span><button class="chip small" id="sMe">Mở ▸</button></div>
 <div class="set-row"><span>👆 Nút to cho ngón tay (chấm màu, lớp, nút công cụ)</span><input type="checkbox" class="switch" id="sBigUi" ${S.bigUi ? 'checked' : ''}></div>
 <div class="set-row"><span>⚡ Xuất video nhanh (không phải chờ hết phim)</span><input type="checkbox" class="switch" id="sFastV" ${S.fastVideo !== false ? 'checked' : ''}></div>
 <div class="set-row"><span>📝 Nhân vật ghép mờ như giấy can khi cầm Bút / Tẩy / Đổ màu (để đồ qua, đổ màu lên trên)</span><input type="checkbox" class="switch" id="sTrace" ${S.ppTrace !== false ? 'checked' : ''}></div>
@@ -165,6 +166,7 @@ $('#menuBtn').addEventListener('click', () => {
     ov.querySelector('#sSnapR').addEventListener('input', e => { S.snapR = +e.target.value; snapField = null; saveSettings(); });
     ov.querySelector('#sSmooth').addEventListener('input', e => { S.smooth = e.target.value / 100; saveSettings(); });
     ov.querySelector('#sOnionN').addEventListener('click', () => { close(null); onionDialog(); });
+    ov.querySelector('#sMe').addEventListener('click', () => { close(null); pzDialog(); });
     ov.querySelector('#sOnion').addEventListener('input', e => { S.onionAlpha = e.target.value / 100; saveSettings(); requestRender(); });
     ov.querySelector('#sDur').addEventListener('change', e => { const v = parseFloat(e.target.value); if (v > 0) { S.defaultDur = v; saveSettings(); } });
     ov.querySelector('.mnSet').addEventListener('toggle', e => lsSet('fs-menu-set', e.target.open ? '1' : '0'));

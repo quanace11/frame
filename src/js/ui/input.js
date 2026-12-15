@@ -6,7 +6,7 @@ let mousePan = null;
 function toDoc(ev, rect) {
   const { x, y } = scrToDoc((ev.clientX - rect.left) * DPR, (ev.clientY - rect.top) * DPR);
   let p = 1;
-  if (ev.pointerType === 'pen') p = ev.pressure > 0 ? ev.pressure : 0.5;
+  if (ev.pointerType === 'pen') p = ev.pressure > 0 ? pzPress(ev.pressure) : 0.5;   // 🖐 đường cong lực bút (personalize.js)
   return { x, y, p };
 }
 function layerVisible() { return S.layer === 'bg' ? S.showBg : S.layer === 'vec' ? S.showVec : S.layer === 'col' ? S.showCol : S.showChar; }
