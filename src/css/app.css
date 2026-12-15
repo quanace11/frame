@@ -905,3 +905,11 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .myb-chip{display:inline-flex;gap:2px}
 .myb-chip .myb-del{min-width:36px;padding:0 6px}
 #wdProf{min-height:40px;max-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:4px}
+/* 🎨 Màu nhân vật (char-styles.js) */
+.cs-wrap { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+#csPrev { flex: none; max-width: 200px; border-radius: 10px; cursor: crosshair; touch-action: none; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 14px 14px; }
+.cs-row { display: grid; grid-template-columns: 26px auto 52px 1fr auto auto; gap: 6px; align-items: center; margin-bottom: 4px; }
+.cs-from { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--line); }
+.cs-row input[type=color] { width: 52px; height: 42px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.cs-row input[type=text], #csVerName { min-width: 0; min-height: 42px; background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0 8px; }
+.cs-ver { display: inline-flex; gap: 2px; }
