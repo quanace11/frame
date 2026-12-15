@@ -58,9 +58,9 @@ const MX_KW = { kick: 'da cuoc', block: 'do chan', dodge: 'ne tranh', stance: 't
   draw: 'rut kiem', slash: 'chem kiem', thrust: 'dam kiem', spin: 'xoay chem', leap: 'nhay khinh cong', land: 'dap dat', glide: 'bay luot', flykick: 'phi cuoc da bay',
   punch: 'dam', startle: 'giat minh', cry: 'khoc', explain: 'giai thich noi', flail: 'quo tay', dance: 'nhay mua', slip: 'truot nga chuoi', lookaround: 'nhin quanh' };
 const MX_SPEEDS = [['fast', 'Nhanh', 0.06], ['mid', 'Vừa', 0.08], ['slow', 'Chậm', 0.12]];
-const MX = { g: 'base', sel: null, sp: 'mid' };
+const MX = { g: 'base', sel: null, sp: 'mid', part: 'all' };
 try { Object.assign(MX, JSON.parse(localStorage.getItem('fs-mlib') || '{}')); } catch (e) { /* keep defaults */ }
-function mxKeep() { try { localStorage.setItem('fs-mlib', JSON.stringify({ g: MX.g, sp: MX.sp })); } catch (e) { /* full */ } }
+function mxKeep() { try { localStorage.setItem('fs-mlib', JSON.stringify({ g: MX.g, sp: MX.sp, part: MX.part })); } catch (e) { /* full */ } }
 function mxDur() { const s = MX_SPEEDS.find(x => x[0] === MX.sp) || MX_SPEEDS[1]; return s[2]; }
 
 // one card: {id, e, name, sub, kw}
@@ -134,17 +134,58 @@ function mxDrawFig(g, st, cx, cy, h) {
   g.fillStyle = '#20232b'; const ey = at(hc, tr + st.head * sg * D, h * 0.04); g.beginPath(); g.arc(ey.x, ey.y, h * 0.014, 0, 7); g.fill();   // the eye shows where it faces
 }
 
+/* --- 🔀 Trộn chuyển động (Võ Lâm B2): put only some body parts of a move onto the frames that are already there,
+   e.g. 👋 wave the arms while the legs keep walking. The other parts and the frame timing stay; the character's layer
+   becomes a keyframe on those frames (so tweening keeps it); missing frames are added at the end (frameCopyOf).
+   One undo step (ppSnapStep). Moves made one after another already join smoothly: each starts from the pose it finds. --- */
+const MX_PARTS = [
+  ['all', '🧍 Cả người', null],
+  ['arms', '🙌 Chỉ tay', ['armL', 'armR', 'foreL', 'foreR']],
+  ['legs', '🦵 Chỉ chân', ['legL', 'legR', 'shinL', 'shinR']],
+  ['top', '🙆 Nửa trên', ['armL', 'armR', 'foreL', 'foreR', 'head', 'torso']],
+  ['head', '🙂 Chỉ đầu', ['head']]
+];
+async function mxOverlay(poses, ch, part, dur) {
+  const P0 = MX_PARTS.find(x => x[0] === part), roles = P0 && P0[2]; if (!roles) return 0;
+  const parts = S.pp.parts.filter(p => ppCharOf(p) === ch && roles.includes(p.role));
+  if (!parts.length) { toast('Nhân vật này chưa có mảnh ' + P0[1].replace(/^\S+\s/, '').toLowerCase() + ' (đặt Vai trò cho mảnh)', 3500); return 0; }
+  const i0 = S.cur;
+  await ppSnapStep(async () => {
+    const addedFrames = [], need = i0 + 1 + poses.length, n0 = S.frames.length;
+    if (need > n0) {
+      const src = S.frames[n0 - 1]; await ensureLoaded(src);
+      for (let k = n0; k < need; k++) { const f = frameCopyOf(src, true); f.dur = dur; addedFrames.push(f); }
+      S.frames.push(...addedFrames); loaded.push(...addedFrames);
+    }
+    poses.forEach((P, j) => {
+      const f = S.frames[i0 + 1 + j]; f.pp = { ...(f.pp || {}) };
+      for (const p of parts) {
+        const src = P[p.id] || {}, q = { ...(f.pp[p.id] || {}) };
+        q.r = src.r || 0;
+        if (p.role !== 'torso') { if (src.sy != null && src.sy !== 1) q.sy = src.sy; else delete q.sy; }
+        f.pp[p.id] = q;
+      }
+      ppLayerSetKey(f, ch, true); f.ver = (f.ver || 0) + 1;
+    });
+    { const f = S.frames[i0]; ppLayerSetKey(f, ch, true); }   // the start stays where it is
+    return { addedFrames };
+  });
+  toast(`🔀 Đã trộn vào ${poses.length} frame (${P0[1].replace(/^\S+\s/, '').toLowerCase()}), phần còn lại giữ nguyên`, 3500);
+  return poses.length;
+}
+
 /* --- using one --- */
 async function mxUse(id) {
   if (!S.pp || !S.pp.parts.length) { toast('Cần nhân vật ghép trước: Nhập ảnh → Nhân vật ghép, hoặc 🧍 Kho nhân vật'); return 0; }
   if (playing) stopPlay();
   const [k, v] = [id.slice(0, 1), id.slice(2)], i0 = S.cur, n0 = S.frames.length;
   gestMirror = !!MX.mir; { const c = $('#gestMir'); if (c) c.checked = gestMirror; }
-  if (k === 'g') await ppGesture(v, { dur: mxDur() });
+  let c = 0;
+  if (k === 'g') c = await ppGesture(v, { dur: mxDur(), part: MX.part && MX.part !== 'all' ? MX.part : null });
   else if (k === 'p') { ppPreset = v; $('#ppPN').value = PP_PRESETS[v][1]; $('#ppPDur').value = MX.sp === 'mid' ? PP_PRESETS[v][2] : mxDur(); await ppMakePreset(); }
   else if (k === 'm') { myMoSync(); $('#myMoSel').value = v; await myMoApply(); }
   else if (k === 'a') { const p = actRoot(); if (!p) { toast('Chạm chọn nhân vật trước'); return 0; } await actPlay(p.id, v); }
-  const added = S.frames.length - n0;
+  const added = Math.max(S.frames.length - n0, c || 0);
   if (k !== 'a' && S.frames.length > i0 + 1) { playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + Math.max(1, added))]; startPlay(); }
   return added;
 }
@@ -158,6 +199,7 @@ function mxDialog() {
     <div class="btnrow mxOpts"><label class="lbl"><input type="checkbox" id="mxMir"> ↔ Tay kia</label>
       <span class="lbl">Tốc độ</span>${MX_SPEEDS.map(([k, n]) => `<button class="chip small" data-mxs="${k}">${n}</button>`).join('')}
       <label class="lbl" title="Tiếng vút/đấm/cốp và rung camera của chiêu"><input type="checkbox" id="mxFx"> 🔊 Tiếng + rung</label></div>
+    <div class="btnrow mxOpts" title="Chồng chuyển động lên các frame đang có: chỉ phần cơ thể này đổi, phần khác (vd. chân đang đi) giữ nguyên"><span class="lbl">🔀 Trộn:</span>${MX_PARTS.map(([k, n]) => `<button class="chip small" data-mxp="${k}">${n}</button>`).join('')}</div>
     <p class="hint">Chạm 1 thẻ = xem thử, chạm 2 lần hoặc ✓ Dùng = tạo frame từ dáng ở frame này cho nhân vật đang chọn (1 bước hoàn tác).</p>`,
     buttons: [{ label: 'Đóng', value: null }, { label: '✓ Dùng', value: 'go', primary: true }],
     onOpen: ov => {
@@ -166,6 +208,7 @@ function mxDialog() {
       const sync = () => {
         ov.querySelectorAll('[data-mxg]').forEach(b => b.classList.toggle('on', !q && b.dataset.mxg === MX.g));
         ov.querySelectorAll('[data-mxs]').forEach(b => b.classList.toggle('on', b.dataset.mxs === MX.sp));
+        ov.querySelectorAll('[data-mxp]').forEach(b => { b.classList.toggle('on', b.dataset.mxp === (MX.part || 'all')); b.disabled = !!MX.sel && !MX.sel.startsWith('g:'); });
         const ids = mxSearch(q), items = ids.map(mxItem).filter(Boolean);
         let extra = '';
         if (!q && MX.g === 'mine') extra = `<button class="mxCard mxAdd" data-mxadd="mine"><b>＋</b><span>Lưu các frame từ frame này</span></button>`;
@@ -184,6 +227,7 @@ function mxDialog() {
       });
       ov.querySelectorAll('[data-mxg]').forEach(b => b.addEventListener('click', () => { MX.g = b.dataset.mxg; q = ''; ov.querySelector('#mxQ').value = ''; mxKeep(); sync(); }));
       ov.querySelectorAll('[data-mxs]').forEach(b => b.addEventListener('click', () => { MX.sp = b.dataset.mxs; mxKeep(); sync(); }));
+      ov.querySelectorAll('[data-mxp]').forEach(b => b.addEventListener('click', () => { MX.part = b.dataset.mxp; mxKeep(); sync(); }));
       ov.querySelector('#mxQ').addEventListener('input', e => { q = e.target.value; sync(); });
       const mi = ov.querySelector('#mxMir'); mi.checked = !!MX.mir; mi.addEventListener('change', () => { MX.mir = mi.checked; });
       const fx = ov.querySelector('#mxFx'); fx.checked = gestFx; fx.addEventListener('change', () => { gestFx = fx.checked; const c = $('#gestFx'); if (c) c.checked = gestFx; });
