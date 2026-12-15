@@ -14,6 +14,7 @@ function buildStrip() {
     const sh = document.createElement('span'); sh.className = 'shared'; sh.style.background = BG_COLORS[bgOrder.indexOf(f.bgId) % BG_COLORS.length]; sh.title = 'Màu chấm = nhóm nền';
     const wv = document.createElement('canvas'); wv.className = 'wave'; wv.hidden = true;
     el.append(wv, idx, dur, sh);
+    if (typeof xpDecor === 'function') xpDecor(el, f);   // 🎞 kéo mép phải = giữ hình lâu hơn (exposure.js)
     if (f.scene && i > 0) { el.classList.add('scst'); const sb = document.createElement('span'); sb.className = 'scb'; sb.textContent = '🎬 ' + f.scene; sb.title = 'Đầu cảnh — Menu → 🎬 Cảnh để dời/nhân bản'; el.append(sb); }
     if (S.pp) { const kk = document.createElement('span'); kk.className = 'key' + (ppIsKey(f) ? '' : ' auto'); kk.textContent = ppIsKey(f) ? '🔑' : '∿'; el.append(kk); }
     el.classList.toggle('msel', !!(msel && msel.has(f.id)));

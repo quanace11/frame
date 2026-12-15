@@ -470,7 +470,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** 1 nút "📏 Trợ giúp vẽ" mở 4 công tắc: Đối xứng (trục dọc kéo và xoay được; vẽ bên này bên kia hiện ngay) · Lưới (cỡ ô) · Thước (kéo từ mép khung ra đường gióng, nét vẽ hút vào) · Phối cảnh 1 điểm (kéo điểm tụ; nét thẳng tự hướng về điểm tụ).
 - **Cách làm:** đường trợ giúp chỉ vẽ trên lớp giao diện, không vào ảnh, không vào video. Đối xứng: mỗi nét sinh thêm nét soi gương, cả hai nằm trong CÙNG 1 bước undo.
 
-#### 52. 🎞 Bảng thời gian kiểu hoạt hình (giữ hình, vẽ theo 2)
+#### 52. 🎞 Bảng thời gian kiểu hoạt hình (giữ hình, vẽ theo 2) ✓ (`timeline/exposure.js`, test_bang_thoi_gian)
 - **Kiểm tra trước:** `ui/menu.js` có nhắc; mỗi frame đã có `dur`.
 - **Mục tiêu:** người vẽ tay chỉnh nhịp nhanh theo cách của nghề: "theo 1", "theo 2", "theo 3".
 - **Giao diện:** chọn nhiều frame → 3 nút to "Theo 1 · Theo 2 · Theo 3" (đặt thời lượng mỗi hình bằng 1, 2, 3 nhịp của fps dự án). Kéo mép phải của 1 frame trên dòng thời gian để giữ hình lâu hơn, có nhãn số nhịp. Chế độ xem "Bảng": mỗi hàng 1 frame, cột là ảnh nhỏ · số nhịp · ghi chú, sửa số ngay trong bảng.

@@ -966,3 +966,23 @@ body.light #zoomBox{background:#ffffffd0}
 .aidRow > b{min-width:92px;font-size:13px}
 .aidRow .chip{min-height:40px}
 .aidNote,.aidCnt{font-size:12px;color:var(--muted);line-height:1.3}
+/* 🎞 Bảng thời gian (exposure.js) */
+.fr .xpGrip{position:absolute;top:0;right:0;bottom:0;width:18px;cursor:ew-resize;touch-action:none;z-index:3;display:none;align-items:center;justify-content:center}
+.fr .xpGrip::after{content:'';width:4px;height:60%;border-radius:2px;background:var(--accent);opacity:.8}
+.fr.on .xpGrip{display:flex}
+@media (pointer:coarse){.fr .xpGrip{width:24px}}
+.fr.xpDrag{outline:2px solid var(--accent)}
+.fr .xpLab{position:absolute;left:4px;top:4px;padding:2px 6px;border-radius:6px;background:var(--accent);color:#fff;font-size:12px;font-weight:700;z-index:4;pointer-events:none}
+.xpGrp .tbtn{min-width:64px;font-weight:700}
+.dlg.xpDlg{max-width:min(720px,96vw)}
+.xpTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.xpHead,.xpRow{display:grid;grid-template-columns:32px 56px 140px 64px 1fr;gap:8px;align-items:center}
+.xpHead{font-size:12px;color:var(--muted);padding:0 4px}
+.xpList{max-height:min(56vh,520px);overflow:auto;display:flex;flex-direction:column;gap:4px}
+.xpRow{padding:4px;border-radius:8px;background:var(--panel2,rgba(255,255,255,.04))}
+.xpRow.on{outline:2px solid var(--accent)} .xpRow.sel{background:rgba(125,107,255,.18)}
+.xpTh{width:56px;height:auto;max-height:72px;object-fit:contain;border-radius:4px;background:#fff}
+.xpN{display:flex;gap:4px;align-items:center} .xpN .chip{min-width:40px;min-height:40px}
+.xpIn{width:52px;min-height:40px;text-align:center;font-size:16px}
+.xpNote{min-height:40px;width:100%}
+.xpI,.xpT{font-size:13px}
