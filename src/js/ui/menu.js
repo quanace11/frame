@@ -63,7 +63,7 @@ const MENU_GROUPS = [
     ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
     ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['struct', 'board', 'Cấu trúc phim'], ['pq', 'film', 'Chất lượng xem thử'], ['xsheet', 'film', 'Bảng thời gian'], ['xnotes', 'film', 'Ghi chú frame'], ['vflip', 'refresh', 'Lật khung nhìn'], ['refs', 'image', 'Ảnh tham khảo']]],
   ['Chèn', [
-    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
+    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
@@ -129,6 +129,7 @@ async function menuRun(m) {
   else if (m === 'open') $('#zipFile').click();
   else if (m === 'img') $('#imgFile').click();
   else if (m === 'layers') mlPick();
+  else if (m === 'prop') prOpenLib();
   else if (m === 'paper') paperPick();   // 📷 paper-photo.js
   else if (m === 'rigstudio') rsOpen();
   else if (m === 'motionlib') { setTool('puppet'); mxDialog(); }

@@ -68,6 +68,7 @@ async function libUsePart(e, pt) {
 async function libUseAsset(cat, key, pt) {
   const C = ASSET_CATS[cat];
   if (C.anim) { assetToFrameAnim(cat, key); return true; }
+  if (cat === 'prop') return prLibUse(key, pt);   // 🗡 thả lên nhân vật = cầm (props.js)
   const at = libCharAt(pt);
   if (at) { ppSel = at.hit.id; await assetToPart(cat, [key]); return true; }
   if (!pt && S.tool === 'puppet' && S.pp && ppPart(ppSel)) { await assetToPart(cat, [key]); return true; }   // như kho cũ: có mảnh đang chọn thì gắn vào mảnh

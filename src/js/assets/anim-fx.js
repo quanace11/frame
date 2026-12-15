@@ -183,6 +183,7 @@ function assetToFrame(cat, key) {
 // 🗂 a picture from the library as its own layer, like Nhập ảnh: it shows over the frames chosen in 📍 (asked right away)
 async function assetToLayer(cat, key, at) {
   const C = ASSET_CATS[cat]; if (C.anim) return assetToFrameAnim(cat, key);
+  if (cat === 'prop') return prAdd(key, at);   // 🗡 đạo cụ nhớ chỗ cầm (props.js)
   return imgToLayer(assetRender(cat, key, (W * 0.3 * assetOpt.size) / C.w, assetOpt), null, C.items[key][0], at);
 }
 function assetDialog(startCat) {
