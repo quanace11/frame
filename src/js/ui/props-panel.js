@@ -106,6 +106,7 @@ function propsFor(s) {
     { k: 'dur', label: 'Thời lượng', type: 'num', unit: 's', step: 0.01, dec: 2, min: 0.02, max: 30, get: () => f.dur / 1000,
       begin: () => ({}), live: () => {}, commit: (c, v) => setDur(Math.round(v * 1000)) },
     camRow,
+    ...bbRows(),
     { k: 'flt', label: '🌈 Màu phim', type: 'select', opts: [['', '— không —'], ...Object.entries(FLT_KINDS).map(([id, K]) => [id, K[0] + ' ' + K[1]])], get: () => f.flt || '',
       set: v => { if (v) f.flt = v; else delete f.flt; f.ver++; f.playKey = ''; queueThumbFor(f); scheduleSave(); requestRender(); } },
     trSel('tr', '🎞 Chuyển cảnh vào', 'in'), trSel('tre', '🎞 Chuyển cảnh ra', 'out'),

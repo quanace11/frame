@@ -15,6 +15,7 @@ const FXC_KINDS = [
   ['gl', '✨ Lóe sáng', f => !!f.gl, f => { delete f.gl; }],
   ['fire', '🔥 Vệt lửa', f => !!f.fire, f => { delete f.fire; }],
   ['pt', '🌧 Hạt', f => !!f.pt, f => { delete f.pt; }],
+  ['bb', '🌫 Mờ nền', f => !!f.bb, f => { delete f.bb; }],
   ['pan', '🌄 Nền dài', f => !!f.pan, f => { delete f.pan; }],
   ['ce', '🎨 Màu nhân vật (nhuộm, mờ, sáng)', f => Object.values(f.pp || {}).some(q => q && q.ce), f => { for (const id in f.pp || {}) if (f.pp[id] && f.pp[id].ce) { const q = { ...f.pp[id] }; delete q.ce; f.pp[id] = q; } }],
   ['nb', '🌑 Bóng dưới chân + ⬜ viền nhân vật', f => !!(f.lip && f.lip.nb), f => fxcLip(f, 'nb')],
