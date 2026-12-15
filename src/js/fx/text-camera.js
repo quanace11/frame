@@ -101,7 +101,11 @@ function fxHit(f, p) {
 // (keys on neighbouring frames switch exactly at the frame — the one-tap combos rely on that). New keys say how the shot
 // begins ON this frame: tr 'cut' = jump straight to it, tr 'smooth' = start moving here and arrive after d seconds.
 // Time-based, so a single long still frame can still push in slowly. tIn = seconds into frame i.
-const camPlain = c => ({ z: c.z || 1, x: c.x, y: c.y });
+const camPlain = c => ({ z: c.z || 1, x: c.x, y: c.y, r: c.r || 0 });
+// 🎥 roll (Dutch angle): r = degrees the picture turns. A tilted 9:16 view needs a little extra zoom so no empty corner
+// shows: camRollZ = the smallest zoom whose turned view still fits inside the frame.
+const CAM_RMAX = 45;
+function camRollZ(z, r) { const a = Math.abs((r || 0) * Math.PI / 180), c = Math.cos(a), s = Math.sin(a); return Math.max(z, c + s * H / W, c + s * W / H); }
 // how a smooth key moves (c.e); c.s = the shot it starts from (else wherever the camera was), so a move can live on one frame
 const CAM_EASE = {
   inout: EASE.inout, linear: EASE.linear, in: EASE.in, out: EASE.out,
@@ -140,12 +144,13 @@ function camWins(T) {
 // that sits at the same place on screen in both views, so the target (a face) comes straight in. Lerping the centre and
 // the zoom apart made the target drift out and swing back ("lượn"). Same zoom (a pan) = plain slide.
 function camMix(A, C, u) {
-  if (Math.abs(C.z - A.z) < 0.02 * Math.max(A.z, C.z)) return { z: lerp(A.z, C.z, u), x: lerp(A.x, C.x, u), y: lerp(A.y, C.y, u) };
+  const r = lerp(A.r || 0, C.r || 0, u);
+  if (Math.abs(C.z - A.z) < 0.02 * Math.max(A.z, C.z)) return { z: lerp(A.z, C.z, u), x: lerp(A.x, C.x, u), y: lerp(A.y, C.y, u), r };
   const z = A.z * Math.pow(C.z / A.z, u), fx = (C.x * C.z - A.x * A.z) / (C.z - A.z), fy = (C.y * C.z - A.y * A.z) / (C.z - A.z), k = A.z / z;
-  return { z, x: fx - (fx - A.x) * k, y: fy - (fy - A.y) * k };
+  return { z, x: fx - (fx - A.x) * k, y: fy - (fy - A.y) * k, r };
 }
 function camAt(i, tIn = 0) {
-  const def = { z: 1, x: W / 2, y: H / 2 }, n = S.frames.length; if (!n) return def;
+  const def = { z: 1, x: W / 2, y: H / 2, r: 0 }, n = S.frames.length; if (!n) return def;
   i = clamp(i, 0, n - 1);
   const T = frameStartTimes(), tau = T[i] + Math.max(0, tIn), keys = [];
   S.frames.forEach((f, k) => { if (f.cam) keys.push(k); });
@@ -163,7 +168,7 @@ function camAt(i, tIn = 0) {
     if (nk == null || T[nk] > tau) { v = at(tau); break; }
     start = at(T[nk]); v = start;
   }
-  return { z: v.z, x: v.x, y: v.y };
+  return { z: v.z, x: v.x, y: v.y, r: v.r || 0 };
 }
 // what the camera box shows while editing frame i: its own key (the shot it moves to), else the camera at the frame start
 const camEdit = i => S.frames[i] && S.frames[i].cam ? camPlain(S.frames[i].cam) : camAt(i);
@@ -172,10 +177,10 @@ const CAM_ZMAX = 8;
 SETTINGS_KEYS.push('camTr', 'camD');
 S.camTr = 'cut'; S.camD = 1;
 // set frame f's camera key; a new key takes the chosen transition (✂ cut / 〰 smooth), an existing one keeps its own
-const camClamp = c => { const z = clamp(c.z || 1, 1, CAM_ZMAX), hw = W / (2 * z), hh = H / (2 * z); return { z, x: clamp(c.x, hw, W - hw), y: clamp(c.y, hh, H - hh) }; };
+const camClamp = c => { const z = clamp(c.z || 1, 1, CAM_ZMAX), hw = W / (2 * z), hh = H / (2 * z), r = clamp(Math.round((c.r || 0) * 10) / 10, -CAM_RMAX, CAM_RMAX); return { z, x: clamp(c.x, hw, W - hw), y: clamp(c.y, hh, H - hh), ...(r ? { r } : {}) }; };
 function camKeySet(f, c, tr) {
   const o = f.cam || {};
-  f.cam = { ...camClamp(c), tr: tr || o.tr || S.camTr };
+  f.cam = { ...camClamp(c.r == null && o.r ? { ...c, r: o.r } : c), tr: tr || o.tr || S.camTr };   // a re-framing without a roll keeps the key's tilt
   if (f.cam.tr === 'smooth') { f.cam.d = o.d || S.camD; if (o.s) f.cam.s = o.s; if (o.e) f.cam.e = o.e; }   // re-framing keeps how the move runs
   if (o.hit) f.cam.hit = o.hit; if (o.hh) f.cam.hh = o.hh; if (o.k && (f.cam.tr === 'smooth') === (o.tr === 'smooth')) f.cam.k = o.k;
 }
@@ -196,10 +201,11 @@ function camCornerBox(b, corner, p) {
 // a dragged rectangle → the smallest 9:16 shot that shows all of it
 function camFromRect(x0, y0, x1, y1) { const w = Math.max(8, Math.abs(x1 - x0)), h = Math.max(8, Math.abs(y1 - y0)); return { z: clamp(Math.min(W / w, H / h), 1, CAM_ZMAX), x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; }
 function camApply(ctx, cam, shakePx, tsec, seed) {
-  const z = Math.max(1, cam.z || 1), hw = W / (2 * z), hh = H / (2 * z);
-  const cx = clamp(cam.x, hw, W - hw), cy = clamp(cam.y, hh, H - hh);
+  const r = (cam.r || 0) * Math.PI / 180, z = camRollZ(Math.max(1, cam.z || 1), cam.r), hw = W / (2 * z), hh = H / (2 * z);
+  const co = Math.abs(Math.cos(r)), si = Math.abs(Math.sin(r)), ex = Math.min(W / 2, hw * co + hh * si), ey = Math.min(H / 2, hw * si + hh * co);   // the turned view's reach
+  const cx = clamp(cam.x, ex, W - ex), cy = clamp(cam.y, ey, H - ey);
   let sx = 0, sy = 0; if (shakePx) { sx = shakePx * Math.sin(tsec * 71 + seed * 13.1) * Math.cos(tsec * 37); sy = shakePx * Math.cos(tsec * 59 + seed * 7.7) * Math.sin(tsec * 43); }
-  ctx.translate(W / 2 + sx, H / 2 + sy); ctx.scale(z, z); ctx.translate(-cx, -cy);
+  ctx.translate(W / 2 + sx, H / 2 + sy); if (r) ctx.rotate(r); ctx.scale(z, z); ctx.translate(-cx, -cy);
 }
 // one line in the Camera tab: what the camera does on frame i and how long that lasts
 function camStatus(i) {

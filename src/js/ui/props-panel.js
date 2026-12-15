@@ -102,12 +102,16 @@ function propsFor(s) {
     key: { on: !!f.cam, toggle: () => fxEdit(g => { if (g.cam) g.cam = null; else camKeySet(g, camAt(S.cur)); }) },
     begin: () => ({ before: fxState(f), c0: camAt(S.cur) }), live: (c, v) => { camKeySet(f, { ...c.c0, z: v / 100 }); f.ver++; requestRender(); },
     commit: c => { pushEntry({ t: targetOf(f), fxe: true, before: c.before, after: fxState(f), bytes: 400 }); queueThumbFor(f); scheduleSave(); fxSyncBar(); } };
+  const rollRow = { k: 'cr', label: '🎥 Nghiêng', type: 'num', unit: '°', step: 0.5, dec: 0, min: -CAM_RMAX, max: CAM_RMAX, get: () => Math.round(cam.r || 0),
+    key: camRow.key,
+    begin: () => ({ before: fxState(f), c0: camAt(S.cur) }), live: (c, v) => { camKeySet(f, { ...c.c0, r: v }); f.ver++; requestRender(); },
+    commit: camRow.commit };
   const trSel = (k, label, at) => ({ k, label, type: 'select', opts: [['', '— không —'], ...Object.entries(TR_KINDS).map(([id, K]) => [id, K.ic + ' ' + K.label])], get: () => (f[at === 'in' ? 'tr' : 'tre'] || {}).k || '',
     set: v => { const o = S.trOpt.at; S.trOpt.at = at; if (v) trSet(v); else { delete f[at === 'in' ? 'tr' : 'tre']; scheduleSave(); fxSyncBar(); requestRender(); } S.trOpt.at = o; } });
   out.push({ id: 'frame', title: `Frame ${S.cur + 1}/${S.frames.length}`, rows: [
     { k: 'dur', label: 'Thời lượng', type: 'num', unit: 's', step: 0.01, dec: 2, min: 0.02, max: 30, get: () => f.dur / 1000,
       begin: () => ({}), live: () => {}, commit: (c, v) => setDur(Math.round(v * 1000)) },
-    camRow,
+    camRow, rollRow,
     ...bbRows(),
     { k: 'flt', label: '🌈 Màu phim', type: 'select', opts: [['', '— không —'], ...Object.entries(FLT_KINDS).map(([id, K]) => [id, K[0] + ' ' + K[1]])], get: () => f.flt || '',
       set: v => { if (v) f.flt = v; else delete f.flt; f.ver++; f.playKey = ''; queueThumbFor(f); scheduleSave(); requestRender(); } },
