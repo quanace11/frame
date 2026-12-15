@@ -1025,3 +1025,13 @@ body.light #zoomBox{background:#ffffffd0}
 .ksHead input[type=text] { flex: 1; min-width: 120px; }
 .ksHead input[type=number] { width: 64px; }
 .ksCard textarea, .ksCard > input { width: 100%; box-sizing: border-box; }
+/* 🖱 Chế độ máy tính: menu chuột phải (desktop.js) */
+.dkMenu { position: fixed; z-index: 9000; min-width: 220px; max-width: 320px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+.dkMenu .dkHd { font-size: 12px; opacity: .7; padding: 4px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dkMenu .dkHr { height: 1px; background: var(--line); margin: 4px 0; }
+.dkMenu .dkIt { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; background: none; border: 0; border-radius: 6px; color: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.dkMenu .dkIt:hover, .dkMenu .dkIt:focus-visible { background: var(--panel2); }
+.dkMenu .dkIt.danger { color: var(--bad, #ff6b6b); }
+.dkMenu .dkIc { width: 20px; text-align: center; }
+.dkMenu .dkLb { flex: 1; }
+.dkMenu .dkK { font-size: 12px; opacity: .6; }

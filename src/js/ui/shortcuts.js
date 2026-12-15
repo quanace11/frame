@@ -21,7 +21,7 @@ const SC_LIST = [
     ['W', '🎯 Kéo tới chỗ mới (đi bộ / chạy tới)'], ['H', '🙈 Ẩn / hiện nhân vật đang chọn ở frame này'],
     ['Y', '🗂 Bảng Layer'], ['U', '🗂 Dòng layer (timeline layer × frame)'], ['A', '🎚 Dòng âm thanh']]],
   ['🔍 Màn hình', [
-    ['+ / −', 'Phóng to / thu nhỏ'], ['0', 'Vừa khung'], ['R', 'Xoay khung 90°'], ['F', 'Chế độ tập trung'],
+    ['+ / −', 'Phóng to / thu nhỏ'], ['0', 'Vừa khung'], ['Space + kéo chuột', 'Dời khung nhìn (hoặc kéo nút giữa)'], ['Con lăn', 'Phóng to tại con trỏ'], ['Chuột phải', 'Menu lệnh cho thứ đang trỏ'], ['R', 'Xoay khung 90°'], ['F', 'Chế độ tập trung'],
     ['Z', 'Vùng an toàn Shorts'], ['T', 'Chữ & FX'], ['Ctrl+S', 'Lưu ngay'], ['Ctrl+Z / Ctrl+Y', 'Hoàn tác / làm lại'], ['?', 'Bảng phím tắt này'], ['/', 'Tìm tính năng']]],
   ['🦴 Trong Xưởng ghép xương', [
     ['1 2 3 4', '✋ Ghép / 🦴 Xương / ✎ Vẽ / 🤸 Thử'], ['A', '🧍 Tự ghép thành người'], ['B', '🪄 Tự gắn xương'],

@@ -350,7 +350,7 @@ document.addEventListener('keydown', e => {
   if (map[k]) setTool(map[k]);
   else if (k === 'arrowleft' && !e.shiftKey) selectFrame(S.cur - 1);
   else if (k === 'arrowright' && !e.shiftKey) selectFrame(S.cur + 1);
-  else if (k === ' ') { e.preventDefault(); startPlay(); }
+  else if (k === ' ') { e.preventDefault(); dkSpaceDown(); }   // plays when the key comes up, unless it was held to move the view (desktop.js)
   else if (k === 'enter' && floating) commitFloating();
   else if (k === 'escape' && rig) rigClose();
   else if (k === 'escape' && motion) motionClose();
