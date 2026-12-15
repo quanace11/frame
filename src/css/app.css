@@ -1073,3 +1073,13 @@ body.light #zoomBox{background:#ffffffd0}
 .stL1{margin-left:16px}
 .stL2{margin-left:32px}
 .scb.stShot{background:#2b6cb0}
+
+/* 📦 Tài nguyên dự án (project/assets.js) */
+.asTop{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-bottom:8px}
+.asRed{color:#e5484d}.asYel{color:#e8a33d}.asOk{color:#46a758}
+.asH{margin:12px 0 4px;font-size:14px}
+.asList{display:flex;flex-direction:column;gap:4px;max-height:30vh;overflow:auto}
+.asRow{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:8px;background:rgba(127,127,127,.08)}
+.asIc{font-size:20px;width:28px;text-align:center}
+.asNm{flex:1;display:flex;flex-direction:column;min-width:0}.asNm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asNm small{opacity:.75}
+.asOff{color:#e8a33d;font-style:normal}
