@@ -924,3 +924,7 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .ml-row select{min-height:40px;border-radius:8px;background:var(--panel);color:var(--text);border:1px solid var(--line);max-width:150px}
 .ml-row input[type=checkbox]{width:22px;height:22px}
 .ml-row .chip{min-width:42px;min-height:42px}
+/* ⭐ Font riêng (fonts.js) */
+#ufRow { flex-wrap: wrap; }
+#ufRow .ufc span { opacity: .8; font-weight: 400; }
+#ufRow .miss { color: #ffd23f; }

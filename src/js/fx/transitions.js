@@ -215,7 +215,7 @@ let exportGifW = 480, exportBusy = false;
 // 🖼 Xuất GIF cũ = GIF theo thời lượng từng frame (export-formats.js, có nút Huỷ)
 function exportGif(gw) { return xfGif(gw, 0); }
 // comic text uses the embedded Bangers font: wait for it before drawing frames to export
-const fontsReady = () => Promise.all([document.fonts && document.fonts.load ? document.fonts.load('100px Bangers').catch(() => {}) : null, panoReady()]);   // + 🌄 Nền dài pictures decoded
+const fontsReady = () => Promise.all([document.fonts && document.fonts.load ? document.fonts.load('100px Bangers').catch(() => {}) : null, panoReady(), ufReady()]);   // + ⭐ font riêng (fonts.js)   // + 🌄 Nền dài pictures decoded
 // PNG bytes kept in memory before one ZIP is made: past this, the ZIP is split into parts so a long film doesn't crash the tablet
 let PNG_ZIP_PART = (navigator.deviceMemory || 4) >= 8 ? 400e6 : 150e6;
 async function exportPngSeq() {

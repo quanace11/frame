@@ -478,7 +478,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 
 ### P. Chữ, âm thanh, đồ hoạ
 
-#### 53. ⭐ Nhập font chữ của riêng mình
+#### 53. ⭐ Nhập font chữ của riêng mình — ✓ (fonts.js, test_font_rieng; hàng Font trong tab 🔤 Chữ; font theo máy ở IndexedDB, đi kèm ZIP; chưa đi kèm ☁ đồng bộ)
 - **Kiểm tra trước:** tôi không thấy `FontFace` hay chỗ chọn font; app nhúng sẵn 1 font Bangers trong `css/fonts.css`.
 - **Mục tiêu:** mỗi kênh có kiểu chữ riêng, và dùng được font hiển thị đủ dấu tiếng Việt.
 - **Giao diện:** trong công cụ Chữ: danh sách font (font có sẵn + "＋ Thêm font…" chọn file .ttf/.otf/.woff2). Mỗi font hiện bằng chính kiểu chữ đó với câu thử có dấu ("Tiếng Việt ổn không?"). Xoá font bằng chạm giữ.
