@@ -32,13 +32,14 @@ const PLAY_BUDGET = (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 120
 let playFreeT = null;
 function freePlayCache(except) { for (const f of S.frames) if (f.play && f !== except) { f.play.width = 0; f.play.height = 0; f.play = null; f.playKey = ''; } }
 // play cache as sharp as the frame on screen (a 900 px cap made playback look blurry on 2× tablet screens); memory budget still wins
-function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs))); const perPx = 4 * n * W / H; if (ph * ph * perPx > PLAY_BUDGET) ph = Math.max(200, Math.floor(Math.sqrt(PLAY_BUDGET / perPx))); return ph; }
+function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs))); if (pqLv() < 1) ph = Math.max(120, Math.round(ph * pqLv()));   // ⚡ Chất lượng xem thử (preview-quality.js)
+  const perPx = 4 * n * W / H; if (ph * ph * perPx > PLAY_BUDGET) ph = Math.max(200, Math.floor(Math.sqrt(PLAY_BUDGET / perPx))); return ph; }
 async function buildPlayCache() {
   clearTimeout(playFreeT); await panoReady();
   const ph = playCacheSize(S.frames.length), k = ph / H, pw = Math.round(W * k);
   for (let i = 0; i < S.frames.length; i++) {
     const f = S.frames[i], bg = bgOf(f);
-    const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '');
+    const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '') + ':q' + pqLv();
     if (f.play && f.playKey === key) continue;
     await ghostLoad(f); await ensureLoaded(f); if (bg) await ensureLoaded(bg);
     if (!f.play) f.play = makeCanvas(pw, ph); else { f.play.width = pw; f.play.height = ph; }
@@ -50,8 +51,9 @@ async function buildPlayCache() {
     drawCol(x, f, pw, ph); drawGhosts(x, f, pw, ph); if (f.canvas) x.drawImage(f.canvas, 0, 0, pw, ph);
     if (!live && S.pp && S.showPP) { x.save(); x.scale(pw / W, ph / H); drawPuppet(x, f.pp, f.lip); x.restore(); }
     if (!live && f.vec && f.vec.length) { x.save(); x.scale(pw / W, ph / H); drawVec(x, f.vec); x.restore(); }
-    f.playKey = key;
+    f.playKey = key; if (i % 6 === 5) scrubDraw();   // green ticks grow while the cache builds
   }
+  scrubDraw();
 }
 async function startPlay() {
   if (playing) { stopPlay(); return; }
@@ -59,7 +61,7 @@ async function startPlay() {
   $('#saveState').textContent = 'Đang chuẩn bị phát…';
   await buildPlayCache(); setSaveState();
   playing = true; playPreview = !!playRangeOnce; playRange = playRangeOnce || playRangeGet(); playRangeOnce = null; trSrc = playTrSrc;
-  playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
+  step.last = 0; playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
   playT0 = pNow() - frameStartTimes()[playIdx] * 1000; playAudioFrom(playIdx);
   if (playRange) toast(`Phát đoạn frame ${playRange[0] + 1}–${playRange[1] + 1}` + (S.loop && !playPreview ? ' (lặp)' : ''), 1600);
   if (playSpeed !== 1) toast(`Phát chậm ${playSpeed === 0.5 ? '½' : '¼'}× (tắt tiếng) — bấm 1× để về tốc độ thật`, 2200);
@@ -70,7 +72,7 @@ async function startPlay() {
 }
 function step() {
   if (!playing) return;
-  const f = S.frames[playIdx]; playCanvas = f.play; playFT0 = pNow();
+  const f = S.frames[playIdx], now = performance.now(); if (step.last && step.want) pqTick(now - step.last, step.want); step.last = now; step.want = f.dur / playSpeed; playCanvas = f.play; playFT0 = pNow();
   S.frames.forEach((g, i) => g.el && g.el.classList.toggle('playing', i === playIdx));
   requestRender(); scrubDraw();
   playTimer = setTimeout(() => {
