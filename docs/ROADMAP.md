@@ -406,7 +406,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Ý tưởng từ:** Moho (nhiều bộ xương cho các góc của cùng nhân vật).
 - **Rủi ro:** lớn nhất đợt này, đụng cấu trúc dữ liệu nhân vật. Bảng diễn viên (phần giao diện) làm trước; nhiều góc nhìn là bước 2, cần chủ dự án duyệt thiết kế dữ liệu.
 
-#### 44. 🏟 Đám đông (nhân bản có biến thể)
+#### 44. 🏟 Đám đông (nhân bản có biến thể) — ✓ xong (`puppet/crowd.js`, `tests/test_dam_dong.py`)
 - **Kiểm tra trước:** `scenes/scene-lib.js` và `ball-gags.js` có nhắc khán giả; xem đó là hình vẽ sẵn hay nhân vật động.
 - **Mục tiêu:** khán đài reo hò từ 1 nhân vật mẫu, hợp với chủ đề bóng đá của app.
 - **Giao diện:** chọn 1 nhân vật đã có chuyển động → "🏟 Tạo đám đông": kéo 1 vùng chữ nhật, chọn số hàng và số người mỗi hàng, 3 thanh kéo "Lệch nhịp · Khác cỡ · Khác màu". Xem thử trực tiếp.

@@ -1035,3 +1035,8 @@ body.light #zoomBox{background:#ffffffd0}
 .dkMenu .dkIc { width: 20px; text-align: center; }
 .dkMenu .dkLb { flex: 1; }
 .dkMenu .dkK { font-size: 12px; opacity: .6; }
+/* 🏟 Đám đông */
+.cwPrev { width: 100%; border-radius: 8px; display: block; }
+.cwRow { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.cwSl { display: flex; align-items: center; gap: 6px; flex: 1 1 200px; }
+.cwSl input { flex: 1; min-width: 80px; }

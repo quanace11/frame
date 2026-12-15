@@ -21,7 +21,7 @@ function bgsOff(i) {   // [x, y] shift of the background on frame i (doc pixels)
   }
   return [Math.round(ox), Math.round(oy)];
 }
-const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return glKey(i) + bbKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
+const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return glKey(i) + bbKey(i) + cwKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
 function drawBgImg(ctx, i, img, w, h) {
   img = bbImg(i, img);   // 🌫 Mờ nền (bg-blur.js)
   const o = bgsOff(i); if (!o || (!o[0] && !o[1])) { if (w) ctx.drawImage(img, 0, 0, w, h); else ctx.drawImage(img, 0, 0); return; }
@@ -126,7 +126,7 @@ function drawFrameBase(ctx, f, bg, live) {
   const fi = S.frames.indexOf(f);
   if (S.showBg) drawPano(ctx, f);
   if (bg && bg.canvas && S.showBg) drawBgImg(ctx, fi, bg.canvas);
-  drawSpeedLines(ctx, f, fi); drawGlowBack(ctx, f, fi);
+  drawSpeedLines(ctx, f, fi); drawGlowBack(ctx, f, fi); cwDraw(ctx, f, fi);
   drawCol(ctx, f); drawGhosts(ctx, f);
   if (f.canvas && S.showChar) ctx.drawImage(f.canvas, 0, 0);
   if (live) return;   // puppet + lines are drawn per video frame (smooth motion)
