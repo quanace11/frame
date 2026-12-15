@@ -14,7 +14,7 @@ const SH_FILLS = [['none', '▢', 'Không tô'], ['solid', '■', 'Tô màu'], [
 const SH_PRESETS = [['#ffd23f', '#ff3b5c'], ['#8fd3ff', '#2f7bff'], ['#b8f27c', '#1f9d55'], ['#fff3b0', '#ff8a00', '#c81d25'], ['#2b1055', '#7597de'], ['#ffffff', '#222222']];
 const SH_OPT0 = { kind: 'rect', fill: 'none', ink: true, sq: false, sides: 5, g: 'lin', stops: [[0, '#ffd23f'], [1, '#ff3b5c']] };
 let shOpt = (() => { try { return { ...SH_OPT0, ...JSON.parse(localStorage.getItem('fs-shape') || '{}') }; } catch (_) { return { ...SH_OPT0 }; } })();
-function shSaveOpt() { try { localStorage.setItem('fs-shape', JSON.stringify(shOpt)); } catch (_) {} }
+function shSaveOpt() { try { localStorage.setItem('fs-shape', JSON.stringify(shOpt)); } catch (_) { softFail('shapes:17', _); } }
 
 /* --- geometry: points of a shape from the drag a → b --- */
 function shGeom(kind, a, b, sq, sides) {

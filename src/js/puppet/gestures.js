@@ -204,7 +204,7 @@ function tlCap() {
   const g = $('#tlGrip'); let d = null;
   g.addEventListener('pointerdown', e => {
     if (e.button > 0) return; e.preventDefault();
-    try { g.setPointerCapture(e.pointerId); } catch (_) { }
+    try { g.setPointerCapture(e.pointerId); } catch (_) { softFail('gestures:207', _); }
     const c = strip.querySelector('.fr canvas');
     d = { id: e.pointerId, y0: e.clientY, s0: S.tlScale || 1, moved: false, base: c && c.clientHeight && !$('#tl').classList.contains('collapsed') ? c.clientHeight / (S.tlScale || 1) : 96 };
     g.classList.add('on');

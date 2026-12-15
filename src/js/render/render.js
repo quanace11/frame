@@ -40,7 +40,7 @@ function onionSame(a, b) {
   const v = onionSameRaw(a, b); onionSameC.set(key, { sig, v }); return v;
 }
 function onionSameRaw(a, b) {
-  if (a.thumb && b.thumb && a.thumb.width === b.thumb.width) { try { const da = a.thumb.getContext('2d').getImageData(0, 0, a.thumb.width, a.thumb.height).data, db = b.thumb.getContext('2d').getImageData(0, 0, b.thumb.width, b.thumb.height).data; for (let k = 0; k < da.length; k += 8) if (Math.abs(da[k] - db[k]) > 6) return false; return true; } catch (e) {} }
+  if (a.thumb && b.thumb && a.thumb.width === b.thumb.width) { try { const da = a.thumb.getContext('2d').getImageData(0, 0, a.thumb.width, a.thumb.height).data, db = b.thumb.getContext('2d').getImageData(0, 0, b.thumb.width, b.thumb.height).data; for (let k = 0; k < da.length; k += 8) if (Math.abs(da[k] - db[k]) > 6) return false; return true; } catch (e) { softFail('render:43', e); } }
   return false;
 }
 function onionDialog() {

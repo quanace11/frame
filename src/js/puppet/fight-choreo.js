@@ -21,7 +21,7 @@ function fcState() {
   FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), sp: o.sp || 'mid', fx: o.fx !== false };
   return FC;
 }
-function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, sp: FC.sp, fx: FC.fx })); } catch (e) {} }
+function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, sp: FC.sp, fx: FC.fx })); } catch (e) { softFail('fight-choreo:24', e); } }
 const fcName = (rid, i) => { const p = ppPart(rid); return (p && p.lname) || 'Nhân vật ' + (i + 1); };
 // screen x of a character's middle at frame f
 function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return mApply(b.M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).x; }

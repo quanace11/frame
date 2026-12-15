@@ -51,7 +51,7 @@ function ecBuild() {
   el.addEventListener('pointerdown', ev => { if (ev.target === el) { ev.preventDefault(); ecClose(true); } });
   el.querySelectorAll('[data-ec]').forEach(b => b.addEventListener('click', () => ecPick(b.dataset.ec)));
   el.querySelectorAll('.ecH').forEach(h => {
-    h.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); try { h.setPointerCapture(ev.pointerId); } catch (e) {} EC.drag = +h.dataset.h; if (!easeCurve(EC.e)) ecSetE({ c: EC.c.slice() }); });
+    h.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); try { h.setPointerCapture(ev.pointerId); } catch (e) { softFail('ease-curve:54', e); } EC.drag = +h.dataset.h; if (!easeCurve(EC.e)) ecSetE({ c: EC.c.slice() }); });
     h.addEventListener('pointermove', ev => { if (EC.drag !== +h.dataset.h) return; ecDragTo(ev); });
     const up = () => { if (EC) EC.drag = -1; }; h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
   });

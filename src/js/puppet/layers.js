@@ -174,7 +174,7 @@ function lyrWire() {
   list.addEventListener('pointerdown', e => {
     const g = e.target.closest('.lgrip'); if (!g) return; e.preventDefault();
     const row = g.closest('.lyr'), id = row.dataset.lr, y0 = e.clientY; let dy = 0;
-    row.classList.add('drag'); try { g.setPointerCapture(e.pointerId); } catch (er) {}
+    row.classList.add('drag'); try { g.setPointerCapture(e.pointerId); } catch (er) { softFail('layers:176', er); }
     const mv = ev => { dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`; };
     const up = ev => {
       g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);

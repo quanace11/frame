@@ -45,7 +45,7 @@ function pipElAt(at) { const e = at && PIP.els.get(at.c.s); return e && e.ready 
 function pipShowAt(t) {
   const at = pipAt(t), v = pipElAt(at); if (!v) return at;
   if (!v.paused) v.pause();
-  if (!v.seeking && Math.abs(v.currentTime - at.src) > 0.03) { try { v.currentTime = at.src; } catch (e) {} }
+  if (!v.seeking && Math.abs(v.currentTime - at.src) > 0.03) { try { v.currentTime = at.src; } catch (e) { softFail('pip:48', e); } }
   return at;
 }
 function pipPlayTick(t, rate = 1) {
@@ -53,11 +53,11 @@ function pipPlayTick(t, rate = 1) {
   if (PIP.play && PIP.play !== v) PIP.play.pause();
   PIP.play = v; if (!v) return;
   const r = rate * pipSp(at.c);
-  if (Math.abs(v.currentTime - at.src) > 0.3) { try { v.currentTime = at.src; } catch (e) {} }
+  if (Math.abs(v.currentTime - at.src) > 0.3) { try { v.currentTime = at.src; } catch (e) { softFail('pip:56', e); } }
   if (v.playbackRate !== r) v.playbackRate = r;
   if (v.paused) v.play().catch(() => {});
 }
-function pipPauseAll() { for (const e of PIP.els.values()) { try { e.el.pause(); e.el.playbackRate = 1; } catch (err) {} } PIP.play = null; }
+function pipPauseAll() { for (const e of PIP.els.values()) { try { e.el.pause(); e.el.playbackRate = 1; } catch (err) { softFail('pip:60', err); } } PIP.play = null; }
 // exact picture for export
 async function pipSeekAt(t) {
   const at = pipAt(t), v = pipElAt(at); if (!v) return;

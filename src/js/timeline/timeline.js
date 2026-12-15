@@ -40,7 +40,7 @@ function frPointerDown(e, el, f) {
   const x0 = e.clientX, y0 = e.clientY, mouse = e.pointerType === 'mouse', pid = e.pointerId;
   const st = { el, f, x0, y0, armed: mouse, held: false, active: false, pid };
   frDrag = st;
-  el._lpT = setTimeout(() => { if (frDrag !== st) return; st.armed = true; st.held = true; el.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(15); } catch (_) { } }, 480);
+  el._lpT = setTimeout(() => { if (frDrag !== st) return; st.armed = true; st.held = true; el.classList.add('lift'); try { navigator.vibrate && navigator.vibrate(15); } catch (_) { softFail('timeline:43', _); } }, 480);
   const move = ev => {
     if (ev.pointerId !== pid) return;
     const d = Math.hypot(ev.clientX - x0, ev.clientY - y0);

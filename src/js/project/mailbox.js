@@ -193,7 +193,7 @@ async function fscToKho(rec, name, u8, rx, say) {
   } catch (e) { toast('Chưa lưu được vào kho (bộ nhớ máy đầy?)'); return null; }
 }
 async function charLibRemove(id) {
-  try { const L = await charLib(), e = L.find(x => x.id === id); await idbPut(CHAR_LIB_KEY, L.filter(x => x.id !== id)); if (e) await charDelRecs(e); } catch (e) {}
+  try { const L = await charLib(), e = L.find(x => x.id === id); await idbPut(CHAR_LIB_KEY, L.filter(x => x.id !== id)); if (e) await charDelRecs(e); } catch (e) { softFail('mailbox:196', e); }
 }
 async function fscImageDialog(bmp, name, opt) {
   const c = makeCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0);

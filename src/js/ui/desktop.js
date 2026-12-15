@@ -110,7 +110,7 @@ view.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopImmediatePropagation();
   if (DK.sp) DK.sp.used = true;
   DK.pan = { id: e.pointerId, x: e.clientX, y: e.clientY }; view.style.cursor = 'grabbing';
-  try { view.setPointerCapture(e.pointerId); } catch (_) {}
+  try { view.setPointerCapture(e.pointerId); } catch (_) { softFail('desktop:113', _); }
 }, true);
 view.addEventListener('pointermove', e => {
   const P = DK.pan; if (!P || P.id !== e.pointerId) return;

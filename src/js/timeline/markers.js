@@ -39,7 +39,7 @@ async function mkEdit(i) {
       const inp = ov.querySelector('#mkName');
       inp.addEventListener('input', () => { name = inp.value; });
       inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { name = inp.value; close('ok'); } });
-      setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) {} }, 60);
+      setTimeout(() => { try { inp.focus(); inp.select(); } catch (_) { softFail('markers:42', _); } }, 60);
       ov.querySelectorAll('.mkCol').forEach(b => b.addEventListener('click', () => { col = b.dataset.c; ov.querySelectorAll('.mkCol').forEach(x => x.classList.toggle('on', x === b)); }));
     }
   });
@@ -165,5 +165,5 @@ $('#loopBtn').addEventListener('click', () => setTimeout(() => {
   if (S.loop && !lsGetHint('loop')) { lsSetHint('loop'); toast('🔁 Giữ rồi kéo 2 tay nắm xanh ở 2 đầu thước tua để chọn đoạn lặp', 3200); }
 }, 0));
 function lsGetHint(k) { try { return localStorage.getItem('fs-hint-' + k) === '1'; } catch (_) { return true; } }
-function lsSetHint(k) { try { localStorage.setItem('fs-hint-' + k, '1'); } catch (_) {} }
+function lsSetHint(k) { try { localStorage.setItem('fs-hint-' + k, '1'); } catch (_) { softFail('markers:168', _); } }
 $('#scrub').addEventListener('contextmenu', e => { e.preventDefault(); mkEdit(scrubIndexAt(e.clientX)); });

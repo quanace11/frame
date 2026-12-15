@@ -27,7 +27,7 @@ async function cmApplyRec(rootId, rec, link) {
   for (const m of rec.parts) if (!map.has(m.id)) { const q = parts.find(x => !used.has(x) && charRid(x) === m.id); if (q) { map.set(m.id, q); used.add(q); } }
   for (const m of rec.parts) if (!map.has(m.id) && m.role) { const c = parts.filter(x => !used.has(x) && x.role === m.role); if (c.length === 1) { map.set(m.id, c[0]); used.add(c[0]); } }
   const pm = progress('Đang cập nhật nhân vật theo hồ sơ…'), dec = new Map();
-  try { for (const m of rec.parts) { const alts = []; for (const a of (m.alts || [])) { try { alts.push({ c: await cmDec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (err) {} } dec.set(m.id, { c: await cmDec(m.png), alts }); } }
+  try { for (const m of rec.parts) { const alts = []; for (const a of (m.alts || [])) { try { alts.push({ c: await cmDec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (err) { softFail('char-master:30', err); } } dec.set(m.id, { c: await cmDec(m.png), alts }); } }
   catch (err) { pm.close(); console.error(err); toast('Không đọc được hình trong hồ sơ'); return false; }
   pm.close();
   // the character stays where it stands: the hồ sơ is moved so its root joint sits on this root joint

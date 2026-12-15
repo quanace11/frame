@@ -127,7 +127,7 @@ async function subEditor(c, s) {
   let ac = null, src = null, playA = 0, playT = 0, raf = 0, tap = -1, drag = null, ov0 = null;
   const X = t => (t - t0) * PPS, Tm = x => t0 + x / PPS;
   const now = () => src ? playA + (ac.currentTime - playT) : null;
-  const stop = () => { if (src) { try { src.stop(); } catch (e) {} src = null; } cancelAnimationFrame(raf); raf = 0; draw(); };
+  const stop = () => { if (src) { try { src.stop(); } catch (e) { softFail('subtitles:130', e); } src = null; } cancelAnimationFrame(raf); raf = 0; draw(); };
   const play = a => {
     stop(); ac = ac || new (window.AudioContext || window.webkitAudioContext)(); src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination);
     playA = Math.max(0, a); playT = ac.currentTime + 0.03; src.start(playT, playA); src.onended = () => { if (src) { src = null; draw(); onEnd(); } };
@@ -154,7 +154,7 @@ async function subEditor(c, s) {
   const edgeAt = px => { let best = null, bd = 14; s.w.forEach((w, i) => { for (const side of ['a', 'b']) { const d = Math.abs(X(w[side]) - px); if (d < bd) { bd = d; best = { i, side }; } } }); return best; };
   cv.addEventListener('pointerdown', e => {
     const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, ed = py < 70 ? edgeAt(px) : null;
-    try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    try { cv.setPointerCapture(e.pointerId); } catch (er) { softFail('subtitles:157', er); }
     if (ed) { stop(); const w = s.w[ed.i], pv = s.w[ed.i - 1], nx = s.w[ed.i + 1], link = ed.side === 'a' ? pv && Math.abs(pv.b - w.a) < 0.03 && pv : nx && Math.abs(nx.a - w.b) < 0.03 && nx; drag = { ...ed, link }; return; }
     const i = s.w.findIndex(w => Tm(px) >= w.a && Tm(px) < w.b); play(i >= 0 ? s.w[i].a : Tm(px));
   });

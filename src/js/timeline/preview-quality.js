@@ -6,8 +6,8 @@
    Saved per device in localStorage fs-pq {lv, auto}. */
 var PQ = { lv: 1, auto: true, down: 1, late: [] };
 const PQ_LV = [[1, 'Đủ nét', 'HD'], [0.5, 'Nhanh (½)', '½'], [0.25, 'Rất nhanh (¼)', '¼']];
-try { const o = JSON.parse(localStorage.getItem('fs-pq') || '{}'); if (PQ_LV.some(x => x[0] === o.lv)) PQ.lv = o.lv; if (o.auto === false) PQ.auto = false; } catch (e) {}
-function pqSave() { try { localStorage.setItem('fs-pq', JSON.stringify({ lv: PQ.lv, auto: PQ.auto })); } catch (e) {} }
+try { const o = JSON.parse(localStorage.getItem('fs-pq') || '{}'); if (PQ_LV.some(x => x[0] === o.lv)) PQ.lv = o.lv; if (o.auto === false) PQ.auto = false; } catch (e) { softFail('preview-quality:9', e); }
+function pqSave() { try { localStorage.setItem('fs-pq', JSON.stringify({ lv: PQ.lv, auto: PQ.auto })); } catch (e) { softFail('preview-quality:10', e); } }
 // the level the play cache uses now (the chosen one, or lower when ⚡ Tự hạ stepped in)
 function pqLv() { return Math.min(PQ.lv, PQ.down); }
 function pqName(lv) { const r = PQ_LV.find(x => x[0] === lv); return r ? r[1] : ''; }

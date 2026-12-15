@@ -204,7 +204,7 @@ function atlChanged(msg) { if (vtOn()) vtAfterEdit(); if (S.pip) pipAfterEdit();
 { const cv = document.getElementById('atlCv');
   const loc = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', e => {
-    if (e.button > 0) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (e.button > 0) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) { softFail('audio-timeline:207', _); }
     atl.ptrs.set(e.pointerId, e.clientX);
     if (atl.ptrs.size === 2) {   // 2 fingers: zoom (pinch) — the 1-finger drag stops where it is
       if (atlDrag && atlDrag.moved && atlDrag.mode !== 'pan') atlChanged(); atlDrag = null;

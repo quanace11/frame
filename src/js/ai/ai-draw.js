@@ -69,7 +69,7 @@ function aiPlace(res, mode, replace) {
 async function aiFxDialog() {
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
   const st = { mode: AI_FX[lsGet(AI_FX_LS)] ? lsGet(AI_FX_LS) : 'clean', ctl: null, result: null, res: null, resMode: '', ia: S.cur, urls: [], useRef: true, replace: true };
-  let refBlob = null; try { refBlob = (await idbGet(AI_REF_KEY)) || null; } catch (e) {}
+  let refBlob = null; try { refBlob = (await idbGet(AI_REF_KEY)) || null; } catch (e) { softFail('ai-draw:72', e); }
   const url = b => { const u = URL.createObjectURL(b); st.urls.push(u); return u; };
   const box = 'width:100%;max-width:170px;aspect-ratio:' + W + '/' + H + ';border-radius:10px;border:1px solid var(--line);background:#fff;object-fit:contain;display:block';
   const html = `

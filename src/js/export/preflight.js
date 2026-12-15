@@ -191,7 +191,7 @@ function pfPhoneKey(e) {
 }
 function pfPhoneClose() {
   if (!PH) return; const p = PH; PH = null;
-  cancelAnimationFrame(p.raf); p.stopA(); if (p.ac) { try { p.ac.close(); } catch (e) {} }
+  cancelAnimationFrame(p.raf); p.stopA(); if (p.ac) { try { p.ac.close(); } catch (e) { softFail('preflight:194', e); } }
   removeEventListener('resize', p.fit); window.removeEventListener('keydown', pfPhoneKey, true);
   trSrc = null; pipPauseAll(); if (vtOn()) { vtPauseAll(); setTimeout(() => bgVideoSync(true), 0); }
   p.ov.remove(); requestRender();

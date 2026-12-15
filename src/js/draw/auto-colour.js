@@ -144,7 +144,7 @@ function pickColorAt(p) {
   const f = curFrame(), bg = bgOf(f), px = Math.floor(p.x), py = Math.floor(p.y);
   const c = makeCanvas(1, 1), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, 1, 1);
-  if (S.showBg && S.bgVideo && bgVid.ready && bgVid.el) { x.save(); x.translate(-px, -py); try { drawVideoCover(x, bgVid.el); } catch (e) {} x.restore(); }
+  if (S.showBg && S.bgVideo && bgVid.ready && bgVid.el) { x.save(); x.translate(-px, -py); try { drawVideoCover(x, bgVid.el); } catch (e) { softFail('auto-colour:147', e); } x.restore(); }
   if (S.showBg && bg && bg.canvas) x.drawImage(bg.canvas, -px, -py);
   if (S.showCol && f.col) x.drawImage(f.col, -px, -py);
   if (S.showChar && f.canvas) x.drawImage(f.canvas, -px, -py);

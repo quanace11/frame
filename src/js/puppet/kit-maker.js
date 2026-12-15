@@ -48,7 +48,7 @@ function kitCopy(c) { const d = makeCanvas(c.width, c.height); d.getContext('2d'
 function kitFit(c, w, h) { if (c.width === w && c.height === h) return c; const d = makeCanvas(w, h), x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, w, h); return d; }
 async function kitBaseOf(p) {
   if (p.kitBase) return p.kitBase;
-  if (p.kit && p.kit.base) { try { const im = new Image(); im.src = p.kit.base; await im.decode(); const c = makeCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); return c; } catch (e) {} }
+  if (p.kit && p.kit.base) { try { const im = new Image(); im.src = p.kit.base; await im.decode(); const c = makeCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); return c; } catch (e) { softFail('kit-maker:51', e); } }
   return p.c;
 }
 function kitOpaqueBox(c) {
@@ -274,7 +274,7 @@ async function kitMaker(root, start) {
   const v = await modal({ title: '👕 Áo đấu', html, onOpen, buttons: [{ label: 'Huỷ', value: null }, { label: root ? '✓ Mặc cho nhân vật' : '＋ Thêm cầu thủ mặc áo này', value: 'ok', primary: true }] });
   kitMakerApi = null; cancelAnimationFrame(raf); clearTimeout(fullT);
   if (v !== 'ok') return false;
-  if (!root) { kitOpt = { ...base0, ...kitPickFields(o) }; try { localStorage.setItem('fs-kit', JSON.stringify(kitOpt)); } catch (e) {} const ps = await kitAdd(kitOpt); await ppAskNew(ps && ps[0] && ppCharOf(ps[0])); return true; }
+  if (!root) { kitOpt = { ...base0, ...kitPickFields(o) }; try { localStorage.setItem('fs-kit', JSON.stringify(kitOpt)); } catch (e) { softFail('kit-maker:277', e); } const ps = await kitAdd(kitOpt); await ppAskNew(ps && ps[0] && ppCharOf(ps[0])); return true; }
   await kitApply(root, o, U);
   toast('Đã mặc áo mới — lỡ tay thì ↶ Hoàn tác' + (gen ? '. Đổi góc áo (Trước / 3/4 / Nghiêng / Sau) ở tab Tạo dáng' : ''), 4000);
   return true;

@@ -12,8 +12,8 @@ try {
   if (o.hand === 'l') PZ.hand = 'l';
   if (['dark', 'light', 'auto'].includes(o.theme)) PZ.theme = o.theme;
   if (Array.isArray(o.pc) && o.pc.length === 4 && o.pc.every(v => typeof v === 'number' && v >= 0 && v <= 1)) PZ.pc = o.pc;
-} catch (e) {}
-function pzSave() { try { localStorage.setItem('fs-me', JSON.stringify({ hand: PZ.hand, theme: PZ.theme, pc: PZ.pc })); } catch (e) {} }
+} catch (e) { softFail('personalize:15', e); }
+function pzSave() { try { localStorage.setItem('fs-me', JSON.stringify({ hand: PZ.hand, theme: PZ.theme, pc: PZ.pc })); } catch (e) { softFail('personalize:16', e); } }
 function pzBez(t, a, b) { const u = 1 - t; return 3 * u * u * t * a + 3 * u * t * t * b + t * t * t; }
 function pzLinear() { const c = PZ.pc; return Math.abs(c[0] - c[1]) < 1e-3 && Math.abs(c[2] - c[3]) < 1e-3; }
 function pzBuild() {
@@ -70,7 +70,7 @@ function pzWire(ov) {
   const at = e => { const r = cv.getBoundingClientRect(), P = 14; return [clamp((e.clientX - r.left - P) / (r.width - 2 * P), 0, 1), clamp(1 - (e.clientY - r.top - P) / (r.height - 2 * P), 0, 1)]; };
   cv.addEventListener('pointerdown', e => {
     const [u, v] = at(e), c = PZ.pc, d1 = Math.hypot(u - c[0], v - c[1]), d2 = Math.hypot(u - c[2], v - c[3]);
-    drag = d1 <= d2 ? 0 : 2; try { cv.setPointerCapture(e.pointerId); } catch (_) {} e.preventDefault();
+    drag = d1 <= d2 ? 0 : 2; try { cv.setPointerCapture(e.pointerId); } catch (_) { softFail('personalize:73', _); } e.preventDefault();
   });
   cv.addEventListener('pointermove', e => { if (drag < 0) return; const [u, v] = at(e), c = PZ.pc.slice(); c[drag] = u; c[drag + 1] = v; PZ.pc = c; pzBuild(); redraw(); });
   const up = () => { if (drag < 0) return; drag = -1; pzSave(); ov.querySelectorAll('[data-pzc]').forEach(b => b.classList.remove('on')); };
@@ -79,7 +79,7 @@ function pzWire(ov) {
   let last = null; const px = pad.getContext('2d');
   const padPt = e => { const r = pad.getBoundingClientRect(); return { x: (e.clientX - r.left) * (DPR || 1), y: (e.clientY - r.top) * (DPR || 1), p: pzPress(e.pointerType === 'pen' && e.pressure > 0 ? e.pressure : 0.5) }; };
   const sizePad = () => { const d = DPR || 1; pad.width = Math.round((pad.clientWidth || 300) * d); pad.height = Math.round((pad.clientHeight || 120) * d); };
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} last = padPt(e); });
+  pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) { softFail('personalize:82', _); } last = padPt(e); });
   pad.addEventListener('pointermove', e => {
     if (!last) return; const q = padPt(e), wd = (1 + 16 * q.p) * (DPR || 1);
     px.strokeStyle = getComputedStyle(document.body).getPropertyValue('--text') || '#eee'; px.lineCap = 'round'; px.lineWidth = wd;

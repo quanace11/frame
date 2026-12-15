@@ -39,7 +39,7 @@ function plThumb(c, size = 112) {
 }
 async function plLoad(id) {
   if (PL.recs.has(id)) return PL.recs.get(id);
-  let r = null; try { r = await idbGet('part:' + id); } catch (e) {}
+  let r = null; try { r = await idbGet('part:' + id); } catch (e) { softFail('part-lib:42', e); }
   if (!r || !r.png) return null;
   const bmp = await decodePng(r.png), c = makeCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close && bmp.close();
   const e = (await plList()).find(x => x.id === id), rec = { ...r, c, id, role: e ? e.role : r.role, name: e ? e.name : '' };
@@ -52,13 +52,13 @@ async function plStore(c, o) {
   const rec = { png, w: c.width, h: c.height, j: o.j, t: o.t || null, a: o.a || null, s: o.s || 1, role: o.role };
   await idbPut('part:' + id, rec);
   const L = [...await plList()]; L.unshift({ id, g: plGroupOf(o.role).g, role: o.role, name: o.name || PL_ROLE_NAME[o.role], t: Date.now(), thumb, vw: o.vw != null ? o.vw : PL.vw });
-  for (const old of L.splice(PL_MAX)) { try { await idbDel('part:' + old.id); } catch (e) {} }
+  for (const old of L.splice(PL_MAX)) { try { await idbDel('part:' + old.id); } catch (e) { softFail('part-lib:55', e); } }
   await plPutList(L); return id;
 }
 async function plRemove(id) {
   await plPutList((await plList()).filter(x => x.id !== id)); PL.recs.delete(id);
   const u = PL.urls.get(id); if (u) { URL.revokeObjectURL(u); PL.urls.delete(id); }
-  try { await idbDel('part:' + id); } catch (e) {}
+  try { await idbDel('part:' + id); } catch (e) { softFail('part-lib:61', e); }
 }
 // rewrite the points / size / name / kind of an item
 async function plUpdate(id, ch) {

@@ -42,7 +42,7 @@ function vecFillStyle(ctx, st) {
   for (const q of st.pts) { if (q.x < x0) x0 = q.x; if (q.y < y0) y0 = q.y; if (q.x > x1) x1 = q.x; if (q.y > y1) y1 = q.y; }
   const w = x1 - x0 || 1, h = y1 - y0 || 1, ax = x0 + g.x0 * w, ay = y0 + g.y0 * h, bx = x0 + g.x1 * w, by = y0 + g.y1 * h;
   const gr = g.g === 'rad' ? ctx.createRadialGradient(ax, ay, 0, ax, ay, Math.max(1, Math.hypot(bx - ax, by - ay))) : ctx.createLinearGradient(ax, ay, bx, by);
-  for (const [t, c] of g.stops || []) { try { gr.addColorStop(clamp(+t || 0, 0, 1), c); } catch (_) {} }
+  for (const [t, c] of g.stops || []) { try { gr.addColorStop(clamp(+t || 0, 0, 1), c); } catch (_) { softFail('vector:45', _); } }
   return gr;
 }
 // st.a = the stroke's Độ đậm (missing = 100%). solid: ignore it (fill walls)

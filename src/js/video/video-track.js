@@ -40,7 +40,7 @@ function vtUse(at) {
 }
 function vtShowAt(t, force) {
   const e = vtUse(vtAt(t)); if (!e) { requestRender(); return; }
-  const at = vtAt(t); if (force || Math.abs(e.el.currentTime - at.src) > 0.03) { try { e.el.currentTime = at.src; } catch (err) {} }
+  const at = vtAt(t); if (force || Math.abs(e.el.currentTime - at.src) > 0.03) { try { e.el.currentTime = at.src; } catch (err) { softFail('video-track:43', err); } }
   requestRender();
 }
 // while playing (and real-time export): keep the right file playing at the right place
@@ -49,15 +49,15 @@ function vtPlayTick(t, rate = 1) {
   if (prev && prev !== bgVid.el) prev.pause();
   if (!e) { vt.playClip = null; return; }
   const v = e.el, drift = Math.abs(v.currentTime - at.src);
-  if (drift > (vt.playClip === at.c.id ? 0.35 : 0.08)) { try { v.currentTime = at.src; } catch (err) {} }
+  if (drift > (vt.playClip === at.c.id ? 0.35 : 0.08)) { try { v.currentTime = at.src; } catch (err) { softFail('video-track:52', err); } }
   vt.playClip = at.c.id;
   if (v.playbackRate !== rate) v.playbackRate = rate;
   if (v.paused) v.play().catch(() => {});
   // the next piece comes from another file: have it waiting at its first picture
   const L = vtList(), nx = L[at.k + 1];
-  if (nx && nx.c.s !== at.c.s && nx.st - t < 1.2 && vt.pre !== nx.c.id) { const ne = vt.els.get(nx.c.s); if (ne && ne.ready) { try { ne.el.currentTime = nx.c.off || 0; } catch (err) {} } vt.pre = nx.c.id; }
+  if (nx && nx.c.s !== at.c.s && nx.st - t < 1.2 && vt.pre !== nx.c.id) { const ne = vt.els.get(nx.c.s); if (ne && ne.ready) { try { ne.el.currentTime = nx.c.off || 0; } catch (err) { softFail('video-track:58', err); } } vt.pre = nx.c.id; }
 }
-function vtPauseAll() { for (const e of vt.els.values()) { try { e.el.pause(); e.el.playbackRate = 1; } catch (err) {} } vt.playClip = null; vt.pre = null; }
+function vtPauseAll() { for (const e of vt.els.values()) { try { e.el.pause(); e.el.playbackRate = 1; } catch (err) { softFail('video-track:60', err); } } vt.playClip = null; vt.pre = null; }
 // exact picture for export: seek and wait
 async function vtSeekAt(t) {
   const at = vtAt(t), e = vtUse(at); if (!e) return null;
@@ -161,7 +161,7 @@ function bgVideoTimeAt(i) { const T = frameStartTimes(), d = bgVid.el && bgVid.e
 function bgVideoSync(force) {
   if (!S.bgVideo || !bgVid.ready || playing) return;
   if (vtOn()) { vtShowAt(atlPh(), force); return; }
-  const t = bgVideoTimeAt(S.cur); if (force || Math.abs(bgVid.el.currentTime - t) > 0.03) { try { bgVid.el.currentTime = t; } catch (e) {} }
+  const t = bgVideoTimeAt(S.cur); if (force || Math.abs(bgVid.el.currentTime - t) > 0.03) { try { bgVid.el.currentTime = t; } catch (e) { softFail('video-track:164', e); } }
 }
 // cover = fill the frame (crop), contain = whole picture with black bars (video row pieces can choose)
 function drawVideoCover(ctx, v, fit) {

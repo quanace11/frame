@@ -63,7 +63,7 @@ function scrubIndexAt(clientX) {
 }
 { const cv = document.getElementById('scrub'); let pid = null, want = -1;
   const go = async () => { if (scrubBusy) return; scrubBusy = true; try { while (want >= 0 && want !== S.cur) { const i = want; await selectFrame(i); } } finally { scrubBusy = false; } };
-  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (playing) stopPlay(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) {} const mk = mkScrubDown(e, cv); if (mk === 'grip') { pid = null; return; } want = mk >= 0 ? mk : scrubIndexAt(e.clientX); go(); });
+  cv.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); if (playing) stopPlay(); pid = e.pointerId; try { cv.setPointerCapture(pid); } catch (_) { softFail('animate-tools:66', _); } const mk = mkScrubDown(e, cv); if (mk === 'grip') { pid = null; return; } want = mk >= 0 ? mk : scrubIndexAt(e.clientX); go(); });
   cv.addEventListener('pointermove', e => { if (mkScrubMove(e, cv) || e.pointerId !== pid) return; want = scrubIndexAt(e.clientX); go(); });
   const up = e => { mkScrubUp(e); if (e.pointerId === pid) { pid = null; want = -1; } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);

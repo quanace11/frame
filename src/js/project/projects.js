@@ -2,7 +2,7 @@
 let curProjId = null;
 async function idbDel(k) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(k); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
 async function projIndex() { try { return (await idbGet('projects')) || []; } catch (e) { return []; } }
-function setCurProj(id) { curProjId = id; try { localStorage.setItem('fs-cur-proj', id); } catch (e) {} updateProjLabel(); }
+function setCurProj(id) { curProjId = id; try { localStorage.setItem('fs-cur-proj', id); } catch (e) { softFail('projects:5', e); } updateProjLabel(); }
 function updateProjLabel() { const el = document.getElementById('projBtn'); if (el) el.textContent = '📁 ' + (S.projName || 'Dự án'); }
 async function createProject(w, h, name) {
   if (saveT) { clearTimeout(saveT); await saveProject(); }

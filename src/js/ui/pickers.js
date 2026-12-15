@@ -192,7 +192,7 @@ function colorPop(opt = {}) {
   }
   function setFromHsv() { setColor(hsvToHex(hsv.h, hsv.s, hsv.v)); syncUI(); }
   function drag(el, fn) {
-    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {} el._drag = e.pointerId; fn(e); });
+    el.addEventListener('pointerdown', e => { e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) { softFail('pickers:195', _); } el._drag = e.pointerId; fn(e); });
     el.addEventListener('pointermove', e => { if (el._drag === e.pointerId) fn(e); });
     const up = e => { if (el._drag === e.pointerId) el._drag = null; };
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
