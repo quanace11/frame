@@ -420,7 +420,7 @@ J (xuất và kiểm tra, nhỏ, làm trước): 37 → 38 → 39.  K (sản xu�
 - **Giao diện:** chuột phải ở đâu cũng ra menu ngữ cảnh đúng thứ đang trỏ (frame, mảnh, nét, clip âm thanh), cùng các lệnh với chạm giữ trên tablet. Kéo file từ máy thả vào bất kỳ đâu: ảnh → hỏi "Nền / Nhân vật / Ảnh đồ theo", âm thanh → dòng âm thanh, video → nền video, ZIP → dự án. Rê chuột lên nút hiện tên + phím tắt. Cuộn chuột = zoom tại con trỏ; giữ Space + kéo = di khung.
 - **Cách làm:** một bảng lệnh ngữ cảnh dùng chung cho chuột phải và chạm giữ (lấy từ bảng `FEATURES` của mục 19). Chỉ bật các phần này khi `matchMedia('(pointer:fine)')`.
 
-#### 46. 🤖 Từ kịch bản ra bảng phân cảnh (AI, tuỳ chọn)
+#### 46. 🤖 Từ kịch bản ra bảng phân cảnh (AI, tuỳ chọn) — ✓ xong (`ai/script-board.js`, `tests/test_kich_ban.py`)
 - **Kiểm tra trước:** `ai/ai-char.js` đã gọi Gemini bằng khoá của chính người dùng; dùng lại đúng cơ chế đó.
 - **Mục tiêu:** dán kịch bản → có sẵn khung video để điền hình.
 - **Giao diện:** Dự án mới → "🤖 Từ kịch bản": dán chữ → AI trả về danh sách cảnh (lời thoại, số giây, gợi ý góc máy, chữ trên màn hình). Người dùng sửa từng thẻ rồi bấm "Tạo": app dựng các cảnh trống đúng thời lượng, có sẵn chữ và ghi chú cảnh (dùng mục 4 và mục 10).

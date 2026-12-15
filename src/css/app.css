@@ -1017,3 +1017,11 @@ body.light #zoomBox{background:#ffffffd0}
 #rpA{cursor:crosshair}
 .rpSw{display:inline-block;width:32px;height:32px;border-radius:6px;border:2px solid #fff;box-shadow:0 0 0 1px #0006;vertical-align:middle}
 .rpIn{flex:1;min-width:120px;min-height:40px;padding:4px 8px;border-radius:8px}
+/* 🤖 Từ kịch bản ra bảng phân cảnh (script-board.js) */
+#ksTxt { width: 100%; box-sizing: border-box; min-height: 140px; }
+.ksList { max-height: 46vh; overflow: auto; display: flex; flex-direction: column; gap: 8px; margin: 6px 0; }
+.ksCard { border: 1px solid var(--line, #444); border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+.ksHead { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ksHead input[type=text] { flex: 1; min-width: 120px; }
+.ksHead input[type=number] { width: 64px; }
+.ksCard textarea, .ksCard > input { width: 100%; box-sizing: border-box; }
