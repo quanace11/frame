@@ -90,6 +90,7 @@ async function ppGesture(id, o = {}) {
     if (k.sfx && poses.length > seg) sfxAt.push([seg, k.sfx]);
     prev = tgt;
   }
+  if (o.part) return mxOverlay(poses, ch, o.part, dur);   // 🔀 Trộn: only these body parts, onto the frames that are there (motion-lib.js)
   const c = await ppInsertFrames(poses, dur); f0.dur = dur; f0.ppKey = true;
   const added = S.frames.slice(S.cur + 1, S.cur + 1 + c);
   added.forEach((f, i) => { f.ppKey = isKey[i] || i === c - 1; });
