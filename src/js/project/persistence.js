@@ -71,7 +71,7 @@ async function saveProject() {
     const data = {
       v: 2, W, H, cur: S.cur,
       bgs: S.bgs.map(b => ({ id: b.id, png: ref('b:' + b.id, b.png) })),
-      name: S.projName || 'Dự án', poses: S.poses || [], marks: S.marks || [],
+      name: S.projName || 'Dự án', poses: S.poses || [], marks: S.marks || [], refs: S.refs || null,
       frames: S.frames.map(f => ({ id: f.id, dur: f.dur, bgId: f.bgId, png: ref('f:' + f.id, f.png), col: ref('c:' + f.id, f.colPng), vec: f.vec, pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, xn: f.xn || null, bb: f.bb || null })),
       panos: (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => ({ id: L.id, name: L.name, k: L.k, png: ref('n:' + L.id, L.png) })) })),
       audio: A ? { ...A, music: slim(A.music), musics: (A.musics || []).map((v, k) => ({ ...v, buf: aref('m:mu' + (v.id || k), v.buf) })), voice: slim(A.voice), voices: (A.voices || []).map((v, k) => ({ ...v, buf: aref('m:v' + (v.id || k), v.buf), ...(v.src0 ? { src0: aref('m:v0' + (v.id || k), v.src0) } : {}) })) } : null,
@@ -112,7 +112,7 @@ async function loadProjectData(p) {
   S.frames = p.frames.map(f => ({ kind: 'char', id: f.id, dur: f.dur, bgId: f.bgId, ver: 0, png: f.png || null, pngVer: 0, canvas: null, col: null, colPng: f.col || null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: f.vec || [], pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || undefined, tr: f.tr || undefined, tre: f.tre || undefined, ghost: f.ghost || undefined, bgs: f.bgs || undefined, sl: f.sl || undefined, flt: f.flt || undefined, gl: f.gl || undefined, pan: f.pan || undefined, fire: f.fire || undefined, pt: f.pt || undefined, sn: f.sn || undefined, brand: f.brand || undefined, xn: f.xn || undefined, bb: f.bb || undefined }));
   S.panos = (p.panos || []).map(P => ({ ...P, layers: (P.layers || []).filter(L => L.png) })); PN_CV.clear(); await panoReady();
   S.audio = p.audio || null; S.bgVideo = p.bgVideo || null; bgVideoSetup(); S.pip = p.pip && p.pip.clips && p.pip.clips.length ? p.pip : null; pipSetup();
-  S.projName = p.name || S.projName || 'Dự án'; S.poses = p.poses || []; S.marks = Array.isArray(p.marks) ? p.marks : []; MK.loop = null;
+  S.projName = p.name || S.projName || 'Dự án'; S.poses = p.poses || []; S.marks = Array.isArray(p.marks) ? p.marks : []; MK.loop = null; S.refs = p.refs && Array.isArray(p.refs.imgs) ? p.refs : null; if (typeof rbSync === 'function') rbSync();
   loaded.length = 0; loadedBg.length = 0; undoStack.length = 0; redoStack.length = 0; undoBytes = 0;
   if (S.bgs.length <= MAX_BG) for (const b of S.bgs) await ensureLoaded(b);   // more (e.g. video frames): loaded when shown
   for (const f of S.frames) if (!S.bgs.find(b => b.id === f.bgId)) { const b = newBgObj(); S.bgs.push(b); f.bgId = b.id; }
@@ -146,7 +146,7 @@ function newProject(w, h) {
   const b = newBgObj(); S.bgs = [b];
   const f = newFrameObj(b.id); S.frames = [f]; loaded.push(f);
   clearRef(true); updateRefUI(); S.rig = null; S.pp = null; ppSetup = null; ppSel = null; S.audio = null; S.bgVideo = null; bgVideoSetup(); S.pip = null; pipSetup();
-  S.panos = []; PN_CV.clear(); S.marks = []; MK.loop = null;
+  S.panos = []; PN_CV.clear(); S.marks = []; MK.loop = null; S.refs = null; if (typeof rbSync === 'function') rbSync();
   S.cur = 0; setLayer(S.lineLayer === 'vec' ? 'vec' : 'char'); resizeView(); drawThumb(f); buildStrip(); updUndoBtns(); requestRender(); scheduleSave(); histReset();
 }
 
