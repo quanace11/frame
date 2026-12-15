@@ -951,3 +951,7 @@ body.light #zoomBox{background:#ffffffd0}
 #pzStrip{width:220px;height:30px;display:block;margin-top:4px}
 .pzPadBox{flex:1;min-width:200px;display:flex;flex-direction:column;gap:6px}
 #pzPad{width:100%;height:190px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);touch-action:none}
+/* 🌫 Mờ nền (bg-blur.js) trong Nền ▾ */
+.bbRow{display:flex;align-items:center;gap:8px}
+.bbRow input[type=range]{flex:1;min-width:120px;height:32px}
+.bbRow #bbVal{min-width:3.2em;text-align:right}

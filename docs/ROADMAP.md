@@ -458,7 +458,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** chọn nhiều frame → "🐢 Tốc độ": 0,25× · 0,5× · 2× · 4×, hoặc kéo đường tốc độ để chậm dần rồi nhanh lại. Âm thanh trong đoạn: chọn "Giữ nguyên / Đổi theo".
 - **Cách làm:** quay chậm = tăng `dur` và, với nhân vật ghép, chèn frame nội suy tư thế (dùng phần tween/vẽ giữa đã có) để không bị giật. Frame vẽ tay không nội suy được: chỉ giữ hình lâu hơn và nói rõ điều đó. 1 bước undo.
 
-#### 50. 🌫 Làm mờ nền (tách lớp bằng độ nét)
+#### 50. 🌫 Làm mờ nền (tách lớp bằng độ nét) ✓ (`fx/bg-blur.js`)
 - **Kiểm tra trước:** `blur` chỉ thấy trong xử lý ảnh và nhập ảnh.
 - **Giao diện:** trong bảng nền của frame: thanh kéo "Mờ nền" 0–100; nút ◆ để đổi dần theo thời gian (vd. nền mờ dần khi nhân vật bắt đầu nói). Kết hợp được với độ sâu ở mục 26.
 - **Cách làm:** làm mờ 1 lần rồi cache theo (nền, mức mờ); KHÔNG làm mờ lại mỗi frame. Kiểm tra `ctx.filter` có chạy trên Safari của iPad không; nếu không, tự làm mờ bằng cách thu nhỏ rồi phóng to nhiều lần.

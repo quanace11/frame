@@ -21,8 +21,9 @@ function bgsOff(i) {   // [x, y] shift of the background on frame i (doc pixels)
   }
   return [Math.round(ox), Math.round(oy)];
 }
-const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return glKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
+const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return glKey(i) + bbKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
 function drawBgImg(ctx, i, img, w, h) {
+  img = bbImg(i, img);   // 🌫 Mờ nền (bg-blur.js)
   const o = bgsOff(i); if (!o || (!o[0] && !o[1])) { if (w) ctx.drawImage(img, 0, 0, w, h); else ctx.drawImage(img, 0, 0); return; }
   const tw = w || W, th = h || H, ox = o[0] * tw / W, oy = o[1] * th / H, kx0 = Math.floor(-ox / tw), ky0 = Math.floor(-oy / th);
   for (let kx = kx0; kx <= kx0 + 1; kx++) for (let ky = ky0; ky <= ky0 + 1; ky++) {
