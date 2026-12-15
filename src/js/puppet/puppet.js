@@ -200,12 +200,13 @@ function drawPuppet(ctx, pose, lip) {
     if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(cx, p, im, M, js); return; } }
     cx.save(); cx.transform(...M[p.id]); cx.drawImage(im.c, im.x, im.y); cx.restore();
   };
-  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set();
+  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set();
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   for (const p of order) {
     if (!shown(p)) continue;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
+    if (lip && lip.nb && lip.nb[rid] && !nbDone.has(rid)) { nbDone.add(rid); const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid); nbDraw(ctx, rid, mine.map(x => x.id), pose, M, lip, cx => drawChar(cx, rid, mine)); }   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo];
     if (lmT && !lmT.parent && lmT.id !== rid) {   // 🎭 Mặt nạ layer: cả layer chỉ hiện bên trong layer kia
       if (lmDone.has(rid)) continue; lmDone.add(rid);
@@ -867,6 +868,7 @@ function ppStart(p, base) {
   if (ppJEOn()) { ppJEStart(p, base, f); return; }
   if (swStart(p, base, f)) return;   // 🎭 switch ring (switch-ring.js)
   if (jlPinStart(p, f)) return;   // 📌 knob beyond a hand / foot
+  if (ppDrag === 'box' && nbGroundStart(p, base, f)) return;   // 🌑 ⇕ vạch đất (stand-out.js)
   if (ppDrag === 'box') { ppBoxStart(p, base, f); return; }
   if (ppDrag === 'bone') {   // 🦴 like Animate's bone tool: drag an arm/leg = it turns round its joint, drag the root = the whole character moves
     const lk = ppLeanKnob(f);   // ⟳ beside the hips: the whole character leans round its root joint
@@ -896,6 +898,7 @@ function ppStart(p, base) {
 function ppMove(p) {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') { phMove(p); return; }
+  if (a.kind === 'ppground') { nbGroundMove(a, p); return; }
   if (a.kind === 'ppwalkto') { lasso = [lasso[0], p]; requestRender(); return; }
   if (a.kind === 'ppcut' || a.kind === 'pppatch' || a.kind === 'pppath' || a.kind === 'ppjg') { const l = lasso[lasso.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); } return; }
   if (a.kind === 'pppaint') { ppPaintMove(a, p); return; }
@@ -925,6 +928,7 @@ function ppMove(p) {
 function ppEnd() {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') return;
+  if (a.kind === 'ppground') { nbGroundEnd(a); return; }
   if (a.kind === 'ppcut') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppCutLasso(poly); requestRender(); return; }
   if (a.kind === 'ppwalkto') { const l = lasso; lasso = null; lassoOpen = false; ppWalkPick = false; ppSyncBar(); requestRender(); if (l && l.length === 2 && Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y) > 20) ppWalk(1, { x: l[1].x - l[0].x, y: l[1].y - l[0].y }); return; }
   if (a.kind === 'pppath') { const poly = lasso; lasso = null; lassoOpen = false; ppPathMode = false; ppSyncBar(); if (poly && poly.length > 2) ppApplyPath(poly); requestRender(); return; }
@@ -1142,7 +1146,7 @@ function renderPP(c, f, px) {
   tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
   if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }
-  if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
+  if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); nbGroundDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
   if (ppDrag === 'bone' && !ppPaint) { ppDrawBones(c, f, px); ppLeanDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
   const sel = ppPart(ppSel); if (!sel || !sel.c) return;
   const M = ppMats(ppPoseFor(f)), im = ppImg(sel, f.pp && f.pp[sel.id]); c.save(); c.transform(...M[sel.id]);

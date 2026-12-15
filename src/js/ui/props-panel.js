@@ -57,6 +57,7 @@ function propsFor(s) {
       : { k: 'z', label: 'Trước / sau', type: 'btn2', btns: [['⏫ Lên trên', () => $('#ppUp').click()], ['⏬ Xuống dưới', () => $('#ppDown').click()]], get: () => p.z });
     if (root) rows.push({ k: 'off', label: 'Ở frame này', type: 'btn', get: () => ppOffAt(f, rid), text: () => (ppOffAt(f, rid) ? '👁 Hiện lại' : '🙈 Ẩn'), run: () => ppOffToggle(rid) });
     if (root) rows.push(...ceRows(s, keyOf));
+    if (root) rows.push(...nbRows(s));   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
