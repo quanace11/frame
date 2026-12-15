@@ -22,7 +22,8 @@ function startAction(e, isTouch) {
     if (bd <= tol) action = { ...base, kind: 'ppjoint', j: best, last: p };
     return;
   }
-  if (pipStart(p, base)) return;   // 📺 the picture-in-picture selected on 🎚: move / size / turn (pip.js)
+  if (pipStart(p, base)) return;
+  if (S.tool === 'fx' && !ballMode && !gagMode && igStart(p, base)) return;   // 📊 Đồ hoạ thông tin: chạm = sửa, kéo = dời (infographics.js)   // 📺 the picture-in-picture selected on 🎚: move / size / turn (pip.js)
   if (S.tool === 'fx' && ballMode) { ballMode.pts = [p]; action = { ...base, kind: 'ballpath' }; requestRender(); return; }
   // a finger tap only counts when the finger lifts without a 2nd finger joining (that is a pinch / 2-finger undo)
   if (S.tool === 'fx' && bbStart(p, base)) return;   // 💬 kéo mũi đuôi bong bóng (speech-bubbles.js)
@@ -81,6 +82,7 @@ function moveAction(e) {
     stroke.pred = pr.length ? pr.slice(-3).map(ev => toDoc(ev, action.rect)) : null;
   }
   else if (action.kind.startsWith('pip')) pipMove(toDoc(e, action.rect));
+  else if (action.kind === 'igmove' || action.kind === 'igsize') igMove(toDoc(e, action.rect));
   else if (action.kind === 'pick') { action.p = toDoc(e, action.rect); pickLoupe(e, pickColorAt(action.p)); }
   else if (action.kind === 'fxtap') { const p = toDoc(e, action.rect); if (Math.hypot(p.x - action.p.x, p.y - action.p.y) > 24 * DPR / vs) action.moved = true; }
   else if (action.kind === 'ballpath') {
@@ -135,6 +137,7 @@ function endAction() {
   if (action.kind === 'bbtail') { bbEnd(); return; }
   if (action.kind === 'aid') { aidEnd(); return; }
   if (action.kind.startsWith('pip')) { pipEnd(); return; }
+  if (action.kind === 'igmove' || action.kind === 'igsize') { igEnd(); return; }
   if (action.kind.startsWith('gl')) { glEnd(); return; }
   if (action.kind === 'stroke') strokeEnd();
   else if (action.kind === 'refmove') scheduleSave();
@@ -207,6 +210,7 @@ function fingerActs(e) {
   const f = curFrame(); if (!f || !f.canvas) return false;
   const p = toDoc(e, view.getBoundingClientRect());
   if (pipHit(p)) return true;   // 📺 a finger drags the selected picture-in-picture
+  if (igHitAt(p)) return true;   // 📊 a finger moves / edits an infographic
   if (S.tool === 'pick' || S.tool === 'shape') return true;   // ⬛ Hình: a finger drags a shape. 💧 Dò màu: the finger picks (drag to see the colour, lift to take it)
   // the 8 handles + rotate knob of a ⬚ box stick out past the picture: a finger on them works the box instead of panning
   if (floating) { const k = floating.c && xbHit(floatXbox(), p, true); return !!k && k !== 'in'; }

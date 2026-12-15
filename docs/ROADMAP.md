@@ -491,7 +491,7 @@ N (hình ảnh): 47 ⭐ → 48 → 49 → 50.  O (hỗ trợ vẽ): 51 → 52.  
 - **Giao diện:** chạm clip giọng nói → "🎤 Đổi giọng": 6 nút (Gốc · Trẻ con · Ông già · Sóc chuột · Robot · Trong hang) + thanh kéo mức độ; nghe thử ngay; "Dùng" tạo clip mới, clip gốc vẫn giữ để quay lại.
 - **Cách làm:** xử lý trước bằng `OfflineAudioContext` thành buffer mới (không xử lý lúc phát, để lúc xuất giống lúc nghe). Đổi cao độ mà giữ nguyên độ dài cần thuật toán ghép đoạn chồng lấn (tự viết, không thư viện); bản 1 có thể chấp nhận đổi cả độ dài và nói rõ trên giao diện. Nhép miệng phải tính lại theo clip mới.
 
-#### 55. ⭐ Đồ hoạ thông tin có sẵn (bảng tỉ số, đồng hồ, thanh tiến độ, bộ đếm)
+#### 55. ⭐ Đồ hoạ thông tin có sẵn (bảng tỉ số, đồng hồ, thanh tiến độ, bộ đếm) — ✓ (infographics.js, test_do_hoa_thong_tin; hàng 📊 Đồ hoạ ở tab Chữ + thẻ trong Kho → Hình + Menu → Chèn; `f.ig` theo frame, đổi thông số "Từ frame này" = keyframe)
 - **Kiểm tra trước:** không thấy bảng tỉ số, đồng hồ đếm hay thanh tiến độ.
 - **Mục tiêu:** video bóng đá và video "đếm ngược", "top 5" cần các thứ này liên tục.
 - **Giao diện:** trong Kho hình thêm nhóm "📊 Đồ hoạ": Bảng tỉ số (2 tên đội, 2 màu, 2 số) · Đồng hồ trận đấu · Đếm ngược · Thanh tiến độ video (tự chạy theo độ dài video) · Bộ đếm số (chạy từ A tới B) · Nhãn "Top N". Chạm để đặt vào frame; sửa nội dung ngay trên khung; số đổi theo thời gian bằng keyframe (vd. tỉ số 0–0 thành 1–0 đúng lúc bóng vào lưới).
