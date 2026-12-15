@@ -31,6 +31,7 @@ function openImport(bmp) {
   <button class="chip" data-mode="pp" style="border-color:#ff3b9a">🧩 Nhân vật ghép (cắt tự động)</button>
   <button class="chip" data-mode="cari" style="border-color:#ffb020">🤪 Biếm hoạ</button>
 </div>
+<button class="chip small" id="impPaper" title="Ảnh chụp tờ giấy bị nghiêng / có bóng: kéo 4 góc để nắn thẳng và làm trắng giấy">📷 Ảnh chụp giấy: nắn thẳng</button>
 <label class="lbl imp-layer" id="impLayerRow"><input type="checkbox" id="impLayerChk"> 🗂 <b>Đưa vào layer riêng</b> (như Adobe Animate: kéo trước/sau nhân vật khác, phóng to bằng 8 chấm, dời qua từng frame)</label>
 <div class="imp-wrap">
   <div class="imp-left">
@@ -442,6 +443,7 @@ ${st.ed ? '<button class="chip" id="iEdClr" title="Bỏ hết chỗ đã sửa t
       pv = ov.querySelector('#impCv'); busyEl = ov.querySelector('#impBusy'); ctrl = ov.querySelector('#impCtrl');
       prevEl = ov.querySelector('#impPrev'); curEl = ov.querySelector('#impCur'); toolsEl = ov.querySelector('#impTools'); wirePreview();
       busyEl.style.whiteSpace = 'pre-line';
+      ov.querySelector('#impPaper').addEventListener('click', () => { ov.querySelector('.btns .btn').click(); setTimeout(() => paperDialog(src), 0); });   // 📷 paper-photo.js
       const lc = ov.querySelector('#impLayerChk'), lrow = ov.querySelector('#impLayerRow'), lsync = () => { lrow.hidden = S.layer === 'bg' || st.mode === 'ref' || ppLike() || (st.mode === 'cari' && st.cariOut === 'pp') || (st.mode === 'split' && st.split.out === 'pp') || (st.mode === 'line' && st.lineOut === 'vec'); };
       lc.checked = !!S.impLayer; lc.addEventListener('change', () => { S.impLayer = lc.checked; saveSettings(); });
       ov.querySelector('#impCtrl').addEventListener('click', () => setTimeout(lsync, 0)); lsync();
