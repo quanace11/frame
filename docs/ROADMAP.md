@@ -38,7 +38,7 @@ Luật riêng: **dự án cũ luôn phải mở được** (chuyển dữ liệu
 - [x] **C1 Hiệu ứng chiến đấu** (vệt chém, chưởng, va chạm, khói, rung).
 - [x] **C2 Biên đạo chiến đấu** (chuỗi chiêu 2 nhân vật, đánh – đỡ – phản đòn) — ✓ `puppet/fight-choreo.js`, nút 🥋 Đánh nhau… ở hàng Cử chỉ + Menu → Nhân vật, `tests/test_bien_dao_chien_dau.py`.
 - [x] **D1–D3 Thoại + diễn xuất** — ✓ `audio/dialogue.js` (nút 🎭 Diễn theo lời thoại… tab 🎵, Menu → Nhân vật / Xuất → Phụ đề SRT, `tests/test_thoai_dien_xuat.py`): nhép miệng theo vần tiếng Việt từ 💬 Phụ đề, tự đổi biểu cảm theo câu (bộ 😀 đặt tên Vui/Buồn/Tức/Ngạc nhiên/Bình thường hoặc mặt ✏️ Xưởng vẽ xương), xuất .srt. Kịch bản → cảnh đã có ở 46 (🤖 Từ kịch bản ra bảng phân cảnh). Chưa có: nhận dạng giọng nói tự động (vẫn dán lời rồi app chia chữ).
-- [ ] **F1–F3 Cấu trúc phim**: Phim → Hồi → Tập → Cảnh → Shot.
+- [x] **F1–F3 Cấu trúc phim** — ✓ `timeline/structure.js` (Menu → Xem → Cấu trúc phim, `tests/test_cau_truc_phim.py`): Phim + Tập (`S.ser`, mỗi tập 1 dự án) → 📚 Hồi (`f.act`) → 🎬 Cảnh → 📷 Shot (`f.shot`), cây có thời lượng, chạm = tới, 🎥 tự chia shot ở chỗ camera cắt, ✂ Xuất một đoạn theo hồi / shot.
 - [ ] **E1–E2 Bối cảnh + đạo cụ tương tác**.
 - [ ] **G** Quản lý dự án/asset, kiểm tra trước khi xuất, sao lưu tự động.
 - [ ] **H** Xuất 24/25/60 fps, 4K, từng cảnh / hàng loạt, xuất tiếp khi bị ngắt.

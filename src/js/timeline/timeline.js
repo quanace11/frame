@@ -16,6 +16,7 @@ function buildStrip() {
     el.append(wv, idx, dur, sh);
     if (typeof xpDecor === 'function') xpDecor(el, f);   // 🎞 kéo mép phải = giữ hình lâu hơn (exposure.js)
     if (f.scene && i > 0) { el.classList.add('scst'); const sb = document.createElement('span'); sb.className = 'scb'; sb.textContent = '🎬 ' + f.scene; sb.title = 'Đầu cảnh — Menu → 🎬 Cảnh để dời/nhân bản'; el.append(sb); }
+    if (typeof stBadges === 'function') stBadges(el, f, i);   // 📚 hồi / 📷 shot (structure.js)
     if (S.pp) { const kk = document.createElement('span'); kk.className = 'key' + (ppIsKey(f) ? '' : ' auto'); kk.textContent = ppIsKey(f) ? '🔑' : '∿'; el.append(kk); }
     el.classList.toggle('msel', !!(msel && msel.has(f.id)));
     el.addEventListener('click', e => { if (el._lp) { el._lp = false; return; } if (playing) stopPlay(); if (mselOn || e.shiftKey || e.ctrlKey || e.metaKey) { mselTap(i, e.shiftKey); return; } selectFrame(i); });
