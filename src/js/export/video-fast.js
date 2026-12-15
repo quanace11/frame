@@ -1,10 +1,11 @@
 /* ===== ⚡ fast video export: WebCodecs encodes the frames as fast as the device draws them (no real-time wait),
    the sound is mixed offline, and both are packed into an MP4 file right here (no library, works offline) ===== */
 const VX_FPS = 30, VX_BITRATE = 16e6;   // 8 Mbps made real video footage (🎬 Video → frame) look soft at 1080×1920
-async function fastVideoCfg(w, h) {
+async function fastVideoCfg(w, h, fps = 30) {
   if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return null;
-  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640033', 'avc1.4d0033', 'avc1.42e033']) {
-    const c = { codec, width: w, height: h, bitrate: VX_BITRATE, framerate: VX_FPS, avc: { format: 'avc' } };
+  const br = Math.min(80e6, Math.round(VX_BITRATE * Math.max(1, w * h / (1080 * 1920)) * (fps > 30 ? 1.5 : 1)));   // 🎞 4K / 60 fps get more bits (quality.js)
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640033', 'avc1.4d0033', 'avc1.42e033', 'avc1.640034', 'avc1.4d0034']) {
+    const c = { codec, width: w, height: h, bitrate: br, framerate: fps, avc: { format: 'avc' } };
     try { if ((await VideoEncoder.isConfigSupported(c)).supported) return c; } catch (e) {}
   }
   return null;
@@ -77,27 +78,28 @@ async function vxMixAudio(total, sr, t0 = 0) {   // t0: start of the exported pa
 }
 // returns the finished MP4 blob, or null when this device cannot encode (the caller then records in real time)
 async function exportVideoFast(msg, isCancelled) {
-  const [w, h] = xrOut(), vcfg = await fastVideoCfg(w, h); if (!vcfg) return null;   // 📐 size of the chosen ratio (aspect.js)
-  const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta, N = Math.max(1, Math.ceil(total * VX_FPS - 1e-6)), live = ppSmoothOn();
+  const FPS = vxFps(), [w0, h0] = xrOut(), [w, h] = vxResSize(w0, h0), vcfg = await fastVideoCfg(w, h, FPS); if (!vcfg) return null;   // 📐 size of the chosen ratio (aspect.js), 🎞 fps + sharpness (quality.js)
+  const T = frameStartTimes(), [ta, tb] = xsSpan(T), total = tb - ta, N = Math.max(1, Math.ceil(total * FPS - 1e-6)), live = ppSmoothOn();
   let err = null, vDesc = null; const vSamples = [];
   const enc = new VideoEncoder({ output: (c, meta) => { if (meta && meta.decoderConfig && meta.decoderConfig.description) vDesc = new Uint8Array(vxU8(meta.decoderConfig.description)); const d = new Uint8Array(c.byteLength); c.copyTo(d); vSamples.push({ data: d, key: c.type === 'key' }); }, error: e => { err = e; } });
   enc.configure(vcfg);
-  const out = makeCanvas(w, h), ox = out.getContext('2d'), base = makeCanvas(), bx = base.getContext('2d'), ts = trSrcCache(live);
+  const out = makeCanvas(w, h), ox = out.getContext('2d'), mid = w === w0 && h === h0 ? out : makeCanvas(w0, h0), mx = mid.getContext('2d'), base = makeCanvas(), bx = base.getContext('2d'), ts = trSrcCache(live);
   let bi = -1;
   try {
     for (let n = 0; n < N; n++) {
       if (isCancelled()) throw new Error('cancel'); if (err) throw err;
-      const t = ta + n / VX_FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
+      const t = ta + n / FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
       if (i !== bi) { const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); drawFrameBase(bx, f, bg, live); bi = i; evictSoon(); }
       await ts.prep(t, T); if (vtOn()) await vtSeekAt(t); if (pipOn()) await pipSeekAt(t);
-      xrDraw(ox, x => mbOn() ? mbDrawFx(x, i, base, t, t - T[i], T, live) : drawFrameFx(x, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null));   // 💨 motion-blur.js, 📐 aspect.js
-      const vf = new VideoFrame(out, { timestamp: Math.round((t - ta) * 1e6), duration: Math.round(1e6 / VX_FPS) });
-      enc.encode(vf, { keyFrame: n % (VX_FPS * 2) === 0 }); vf.close();
+      xrDraw(mx, x => mbOn() ? mbDrawFx(x, i, base, t, t - T[i], T, live) : drawFrameFx(x, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null));   // 💨 motion-blur.js, 📐 aspect.js
+      if (mid !== out) { ox.imageSmoothingEnabled = true; ox.imageSmoothingQuality = 'high'; ox.drawImage(mid, 0, 0, w, h); }   // 🎞 2K / 4K: scaled up smoothly
+      const vf = new VideoFrame(out, { timestamp: Math.round((t - ta) * 1e6), duration: Math.round(1e6 / FPS) });
+      enc.encode(vf, { keyFrame: n % (FPS * 2) === 0 }); vf.close();
       while (enc.encodeQueueSize > 3) await new Promise(r => setTimeout(r, 1));
       if (n % 5 === 0) { msg(`⚡ Xuất nhanh: ${(t - ta).toFixed(1)} / ${total.toFixed(1)} giây`); await new Promise(r => setTimeout(r, 0)); }
     }
     await enc.flush(); if (err) throw err;
-  } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = 0; if (vtOn()) bgVideoSync(true); }
+  } finally { try { enc.close(); } catch (e) {} ts.done(); out.width = base.width = mid.width = 0; if (vtOn()) bgVideoSync(true); }
   if (!vDesc || !vSamples.length) return null;
   let audio = null;
   if (hasAudio()) {
@@ -120,5 +122,5 @@ async function exportVideoFast(msg, isCancelled) {
     if (!audio) return null;   // keep the sound: fall back to real-time recording
   }
   msg('⚡ Đang đóng gói MP4…');
-  return mp4Mux({ w, h, fps: VX_FPS, vDesc, vSamples, audio });
+  return mp4Mux({ w, h, fps: FPS, vDesc, vSamples, audio });
 }

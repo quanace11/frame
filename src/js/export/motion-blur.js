@@ -13,7 +13,7 @@ let mbBuf = null;
 function mbDrawFx(ctx, i, base, t, tIn, T, live, vid) {
   const L = MB_LV[MB.lv] || MB_LV[2], cv = ctx.canvas, dur = Math.max(1e-3, (T[i + 1] != null ? T[i + 1] : T[i] + 0.1) - T[i]);
   if (!mbBuf || mbBuf.width !== cv.width || mbBuf.height !== cv.height) mbBuf = makeCanvas(cv.width, cv.height);
-  const bx = mbBuf.getContext('2d'), win = L.sh / VX_FPS;
+  const bx = mbBuf.getContext('2d'), win = L.sh / vxFps();
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (let k = 0; k < L.n; k++) {
     const ti = clamp(tIn + (k / (L.n - 1) - 0.5) * win, 0, dur - 1e-4), ts = T[i] + ti;
