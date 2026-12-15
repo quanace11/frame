@@ -800,6 +800,11 @@ body.libDragging,body.libDragging *{cursor:grabbing!important}
 .recBtns .btn.dng{background:#e5484d;color:#fff}
 /* 🎭 Mặt nạ layer (layer-mask.js): layer chỉ hiện bên trong layer ngay dưới thụt vào + vạch nối */
 #lyrList .lyr.clip{margin-left:18px;position:relative}
+#lyrList .lyr.fold{background:color-mix(in srgb,var(--accent) 8%,var(--panel2))}
+#lyrList .lyr.fold small{color:var(--muted)}
+#lyrList .lyr.infd{margin-left:14px;border-left:2px solid color-mix(in srgb,var(--accent) 50%,transparent)}
+#lyrList .lyr button.lsolo{opacity:.35}
+#lyrList .lyr button.lsolo.on{opacity:1;background:color-mix(in srgb,var(--accent) 30%,transparent);border-radius:8px}
 #lyrList .lyr.clip::before{content:'';position:absolute;left:-12px;top:50%;bottom:-24px;border-left:2px solid var(--accent);border-top:2px solid var(--accent);width:8px;border-radius:4px 0 0 0}
 #lyrList .lyr button.lmask{opacity:.4}
 #lyrList .lyr button.lmask.on{opacity:1}

@@ -27,7 +27,7 @@ function lyrName(r) {
 }
 // put the layers in this order (front first): each layer keeps the order of its own pieces
 function lyrApplyOrder(order) {
-  let z = 0;
+  let z = 0; order = lfGroup(order);   // 📁 a folder's layers stay together (layer-folders.js)
   for (const r of order.slice().reverse()) for (const p of lyrParts(r.id).sort((a, b) => a.z - b.z)) p.z = z++;
   S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); scheduleSave(); requestRender(); lyrSync(true); ppSyncBar();
 }
@@ -146,21 +146,22 @@ function lyrSync(force) {
   pan.hidden = !S.lyrOpen; if (!S.lyrOpen) return;
   sdApply();   // bảng bên: tab đang mở (side-panel.js)
   const order = lyrOrder(), sel = ppPart(ppSel), selRoot = S.tool === 'puppet' && sel ? (ppCharOf(sel) || sel.id) : null;
-  const sig = JSON.stringify([order.map(r => [r.id, lyrName(r), r.lh, r.lk, r.clipTo]), selRoot, S.tool, S.layer, S.showVec, S.showChar, S.showCol, S.showBg, S.showPP]);
-  if (!force && sig === lyrSig) return; lyrSig = sig;
+  const sig = JSON.stringify([order.map(r => [r.id, lyrName(r), r.lh, r.lk, r.clipTo, r.fd]), LF.soloKey, [...LF.fold], selRoot, S.tool, S.layer, S.showVec, S.showChar, S.showCol, S.showBg, S.showPP]);
+  if (!force && sig === lyrSig) return; lyrSig = sig; lfSoloCheck();
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const drawRow = ([k, ic, nm, show]) => `<div class="lyr draw${S.tool !== 'puppet' && S.tool !== 'fx' && S.layer === k ? ' on' : ''}" data-ld="${k}"><span class="lic">${ic}</span><span class="lnm">${nm}</span><button class="leye" data-lde="${k}" title="Ẩn/hiện">${S[show] ? '👁' : '🚫'}</button></div>`;
   const ppRow = r => `<div class="lyr pp${r.id === selRoot ? ' on' : ''}${r.lh ? ' off' : ''}${r.clipTo && ppPart(r.clipTo) ? ' clip' : ''}" data-lr="${r.id}"><span class="lgrip" title="Kéo lên/xuống để đổi trước/sau">≡</span><span class="lic">${lyrParts(r.id).length > 1 ? '🧍' : '🖼'}</span><span class="lnm">${esc(lyrName(r))}</span>`
-    + `<button class="leye" data-lre="${r.id}" title="Ẩn/hiện layer ở mọi frame">${r.lh ? '🚫' : '👁'}</button><button class="llock" data-lrk="${r.id}" title="Khoá: không chọn trúng khi chạm khung vẽ">${r.lk ? '🔒' : '🔓'}</button>${lmRowBtn(r)}</div>`;
-  const list = drawRow(LYR_DRAW[0]) + (order.length ? order.map(ppRow).join('') : '<div class="lyr empty">Chưa có layer ảnh/nhân vật — bấm ＋ Ảnh</div>') + LYR_DRAW.slice(1).map(drawRow).join('');
+    + `<button class="leye" data-lre="${r.id}" title="Ẩn/hiện layer ở mọi frame">${r.lh ? '🚫' : '👁'}</button><button class="llock" data-lrk="${r.id}" title="Khoá: không chọn trúng khi chạm khung vẽ">${r.lk ? '🔒' : '🔓'}</button>${lfSoloBtn(r)}${lmRowBtn(r)}</div>`;
+  const list = drawRow(LYR_DRAW[0]) + (order.length ? lfListHtml(order, ppRow) : '<div class="lyr empty">Chưa có layer ảnh/nhân vật — bấm ＋ Ảnh</div>') + LYR_DRAW.slice(1).map(drawRow).join('');
   $('#lyrList').innerHTML = list;
   const has = !!selRoot;
-  ['#lyrUp', '#lyrDown', '#lyrRen', '#lyrCut', '#lyrDel'].forEach(id => { $(id).disabled = !has; });
+  ['#lyrUp', '#lyrDown', '#lyrRen', '#lyrFd', '#lyrCut', '#lyrDel'].forEach(id => { $(id).disabled = !has; });
 }
 function lyrWire() {
   const list = $('#lyrList');
   list.addEventListener('click', e => {
     const t = e.target;
+    if (lfClick(t)) return;   // 📁 folder rows, 🔦 solo
     if (t.dataset.lde) { const k = t.dataset.lde, m = { vec: 'showVec', char: 'showChar', col: 'showCol', bg: 'showBg' }[k]; S[m] = !S[m]; updateToggles(); requestRender(); lyrSync(true); return; }
     if (t.dataset.lre) { lyrFlag(t.dataset.lre, 'lh'); return; }
     if (t.dataset.lrk) { lyrFlag(t.dataset.lrk, 'lk'); return; }
@@ -168,7 +169,7 @@ function lyrWire() {
     if (row.dataset.ld) { if (S.tool === 'puppet' || S.tool === 'fx' || S.tool === 'vedit') setTool('brush'); setLayer(row.dataset.ld); lyrSync(true); return; }
     if (row.dataset.lr) lyrSelect(row.dataset.lr);
   });
-  list.addEventListener('dblclick', e => { const row = e.target.closest('.lyr.pp'); if (row) lyrRename(row.dataset.lr); });
+  list.addEventListener('dblclick', e => { const fr = e.target.closest('.lyr.fold'); if (fr) { lfRename(fr.dataset.lf); return; } const row = e.target.closest('.lyr.pp'); if (row) lyrRename(row.dataset.lr); });
   // drag the ≡ grip to reorder (touch, pen, mouse)
   list.addEventListener('pointerdown', e => {
     const g = e.target.closest('.lgrip'); if (!g) return; e.preventDefault();
@@ -180,8 +181,9 @@ function lyrWire() {
       row.classList.remove('drag'); row.style.transform = '';
       const rows = [...list.querySelectorAll('.lyr.pp')], y = ev.clientY; let to = rows.length - 1;
       for (let i = 0; i < rows.length; i++) { const r = rows[i].getBoundingClientRect(); if (y < r.top + r.height / 2) { to = i; break; } }
-      const o = lyrOrder(), from = o.findIndex(r => r.id === id); if (from < 0) return;
-      if (to > from && rows[to] && y < rows[to].getBoundingClientRect().top + rows[to].getBoundingClientRect().height / 2) to--;
+      const o = lyrOrder(), from = o.findIndex(r => r.id === id), rf = rows.findIndex(r => r.dataset.lr === id); if (from < 0) return;
+      if (to > rf && rows[to] && y < rows[to].getBoundingClientRect().top + rows[to].getBoundingClientRect().height / 2) to--;
+      to = rows[to] ? o.findIndex(r => r.id === rows[to].dataset.lr) : from;   // rows may skip layers of a folded 📁 folder
       if (Math.abs(dy) < 6 || to === from) { lyrSync(true); return; }
       const [r] = o.splice(from, 1); o.splice(to, 0, r); lyrApplyOrder(o);
       toast(to < from ? `"${lyrName(r)}" lên trước` : `"${lyrName(r)}" ra sau`, 1500);
@@ -192,6 +194,7 @@ function lyrWire() {
   $('#lyrUp').addEventListener('click', () => { const r = selRoot(); if (r) lyrMove(r, -1); });
   $('#lyrDown').addEventListener('click', () => { const r = selRoot(); if (r) lyrMove(r, 1); });
   $('#lyrRen').addEventListener('click', () => { const r = selRoot(); if (r) lyrRename(r); });
+  $('#lyrFd').addEventListener('click', () => lfDialog(selRoot()));
   $('#lyrCut').addEventListener('click', () => { const r = selRoot(); if (r) hcBeginFrom('L:' + r); });
   $('#lyrDel').addEventListener('click', () => { if (selRoot()) $('#ppDelChar').click(); });
   $('#lyrAdd').addEventListener('click', () => { S.impLayer = true; saveSettings(); $('#imgFile').click(); });

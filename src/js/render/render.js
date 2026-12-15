@@ -147,9 +147,9 @@ function render() {
   if (stroke) drawStrokePred(c);
   aidDraw(c, 1 / vs * DPR);   // ⇋ axis, ▦ grid, 📏 guides, 🎯 vanishing point (draw-aids.js)
   const px = 1 / vs * DPR;
-  if (S.pp && S.showPP && !ppSetup && !trace) { ppPaintFocus = ppPaintFocusId(); const jp = (pcOn() || ppJEOn() || ppPrevOn()) && ppPoseFor(f), ed = jp || (ppPaint && S.tool === 'puppet');
+  if (S.pp && S.showPP && !ppSetup && !trace) { ppPaintFocus = ppPaintFocusId(); lfSoloNow = lfSoloView(); /* 🔦 Chỉ mình tôi: only on this canvas */ const jp = (pcOn() || ppJEOn() || ppPrevOn()) && ppPoseFor(f), ed = jp || (ppPaint && S.tool === 'puppet');
     // 🔧 Sửa khớp / ✎ Vẽ lại mảnh: the picture without 🫠 Uốn mềm / 🫨 Rung, or the joint dots and the brush land off the drawing
-    try { drawPuppet(c, jp || f.pp, jp ? { ...(f.lip || {}), mv: null, off: null, bw: null, jg: null } : ed && f.lip ? { ...f.lip, bw: null, jg: null } : f.lip); } finally { ppPaintFocus = null; } }
+    try { drawPuppet(c, jp || f.pp, jp ? { ...(f.lip || {}), mv: null, off: null, bw: null, jg: null } : ed && f.lip ? { ...f.lip, bw: null, jg: null } : f.lip); } finally { ppPaintFocus = null; lfSoloNow = null; } }
   if (S.showVec) renderVec(c, rig && rig.pv ? { vec: rig.pv } : rig ? { vec: f.vec } : motion && motion.pv ? { vec: motion.pv } : f, px);
   if (rig) renderRig(c, px);
   if (HC) hcDraw(c, px); else renderPP(c, f, px);
