@@ -573,22 +573,23 @@ Mỗi việc 1 PR, làm từ trên xuống.
 ### Lỗi và việc dọn dẹp
 - [x] **ZIP sao lưu đủ âm thanh + video** — ✓ PR #235 (`zipMediaOut`/`zipMediaIn`, giữ id frame, bỏ chữ "gửi Claude", `tests/test_zip_am_thanh.py`).
 - [x] **Tài liệu**: tiêu đề ROADMAP, số file trong CLAUDE.md, ghi chú ZIP của 🎤 Đổi giọng — PR này.
-- [ ] **Dữ liệu theo máy đi theo ☁**: bộ nhận diện kênh, font riêng, 💾 Kiểu của tôi, video quá trình vẽ.
-- [ ] **Bớt `catch {}` rỗng** (78 chỗ): ít nhất ghi `console.warn` ở chỗ lỗi làm mất dữ liệu.
+- [x] **Dữ liệu theo máy đi theo ☁**: bộ nhận diện kênh, font riêng, 💾 Kiểu của tôi (#247; video quá trình vẽ không đồng bộ vì quá nặng).
+- [x] **Bớt `catch {}` rỗng** (#246, `softFail`) (78 chỗ): ít nhất ghi `console.warn` ở chỗ lỗi làm mất dữ liệu.
 
 ### Tính năng nhỏ
 - [x] **🎥 Camera nghiêng (roll)** — PR #236 (`f.cam.r`, hàng 🎥 Nghiêng ở Thuộc tính → Frame, `tests/test_xoay_camera.py`).
-- [ ] **Kiểu hoà trộn layer** (Nhân, Phủ, Sáng hơn…).
-- [ ] **Căn thẳng / chia đều** nhiều layer.
-- [ ] **Cỡ dự án tuỳ ý** (ngoài 9:16).
+- [x] **Kiểu hoà trộn layer** (Nhân, Phủ, Sáng hơn…).
+- [x] **Căn thẳng / chia đều** nhiều layer.
+- [x] **Cỡ dự án tuỳ ý** (ngoài 9:16).
 
 ### Tính năng vừa
-- [ ] **43 👥 Bảng diễn viên + thư mục layer + chỉ hiện 1 layer (solo)**.
-- [ ] **Bút Bézier có tay cầm**.
-- [ ] **Trừ / giao hình** giữ lỗ.
-- [ ] **Xuất SVG, video nền trong suốt, Lottie**.
-- [ ] **Nhập PSD** đủ lớp.
-- [ ] **Rig kiểu Moho mạnh hơn**.
+- [x] **43 👥 Bảng diễn viên + thư mục layer + chỉ hiện 1 layer (solo)**.
+- [x] **Bút Bézier có tay cầm** (#242).
+- [x] **Trừ / giao hình** giữ lỗ (#243).
+- [x] **Xuất SVG** (#245), **video nền trong suốt** (#248).
+- [ ] **Xuất Lottie**.
+- [x] **Nhập PSD** đủ lớp (#244).
+- [x] **Rig kiểu Moho mạnh hơn**: 🧠 Xương thông minh trong ✏️ Xưởng vẽ xương.
 
 ### Tính năng lớn (cần chốt thiết kế dữ liệu với Quan trước)
 - [ ] Symbol thật (lồng nhau, có timeline riêng).
