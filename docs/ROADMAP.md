@@ -595,4 +595,4 @@ Mỗi việc 1 PR, làm từ trên xuống.
 - [ ] Symbol thật (lồng nhau, có timeline riêng).
 - [ ] Tween hình dạng trực tiếp.
 - [ ] Keyframe từng thuộc tính + bảng đồ thị (graph editor).
-- [ ] Nhép miệng tự động từ giọng nói.
+- [x] Nhép miệng tự động từ giọng nói — ✓ `audio/voice-lip.js` (🗣 Tự nhép miệng → 👄 5 hình theo âm: formant F1/F2 từ LPC, lặng/m/b/p = ngậm, âm gió = E; vẫn còn 🔉 3 mức cũ; `tests/test_nhep_mieng_giong.py`).

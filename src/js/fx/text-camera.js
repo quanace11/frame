@@ -477,7 +477,8 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
 /* --- lip sync from a voice track --- */
 // each voice clip moves the mouth of its own character (clip.mouth); a clip without one uses the selected character's mouth
 function voiceMouth(c) { const p = c && c.mouth && ppPart(c.mouth); return p && p.role === 'mouth' ? p : ppByRole('mouth'); }
-async function fxLipSync() {
+function fxLipSync() { return vlDialog(); }   // 🗣 (voice-lip.js: 5 hình / 3 mức)
+async function fxLipSyncLvl() {
   const clips = voiceClips(); if (!clips.length) { toast('Chưa có giọng — bấm ＋ Thêm giọng'); return; }
   if (!clips.some(c => voiceMouth(c))) { toast('Cần mảnh vai trò "Miệng": Ghép → chọn Đầu → ✂ Khoanh tách miệng (giữ chỗ cũ) → Vai trò Miệng. Thêm hình miệng há để đẹp hơn.', 6000); return; }
   const ac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 44100, 44100), dec = [];
