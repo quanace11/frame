@@ -587,7 +587,7 @@ Mỗi việc 1 PR, làm từ trên xuống.
 - [x] **Bút Bézier có tay cầm** (#242).
 - [x] **Trừ / giao hình** giữ lỗ (#243).
 - [x] **Xuất SVG** (#245), **video nền trong suốt** (#248).
-- [ ] **Xuất Lottie**.
+- [x] **Xuất Lottie** (nét vector, mỗi frame 1 layer; kèm ảnh phần còn lại nếu chọn).
 - [x] **Nhập PSD** đủ lớp (#244).
 - [x] **Rig kiểu Moho mạnh hơn**: 🧠 Xương thông minh trong ✏️ Xưởng vẽ xương.
 

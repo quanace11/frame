@@ -5,7 +5,8 @@
    đúng hàm của xuất video (`renderFinalFrame` → `drawFrameFx`: chữ động, camera, hạt, logo…); ảnh giống hệt ảnh trước
    được gộp thành 1 ảnh dài hơn. Bộ mã hoá = `gifEncoder` (bảng 256 màu + LZW, transitions.js). Chuỗi PNG = `exportPngSeq`.
    Mọi bước dài dùng `xfProgress` có nút Huỷ: huỷ thì dừng ở ảnh kế tiếp, không giao file, app không treo.
-   🫥 WebM nền trong suốt = định dạng `webma` (alpha-video.js, MediaRecorder; máy làm mất alpha thì báo). */
+   🫥 WebM nền trong suốt = định dạng `webma` (alpha-video.js, MediaRecorder; máy làm mất alpha thì báo).
+   🎞 Lottie .json = định dạng `lottie` (lottie.js, nét vector thành layer hình theo thời gian frame). */
 const XF_FMTS = { mp4: '🎬 MP4', gif: '🎞 GIF', png: '🗂 Chuỗi PNG' };
 const XF_FPS = { 10: '10', 12: '12', 15: '15', 0: 'Theo frame' };
 SETTINGS_KEYS.push('xfOpt'); S.xfOpt = { fmt: 'mp4', gw: 480, fps: 12 };
@@ -64,12 +65,13 @@ function xfRowHtml() {
   const o = S.xfOpt, ch = (attr, obj, cur) => Object.entries(obj).map(([k, v]) => `<button class="chip small${String(k) === String(cur) ? ' on' : ''}" data-${attr}="${k}">${v}</button>`).join('');
   return `<div class="mrow" id="xfRow" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl"><b>Định dạng</b></span>${ch('xff', XF_FMTS, o.fmt)}</div>
     <div class="mrow" id="xfGifRow" style="display:${o.fmt === 'gif' ? 'flex' : 'none'};gap:6px;flex-wrap:wrap;align-items:center"><span class="lbl">Cỡ ngang</span>${ch('xfw', { 480: '480', 720: '720' }, o.gw)}<span class="lbl" style="margin-left:6px">Khung/giây</span>${ch('xfr', XF_FPS, o.fps)}</div>
-    ${spRowHtml()}${svRowHtml()}<p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>${xsRowHtml()}${xrRowHtml()}${vqRowHtml()}`;
+    ${spRowHtml()}${svRowHtml()}${lotRowHtml()}<p class="lbl" id="xfNote" style="margin:0">${xfNote(o.fmt)}</p>${xsRowHtml()}${xrRowHtml()}${vqRowHtml()}`;
 }
 function xfNote(fmt) {
   if (fmt === 'sprite') return spNote();   // 🧩 sprite.js
   if (fmt === 'webma') return xaNote();   // 🫥 alpha-video.js
   if (fmt === 'svg') return svNote();   // 🔷 svg-export.js
+  if (fmt === 'lottie') return lotNote();   // 🎞 lottie.js
   return fmt === 'gif' ? '<span id="xfEst">Đang ước tính dung lượng…</span> · GIF không có tiếng, lặp mãi.'
     : fmt === 'png' ? `Mỗi frame 1 ảnh PNG ${W}×${H}, gói trong ZIP, kèm thoi-luong.txt. Không có tiếng.` : 'Video MP4 có tiếng, đăng Shorts được ngay.';
 }
@@ -94,7 +96,7 @@ function xfWire(ov) {
   ov.querySelectorAll('[data-xff]').forEach(b => b.addEventListener('click', () => set('fmt', b.dataset.xff)));
   ov.querySelectorAll('[data-xfw]').forEach(b => b.addEventListener('click', () => set('gw', +b.dataset.xfw)));
   ov.querySelectorAll('[data-xfr]').forEach(b => b.addEventListener('click', () => set('fps', +b.dataset.xfr)));
-  upd(); xrWire(ov); xsWire(ov); spWire(ov); svWire(ov); vqWire(ov);
+  upd(); xrWire(ov); xsWire(ov); spWire(ov); svWire(ov); lotWire(ov); vqWire(ov);
 }
 // the main button of the export dialog was tapped
 async function xfRun() { return xsRun(xfRun0); }   // ✂ the chosen part only (range.js)
@@ -103,6 +105,7 @@ async function xfRun0() {
   if (o.fmt === 'sprite') return spExport();   // 🧩 sprite.js
   if (o.fmt === 'webma') return xaExport();   // 🫥 alpha-video.js
   if (o.fmt === 'svg') return svExport();   // 🔷 svg-export.js
+  if (o.fmt === 'lottie') return lotExport();   // 🎞 lottie.js
   if (o.fmt === 'gif') { await fontsReady(); return xfGif(o.gw, o.fps); }
   if (o.fmt === 'png') { await fontsReady(); return exportPngSeq(); }
   const ars = xrOpt().ars; if (ars.length > 1 || ars[0] !== 'src') return xrQueue(ars);   // 📐 several ratios / another ratio
