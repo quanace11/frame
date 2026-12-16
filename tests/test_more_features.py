@@ -51,7 +51,7 @@ async def main():
         check('one row per clip + character picker', rows == 2 and sels == 2)
         await pg.select_option('#fxVoiceList select[data-vmouth="1"]', 'mouth2')
         check('clip 2 speaks with character 2', await pg.evaluate("voiceClips()[1].mouth==='mouth2' && voiceMouth(voiceClips()[0]).id!=='mouth2'"))
-        await pg.click('#fxLip'); 
+        await pg.click('#fxLip'); await pg.click('[data-vlk=lvl]'); await pg.click('.dlg .btns >> text=✓ Nhép miệng')
         try:
             await pg.wait_for_selector('text=Thêm frame', timeout=3000); await pg.click('.dlg .btns >> text=Không')
         except Exception: pass
