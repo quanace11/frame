@@ -24,6 +24,7 @@ def handle(method, url, body, headers):
     m = re.match(r'https://api\.github\.com/repos/me/frame-data([^?]*)(?:\?(.*))?$', url)
     if not m: return 404, {'message': 'Not Found'}, {}
     p, qs = unquote(m.group(1)), m.group(2) or ''
+    if p == '' and method == 'GET': return 200, {'full_name': 'me/frame-data', 'private': True}, {}
     if p.startswith('/git/ref/heads/') and method == 'GET':
         br = p.split('/')[-1]
         return (200, {'object': {'sha': B.refs[br]}}, {}) if br in B.refs else (404, {'message': 'Not Found'}, {})
@@ -172,6 +173,26 @@ async def main():
         print('still no write to main', B.refs.get('main') == 'c0main')
         await tb.evaluate('commitFloating()'); await tb.click('#gonExit'); await tb.wait_for_timeout(300)
         print('gọn off: frame bar back', await tb.evaluate(vis, '#tl'), 'Gửi hidden', not await tb.evaluate(vis, '#sendBtn'))
+
+        # 📥 Nhập ảnh with 2 character files at once: both open as characters (used to become plain layers, bones lost)
+        for nm in ('E', 'F'):
+            arr = await tb.evaluate("(async(n)=>{const pk=await fscPack(fscCharRoot(),n); return Array.from(pk.u8)})('Cầu thủ %s')" % nm)
+            open(os.path.join(OUT, 'hop_thu_%s.fschar.png' % nm), 'wb').write(bytes(arr))
+        await pc.set_input_files('#imgFile', [os.path.join(OUT, 'hop_thu_E.fschar.png'), os.path.join(OUT, 'hop_thu_F.fschar.png')])
+        ok = True
+        for nm in ('E', 'F'):
+            ok = ok and await wait(pc, "!!document.querySelector('.dlg h3') && document.querySelector('.dlg h3').textContent.includes('Cầu thủ %s')" % nm)
+            await pc.click('.dlg .btns >> text=Đóng'); await pc.wait_for_timeout(300)
+        print('Nhập ảnh: 2 character files open as characters', ok, await pc.evaluate("charLib().then(L=>L.some(e=>e.name==='Cầu thủ E') && L.some(e=>e.name==='Cầu thủ F'))"))
+        # the computer's token has expired: 📮 says so instead of staying silent
+        await pc.evaluate("localStorage.setItem('fs-sync-gh-token','github_pat_expired')")
+        await pc.evaluate('mboxPoll(true)')
+        print('expired token reported', await pc.evaluate("/Token/.test(mboxState.err)"))
+        await pc.evaluate('mboxDialog()'); await pc.wait_for_selector('#mbErr')
+        print('📮 dialog shows the error', await pc.evaluate("!document.getElementById('mbErr').hidden && /hết hạn/.test(document.getElementById('mbErr').textContent)"))
+        await pc.click('.dlg .btns >> text=Đóng')
+        await pc.evaluate("localStorage.setItem('fs-sync-gh-token','%s')" % TOK); await pc.evaluate('mboxPoll(true)')
+        print('fixed token clears it', await pc.evaluate("mboxState.ok && !mboxState.err"))
         await b.close()
     print('ERR', errs)
 

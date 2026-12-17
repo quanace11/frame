@@ -161,7 +161,8 @@ async function importZip(file) {
   } catch (e) { pm.close(); console.error(e); toast('Không mở được: ' + e.message, 3500); }
 }
 $('#imgFile').addEventListener('change', async e => {
-  const fs = [...e.target.files], f = fs[0]; e.target.value = ''; if (!f) return;
+  const fs0 = [...e.target.files]; e.target.value = ''; if (!fs0.length) return;
+  const fs = await fscTakeChars(fs0), f = fs[0]; if (!f) return;   // 📮 file nhân vật (.fschar.png) → nhận như Hộp thư
   if (await mlRoute(fs)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
   let bmp;
   try { bmp = await createImageBitmap(f); } catch (err) { toast('Không đọc được ảnh'); return; }
