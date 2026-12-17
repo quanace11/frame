@@ -218,6 +218,19 @@ async function fscImageDialog(bmp, name, opt) {
   setLayer(lyr); floatFromImage(bmp); toast('🖼 Kéo để dời, 8 chấm để đổi cỡ, rồi bấm Xong', 3500);
   return true;
 }
+// 📮 character files among picked / dropped files go to fscReceive, the rest on (Nhập ảnh and dropping several files used
+// to open them as plain pictures / layers, so the bones and pose were lost)
+async function fscTakeChars(files) {
+  const rest = [];
+  for (const f of files) {
+    if (/\.png$/i.test(f.name || '') || f.type === 'image/png') {
+      const u8 = new Uint8Array(await f.arrayBuffer());
+      if (await fscRead(u8)) { await fscReceive(u8, f.name); continue; }
+    }
+    rest.push(f);
+  }
+  return rest;
+}
 function fscPickFiles() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.png,.fschar'; inp.multiple = true;
   inp.onchange = async () => { for (const file of inp.files || []) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name); };
@@ -226,8 +239,9 @@ function fscPickFiles() {
 // kéo thả file nhân vật / ảnh vào cửa sổ (máy tính)
 window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
 window.addEventListener('drop', async e => {
-  const files = e.dataTransfer && [...e.dataTransfer.files]; if (!files || !files.length) return;
+  const all = e.dataTransfer && [...e.dataTransfer.files]; if (!all || !all.length) return;
   e.preventDefault();
+  const files = await fscTakeChars(all); if (!files.length) return;
   if (await dkDrop(files)) return;    // 🖱 âm thanh / video / ZIP dự án (desktop.js)
   if (await mlRoute(files)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
   for (const file of files) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name, { drop: 1 });
@@ -236,6 +250,14 @@ window.addEventListener('drop', async e => {
 /* ---- 📮 Hộp thư (GitHub, nhánh hop-thu) ---- */
 const mboxOn = () => lsGet(MBOX_ON_LS) !== 'off';
 let mboxReady = '', mboxEtag = '', mboxItems = [], mboxBusy = false;
+// the last check of the box: {ok, at, err}. The computer used to fail silently (expired token, wrong repo) and simply never
+// showed a letter; now 📮 Hộp thư says why, and a toast tells once per session
+let mboxState = { ok: false, at: 0, err: '' }, mboxErrToast = '', mboxRepoOk = '';
+function mboxFail(err) {
+  mboxState = { ok: false, at: Date.now(), err };
+  if (err && mboxErrToast !== err) { mboxErrToast = err; toast('📮 Hộp thư không nhận được thư: ' + err, 6000); }
+  const el = document.getElementById('mbErr'); if (el) { el.hidden = false; el.textContent = '⚠ ' + err; }
+}
 const mboxSeen = new Set();
 const mboxPath = p => '/contents/' + p.split('/').map(encodeURIComponent).join('/');
 async function mboxEnsure(cfg) {
@@ -273,14 +295,17 @@ async function mboxPoll(force) {
   try {
     const r = await fetch(`${SYNC_API}/repos/${cfg.repo}${mboxPath(MBOX_DIR)}?ref=${MBOX_BRANCH}`, { cache: 'no-store',
       headers: { Authorization: 'Bearer ' + cfg.tok, Accept: 'application/vnd.github+json', ...(mboxEtag && !force ? { 'If-None-Match': mboxEtag } : {}) } });
-    if (r.status === 304) return;
-    mboxEtag = r.headers.get('etag') || '';
-    if (r.status === 404) { mboxItems = []; mboxSync(); return; }
-    if (!r.ok) return;
+    if (r.status === 304) { mboxState = { ok: true, at: Date.now(), err: '' }; return; }
+    if (r.status === 404 && mboxRepoOk !== cfg.repo) {   // no letters yet — or no such repo for this token: tell them apart (once)
+      try { await gh(cfg, ''); mboxRepoOk = cfg.repo; } catch (e) { if (e.status) { mboxEtag = ''; return mboxFail(e.message); } throw e; }
+    }
+    if (r.status === 404) { mboxEtag = r.headers.get('etag') || ''; mboxState = { ok: true, at: Date.now(), err: '' }; mboxItems = []; mboxSync(); return; }
+    if (!r.ok) { let j = null; try { j = await r.json(); } catch (e) { softFail('mailbox:poll', e); } mboxEtag = ''; return mboxFail(syncErr(r.status, j)); }
+    mboxEtag = r.headers.get('etag') || ''; mboxState = { ok: true, at: Date.now(), err: '' }; mboxErrToast = '';
     const L = await r.json(), me = mboxDev();
     mboxItems = (Array.isArray(L) ? L : []).filter(it => it.type === 'file').map(mboxParse).filter(it => it && it.dev !== me).sort((a, b) => a.t - b.t);
     mboxSync();
-  } catch (e) { /* offline: next time */ }
+  } catch (e) { mboxState = { ok: false, at: Date.now(), err: 'Không kết nối được GitHub (đang offline?)' }; }   // offline: next time, no toast
 }
 setInterval(mboxPoll, MBOX_POLL_MS);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) mboxPoll(); });
@@ -329,6 +354,8 @@ async function mboxDialog() {
   const row = it => `<div class="mrow" style="gap:8px;align-items:center"><span style="flex:1">${it.char ? '🧍' : '🖼'} <b>${escHtml(it.title)}</b> <span class="lbl">từ ${MBOX_KIND_VN[it.kind] || 'máy khác'} · ${new Date(it.t).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' })}</span></span><button class="btn primary" data-mo="${escHtml(it.path)}">Mở</button><button class="btn" data-md="${escHtml(it.path)}" title="Bỏ thư này">🗑</button></div>`;
   modal({ title: '📮 Hộp thư: gửi / nhận nhân vật, ảnh',
     html: `${cfg ? '' : '<p>📮 Hộp thư dùng chung repo GitHub của ☁. Nối ☁ trên cả 2 máy trước (dán cùng mã phiên <code>FS1-…</code>). Chưa nối thì vẫn gửi được bằng file: 📤 Chia sẻ / lưu file → máy kia 📥 Nhập file (hoặc kéo thả vào cửa sổ).</p><div class="mrow"><button class="btn" id="mbSync">☁ Nối máy này</button></div>'}
+      ${cfg && mboxOn() ? `<p id="mbErr" class="lbl" style="color:var(--bad,#e53935);font-weight:600"${mboxState.err ? '' : ' hidden'}>⚠ ${escHtml(mboxState.err)}${/Token/.test(mboxState.err) ? ' (Menu → ☁ Làm tiếp trên máy khác → dán lại mã phiên / token mới)' : ''}</p>` : ''}
+      ${cfg && !mboxOn() ? '<p class="lbl" style="color:var(--bad,#e53935);font-weight:600">⚠ Máy này đang TẮT nhận thư: bật ô "Nhận thư trên máy này" bên dưới.</p>' : ''}
       <div id="mbList" style="display:flex;flex-direction:column;gap:6px;margin:8px 0">${cfg ? (mboxItems.length ? mboxItems.map(row).join('') : '<span class="lbl">Hộp thư trống.</span>') : ''}</div>
       <div class="mrow" style="flex-wrap:wrap;gap:6px"><button class="btn primary" id="mbSendChar">📤 Gửi nhân vật đang chọn</button>${cfg ? '<button class="btn" id="mbSendImg">🖼 Gửi ảnh sang máy kia</button>' : ''}<button class="btn" id="mbImport">📥 Nhập file từ máy này</button><button class="btn" id="mbKho" title="Nhân vật đã nhận (cả hình + xương) nằm ở đây">🧍 Kho nhân vật</button></div>
       ${cfg ? `<label class="set-row"><span>Nhận thư trên máy này</span><input type="checkbox" id="mbOn" ${mboxOn() ? 'checked' : ''}></label>
