@@ -20,6 +20,7 @@ const FEATURES = [
   { id: 'brush', e: '✏️', name: 'Bút vẽ', desc: 'Vẽ nét lên frame, có lực nhấn bút.', kw: 'but ve net pen brush', ...fdTool('brush') },
   { id: 'eraser', e: '🧽', name: 'Tẩy', desc: 'Xoá nét vẽ, có cỡ tẩy riêng.', kw: 'tay xoa eraser', ...fdTool('eraser') },
   { id: 'fill', e: '🪣', name: 'Đổ màu', desc: 'Chạm vào vùng kín để tô màu.', kw: 'do mau to mau fill bucket', ...fdTool('fill') },
+  { id: 'ld3', e: '🧊', name: 'Tay ra trước (góc chính diện / nghiêng)', desc: 'Kéo bàn tay lại gần vai: tay chĩa về phía mình, ngắn lại và to lên theo phối cảnh. Thuộc tính → 🧊 Góc nhìn.', kw: 'tay ra truoc ra sau phoi canh chinh dien nghieng 90 3d to len xuong goc nhin depth', run: () => { setTool('puppet'); ppDrag = 'd3'; ppSyncBar(); }, at: '[data-ppd="d3"]' },
   { id: 'shape', e: '⬛', name: 'Vẽ hình', desc: 'Đường thẳng, chữ nhật, tròn, sao…', kw: 'hinh chu nhat tron elip sao duong thang shape', ...fdTool('shape') },
   { id: 'vkbool', e: '◐', name: 'Trừ / giao hình (giữ lỗ)', desc: 'Khoét hình dưới bằng hình trên, hoặc giữ phần chung. Sửa nét → Cả nét → chọn 2 hình → ◐ Trừ.', kw: 'tru giao hinh khoet lo subtract intersect boolean pathfinder cat hinh', run: () => { setLayer('vec'); setTool('vedit'); S.vdm = 'move'; updVecBar(); }, at: '#vkBool' },
   { id: 'bezpen', e: '✒', name: 'Bút Bézier (tay cầm)', desc: 'Chấm điểm, kéo ra tay cầm để uốn cong như Pen tool. Công cụ Hình → ✒ Bút Bézier.', kw: 'but bezier pen tool tay cam duong cong diem neo handle path', run: () => { shSetKind('pen'); setTool('shape'); }, at: '#shKindBtn' },

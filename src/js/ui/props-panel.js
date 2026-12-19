@@ -67,6 +67,7 @@ function propsFor(s) {
     if (root) rows.push(...blRows(s));   // 🔀 Hoà trộn (blend.js)
     if (root) rows.push(...csRows(s));   // 🎨 Màu nhân vật (char-styles.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)
+    rows.push(...ldRows(s, keyOf));   // 🧊 Góc nhìn / Ra trước (limb-depth.js)
     rows.push(...folRows(s));   // 🎐 Lắc theo (secondary.js)
     rows.push(...lmRows(s));   // 🎭 Mặt nạ (layer-mask.js)   // 🎨 Màu theo bản thể (color-fx.js)
     const key = ppLayerKey(f, rid);

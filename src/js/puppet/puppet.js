@@ -26,7 +26,7 @@ function ppMats(pose) {
     if (par && p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]);   // 🛡 a stretched body does not stretch a protected head
     return M[p.id];
   };
-  parts.forEach(p => get(p)); tgApply(M, pose);   // 🎯 gắn theo / nhìn theo (attach.js)
+  parts.forEach(p => get(p)); ldApply(M, pose); tgApply(M, pose);   // 🧊 ra trước / ra sau (limb-depth.js)   // 🎯 gắn theo / nhìn theo (attach.js)
   return M;
 }
 // 🧩 the picture shown for part `par` (pose v) may carry where the joint of its child with this role sits: {x, y} offset from the rest joint
@@ -169,7 +169,7 @@ function ppPoseAt(i, tIn, wrap) {
     let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
     o.r = ppCubic(r[0], r[1], r[2], r[3], u);
-    for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
+    for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1], ['pz', 0]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
   }
   return moved ? out : f.pp;
 }
@@ -187,7 +187,7 @@ function drawPuppet(ctx, pose, lip) {
   pose = folPose(pose);   // 🎐 Chuyển động phụ (secondary.js, only while playing / exporting)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
-  const order = [...S.pp.parts].sort((a, b) => a.z - b.z), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
+  const ldInfo = LD_INFO.get(M), order = ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
   if (foc) { order.splice(order.indexOf(foc), 1); order.push(foc); }   // ✎ Vẽ lại mảnh: the part being redrawn on top, the others faded
   const faceHid = p => { if (p.role !== 'eyes' && p.role !== 'mouth') return false; const par = p.parent && byId[p.parent], q = par && pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return !!(a && a.hk); };   // 🧩 a head picture with its own face hides the loose eyes/mouth
   const shown = p => { const q = pose && pose[p.id]; return !((q && q.h) || faceHid(p) || !p.c || (off && off.has(p.id)) || (ppOnlyRoot && (ppCharOf(p) || p.id) !== ppOnlyRoot) || (lfSoloNow && !lfSoloNow.has(ppCharOf(p) || p.id))); };
@@ -199,8 +199,12 @@ function drawPuppet(ctx, pose, lip) {
     if (p.mt) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
     if (p.dv) { csDrawDv(p, () => dwDrawPart(cx, p, M[p.id], q)); return; }   // ✏️ drawn in the workshop: vector lines bent by its bones
     if (p.sk && skUse(p, q) && skDrawPiece(cx, p, im, M[p.id], q)) return;   // 🦴 Xương mềm: one picture bent by its bones
-    if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(cx, p, im, M, js); return; } }
-    cx.save(); cx.transform(...M[p.id]); cx.drawImage(im.c, im.x, im.y); cx.restore();
+    const plain = c => {
+      if (S.ppSoft && !p.hard && p.role && !ppPgRigid(p) && (PP_SOFT1[p.role] || PP_SOFT2[p.role])) { const js = ppSoftJoints(p, byId); if (js.length) { ppDrawSoft(c, p, im, M, js); return; } }
+      c.save(); c.transform(...M[p.id]); c.drawImage(im.c, im.x, im.y); c.restore();
+    };
+    const le = ldInfo && ldInfo.end[p.id]; if (le) { ldDrawEnd(cx, le, im, plain); return; }   // 🧊 the hand keeps its shape (limb-depth.js)
+    plain(cx);
   };
   const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set(), blDone = new Set();
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
@@ -614,7 +618,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -893,6 +897,7 @@ function ppStart(p, base) {
     action = { ...base, kind: hit.parent ? 'pprot' : 'ppmove', before: ppState(f), part: hit, last: p, a0: Math.atan2(p.y - wp.y, p.x - wp.x), r0: q.r || 0, wp };
     requestRender(); return;
   }
+  if (ppDrag === 'd3') { ldStart(p, base, f); return; }   // 🧊 Ra trước (limb-depth.js)
   const sel = ppPart(ppSel);
   if (sel) {
     const M = ppMats(ppPoseFor(f)), wp = mApply(M[sel.id], sel.px, sel.py);
@@ -923,6 +928,7 @@ function ppMove(p) {
   if (a.pins === undefined) a.pins = jlPinGrab(a, f);   // 📌 hands / feet that stay put (joint-limits.js)
   if (a.kind === 'ppbox') { ppBoxMove(p, f); return; }
   if (a.kind === 'ppik') { ppIKDrag(a.part, p, f); }
+  else if (a.kind === 'ppd3') ldDrag(a.part, p, f);
   else if (a.kind === 'pprot') { const q = ppQ(f, a.part.id), ang = Math.atan2(p.y - a.wp.y, p.x - a.wp.x); let dr = (ang - a.a0) / DEG; q.r = a.r0 + dr; jlClampQ(a.part, q, a); }
   else if (a.kind === 'ppmove') {
     const q = ppQ(f, a.part.id), par = a.part.parent && ppPart(a.part.parent);
@@ -955,7 +961,7 @@ function ppEnd() {
   if (a.kind === 'ppprevdot') { ppPrevDotEnd(a); return; }
   if (a.kind === 'pppatch') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppPatchLasso(poly); requestRender(); return; }
   if (a.kind === 'ppbox' && !a.moved) { ppSyncBar(); return; }
-  if (a.kind === 'pprot' || a.kind === 'ppmove' || a.kind === 'ppik' || a.kind === 'ppbox') {
+  if (a.kind === 'pprot' || a.kind === 'ppmove' || a.kind === 'ppik' || a.kind === 'ppd3' || a.kind === 'ppbox') {
     ppMarkKey(f, a.kind === 'ppbox' ? a.root : a.part.id);
     const rid = a.kind === 'ppbox' ? a.root : (a.kind === 'ppmove' || a.kind === 'pprot') && !ppPart(a.part.parent) ? a.part.id : null;   // whole character: 🔗 may spread to other frames
     const more = ppScopeSpread(f, rid, a.before.pp), e = ppEntry(f, a.before, ppState(f));
@@ -974,6 +980,7 @@ function ppLerpPose(A, B, t) {
     const a = (A && A[id]) || {}, b = (B && B[id]) || {};
     out[id] = { r: lerpA(a.r || 0, b.r || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t), sx: lerp(a.sx == null ? 1 : a.sx, b.sx == null ? 1 : b.sx, t), sy: lerp(a.sy == null ? 1 : a.sy, b.sy == null ? 1 : b.sy, t), fl: t < 0.5 ? a.fl : b.fl, h: t < 0.5 ? a.h : b.h, v: t < 1 ? a.v : b.v };
     if (a.ws || b.ws) out[id].ws = t < 0.5 ? a.ws : b.ws;
+    if (a.pz || b.pz) out[id].pz = lerp(a.pz || 0, b.pz || 0, t);   // 🧊
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
@@ -1112,7 +1119,7 @@ function updPanelPill() {
 }
 function hidePanel(t) { panelHidden[t] = true; saveSettings(); updVecBar(); ppSyncBar(); fxSyncBar(); updPanelPill(); }
 function showPanel() { panelHidden[S.tool] = false; saveSettings(); updVecBar(); ppSyncBar(); fxSyncBar(); updPanelPill(); }
-function ppSyncBar() { syncSizeOp(); optSync(); pcSync(); lyrSync(); skSync(); dwFaceSync(); actSync(); setSync(); vwSync(); pgSync(); csSync(); kitViewSync(); lgSync(); ppScopeSync(); ppBlinkInfo(); ppCycSync(); { const a = $('#ppSoftChk'), b = $('#ppSmoothChk'); if (a) a.checked = !!S.ppSoft; if (b) b.checked = !!S.ppSmooth; }
+function ppSyncBar() { syncSizeOp(); optSync(); ldSync(); pcSync(); lyrSync(); skSync(); dwFaceSync(); actSync(); setSync(); vwSync(); pgSync(); csSync(); kitViewSync(); lgSync(); ppScopeSync(); ppBlinkInfo(); ppCycSync(); { const a = $('#ppSoftChk'), b = $('#ppSmoothChk'); if (a) a.checked = !!S.ppSoft; if (b) b.checked = !!S.ppSmooth; }
   const bar = $('#ppbar'), show = S.tool === 'puppet' && (!panelHidden.puppet || !!ppSetup);
   bar.hidden = !show; updPanelPill(); if (!show) return;
   $('#ppSetupSec').hidden = !ppSetup; $('#ppPoseSec').hidden = !!ppSetup || !S.pp;
@@ -1160,6 +1167,7 @@ function renderPP(c, f, px) {
   if (CW.pick) { cwPickDraw(c, px); return; }   // 🏟 Đám đông
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }
   if (ppDrag === 'box' && !ppPaint) { const sel0 = ppPart(ppSel); if (sel0) xbDraw(c, ppBoxOf(f, ppCharOf(sel0)), px); nbGroundDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
+  if (ppDrag === 'd3' && !ppPaint) { ldDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }   // 🧊
   if (ppDrag === 'bone' && !ppPaint) { ppDrawBones(c, f, px); ppLeanDraw(c, f, px); jlPinDraw(c, f, px); swDraw(c, f, px); return; }
   const sel = ppPart(ppSel); if (!sel || !sel.c) return;
   const M = ppMats(ppPoseFor(f)), im = ppImg(sel, f.pp && f.pp[sel.id]); c.save(); c.transform(...M[sel.id]);

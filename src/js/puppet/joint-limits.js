@@ -152,7 +152,7 @@ function jlPinParts(f, rid) {
   return S.pp.parts.filter(p => JL_PIN_ROLES[p.role] && p.c && p.parent && ppPart(p.parent) && (!rid || ppCharOf(p) === rid) && !(P[p.id] && P[p.id].h));
 }
 function jlPinGrab(a, f) {
-  if (!['pprot', 'ppmove', 'ppik', 'ppbox'].includes(a.kind)) return null;
+  if (!['pprot', 'ppmove', 'ppik', 'ppd3', 'ppbox'].includes(a.kind)) return null;
   const dp = a.kind === 'ppbox' ? ppPart(a.root) : a.part; if (!dp) return null;
   const rid = ppCharOf(dp) || dp.id, M = ppMats(ppPoseFor(f)), out = [];
   for (const p of jlPinParts(f, rid)) {
