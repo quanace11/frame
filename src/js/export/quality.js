@@ -89,11 +89,46 @@ async function vqScenes(opt = {}) {
 async function vqDone(list, done) {
   const pid = curProjId, name = (S.projName || 'video').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'video';
   const rows = list.map((s, n) => { const d = done.find(x => x.id === s.id); return `<div class="xrItem"><span class="xrName">${n + 1}. ${escHtml(s.name)}</span><span class="lbl">${d ? `${(d.size / 1048576).toFixed(1)} MB · ${d.ext.toUpperCase()}` : 'chưa xuất'}</span>${d ? `<button class="chip small on" data-vqs="${s.id}">💾 Lưu</button>` : ''}</div>`; }).join('');
-  return modal({ title: `🎬 ${done.length}/${list.length} cảnh đã xuất`, html: `<p class="lbl">Bấm 💾 để lưu từng file. File nằm trong máy tới khi bấm 🗑.</p><div class="xrList">${rows}</div>`,
-    buttons: [{ label: '🗑 Xoá bản đã xuất', value: 'clear' }, { label: 'Đóng', value: null, primary: true }],
+  return modal({ title: `🎬 ${done.length}/${list.length} cảnh đã xuất`, html: `<p class="lbl">Bấm 💾 để lưu từng file. File nằm trong máy tới khi bấm 🗑. Nếu sửa nội dung mà giữ nguyên thời lượng, xoá bản đã xuất trước khi xuất lại. Ghép cảnh cần thêm dung lượng bằng tổng các tệp.</p><div class="xrList">${rows}</div>`,
+    buttons: [...(done.length === list.length ? [{label:'Ghép vào dự án mới',value:'join'}] : []), { label: '🗑 Xoá bản đã xuất', value: 'clear' }, { label: 'Đóng', value: null, primary: true }],
     onOpen: m => m.querySelectorAll('[data-vqs]').forEach(b => b.addEventListener('click', async () => {
       const i = list.findIndex(s => s.id === b.dataset.vqs), d = done.find(x => x.id === b.dataset.vqs), blob = await idbGet(vqKey(pid) + ':' + d.id);
       if (!blob) { toast('Không còn file này, xuất lại nhé'); return; }
       await deliverFile(blob, `${name}-canh-${i + 1}-${stamp()}.${d.ext}`); b.textContent = '✓ Đã lưu';
-    })) }).then(async v => { if (v === 'clear') { await vqClear(); toast('Đã xoá các file đã xuất khỏi máy', 1800); } return done; });
+    })) }).then(async v => { if (v === 'join') await vqJoin(pid,list,done);
+      if (v === 'clear') { await vqClear(); toast('Đã xoá các file đã xuất khỏi máy', 1800); } return done; });
+}
+
+// Reuse the existing video track so the final cut stays editable and can be exported offline.
+async function vqJoin(pid, list, done) {
+  if (pid !== curProjId || !await saveBeforeLeaving()) return false;
+  const pm = progress('Đang ghép cảnh…');
+  try {
+    const srcs = [], clips = [], [w,h] = vxResSize(...xrOut());
+    const T = frameStartTimes();
+    for (const scene of list) {
+      const d = done.find(x=>x.id === scene.id && x.sig === scene.sig);
+      const blob = d && await idbGet(vqKey(pid)+':'+d.id);
+      if (!blob) throw new Error('Cần xuất lại ' + scene.name);
+      pm.set('Đang đọc '+scene.name);
+      const url = URL.createObjectURL(blob);
+      let video;
+      try {
+        video = await vfOpenVideo(url);
+        const dur = video.duration;
+        if (!Number.isFinite(dur) || dur<=0) throw new Error('Không đọc được độ dài '+scene.name);
+        const id = newId();
+        srcs.push({id, name:scene.name, type:blob.type, buf:await blob.arrayBuffer(), dur, w:video.videoWidth, h:video.videoHeight});
+        // A recorder or codec may pad the end. Do not accumulate that delay between scenes.
+        clips.push({id:newId(),s:id,off:0,len:Math.min(dur,T[scene.b+1]-T[scene.a]),fit:'contain'});
+      } finally { video?.remove(); URL.revokeObjectURL(url); }
+    }
+    if (!await createProject(w,h,S.projName+' · Bản ghép')) return false;
+    S.bgVideo = {track:1,name:S.projName,srcs,clips};
+    vtAfterEdit(); histReset(); atlShow(true);
+    if (!await saveBeforeLeaving(true)) return false;
+    toast('Đã ghép '+clips.length+' cảnh vào dự án mới. Chọn Xuất video để lưu cả tập.',4500);
+    return true;
+  } catch (e) { toast('Chưa ghép được · '+e.message,4500); return false; }
+  finally { pm.close(); }
 }

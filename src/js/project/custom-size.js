@@ -22,7 +22,7 @@ async function pszDialog() {
       W0.addEventListener('input', upd); H0.addEventListener('input', upd); upd();
     } });
   if (!ok) return false;
-  await createProject(w, h); if (brOn) await brAddToNew();
+  if (!await createProject(w, h)) return; if (brOn) await brAddToNew();
   toast(`Đã tạo dự án ${w}×${h} — dự án cũ vẫn được giữ`);
   return true;
 }

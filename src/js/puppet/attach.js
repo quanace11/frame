@@ -25,11 +25,19 @@ function tgApply(M, pose) {
   const done = new Set();
   for (let pass = 0; pass < 3 && done.size < list.length; pass++) for (const p of list) {
     if (done.has(p.id)) continue;
-    const tid = p.tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
+    const tid = pose?.[p.id]?.viewTarget || p.tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
     const Mt = M[tid], Mp = M[p.id]; if (!Mt || !Mp) { done.add(p.id); continue; }
     let A = null;
     if (p.tg.k === 'both' || p.tg.k === 'pos') {
-      const want = mMul(Mt, p.tg.rel);
+      let rel = p.tg.rel;
+      if (tid !== p.tg.id) {
+        const src = ppPart(p.tg.id), dest = ppPart(tid);
+        if (src && dest) {
+          const a = src.c ? ppTipOf(src) : {x:src.px,y:src.py}, b = dest.c ? ppTipOf(dest) : {x:dest.px,y:dest.py};
+          rel = mMul(mT(b.x-a.x,b.y-a.y),rel);
+        }
+      }
+      const want = mMul(Mt, rel);
       if (p.tg.k === 'both') A = mMul(want, mInv(Mp));
       else { const T = mApply(want, p.px, p.py), W = mApply(Mp, p.px, p.py); A = mT(T.x - W.x, T.y - W.y); }
     } else {

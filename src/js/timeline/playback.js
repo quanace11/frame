@@ -33,11 +33,15 @@ let playFreeT = null;
 function freePlayCache(except) { for (const f of S.frames) if (f.play && f !== except) { f.play.width = 0; f.play.height = 0; f.play = null; f.playKey = ''; } }
 // play cache as sharp as the frame on screen (a 900 px cap made playback look blurry on 2× tablet screens); memory budget still wins
 function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs))); if (pqLv() < 1) ph = Math.max(120, Math.round(ph * pqLv()));   // ⚡ Chất lượng xem thử (preview-quality.js)
-  const perPx = 4 * n * W / H; if (ph * ph * perPx > PLAY_BUDGET) ph = Math.max(200, Math.floor(Math.sqrt(PLAY_BUDGET / perPx))); return ph; }
-async function buildPlayCache() {
+  if (PQ.cap) ph = Math.min(ph, Math.round(PQ.cap * H / Math.min(W, H)));
+  const perPx = 4 * n * W / H; if (ph * ph * perPx > PLAY_BUDGET) ph = Math.max(1, Math.floor(Math.sqrt(PLAY_BUDGET / perPx))); return ph; }
+async function buildPlayCache(range = playing ? playRange : null) {
   clearTimeout(playFreeT); await panoReady();
-  const ph = playCacheSize(S.frames.length), k = ph / H, pw = Math.round(W * k);
-  for (let i = 0; i < S.frames.length; i++) {
+  const a = range ? Math.max(0, range[0] - 1) : 0;
+  const b = range ? Math.min(S.frames.length - 1, range[1] + 1) : S.frames.length - 1;
+  if (range && !playing) freePlayCache();
+  const ph = playCacheSize(b - a + 1), k = ph / H, pw = Math.max(1, Math.round(W * k));
+  for (let i = a; i <= b; i++) {
     const f = S.frames[i], bg = bgOf(f);
     const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '') + ':q' + pqLv();
     if (f.play && f.playKey === key) continue;
@@ -59,7 +63,7 @@ async function startPlay() {
   if (playing) { stopPlay(); return; }
   if (stroke) strokeEnd(); commitFloating(); motionClose(); rigClose();
   $('#saveState').textContent = 'Đang chuẩn bị phát…';
-  await buildPlayCache(); setSaveState();
+  await buildPlayCache(playRangeOnce || playRangeGet()); setSaveState();
   playing = true; playPreview = !!playRangeOnce; playRange = playRangeOnce || playRangeGet(); playRangeOnce = null; trSrc = playTrSrc;
   step.last = 0; playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
   playT0 = pNow() - frameStartTimes()[playIdx] * 1000; playAudioFrom(playIdx);

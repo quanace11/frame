@@ -105,7 +105,7 @@ async function exportZip() {
     const panos = (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => { const file = `pano/${P.id}_${L.id}.png`; files.push({ name: file, data: new Uint8Array(L.png) }); return { id: L.id, name: L.name, k: L.k, file }; }) }));
     const fonts = await ufZipOut(files);   // ⭐ font riêng đang dùng (fonts.js)
     const media = zipMediaOut(files);   // 🔊 nhạc, giọng, tiếng động, phụ đề, nền video, hình trong hình
-    const timing = { fonts, media, app: 'frame-studio', version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, ser: S.ser || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
+    const timing = { fonts, media, app: 'frame-studio', projectName: S.projName, version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, ser: S.ser || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
     const enc = new TextEncoder();
     files.unshift({ name: 'timing.json', data: enc.encode(JSON.stringify(timing, null, 2)) });
     files.push({ name: 'README.txt', data: enc.encode(
@@ -155,6 +155,9 @@ async function importZip(file) {
     const marks = (t.marks || []).filter(m => frames[(m.frame | 0) - 1]).map(m => ({ id: newId(), at: frames[(m.frame | 0) - 1].id, name: String(m.name || ''), col: m.col || '#ffb21e' }));
     await ufZipIn(t.fonts, zbuf);
     const media = zipMediaIn(t.media, zbuf);
+    if (!await saveBeforeLeaving()) { pm.close(); return; }
+    setCurProj(newId());
+    S.projName = t.projectName || file.name?.replace(/\.zip$/i, '') || 'Dự án từ ZIP';
     await loadProjectData({ ...media, W: t.width, H: t.height, cur: 0, bgs, frames, pp: ppData, panos, marks, refs: t.refs || null, ser: t.ser || null });
     S.frames.forEach(f => f.pngVer = 0); S.bgs.forEach(b => b.pngVer = 0);
     pm.close(); toast('Đã mở dự án'); scheduleSave();

@@ -2,7 +2,7 @@
    A fight = a list of beats {by: 'a'|'b', atk, re}: the attacker plays a GESTURES move (đấm, đá, chém, đâm, phi cước) and the
    other one reacts (đỡ, né, trúng đòn, té ngửa). ppGesture(id, {raw, ch, f0, mir}) builds the poses of each side without inserting
    frames; the two runs are lined up so the attacker's strike key (FC_ATK[].k) lands on the same frame as the reaction key
-   (FC_RE[].k). Each side faces the other (mir from the screen x of both). Everything (new frames via frameCopyOf, poses, keys,
+   (FC_RE[].k). Each side faces the other (mir from the screen x of both). Everything (new frames via prodHold, poses, keys,
    shake/flash, sounds) is 1 undo step (ppSnapStep). Opened from 🥋 in the Cử chỉ row, Menu → Nhân vật, / Tìm. */
 const FC_ATK = { punch: ['👊 Đấm', 1, 0], kick: ['🦵 Đá', 1, 0], slash: ['⚔ Chém', 1, 1], thrust: ['🤺 Đâm', 1, 1], flykick: ['🦶 Phi cước', 2, 0] };
 // reaction: [label, gesture, key index = contact, shake, sound (fist), sound (blade)]
@@ -18,10 +18,10 @@ function fcLoad() { try { return JSON.parse(localStorage.getItem('fs-fight') || 
 function fcState() {
   if (FC) return FC;
   const o = fcLoad() || {};
-  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), sp: o.sp || 'mid', fx: o.fx !== false };
+  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), hitMs: clamp(+o.hitMs || 0,0,1000), lock: !!o.lock, sp: o.sp || 'mid', fx: o.fx !== false };
   return FC;
 }
-function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, sp: FC.sp, fx: FC.fx })); } catch (e) { softFail('fight-choreo:24', e); } }
+function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, lock:FC.lock, hitMs:FC.hitMs, sp: FC.sp, fx: FC.fx })); } catch (e) { softFail('fight-choreo:24', e); } }
 const fcName = (rid, i) => { const p = ppPart(rid); return (p && p.lname) || 'Nhân vật ' + (i + 1); };
 // screen x of a character's middle at frame f
 function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return mApply(b.M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).x; }
@@ -29,6 +29,25 @@ function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return m
 function fcKeyAt(g, k) { const ks = []; g.isKey.forEach((v, i) => { if (v) ks.push(i); }); return ks.length ? ks[Math.min(k, ks.length - 1)] : g.poses.length - 1; }
 function fcPut(f, rid, P) { for (const p of lyrParts(rid)) if (P[p.id]) f.pp[p.id] = { ...P[p.id] }; }
 
+// Use an explicit weapon / hand tip when provided. Ease into the contact and out again.
+function fcContact(block, hit, att, def, beat, mir, parts) {
+  const tip = (id,roles) => {
+    const group=lyrParts(id), manual=group.find(p=>p.id===parts?.[id]);
+    const p=manual || roles.map(k=>group.find(q=>q.role===k)).find(Boolean);
+    if (!p?.c) return null;
+    const pos=p.role==='torso' && !manual ? tgCenter(p) : ppTipOf(p);
+    return mApply(ppMats(vwPose(block[hit]))[p.id],pos.x,pos.y);
+  };
+  const side=mir[att]?'L':'R', guard=mir[def]?'R':'L';
+  const a=tip(att,/kick/.test(beat.atk)?['shin'+side,'leg'+side]:['fore'+side,'arm'+side]);
+  const b=tip(def,beat.re==='block'?['fore'+guard,'arm'+guard,'torso']:['torso','head']);
+  if (!a || !b) return;
+  block.forEach((f,i)=>{
+    const k=i<=hit?(i+1)/(hit+1):(block.length-i-1)/Math.max(1,block.length-hit-1);
+    const q=ppQ(f,att);
+    q.dx=(q.dx||0)+(b.x-a.x)*k; q.dy=(q.dy||0)+(b.y-a.y)*k;
+  });
+}
 async function fcApply(o) {
   const A = o.a, B = o.b; if (!A || !B || A === B) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
   const beats = (o.beats || []).filter(b => FC_ATK[b.atk] && FC_RE[b.re]); if (!beats.length) { toast('Thêm ít nhất 1 lượt đánh'); return 0; }
@@ -37,7 +56,7 @@ async function fcApply(o) {
   const hits = []; let total = 0;
   await ppSnapStep(async () => {
     const addedFrames = [];
-    const ensure = async n => { while (S.frames.length < n) { const src = S.frames[S.frames.length - 1]; await ensureLoaded(src); const f = frameCopyOf(src, true); f.dur = dur; S.frames.push(f); loaded.push(f); addedFrames.push(f); } };
+    await ensurePng(f00);
     let at = i0;
     for (const bt of beats) {
       const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R = FC_RE[bt.re];
@@ -46,12 +65,18 @@ async function fcApply(o) {
       if (!ga || !gd || !ga.poses.length || !gd.poses.length) continue;
       const ca = fcKeyAt(ga, FC_ATK[bt.atk][1]), cd = fcKeyAt(gd, R[2]), offA = Math.max(0, cd - ca), offD = Math.max(0, ca - cd);
       const L = Math.max(offA + ga.poses.length, offD + gd.poses.length);
-      await ensure(at + 1 + L);
+      const block = Array.from({length:L},()=>prodHold(f00));
+      S.frames.splice(at+1,0,...block); addedFrames.push(...block);
       const startA = f0.pp, pick = (g, off, j) => (j < off ? startA : g.poses[Math.min(g.poses.length - 1, j - off)]);
       for (let j = 0; j < L; j++) {
         const f = S.frames[at + 1 + j]; f.pp = { ...(f.pp || {}) }; f.dur = dur;
         fcPut(f, att, pick(ga, offA, j)); fcPut(f, def, pick(gd, offD, j));
         ppLayerSetKey(f, att, true); ppLayerSetKey(f, def, true); f.ver = (f.ver || 0) + 1;
+      }
+      const hit = offA + ca;
+      if (bt.re !== 'dodge') {
+        block[hit].dur += clamp(+o.hitMs || 0,0,1000);
+        if (o.lock) fcContact(block,hit,att,def,bt,mir,o.parts);
       }
       hits.push({ i: at + 1 + offA + ca, re: bt.re, blade: FC_ATK[bt.atk][2] });
       at += L; total += L;
@@ -61,7 +86,7 @@ async function fcApply(o) {
       S.audio = S.audio || {}; S.audio.sfx = [...(S.audio.sfx || [])];
       for (const h of hits) {
         const R = FC_RE[h.re], f = S.frames[h.i]; if (!f) continue;
-        for (let k = 0; k < 3 && R[3]; k++) { const g = S.frames[h.i + k]; if (g) g.shake = Math.max(g.shake || 0, Math.round(R[3] / (k + 1))); }
+        for (let k = 0; k < 3 && R[3]; k++) { const g = S.frames[h.i + k]; if (g && h.i+k<=at) g.shake = Math.max(g.shake || 0, Math.round(R[3] / (k + 1))); }
         if (h.re === 'hit' || h.re === 'fall') f.flash = true;
         const kind = R[h.blade ? 5 : 4]; if (SFX[kind]) S.audio.sfx.push({ id: newId(), frameId: f.id, kind, vol: 0.9 });
       }
@@ -78,6 +103,7 @@ function fcDialog() {
   const st = fcState(), esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const f = curFrame(), byX = [...roots].sort((p, q) => fcX(f, p.id) - fcX(f, q.id));
   const sel = ppSelChar(), a0 = roots.some(p => p.id === sel) ? sel : byX[0].id, b0 = (byX.find(p => p.id !== a0) || byX[1]).id;
+  let a=a0,b=b0,parts={};
   const chOpts = v => roots.map((p, i) => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${esc(fcName(p.id, i))}</option>`).join('');
   const opts = (M, v) => Object.entries(M).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}>${x[0]}</option>`).join('');
   const rowsHtml = () => st.beats.map((b, i) => `<div class="fcBeat" data-fci="${i}"><b>${i + 1}.</b>
@@ -93,10 +119,30 @@ function fcDialog() {
       <div class="fcTpl"><button class="chip small" id="fcAdd">＋ Thêm lượt</button>
         ${FC_SPEEDS.map(([k, l]) => `<button class="chip small${st.sp === k ? ' on' : ''}" data-fcsp="${k}">${l}</button>`).join('')}
         <label class="chip small"><input type="checkbox" id="fcFx"${st.fx ? ' checked' : ''}> Rung + tiếng lúc trúng</label></div>
+      <div class="fcTpl"><label><input id="fcLock" type="checkbox"${st.lock?' checked':''}> Căn điểm chạm</label>
+      <label>A <select id="fcPointA"></select></label><label>B <select id="fcPointB"></select></label>
+      <label>Dừng khi trúng (ms) <input id="fcHold" type="number" min="0" max="1000" style="width:75px" value="${st.hitMs}"></label></div>
+      <div class="fcTpl"><button id="fcSave" class="chip">Lưu chuỗi này</button><select id="fcSaved"><option value="">Chọn chuỗi đã lưu</option></select></div>
       <p class="hint">Mỗi lượt: 1 người ra đòn, người kia đỡ / né / trúng đòn đúng lúc đòn tới. Hai người tự quay mặt vào nhau. Frame mới thêm sau frame đang xem, 1 lần hoàn tác gỡ hết.</p>`,
-    buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Tạo trận đánh', value: 'go', primary: true }],
+    buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Tạo trận đánh', value: 'go', primary: true, action:()=>{
+      a=$('#fcA').value; b=$('#fcB').value;
+      if (a===b || !st.beats.length) { toast('Chọn hai người khác nhau và ít nhất một lượt'); return false; }
+      parts={[a]:$('#fcPointA').value,[b]:$('#fcPointB').value};
+      st.hitMs=clamp(+$('#fcHold').value,0,1000); st.lock=$('#fcLock').checked; fcStore();
+    } }],
     onOpen: ov => {
       const box = ov.querySelector('#fcBeats'), redraw = () => { box.innerHTML = rowsHtml(); };
+      for (const side of ['A','B']) {
+        const pick=ov.querySelector('#fc'+side), dest=ov.querySelector('#fcPoint'+side);
+        pick.onchange=()=>{ dest.innerHTML='<option value="">Tự chọn</option>'+lyrParts(pick.value).map(p=>prodOption(p.id,p.name || p.role || 'Mảnh')).join(''); };
+        pick.onchange();
+      }
+      const saved=ov.querySelector('#fcSaved'); let seq=[];
+      try { seq=JSON.parse(lsGet('fs-fc-seq') || '[]'); if (!Array.isArray(seq)) seq=[]; } catch { seq=[]; }
+      const menu=()=>{ saved.innerHTML='<option value="">Chọn chuỗi đã lưu</option>'+seq.map((x,i)=>prodOption(i,'Chuỗi '+(i+1)+' · '+x.length+' lượt')).join(''); };
+      menu();
+      ov.querySelector('#fcSave').onclick=()=>{ if (!st.beats.length) return; seq.push(jcopy(st.beats)); lsSet('fs-fc-seq',JSON.stringify(seq)); menu(); saved.value=seq.length-1; };
+      saved.onchange=()=>{ if (saved.value!=='') { st.beats=jcopy(seq[+saved.value]); redraw(); fcStore(); } };
       box.addEventListener('change', e => { const r = e.target.closest('[data-fci]'), k = e.target.dataset.fck; if (r && k) { st.beats[+r.dataset.fci][k] = e.target.value; fcStore(); } });
       ov.addEventListener('click', e => {
         const t = e.target.closest('button'); if (!t) return;
@@ -109,14 +155,13 @@ function fcDialog() {
     }
   }).then(async v => {
     if (v !== 'go') return;
-    const a = document.querySelector('#fcA') ? $('#fcA').value : a0, b = document.querySelector('#fcB') ? $('#fcB').value : b0;
-    return fcRun(a, b);
+    return fcRun(a, b, parts);
   });
 }
-async function fcRun(a, b) {
+async function fcRun(a, b, parts) {
   const st = fcState(), i0 = S.cur, sp = FC_SPEEDS.find(x => x[0] === st.sp) || FC_SPEEDS[1];
   if (a === b) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
-  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx });
+  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, lock:st.lock, hitMs:st.hitMs, parts });
   if (n) { toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame. Sửa dáng ở từng frame được, bấm Phát để xem lại.`, 4500); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
   return n;
 }

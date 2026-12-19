@@ -4,10 +4,10 @@
    ⚡ Tự hạ (PQ.auto, Menu → Xem → Chất lượng xem thử): when playback keeps running late (pqTick from step), drop one level for this
    session (PQ.down) and rebuild the cache in the background. Green ticks on #scrub = frames already in the play cache (pqScrubDraw).
    Saved per device in localStorage fs-pq {lv, auto}. */
-var PQ = { lv: 1, auto: true, down: 1, late: [] };
+var PQ = { lv: 1, cap: 0, auto: true, down: 1, late: [] };
 const PQ_LV = [[1, 'Đủ nét', 'HD'], [0.5, 'Nhanh (½)', '½'], [0.25, 'Rất nhanh (¼)', '¼']];
-try { const o = JSON.parse(localStorage.getItem('fs-pq') || '{}'); if (PQ_LV.some(x => x[0] === o.lv)) PQ.lv = o.lv; if (o.auto === false) PQ.auto = false; } catch (e) { softFail('preview-quality:9', e); }
-function pqSave() { try { localStorage.setItem('fs-pq', JSON.stringify({ lv: PQ.lv, auto: PQ.auto })); } catch (e) { softFail('preview-quality:10', e); } }
+try { const o = JSON.parse(localStorage.getItem('fs-pq') || '{}'); if (PQ_LV.some(x => x[0] === o.lv)) PQ.lv = o.lv; if ([360, 540, 720].includes(o.cap)) PQ.cap = o.cap; if (o.auto === false) PQ.auto = false; } catch (e) { softFail('preview-quality:9', e); }
+function pqSave() { try { localStorage.setItem('fs-pq', JSON.stringify({ lv: PQ.lv, cap: PQ.cap, auto: PQ.auto })); } catch (e) { softFail('preview-quality:10', e); } }
 // the level the play cache uses now (the chosen one, or lower when ⚡ Tự hạ stepped in)
 function pqLv() { return Math.min(PQ.lv, PQ.down); }
 function pqName(lv) { const r = PQ_LV.find(x => x[0] === lv); return r ? r[1] : ''; }
@@ -42,9 +42,12 @@ function pqDialog() {
   return modal({ title: '⚡ Chất lượng xem thử', buttons: [{ label: 'Xong', value: true, primary: true }],
     html: `<p class="hint">Chỉ đổi độ nét lúc ▶ Phát trong app. Video, GIF, PNG xuất ra luôn đủ nét. Vạch xanh dưới thanh tua = frame đã dựng sẵn (bây giờ: ${pqBuilt()}/${S.frames.length}).</p>
       <div class="mrow" id="pqRow">${PQ_LV.map(row).join('')}</div>
+      <label class="mrow">Giới hạn cạnh ngắn <select id="pqCap"><option value="0">Theo màn hình</option><option>360</option><option>540</option><option>720</option></select> px</label>
       <label class="mrow"><input type="checkbox" id="pqAuto"${PQ.auto ? ' checked' : ''}> Tự hạ chất lượng khi phát bị chậm</label>`,
     onOpen: ov => {
       ov.querySelectorAll('[data-pq]').forEach(b => b.addEventListener('click', () => { pqSet(+b.dataset.pq); ov.querySelectorAll('[data-pq]').forEach(c => c.classList.toggle('on', c === b)); }));
+      const cap = ov.querySelector('#pqCap'); cap.value = PQ.cap;
+      cap.onchange = () => { PQ.cap = +cap.value; pqSet(PQ.lv); };
       ov.querySelector('#pqAuto').addEventListener('change', e => { PQ.auto = e.target.checked; PQ.down = 1; PQ.late = []; pqSave(); pqSync(); });
     } });
 }
