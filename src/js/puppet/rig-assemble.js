@@ -115,3 +115,60 @@ function rsAssemble() {
   toast(`Đã ghép ${RS.pcs.length} mảnh${ref ? ', bỏ hình mẫu nhỏ' : ''}${arms.L === 'copy' || legs.L === 'copy' ? ', nhân đôi tay/chân còn thiếu' : ''}.${miss.length ? ' Không thấy ' + miss.join(', ') + '.' : ''} Kiểm tra khớp ở 🦴 Xương, thử gập ở 🤸 Thử`, 5500);
   return true;
 }
+
+/* --- 🔗 Khớp nhanh theo tên: pieces named with 🏷 Tên nhanh (or given a role) go onto the body by name, each at its own size:
+   head on the neck, upper arm at the shoulder → forearm at the elbow → hand at the wrist, thigh at the hip → shin at the knee →
+   foot at the ankle ("trái" = screen left, like 🧍 Tự ghép). A missing middle piece is skipped (a hand with no forearm goes on
+   the upper arm, or on the shoulder). Pieces with other names stay where they are. One workshop undo step. --- */
+const RA_SLOTS = { torso: ['Thân'], head: ['Đầu'], armL: ['Tay trái (trên)', 'Tay trái'], foreL: ['Cẳng tay trái'], handL: ['Bàn tay trái'],
+  armR: ['Tay phải (trên)', 'Tay phải'], foreR: ['Cẳng tay phải'], handR: ['Bàn tay phải'], legL: ['Đùi trái', 'Chân trái (đùi)'], shinL: ['Ống chân trái'], footL: ['Bàn chân trái'],
+  legR: ['Đùi phải', 'Chân phải (đùi)'], shinR: ['Ống chân phải'], footR: ['Bàn chân phải'] };
+function raSlotsOf(pcs) {   // slot → piece: the name first, then the role
+  const norm = t => (t || '').trim().toLowerCase(), out = {};
+  for (const [k, names] of Object.entries(RA_SLOTS)) {
+    const ns = names.map(norm), p = pcs.find(q => ns.includes(norm(q.name))) || (PP_ROLES[k] && pcs.find(q => q.role === k && !Object.values(out).includes(q)));
+    if (p && !Object.values(out).includes(p)) out[k] = p;
+  }
+  return out;
+}
+function rsQuickJoin() {
+  if (!RS) return false;
+  const sl = raSlotsOf(RS.pcs);
+  if (!sl.torso) { toast('Chưa có mảnh tên "Thân". Chọn mảnh thân rồi chạm 🏷 Thân ở Tên nhanh', 3500); return false; }
+  if (RS.edit && sl.torso.id !== RS.edit) { toast('Nhân vật đang sửa: "Thân" phải là mảnh gốc (★)', 3500); return false; }
+  if (Object.keys(sl).length < 2) { toast('Đặt tên cho tay, chân, đầu bằng 🏷 Tên nhanh trước', 3500); return false; }
+  rsPush();
+  const B = raInfo(sl.torso), bp = sl.torso; let wmax = 0;
+  for (let y = B.top; y <= B.bot; y++) if (B.L[y] >= 0) wmax = Math.max(wmax, B.R[y] - B.L[y]);
+  let ysh = B.top; while (ysh < B.bot && !(B.L[ysh] >= 0 && B.R[ysh] - B.L[ysh] >= 0.8 * wmax)) ysh++;
+  bp.r = 0; bp.fl = false; bp.parent = RS.edit && bp.id !== RS.edit ? RS.edit : null; bp.role = 'torso';
+  const T = (u, v) => mApply(rsA(bp), u, v), link = (q, par, u, v) => { q.parent = par.id; q.jx = u; q.jy = v; };
+  const bl = B.L[B.bot - 2] >= 0 ? B.L[B.bot - 2] : B.L[B.bot], br = B.R[B.bot - 2] >= 0 ? B.R[B.bot - 2] : B.R[B.bot];
+  // a hand / foot: joint in the middle of its top rows
+  const capEnd = I => ({ x: raMidX(I, I.top, I.top + 0.18 * I.hh), y: I.top + 0.1 * I.hh });
+  let n = 1;
+  if (sl.head) {
+    const H = raInfo(sl.head), hx = raMidX(H, H.bot - 0.12 * H.hh, H.bot), neck = T(raMidX(B, B.top, B.top + 0.06 * B.hh), B.top + 0.07 * B.hh);
+    raPlace(sl.head, hx, H.bot, neck.x, neck.y, sl.head.s); link(sl.head, bp, hx, H.bot - 0.06 * H.hh); sl.head.role = 'head'; sl.head.z = 50; n++;
+  }
+  for (const [kind, side] of [['leg', 'L'], ['leg', 'R'], ['arm', 'L'], ['arm', 'R']]) {
+    const arm = kind === 'arm', keys = arm ? ['arm' + side, 'fore' + side, 'hand' + side] : ['leg' + side, 'shin' + side, 'foot' + side];
+    const chain = keys.map(k => [k, sl[k]]).filter(x => x[1]); if (!chain.length) continue;
+    const first = raInfo(chain[0][1]), aw = first.mw, sx = side === 'L' ? -1 : 1;
+    let par = bp, tip = arm ? T(side === 'L' ? B.L[ysh] - 0.05 * aw : B.R[ysh] + 0.05 * aw, ysh + 0.4 * aw)
+      : T((side === 'L' ? bl : br) - sx * 0.24 * (br - bl), B.bot - 0.08 * B.hh);
+    const base = (arm ? 200 : -200) + (side === 'L' ? -20 : 0);
+    chain.forEach(([k, p], j) => {
+      const I = j ? raInfo(p) : first, end = /^(hand|foot)/.test(k), e = end ? { top: capEnd(I), bot: capEnd(I) } : raEnds(I);
+      raPlace(p, e.top.x, e.top.y, tip.x, tip.y, p.s); link(p, par, e.top.x, e.top.y);
+      if (PP_ROLES[k] && !RS.pcs.some(o => o !== p && o.role === k)) p.role = k;
+      p.z = base + (end ? 3 : j ? 1 : 2); par = p; tip = mApply(rsA(p), e.bot.x, e.bot.y); n++;
+    });
+  }
+  bp.z = 0;
+  [...RS.pcs].sort((a, b) => a.z - b.z).forEach((q, k) => { q.z = k; });
+  RS.sel = bp.id; rsChanged();
+  const left = RS.pcs.filter(p => !Object.values(sl).includes(p)).length;
+  toast(`Đã khớp ${n} mảnh vào thân.${left ? ` ${left} mảnh chưa có tên nên để nguyên.` : ''} Kéo chấm khớp ở 🦴 Xương nếu lệch, thử gập ở 🤸 Thử`, 5000);
+  return true;
+}
