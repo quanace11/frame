@@ -46,11 +46,12 @@ async def main():
         added = await pg.evaluate("""(() => {
           const ps = S.pp.parts, roots = ps.filter(p => !p.parent), ids = ps.map(p => p.id);
           const roles = roots.map(root => ps.filter(p => ppCharOf(p) === root.id).map(p => p.role).sort());
+          const colors = roots.map(root => (ps.find(p => p.id === root.id) || {}).kit?.o?.c);
           const matrices = ppMats(ppPoseFor(curFrame()));
           return { count: ps.length, roots: roots.length, unique: new Set(ids).size === ids.length,
-            roles, allMatrices: ps.every(p => matrices[p.id] && matrices[p.id].length === 6) };
+            roles, colors, allMatrices: ps.every(p => matrices[p.id] && matrices[p.id].length === 6) };
         })()""")
-        check('two fighters added as separate characters', added.count === 20 && added.roots === 2 && added.unique)
+        check('two fighters added as separate characters', added.count === 20 && added.roots === 2 && added.unique && JSON.stringify(added.colors) === JSON.stringify([0, 1]))
         check('each fighter has head, torso, both arms/forearms and both legs/shins',
               added.roles.length === 2 && added.roles.every(r => JSON.stringify(r) === JSON.stringify(wanted)))
         check('all pieces receive valid puppet transforms for posing', added.allMatrices)
@@ -67,7 +68,7 @@ async def main():
         })()""")
         await pg.wait_for_selector('.dlg:has-text("Xuất xong")', timeout=20000)
         zipMeta = await pg.evaluate("""(() => ({
-          count: timing = window._timingD1.puppet.parts.length,
+          count: window._timingD1.puppet.parts.length,
           ids: window._timingD1.puppet.parts.map(p => p.id),
           roles: window._timingD1.puppet.parts.map(p => p.role).sort()
         }))()""")
