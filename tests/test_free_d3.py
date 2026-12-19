@@ -1,0 +1,33 @@
+import os, subprocess, time, asyncio
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);DIST=os.environ.get('FS_DIST') or os.path.join(ROOT,'dist')
+OUT=os.path.join(HERE,'out');os.makedirs(OUT,exist_ok=True);os.chdir(OUT);CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
+srv=subprocess.Popen(['python3','-m','http.server','9933'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+import atexit;atexit.register(srv.kill);time.sleep(1)
+async def main():
+ async with async_playwright() as p:
+  b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox']);pg=await b.new_page(viewport={'width':1180,'height':820});errs=[];pg.on('pageerror',lambda e:errs.append(str(e)))
+  def check(n,ok):
+   print(n,bool(ok))
+   if not ok:errs.append('FAIL '+n)
+  await pg.goto('http://localhost:9933/index.html');await pg.wait_for_timeout(500)
+  meta=await pg.evaluate("()=>({groups:MX_GROUPS.flatMap(g=>g[2]||[]),keys:Object.keys(MX_MOVES)})")
+  check('three dedicated martial motions are registered',all(x in meta['keys'] for x in ['guard_stance','retreat_dodge','spring_jump']) and all('g:'+x in meta['groups'] for x in ['guard_stance','retreat_dodge','spring_jump']))
+  states=await pg.evaluate("()=>{const a=mxStates('g:retreat_dodge',false),b=mxStates('g:retreat_dodge',true),j=mxStates('g:spring_jump',false);return {a:a.length,b:b.length,j:j.length,mirror:JSON.stringify(a)!==JSON.stringify(b),jumpMin:Math.min(...j.map(s=>s.dy))}}")
+  check('preview states, direction mirror and airborne jump are available',states['a']>5 and states['b']==states['a'] and states['j']>8 and states['mirror'] and states['jumpMin']<-.2)
+  speeds=await pg.evaluate("()=>{const old=MX.sp;MX.sp='fast';const f=mxDur();MX.sp='mid';const m=mxDur();MX.sp='slow';const s=mxDur();MX.sp=old;return [f,m,s]}")
+  check('fast, medium and slow timing values remain available',speeds==[0.06,0.08,0.12])
+  await pg.evaluate("async()=>{await kitAdd({...kitOpt,c:0,num:10});S.cur=0;}")
+  before=await pg.evaluate("S.frames.map(f=>f.id)")
+  await pg.evaluate("async()=>{MX.mir=false;MX.part='all';MX.sp='fast';await mxUse('g:guard_stance');stopPlay();}")
+  after=await pg.evaluate("S.frames.map(f=>f.id)")
+  check('motion inserts after current frame and keeps the original frame ID',len(after)>len(before) and after[0]==before[0])
+  await pg.click('#undoBtn');await pg.wait_for_timeout(300)
+  restored=await pg.evaluate("S.frames.map(f=>f.id)")
+  check('one undo removes the generated motion frames',restored==before)
+  await pg.evaluate("()=>{const ch=ppSelChar();S.pp.parts=S.pp.parts.filter(p=>ppCharOf(p)!==ch||p.role!=='shinL');}")
+  missing=await pg.evaluate("async()=>{const n=S.frames.length,ids=S.frames.map(f=>f.id),r=await mxUse('g:spring_jump');stopPlay();return {r,n:S.frames.length,ids:S.frames.map(f=>f.id)}}")
+  check('missing required bone role aborts without changing neighboring frames',missing['r']==0 and missing['n']==len(before) and missing['ids']==before)
+  print('ERR',errs);await b.close()
+  if errs:raise AssertionError('; '.join(errs))
+asyncio.run(main());srv.kill()
