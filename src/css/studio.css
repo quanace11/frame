@@ -1,0 +1,18 @@
+.dlg:has(.prod){width:min(950px,96vw);max-width:96vw}
+.prod nav,.prod .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}
+.prod nav{border-bottom:1px solid var(--line);padding-bottom:10px}
+.prod :is(button,input,select,textarea){background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px;min-height:42px;max-width:100%;color:var(--text);font:inherit}
+.prod button{cursor:pointer}
+.prod button:is(.on,:hover){border-color:var(--accent);color:var(--accent)}
+.prod small{color:var(--muted)}
+.prod article{border-top:1px solid var(--line);padding:10px 0}
+.prod article.current{border-left:3px solid var(--accent);padding-left:8px}
+.prod .grow{flex:1 1 160px;text-align:left;overflow-wrap:anywhere}
+.prod .num{width:78px}
+.prod .tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:8px}
+.prod .tools button{text-align:left;min-height:54px}
+.prod .cue{width:100%;resize:vertical;user-select:text}
+.prod progress{accent-color:var(--accent);width:100%}
+.prod label{display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.prod canvas{max-width:120px;max-height:120px}
+.prod select{max-width:min(200px,100%)}

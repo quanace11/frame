@@ -105,8 +105,7 @@ function syncNow(opt = {}) {
 async function syncRun(opt) {
   const cfg = syncCfg(); clearTimeout(syncT); syncT = null;
   if (stroke || playing || floating) { syncSoon(5000); return null; }
-  if (saveT) { clearTimeout(saveT); saveT = null; await saveProject(); }
-  for (let i = 0; saving && i < 100; i++) await new Promise(r => setTimeout(r, 100));
+  if ((saveT || saving || saveFails) && !await saveNow()) { syncSoon(15000); return null; }
   setSyncState('☁ …', opt.startup ? 'Đang lấy bản mới nhất…' : 'Đang đồng bộ…');
   // joining with a session code on a fresh device: the untouched blank project would only clutter the other device's list
   if (opt.join) {
@@ -217,7 +216,7 @@ async function syncOnce(cfg, out, opt) {
     if (name) rec.name = name;
     if (asId === curProjId) {   // the open project: only replace it when nothing was touched since this sync started
       const now = (await projIndex()).find(x => x.id === asId);
-      if (saveT || saving || stroke || floating || (now && Lm.get(asId) && now.updated !== Lm.get(asId).updated) || (!opt.manual && !opt.startup && document.querySelector('.ov'))) { out.deferred = true; return false; }
+      if (saveT || saving || saveFails || stroke || floating || (now && Lm.get(asId) && now.updated !== Lm.get(asId).updated) || (!opt.manual && !opt.startup && document.querySelector('.ov'))) { out.deferred = true; return false; }
     }
     await syncWriteLocal(asId, rec, blobs, { ...rit, name: rec.name || rit.name, updated: name ? Date.now() : rit.updated });
     (out.pulledIds = out.pulledIds || []).push(asId);

@@ -21,12 +21,21 @@ const blobPrefix = id => 'blob:' + id + ':';
 const blobRange = id => IDBKeyRange.bound(blobPrefix(id), blobPrefix(id) + '￿');
 function scheduleSave() { histSoon(); clearTimeout(saveT); $('#saveState').textContent = 'Chưa lưu…'; saveT = setTimeout(autoSave, 1500); }
 function autoSave() { if (stroke || playing) { saveT = setTimeout(autoSave, 1500); return; } saveT = null; saveProject(); }
-async function idbBlobPut(rec, recKey, blobs, pid, gc) {
+async function idbBlobPut(rec, recKey, blobs, pid, gc, summary) {
   const db = await idbOpen();
   return new Promise((res, rej) => {
     const tx = db.transaction('kv', 'readwrite'), st = tx.objectStore('kv');
     for (const [k, v] of blobs) st.put(v, k);
     st.put(rec, recKey);
+    // Publish the index and the data in one transaction, including for a new project.
+    if (summary) {
+      const read = st.get('projects');
+      read.onsuccess = () => {
+        const list = read.result || [], old = list.find(x => x.id === pid);
+        if (old) Object.assign(old, summary); else list.push(summary);
+        st.put(list, 'projects');
+      };
+    }
     // blobs still used by a 🕘 auto-save point (history.js, key 'hist:<pid>') are kept too
     if (gc) { const h = st.get(histKey(pid)); h.onsuccess = () => { const keep = histKeptKeys(h.result); const r = st.getAllKeys(blobRange(pid)); r.onsuccess = () => { for (const k of r.result) if (!gc.has(k) && !keep.has(k)) { st.delete(k); savedBlobs.delete(k); } }; }; }
     tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort'));
@@ -55,7 +64,7 @@ async function saveProject() {
   if (saving) { saveAgain = true; return; }
   saving = true; clearTimeout(saveRetryT); $('#saveState').textContent = 'Đang lưu…';
   try {
-    for (const o of [...S.bgs, ...S.frames]) await ensurePng(o);
+    for (const o of [...S.bgs, ...S.frames]) await ensurePng(o, true);
     if (!curProjId) setCurProj(newId());
     const pid = curProjId;
     if (savedBlobsProj !== pid) { savedBlobs = new Map(); savedBlobsProj = pid; }
@@ -82,13 +91,11 @@ async function saveProject() {
       ref: REF.c && REF.png ? { png: REF.png, cx: REF.cx, cy: REF.cy, scale: REF.scale, rot: REF.rot, opacity: REF.opacity, show: REF.show } : null
     };
     await histMaybeSnap(pid);   // 🕘 every 10 min: keep the record being replaced as an auto-save point (before its blobs can be collected)
-    await idbBlobPut(data, 'project:' + pid, dirty, pid, live);
+    const thumb = S.frames[0]?.thumb?.toDataURL('image/jpeg', 0.7) || '';
+    const summary = { id: pid, name: data.name, updated: Date.now(), frames: data.frames.length, thumb,
+      series: data.ser?.name || '', season: data.ser?.season || 1, episode: data.ser?.ep || 0 };
+    await idbBlobPut(data, 'project:' + pid, dirty, pid, live, summary);
     for (const [k, v] of dirty) savedBlobs.set(k, v);
-    try {
-      const L = await projIndex(), th = S.frames[0] && S.frames[0].thumb ? S.frames[0].thumb.toDataURL('image/jpeg', 0.7) : '';
-      const it = L.find(x => x.id === pid), rec = { id: pid, name: data.name, updated: Date.now(), frames: S.frames.length, thumb: th };
-      if (it) Object.assign(it, rec); else L.push(rec); await idbPut('projects', L);
-    } catch (e) { console.error(e); }
     storageOk = true; saveFails = 0; saveWarned = false; setSaveState(); syncSoon(SYNC_AFTER_SAVE); stoCheckSoon();
   } catch (e) {
     // never give up for good: a full disk or a busy tab can recover, so retry with a growing delay
@@ -101,10 +108,30 @@ async function saveProject() {
 }
 // save right now and wait until it is really written (also a save that was already running + the one queued after it)
 async function saveNow(maxMs = 8000) {
-  clearTimeout(saveT); saveT = null; const t0 = Date.now();
-  await saveProject();
-  while ((saving || saveAgain) && Date.now() - t0 < maxMs) await new Promise(r => setTimeout(r, 40));
-  return storageOk;
+  const deadline = Date.now() + maxMs;
+  do {
+    clearTimeout(saveT); saveT = null;
+    saveProject(); // also queues a fresh snapshot when an older write is in flight
+    while (saving || saveAgain) {
+      if (Date.now() >= deadline) return false;
+      await new Promise(r => setTimeout(r, 25));
+    }
+    if (!storageOk) return false;
+  } while (saveT && Date.now() < deadline);
+  return !saveT;
+}
+async function saveBeforeLeaving(force = false) {
+  if (!curProjId) return true;
+  if (stroke) strokeEnd();
+  if (floating) commitFloating();
+  if (!force && !saveT && !saving && !saveAgain && !saveFails && storageOk) return true;
+  if (await saveNow()) return true;
+  saveFailureDialog(); return false;
+}
+function saveFailureDialog() {
+  modal({ title: 'Chưa lưu xong', html: '<p>Vẫn giữ bài đang mở. Hãy sao lưu ZIP trước khi thử lại.</p>',
+    buttons: [{ label: 'Ở lại' }, { label: 'Xuất ZIP', primary: true, value: true }]
+  }).then(zip => { if (zip) exportZip(); });
 }
 async function loadProjectData(p) {
   W = p.W; H = p.H; setupWorkCanvases();

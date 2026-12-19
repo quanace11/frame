@@ -1,6 +1,6 @@
 /* ========= Objects (frames + backgrounds), lazy loading ========= */
 function newBgObj() { return { kind: 'bg', id: newId(), ver: 0, png: null, pngVer: 0, canvas: makeCanvas() }; }
-function newFrameObj(bgId) { return { kind: 'char', id: newId(), dur: Math.round(S.defaultDur * 1000), bgId, ver: 0, png: null, pngVer: 0, canvas: makeCanvas(), col: null, colPng: null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: [] }; }
+function newFrameObj(bgId, lazy = false) { return { kind: 'char', id: newId(), dur: Math.round(S.defaultDur * 1000), bgId, ver: 0, png: null, pngVer: 0, canvas: lazy ? null : makeCanvas(), col: null, colPng: null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: [] }; }
 const loaded = [];            // LRU of loaded frames
 // backgrounds loaded lazily (e.g. one per video frame, see 🎬 Video → frame) are tracked and freed the same way
 const loadedBg = [], MAX_BG = 6;
@@ -8,9 +8,9 @@ function touchBg(b) { const i = loadedBg.indexOf(b); if (i >= 0) loadedBg.splice
 const MAX_LOADED = (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 8 : 14;
 function touchLRU(f) { const i = loaded.indexOf(f); if (i >= 0) loaded.splice(i, 1); loaded.push(f); }
 function toBlob(c) { return new Promise(r => c.toBlob(r, 'image/png')); }
-async function ensurePng(o) {
-  if (o.canvas && o.pngVer !== o.ver) { const v = o.ver; const b = await toBlob(o.canvas); if (b) { o.png = await b.arrayBuffer(); o.pngVer = v; } }
-  if (o.col && o.colPngVer !== o.colVer) { const v = o.colVer; const b = await toBlob(o.col); if (b) { o.colPng = await b.arrayBuffer(); o.colPngVer = v; } }
+async function ensurePng(o, strict = false) {
+  if (o.canvas && o.pngVer !== o.ver) { const v = o.ver; const b = await toBlob(o.canvas); if (!b && strict) throw new Error("Không ghi được ảnh"); if (b) { o.png = await b.arrayBuffer(); o.pngVer = v; } }
+  if (o.col && o.colPngVer !== o.colVer) { const v = o.colVer; const b = await toBlob(o.col); if (!b && strict) throw new Error("Không ghi được lớp màu"); if (b) { o.colPng = await b.arrayBuffer(); o.colPngVer = v; } }
 }
 const pngDirty = o => o.pngVer !== o.ver || (o.col && o.colPngVer !== o.colVer);
 async function decodePng(buf) { return await createImageBitmap(new Blob([buf], { type: 'image/png' })); }

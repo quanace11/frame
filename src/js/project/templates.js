@@ -74,7 +74,7 @@ async function tplCreate(id, w = 1080, h = 1920) {
   if (playing) stopPlay(); commitFloating();
   const pm = progress(`Đang dựng mẫu "${t.name}"…`);
   try {
-    await createProject(w, h, `${t.ic} ${t.name}`); updateProjLabel();
+    if (!await createProject(w, h, `${t.ic} ${t.name}`)) { pm.close(); return; } updateProjLabel();
     await TPL_BUILD[id]();
     S.cur = 0; S.frames.forEach(f => { f.ver++; f.playKey = ''; });
     undoStack.length = 0; redoStack.length = 0; undoBytes = 0; histReset();   // the template is the starting point, not steps to undo

@@ -76,7 +76,7 @@ async function histDialog(pid) {
 async function trashList() { try { const T = await idbGet('trash'); return Array.isArray(T) ? T : []; } catch (e) { return []; } }
 async function trashMove(id) {
   const L = await projIndex(), it = L.find(x => x.id === id); if (!it) return false;
-  if (id === curProjId) { await saveNow(); clearTimeout(saveT); saveT = null; }
+  if (id === curProjId && !await saveBeforeLeaving(true)) return false;
   const T = await trashList(); T.unshift({ ...it, del: Date.now() }); await idbPut('trash', T);
   await idbPut('projects', L.filter(x => x.id !== id));
   try { await syncNoteDeleted(id); } catch (e) { console.error(e); }

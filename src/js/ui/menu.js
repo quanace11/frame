@@ -53,7 +53,7 @@ function helpHtml() {
  *  1 nhánh trong menuRun. */
 const MENU_GROUPS = [
   ['Tệp', [
-    ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
+    ['studio', 'board', 'Studio · Loạt phim'], ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
     ['tpl', 'template', 'Dự án mới từ mẫu'], ['script', 'template', 'Từ kịch bản ra phân cảnh'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (sao lưu)', '', 'p'],
     ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['assets', 'parts', 'Tài nguyên dự án'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy']]],
   ['Sửa', [
@@ -84,6 +84,7 @@ function menuHtml() {
 }
 
 async function menuRun(m) {
+  if (m === 'studio') return studioDialog();
   if (m === 'wizard') wizard();
   else if (m === 'find') findDialog('');
   else if (m === 'vflip') flipView();
@@ -155,7 +156,7 @@ async function menuRun(m) {
   else if (m === 'tovec') convertPixelsToVector(false);
   else if (m === 'delall') deleteAllFrames();
   else if (m === 'new916' || m === 'new169') {
-    stopPlay(); floating = null; hideSelbar(); await createProject(m === 'new916' ? 1080 : 1920, m === 'new916' ? 1920 : 1080); toast('Đã tạo dự án mới — dự án cũ vẫn giữ trong 📁 Dự án');
+    stopPlay(); commitFloating(); hideSelbar(); if (!await createProject(m === 'new916' ? 1080 : 1920, m === 'new916' ? 1920 : 1080)) return; toast('Đã tạo dự án mới — dự án cũ vẫn giữ trong 📁 Dự án');
   }
 }
 

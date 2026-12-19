@@ -5,21 +5,21 @@ async function projIndex() { try { return (await idbGet('projects')) || []; } ca
 function setCurProj(id) { curProjId = id; try { localStorage.setItem('fs-cur-proj', id); } catch (e) { softFail('projects:5', e); } updateProjLabel(); }
 function updateProjLabel() { const el = document.getElementById('projBtn'); if (el) el.textContent = '📁 ' + (S.projName || 'Dự án'); }
 async function createProject(w, h, name) {
-  if (saveT) { clearTimeout(saveT); await saveProject(); }
+  if (!await saveBeforeLeaving()) return false;
   const list = await projIndex();
   S.projName = name || `Dự án ${list.length + 1}`; S.poses = [];
-  setCurProj(newId()); newProject(w, h); await saveProject();
+  setCurProj(newId()); newProject(w, h); return saveBeforeLeaving(true);
 }
 async function openProject(id) {
-  if (id === curProjId) return;
-  if (saveT) { clearTimeout(saveT); await saveProject(); }
+  if (id === curProjId) return true;
+  if (!await saveBeforeLeaving()) return false;
   const pm = progress('Đang mở dự án…');
   try { const p = await idbGet('project:' + id); if (!p) throw new Error('Không tìm thấy dự án'); await resolveProjectRefs(p, id); setCurProj(id); await loadProjectData(p); S.projName = p.name || S.projName; updateProjLabel(); }
-  catch (e) { toast('Không mở được: ' + e.message, 3000); }
-  pm.close();
+  catch (e) { toast('Không mở được: ' + e.message, 3000); return false; } finally { pm.close(); }
+  return curProjId === id;
 }
 async function projectsDialog() {
-  if (saveT) { clearTimeout(saveT); await saveProject(); }
+  if (!await saveBeforeLeaving()) return false;
   const list = (await projIndex()).sort((a, b) => b.updated - a.updated), nTrash = (await trashList()).length;
   const fmt = t => { const d = new Date(t); return d.toLocaleDateString('vi-VN') + ' ' + d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }); };
   const rows = list.map(p => `<div class="prow ${p.id === curProjId ? 'on' : ''}" data-id="${p.id}">
@@ -28,7 +28,7 @@ async function projectsDialog() {
   modal({ title: '📁 Dự án của bạn', html: `<div class="menu-grid" style="margin-top:0"><button class="btn primary" data-pn="916">＋ Dự án mới 9:16 (Shorts)</button><button class="btn" data-pn="169">＋ Dự án mới 16:9</button><button class="btn" data-pn="size" title="Dự án mới 4:5, 1:1, 21:9 hoặc tự gõ rộng × cao">📐 Cỡ khác…</button><button class="btn" data-pn="tpl">🧩 Từ mẫu…</button><button class="btn" data-pn="script">🤖 Từ kịch bản…</button><button class="btn" data-pn="sync">☁ ${syncCfg() ? 'Đồng bộ ngay' : 'Làm tiếp trên máy khác'}</button><button class="btn" data-pn="trash" id="trashBtn">🗑 Thùng rác${nTrash ? ` (${nTrash})` : ''}</button></div>${brNewRowHtml()}${zipDue() ? `<button class="chip small" data-pn="zip" id="zipRemind" style="margin:4px 0">💾 Đã hơn ${ZIP_REMIND_DAYS} ngày chưa Xuất ZIP · bấm để xuất</button>` : ''}<div class="plist">${rows || '<p class="lbl">Chưa có dự án</p>'}</div>`,
     buttons: [{ label: 'Đóng', value: null }], onOpen: (ov, close) => {
       ov.querySelector('.dlg').classList.add('wide');
-      ov.querySelectorAll('[data-pn]').forEach(b => b.addEventListener('click', async () => { const brOn = brNewOn(ov); close(); if (b.dataset.pn === 'size') { pszDialog(); return; } if (b.dataset.pn === 'tpl') { tplDialog(); return; } if (b.dataset.pn === 'script') { ksDialog('new'); return; } if (b.dataset.pn === 'trash') { trashDialog(); return; } if (b.dataset.pn === 'zip') { exportZip(); return; } if (b.dataset.pn === 'sync') { if (!syncCfg()) syncDialog(); else { await syncNow({ manual: true }); projectsDialog(); } return; } await createProject(b.dataset.pn === '916' ? 1080 : 1920, b.dataset.pn === '916' ? 1920 : 1080); if (brOn) await brAddToNew(); toast('Đã tạo dự án mới — dự án cũ vẫn được giữ'); }));
+      ov.querySelectorAll('[data-pn]').forEach(b => b.addEventListener('click', async () => { const brOn = brNewOn(ov); close(); if (b.dataset.pn === 'size') { pszDialog(); return; } if (b.dataset.pn === 'tpl') { tplDialog(); return; } if (b.dataset.pn === 'script') { ksDialog('new'); return; } if (b.dataset.pn === 'trash') { trashDialog(); return; } if (b.dataset.pn === 'zip') { exportZip(); return; } if (b.dataset.pn === 'sync') { if (!syncCfg()) syncDialog(); else { await syncNow({ manual: true }); projectsDialog(); } return; } if (!await createProject(b.dataset.pn === '916' ? 1080 : 1920, b.dataset.pn === '916' ? 1920 : 1080)) return; if (brOn) await brAddToNew(); toast('Đã tạo dự án mới — dự án cũ vẫn được giữ'); }));
       ov.querySelectorAll('.prow').forEach(row => row.querySelectorAll('[data-pa]').forEach(b => b.addEventListener('click', async () => {
         const id = row.dataset.id, act = b.dataset.pa, item = list.find(x => x.id === id);
         if (act === 'open') { close(); await openProject(id); }

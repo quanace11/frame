@@ -7,8 +7,8 @@
    stops showing (or on the ☑ multi-selected frames) the new view takes its place: same feet position, same height, same
    screen angles of arms/legs, same lean and head tilt, same 〰 path (lip.mv), keyframes where the old one had them (plus the
    first and last frame); the old view is hidden there. One undo step (ppSnapStep). */
-const VW_KINDS = { front: '🧍 Chính diện', q34L: '◀ 3/4', q34R: '3/4 ▶', sideL: '◀ Nghiêng', sideR: 'Nghiêng ▶', back: '🔙 Sau lưng' };
-const VW_LONG = { front: 'Chính diện', q34L: '3/4 quay trái', q34R: '3/4 quay phải', sideL: 'Nghiêng quay trái', sideR: 'Nghiêng quay phải', back: 'Sau lưng' };
+const VW_KINDS = { front: '🧍 Chính diện', q34L: '◀ 3/4', q34R: '3/4 ▶', sideL: '◀ Nghiêng', sideR: 'Nghiêng ▶', back: '🔙 Sau lưng', rear: '¾ Sau', high: 'Từ trên', low: 'Từ dưới' };
+const VW_LONG = { front: 'Chính diện', q34L: '3/4 quay trái', q34R: '3/4 quay phải', sideL: 'Nghiêng quay trái', sideR: 'Nghiêng quay phải', back: 'Sau lưng', rear: '3/4 sau', high: 'Nhìn từ trên', low: 'Nhìn từ dưới' };
 const VW_MIRROR = { q34L: 'q34R', q34R: 'q34L', sideL: 'sideR', sideR: 'sideL' };
 const VW_ROLES = ['armL', 'armR', 'legL', 'legR', 'foreL', 'foreR', 'shinL', 'shinR'];
 function vwRootOf(rid) { const p = rid && ppPart(rid); return p ? ppPart(ppCharOf(p) || p.id) : null; }
@@ -70,6 +70,27 @@ function vwRun(Sr, i0) {
   if (mselOn && msel.size) return S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0 && vwOn(S.frames[i], Sr));
   const out = []; for (let i = i0; i < S.frames.length && vwOn(S.frames[i], Sr); i++) out.push(i); return out;
 }
+// Carry facial overlays and redirect attached props on the affected frames only.
+function vwTransfer(f, source, target) {
+  const from = lyrParts(source.id), to = lyrParts(target.id);
+  for (const p of from) {
+    if (!p.role) continue;
+    const q = to.find(x => x.role === p.role); if (!q) continue;
+    if (['eyes','mouth'].includes(p.role)) {
+      const v = f.pp[p.id]?.v || 0, alt = p.alts?.[v-1];
+      const ix = (q.alts || []).findIndex(a => (alt?.ak && alt.ak === a.ak) || (alt?.name && a.name === alt.name));
+      if (!v || ix >= 0 || q.alts?.length >= v) ppQ(f,q.id).v = ix >= 0 ? ix+1 : v;
+      const k = p.role === 'eyes' ? 'eb' : 'm';
+      const map = { ...f.lip?.[k] }; delete map[q.id];
+      if (map[p.id] != null) map[q.id] = map[p.id];
+      if (f.lip?.[k]) f.lip = { ...f.lip, [k]:map };
+      if (f.lip?.pid === p.id) f.lip.pid = q.id;
+    }
+    for (const prop of S.pp.parts) if (prop.tg && (f.pp[prop.id]?.viewTarget || prop.tg.id) === p.id && !tgUnder(q.id, prop.id)) {
+      ppQ(f,prop.id).viewTarget = q.id;
+    }
+  }
+}
 async function vwSwitch(kind, rid) {
   const group = vwGroup(rid || ppSel), f0 = curFrame(), Sr = group.length > 1 && vwShown(f0, group);
   if (!Sr) { toast('Nhân vật chưa có góc nhìn khác hiện ở frame này: 🧩 Mảnh & hình → 🔄 Góc nhìn', 4000); return false; }
@@ -87,6 +108,7 @@ async function vwSwitch(kind, rid) {
         if (g.ppE && g.ppE[Sr.id] !== undefined) g.ppE = { ...g.ppE, [T.id]: g.ppE[Sr.id] };
       }
       vwPut(g, T, m, A.fl, k, feet);
+      if (T !== Sr) vwTransfer(g, Sr, T);
       if (k == null) k = ppSv((g.pp[T.id] || {}).sx) / m.sx;
       ppLayerSetKey(g, T.id, key || n === 0 || n === fr.length - 1);
       if (T !== Sr) { ppOffSet(g, T.id, 0); ppOffSet(g, Sr.id, 1); }

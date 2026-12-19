@@ -4,6 +4,9 @@ App vẽ và làm hoạt hình Shorts 9:16 trên tablet: vẽ từng frame, nét
 
 **Link app:** https://quanace11.github.io/frame/
 
+## Dựng loạt phim
+Vào **Menu → Tệp → Studio · Loạt phim** để quản lý tập, dựng thoại, kiểm tra góc nhân vật và ghép cảnh. Xem [hướng dẫn và kịch bản mẫu](docs/studio.md).
+
 ## Cài lên tablet
 - **iPad (Safari):** mở link → nút Chia sẻ ⬆ → **Thêm vào Màn hình chính**.
 - **Android (Chrome):** mở link → menu ⋮ → **Cài đặt ứng dụng**.
