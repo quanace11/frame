@@ -13,7 +13,7 @@ def ok(c, m):
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
-        pg = await b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg = await b.new_page(viewport={'width':1280,'height':900}); errs=[]; pg.on('pageerror', lambda e: errs.append(e.stack or str(e)))
         await pg.goto('http://localhost:9873/index.html'); await pg.wait_for_timeout(800); await pg.click('text=Bắt đầu vẽ')
         await pg.wait_for_timeout(300)
         pg.set_default_timeout(6500)
@@ -104,9 +104,56 @@ async def main():
           S.audio={sfx:S.frames.map(f=>({id:newId(),frameId:f.id,kind:'punch',vol:0.5}))};
           const id=curProjId;
           const done=await vqScenes({quiet:true});
-          return done?.length===2 && await vqJoin(id,vqScenesNow(),done) &&
+          queueThumbFor(curFrame());
+          await createProject(320,180,'Other');
+          await flushThumbs();
+          if (!await openProject(id)) return false;
+          const old=await vqState(), next=S.frames[1];
+          if (done?.length!==2 || vqStillDone(old,vqScenesNow()).length!==2) return false;
+          next.texts=[ksTextObj('Change')];
+          if (vqStillDone(old,vqScenesNow()).length!==1) return false;
+          next.tr={k:'cross',d:0.3};
+          if (vqStillDone(old,vqScenesNow()).length!==0) return false;
+          delete next.tr; next.texts=[];
+          S.audio.sfx[0].vol=0.25;
+          if (vqStillDone(old,vqScenesNow()).length!==0) return false;
+          S.audio.sfx[0].vol=0.5;
+          return await vqJoin(id,vqScenesNow(),done) &&
             id!==curProjId && vtList().length===2 && Math.abs(vtEnd()-1)<0.001;
-        }"""),"two scenes exported and assembled as new project")
+        }"""),"two scenes retained after reopen and assembled as new project")
+        ok(await pg.evaluate("""async()=>{
+          await createProject(480,270,'Retake');
+          const f=curFrame(); f.dur=2000; f.scene='Intro'; f.xn='MINH: Đi thôi!';
+          const play=startPlay(); stopPlay(); await play;
+          return !playing && !playPreparing;
+        }"""),"stopping during cache preparation cancels playback")
+        ok(await pg.evaluate("""async()=>{
+          const f=curFrame(), line={say:'Đi thôi!',sec:1,gap:0,clip:'take1'};
+          S.audio={voice:{id:line.clip,frameId:f.id,vol:1}};
+          prodUpdate(f.id,{lines:[line],state:4});
+          const before={done:vqScenesNow()};
+          f.texts=[ksTextObj('Sửa chữ')]; markEdited(f);
+          if (vqStillDone(before,vqScenesNow()).length) return false;
+          await prodDirect(sceneList()[0],[{...line,shot:'close',vol:60}]);
+          if (S.frames.length!==2 || !f.cam || !prodLastTake(f.id)) return false;
+          await prodDirect(sceneList()[0],[{...line,sec:0.6,vol:80}]);
+          return S.frames.length===2 && !f.cam && f.dur===600 && S.audio.voice.vol===0.8;
+        }"""),"same-length text edit invalidates export and retake replaces camera, cuts and volume")
+        await pg.evaluate("""()=>{
+          curFrame().cam={z:1.5,x:240,y:135};
+          void prodDirect(sceneList()[0],[{say:'Again',sec:1,gap:0}]);
+        }""")
+        await pg.click('.dlg .btns >> text=Giữ nguyên cảnh')
+        ok(await pg.evaluate('curFrame().cam.z===1.5 && curFrame().dur===600'),"preserve manual changes before a retake")
+        await pg.evaluate('void shotsDialog()')
+        await pg.click('[data-sc=dup][data-k="0"]')
+        await pg.wait_for_function("sceneList().length===2 && !!S.ser.studio[S.frames[sceneList()[1].a].id]")
+        ok(await pg.evaluate("""()=>{
+          const [a,b]=sceneList().map(s=>S.frames[s.a]);
+          const orig=S.ser.studio[a.id],copy=S.ser.studio[b.id];
+          return b.xn===a.xn && !!a.xn && copy.state===0 && copy.lines[0]!==orig.lines[0] &&
+            copy.lines[0].say===orig.lines[0].say && !copy.lines[0].clip && orig.lines[0].clip==='take1';
+        }"""),"duplicate gets independent dialogue and notes, leaving the recording in place")
         await b.close()
         print('ERR',errs)
         assert not errs

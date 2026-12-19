@@ -5,7 +5,7 @@
    khung/giây (captureStream). `vxFps()`/`vxResSize(w, h)` đọc ở video-fast.js, motion-blur.js, cover.js.
    🎬 Xuất từng cảnh (Menu → Xuất, vqScenes): mỗi cảnh (`sceneList`) 1 file, lần lượt qua `XS` (range.js) + `exportVideo(q)`.
    File xong được cất NGAY vào IDB `xq:<pid>:<idCảnh>` + danh sách `xq:<pid>` = {sig, done: [{id, name, size, ext}]}:
-   app bị tắt / Huỷ giữa chừng thì lần sau hỏi "Xuất tiếp" (bỏ qua cảnh đã xong, sig = id + thời lượng frame của cảnh)
+   app bị tắt / Huỷ giữa chừng thì lần sau hỏi "Xuất tiếp" (bỏ qua cảnh đã xong, sig = nội dung cảnh, tài nguyên và tuỳ chọn xuất)
    hay làm lại; hộp xong có 💾 từng file + 🗑 Xoá bản đã xuất (vqClear). ===== */
 const VQ_FPS = { 24: '24', 25: '25', 30: '30', 60: '60' };
 const VQ_RES = { 1: 'Gốc', 1.333: '2K', 2: '4K' };
@@ -35,19 +35,56 @@ function vqWire(ov) {
 
 /* --- 🎬 xuất từng cảnh, nhớ cảnh đã xong --- */
 const vqKey = pid => 'xq:' + pid;
-const vqSceneSig = s => S.frames.slice(s.a, s.b + 1).map(f => f.id + ':' + f.dur).join(',');
-function vqScenesNow() { return sceneList().map(s => ({ id: S.frames[s.a].id, name: s.name, a: s.a, b: s.b, sig: vqSceneSig(s) })); }
+// Export cache keys must survive a reload. Saved media already has an immutable
+// IndexedDB key. For embedded images without one, memoize the checksum per buffer.
+const vqBytes = new WeakMap();
+function vqContent(value) {
+  const json = JSON.stringify(value, (key, v) => {
+    if (v instanceof ArrayBuffer || ArrayBuffer.isView(v)) {
+      if (blobKeyOf.has(v)) return blobKeyOf.get(v);
+      if (!vqBytes.has(v)) vqBytes.set(v, v.byteLength + ':' + crc32(vxU8(v)));
+      return vqBytes.get(v);
+    }
+    if (v && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) !== Object.prototype) return undefined;
+    return v;
+  });
+  return json.length + ':' + crc32(strU8(json));
+}
+function vqScenesNow() {
+  const T = frameStartTimes();
+  const pieces = S.pp?.parts.map(p => [ppPartMeta(p), p.png, (p.alts || []).map(a => [ppAltMeta(a), a.png])]);
+  // Match the defaults applied by saveProject/loadProjectData on reopening.
+  const a = S.audio, audio = a && {...a,music:a.music||null,musics:a.musics||[],voice:a.voice||null,voices:a.voices||[]};
+  // A camera key can influence later scenes. A crossfade uses both sides of the cut.
+  const cameras = [], transitions = trList(T);
+  const frames = S.frames.map((f,i) => {
+    if (f.cam) cameras.push([i,T[i],f.cam]);
+    const bg = bgOf(f);
+    const meta = histFrameStr({...f,pp:f.pp||{},texts:f.texts||[],shake:f.shake||0,flash:!!f.flash});
+    return vqContent([f.id,meta,f.vec,f.png,f.colPng,bg?.png,
+      pngDirty(f) ? [f.ver,f.colVer] : null,bg && pngDirty(bg) ? bg.ver : null]);
+  });
+  const common = vqContent([APP_VERSION,W,H,vxFps(),vxRes(),XR,MB,S.fastVideo,S.showBg,S.showCol,S.showPP,
+    S.ppSmooth,cameras,audio,S.bgVideo,S.pip,S.panos,pieces]);
+  return sceneList().map(s => {
+    const joins = transitions.filter(x => x.t0 < T[s.b+1] && x.t1 > T[s.a])
+      .map(x => x.two ? [x,frames[x.c-1],frames[x.c]] : x);
+    const sig = [common,T[s.a],vqContent(joins),...frames.slice(s.a,s.b+1)].join('|');
+    return {id:S.frames[s.a].id,name:s.name,a:s.a,b:s.b,sig};
+  });
+}
 async function vqState() { const pid = curProjId; if (!pid) return null; const st = await idbGet(vqKey(pid)); return st && Array.isArray(st.done) ? st : null; }
 async function vqClear() {
   const pid = curProjId, st = pid && await vqState(); if (!st) return;
   for (const d of st.done) await idbDel(vqKey(pid) + ':' + d.id);
   await idbDel(vqKey(pid));
 }
-// cảnh đã xong mà vẫn đúng như bây giờ (cùng frame + thời lượng)
+// Chỉ dùng lại cảnh chưa thay đổi.
 function vqStillDone(st, list) { if (!st) return []; return st.done.filter(d => list.some(s => s.id === d.id && s.sig === d.sig)); }
 async function vqScenes(opt = {}) {
   if (exportBusy) { toast('Đang xuất video khác'); return null; }
-  const pid = curProjId; if (!pid) { await saveProject(); }
+  if (!curProjId) { if (!await saveNow()) { saveFailureDialog(); return null; } }
+  else if (!await saveBeforeLeaving()) return null;
   const list = vqScenesNow();
   if (list.length < 2) { toast('Phim mới có 1 cảnh. Đặt tên cảnh ở 🎬 Cảnh (Menu → Xem) để chia ra', 3200); return null; }
   let st = await vqState(), kept = vqStillDone(st, list);
@@ -58,6 +95,11 @@ async function vqScenes(opt = {}) {
     if (ans === 'new') { await vqClear(); st = null; kept = []; }
   } else if (kept.length === list.length && !opt.resume) { return vqDone(list, kept); }
   if (!kept.length) { await vqClear(); }
+  else if (st.done.length !== kept.length) {
+    // Drop stale files before the next checkpoint loses their IDs.
+    for (const d of st.done) if (!kept.includes(d)) await idbDel(vqKey(curProjId) + ':' + d.id);
+    await idbPut(vqKey(curProjId), { done:kept });
+  }
   const done = [...kept];
   const save = () => idbPut(vqKey(curProjId), { done });
   const todo = list.filter(s => !done.some(d => d.id === s.id));
@@ -89,7 +131,7 @@ async function vqScenes(opt = {}) {
 async function vqDone(list, done) {
   const pid = curProjId, name = (S.projName || 'video').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'video';
   const rows = list.map((s, n) => { const d = done.find(x => x.id === s.id); return `<div class="xrItem"><span class="xrName">${n + 1}. ${escHtml(s.name)}</span><span class="lbl">${d ? `${(d.size / 1048576).toFixed(1)} MB · ${d.ext.toUpperCase()}` : 'chưa xuất'}</span>${d ? `<button class="chip small on" data-vqs="${s.id}">💾 Lưu</button>` : ''}</div>`; }).join('');
-  return modal({ title: `🎬 ${done.length}/${list.length} cảnh đã xuất`, html: `<p class="lbl">Bấm 💾 để lưu từng file. File nằm trong máy tới khi bấm 🗑. Nếu sửa nội dung mà giữ nguyên thời lượng, xoá bản đã xuất trước khi xuất lại. Ghép cảnh cần thêm dung lượng bằng tổng các tệp.</p><div class="xrList">${rows}</div>`,
+  return modal({ title: `🎬 ${done.length}/${list.length} cảnh đã xuất`, html: `<p class="lbl">Bấm 💾 để lưu từng file. File nằm trong máy tới khi bấm 🗑. Cảnh thay đổi được kiểm tra lại khi xuất tiếp. Ghép cảnh cần thêm dung lượng bằng tổng các tệp.</p><div class="xrList">${rows}</div>`,
     buttons: [...(done.length === list.length ? [{label:'Ghép vào dự án mới',value:'join'}] : []), { label: '🗑 Xoá bản đã xuất', value: 'clear' }, { label: 'Đóng', value: null, primary: true }],
     onOpen: m => m.querySelectorAll('[data-vqs]').forEach(b => b.addEventListener('click', async () => {
       const i = list.findIndex(s => s.id === b.dataset.vqs), d = done.find(x => x.id === b.dataset.vqs), blob = await idbGet(vqKey(pid) + ':' + d.id);

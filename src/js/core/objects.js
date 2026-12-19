@@ -46,7 +46,7 @@ async function evictSoon() {
       if (i < 0) continue;
       if (keep2.has(victim) || pngDirty(victim)) { touchLRU(victim); continue; }
       loaded.splice(i, 1);
-      freeFrame(victim); victim.canvas = null;
+      freeFrame(victim);
     }
     const keepB = () => new Set([S.cur - 1, S.cur, S.cur + 1].map(i => S.frames[i]).filter(Boolean).map(f => f.bgId));
     while (loadedBg.length > MAX_BG && guard++ < 120) {
