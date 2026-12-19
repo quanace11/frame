@@ -9,7 +9,8 @@
    bàn chân đó (stgInv) rồi co cả nhân vật quanh bàn chân theo Z, và nâng lên H (q.gh trên mảnh gốc, keyframe như dx/dy).
    MỘT hàm cho vẽ, chạm (ppHit), khung, xem thử và xuất: ppMats gọi stgApply(M, tag) cuối cùng, tag = lip.stg do
    drawPuppet / ppPoseFor0 gắn vào object tư thế (stgTag, WeakMap nên không bao giờ lọt vào f.pp khi chép).
-   Nhân vật đứng trên sân khấu KHÔNG nhân thêm zdMat (🎥 độ sâu): sàn là ảnh phẳng ở nấc Giữa, nên bàn chân dính sàn. */
+   Nhân vật đứng trên sân khấu KHÔNG nhân thêm zdMat (🎥 độ sâu): sàn là ảnh phẳng ở nấc Giữa, nên bàn chân dính sàn.
+   PR 1C: stgOrder = vẽ / chạm xa → gần (bằng nhau giữ z), stgShadow = 🌑 elip trên sàn (st.sd === 0 = tắt). Chữ vẽ ngoài camera nên đã ghim vào màn hình. */
 const STG_TAG = new WeakMap(), STG_ON = new WeakMap();
 const STG_MIN = 0.05;   // co nhỏ nhất (gần chân trời)
 function stgTag(pose, lip) {
@@ -35,22 +36,50 @@ function stgFoot(rid, M, pose) {
 // ma trận đưa nhân vật lên sân khấu: co quanh bàn chân theo độ xa, rồi nâng lên H
 function stgMatOf(st, rid, M, pose) {
   const ft = stgFoot(rid, M, pose); if (!ft) return null;
-  const s = stgInv(st, ft.x, ft.y).s, q = (pose && pose[rid]) || {}, up = (q.gh || 0) * s;
-  return [s, 0, 0, s, ft.x - s * ft.x, ft.y - s * ft.y - up];
+  const s = stgInv(st, ft.x, ft.y).s, q = (pose && pose[rid]) || {}, h = Math.max(0, q.gh || 0), up = h * s;
+  return { G: [s, 0, 0, s, ft.x - s * ft.x, ft.y - s * ft.y - up], ft, s, h };
 }
 // cuối ppMats: mọi mảnh của nhân vật đứng trên sân khấu nhân thêm ma trận đó (pose = tư thế đã gắn tag)
 function stgApply(M, tag, pose) {
   if (!tag || !S.pp) return;
-  const done = new Set();
+  const done = new Map();
   for (const rid in tag.on) {
     const r = ppPart(rid); if (!r || r.parent) continue;
-    const G = stgMatOf(tag, rid, M, pose); if (!G) continue;
-    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) M[p.id] = mMul(G, M[p.id]);
-    done.add(rid);
+    const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
+    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) M[p.id] = mMul(g.G, M[p.id]);
+    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: tag });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
   }
   if (done.size) STG_ON.set(M, done);
 }
 const stgSkipZd = (M, rid) => { const d = STG_ON.get(M); return !!(d && d.has(rid)); };
+/* --- PR 1C · nhiều lớp: vẽ xa → gần. Các nhân vật đứng trên sàn đổi chỗ cho nhau theo độ xa (bàn chân trên màn hình
+   càng cao = càng xa = vẽ trước), bằng độ sâu thì giữ thứ tự người dùng đã đặt. Layer không đứng trên sàn (trúc tiền cảnh,
+   núi…) giữ nguyên chỗ; mảnh trong từng nhân vật giữ nguyên thứ tự (cả ldOrder 🧊). Dùng chung cho vẽ và ppHit. --- */
+function stgOrder(order, M) {
+  const d = STG_ON.get(M); if (!d || d.size < 2) return order;
+  const rootOf = p => ppCharOf(p) || p.id, blocks = [], at = new Map();
+  for (const p of order) { const r = rootOf(p); if (d.has(r)) { if (!at.has(r)) { at.set(r, blocks.length); blocks.push({ r, ps: [] }); } blocks[at.get(r)].ps.push(p); } else blocks.push({ ps: [p] }); }
+  const slots = blocks.map((b, i) => (b.r ? i : -1)).filter(i => i >= 0);
+  const staged = slots.map((i, k) => ({ b: blocks[i], k })).sort((a, b) => (d.get(a.b.r).y - d.get(b.b.r).y) || (a.k - b.k));
+  slots.forEach((i, k) => { blocks[i] = staged[k].b; });
+  return blocks.flatMap(b => b.ps);
+}
+// 🌑 bóng: elip nằm trên sàn dưới bàn chân, dẹt theo độ xa (C / depth), hẹp + nhạt dần khi nhảy (H).
+// Tắt cả cảnh: st.sd === 0; tắt từng người: st.ns = {rootId: 1}
+const STG_SD = { o: 0.32, w: 0.5 };
+function stgShadow(ctx, rid, M, pose, lip) {
+  const d = STG_ON.get(M), g = d && d.get(rid); if (!g || g.st.sd === 0 || (g.st.ns && g.st.ns[rid])) return;
+  if (lip && lip.nb && lip.nb[rid] && lip.nb[rid].sd) return;   // đã có 🌑 của stand-out.js
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of S.pp.parts) { if ((ppCharOf(p) || p.id) !== rid || !p.c || !M[p.id] || (pose && pose[p.id] && pose[p.id].h)) continue;
+    for (const [u, v] of [[p.ox, p.oy], [p.ox + p.c.width, p.oy], [p.ox, p.oy + p.c.height], [p.ox + p.c.width, p.oy + p.c.height]]) { const q = mApply(M[p.id], u, v); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } }
+  if (!isFinite(x0)) return;
+  const tall = Math.max(1, y1 - y0), up = g.h * g.s, k = 1 / (1 + up / (0.35 * tall));   // k: 1 trên sàn → nhỏ dần khi lên cao
+  const rx = Math.max(4, Math.min(x1 - x0, tall * 0.6) * STG_SD.w * (0.45 + 0.55 * k)), ry = rx * clamp((g.y - g.st.hy) / stgD(), 0.08, 0.6);
+  ctx.save(); ctx.globalAlpha *= STG_SD.o * k;
+  const gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, rx); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.translate(g.x, g.y); ctx.scale(1, ry / rx); ctx.translate(-g.x, -g.y); ctx.beginPath(); ctx.arc(g.x, g.y, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
 /* --- dữ liệu theo cảnh --- */
 const stgScene = () => (typeof nbScene === 'function' ? nbScene() : S.frames);
 const stgOf = f => (f && f.lip && f.lip.stg) || null;
@@ -92,10 +121,12 @@ async function stgDialog(rid0) {
   const old = stgOf(f), rid = rid0 || (sel && (ppCharOf(sel) || sel.id)) || (roots.find(legs) || roots[0]).id;   // mặc định: layer đang chọn, không thì người đầu tiên có chân
   let ry = old ? old.ry : null;
   if (ry == null) { const P = ppPoseFor0(f); STG_TAG.delete(P); const M = ppMats(P), ft = ppPart(rid) && stgFoot(rid, M, P); ry = ft ? Math.round(ft.y) : Math.round(H * 0.85); }
-  const D = { hy: old ? old.hy : Math.round(Math.min(H * 0.42, ry - H * 0.1)), ry, n: old ? 2 : 0, on: { ...(old ? old.on : {}) } };
+  const D = { hy: old ? old.hy : Math.round(Math.min(H * 0.42, ry - H * 0.1)), ry, n: old ? 2 : 0, on: { ...(old ? old.on : {}) }, ns: { ...((old && old.ns) || {}) } };
+  if (old && old.sd === 0) roots.forEach(r => { D.ns[r.id] = 1; });   // bản cũ tắt bóng cả cảnh
   if (!old) D.on[rid] = 1;
   const pw = W >= H ? 420 : Math.round(420 * W / H), ph = Math.round(pw * H / W);
-  const list = () => roots.map(r => `<label class="lbl" style="display:flex;gap:6px;align-items:center;min-height:40px"><input type="checkbox" data-stgr="${r.id}" ${D.on[r.id] ? 'checked' : ''} style="width:22px;height:22px">${escHtml(lyrName(r))}</label>`).join('');
+  const list = () => roots.map(r => `<div style="display:flex;gap:14px;align-items:center;min-height:44px"><label class="lbl" style="display:flex;gap:6px;align-items:center;flex:1"><input type="checkbox" data-stgr="${r.id}" ${D.on[r.id] ? 'checked' : ''} style="width:22px;height:22px">${escHtml(lyrName(r))}</label>
+<label class="lbl" style="display:flex;gap:6px;align-items:center" title="Bóng dưới chân (nhỏ và nhạt dần khi nhảy)"><input type="checkbox" data-stgs="${r.id}" ${D.ns[r.id] ? '' : 'checked'} style="width:22px;height:22px">🌑 Bóng</label></div>`).join('');
   const v = await modal({ title: '🏟 Sân khấu cho cảnh này',
     html: `<div class="lbl" id="stgHint" style="margin-bottom:6px"></div>
 <canvas id="stgPrev" width="${pw * 2}" height="${ph * 2}" style="width:${pw}px;height:${ph}px;max-width:100%;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
@@ -105,7 +136,7 @@ async function stgDialog(rid0) {
       const draw = () => {
         hint.innerHTML = D.n === 0 ? '① Kéo trên hình để đặt <b style="color:#1e88e5">đường chân trời</b>.' : D.n === 1 ? '② Kéo lần nữa để đặt <b style="color:#fb8c00">đường chuẩn trên sàn</b>: đứng ở đây là đúng cỡ đã vẽ.' : 'Kéo gần đường nào thì dời đường đó. Nhân vật ở trên đường chuẩn nhỏ lại, ở dưới to ra.';
         cx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.drawImage(base, 0, 0, W, H);
-        const lip = { ...(f.lip || {}), stg: { hy: D.hy, ry: D.ry, on: D.on } };
+        const lip = { ...(f.lip || {}), stg: { hy: D.hy, ry: D.ry, on: D.on, ns: D.ns } };
         if (S.pp && S.showPP) drawPuppet(cx, f.pp, D.n >= 2 && stgOk(lip.stg) ? lip : { ...(f.lip || {}), stg: undefined });
         const line = (y, c, t) => { cx.strokeStyle = c; cx.lineWidth = Math.max(2, W / 400); cx.setLineDash([W / 60, W / 120]); cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); cx.setLineDash([]); cx.fillStyle = c; cx.font = `bold ${Math.round(H / 26)}px sans-serif`; cx.fillText(t, W * 0.01, y - H / 80); };
         if (D.n >= 1 || old) line(D.hy, '#1e88e5', 'Chân trời');
@@ -119,16 +150,17 @@ async function stgDialog(rid0) {
       const up = () => { if (!which) return; if (which === 'hy' && D.n < 1) D.n = 1; else if (which === 'ry' && D.n < 2) D.n = 2;
         if (D.ry - D.hy < 8) { if (which === 'hy') D.hy = D.ry - 8; else D.ry = D.hy + 8; } D.hy = Math.round(D.hy); D.ry = Math.round(D.ry); which = null; draw(); };
       cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
-      ov.querySelector('#stgList').addEventListener('change', e => { const c = e.target.closest('[data-stgr]'); if (!c) return; if (c.checked) D.on[c.dataset.stgr] = 1; else delete D.on[c.dataset.stgr]; draw(); });
+      ov.querySelector('#stgList').addEventListener('change', e => { const sh = e.target.closest('[data-stgs]'); if (sh) { if (sh.checked) delete D.ns[sh.dataset.stgs]; else D.ns[sh.dataset.stgs] = 1; draw(); return; }
+        const c = e.target.closest('[data-stgr]'); if (!c) return; if (c.checked) D.on[c.dataset.stgr] = 1; else delete D.on[c.dataset.stgr]; draw(); });
     },
     buttons: [...(old ? [{ label: '✕ Tắt sân khấu', value: 'off' }] : []), { label: 'Huỷ', value: null }, { label: '✓ Dùng cho cảnh này', value: 'ok', primary: true }] });
   if (v === 'off') { await stgSet(null); toast('🏟 Đã tắt sân khấu ở cảnh này'); return; }
   if (v !== 'ok') return;
-  await stgSet({ hy: D.hy, ry: D.ry, on: D.on });
+  await stgSet({ hy: D.hy, ry: D.ry, on: D.on, ns: D.ns });
   toast(Object.keys(D.on).length ? '🏟 Sân khấu bật cho cảnh này: kéo nhân vật lên xa thì nhỏ lại, bàn chân dính sàn khi camera lia' : '🏟 Không layer nào đứng trên sàn', 4000);
 }
 // đặt sân khấu cho mọi frame của cảnh đang xem (null = tắt), 1 bước hoàn tác
 function stgSet(st, frames) {
   const fr = frames || stgScene();
-  return ppSnapStep(() => { stgPut(fr, () => (st && stgOk(st) ? { hy: st.hy, ry: st.ry, on: { ...(st.on || {}) } } : null)); fr.forEach(queueThumbFor); });
+  return ppSnapStep(() => { stgPut(fr, () => (st && stgOk(st) ? { hy: st.hy, ry: st.ry, on: { ...(st.on || {}) }, ...(st.sd === 0 ? { sd: 0 } : {}), ...(st.ns && Object.keys(st.ns).length ? { ns: { ...st.ns } } : {}) } : null)); fr.forEach(queueThumbFor); });
 }
