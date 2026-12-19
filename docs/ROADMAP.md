@@ -2,6 +2,10 @@
 
 File này giữ **mọi việc còn phải làm**, theo thứ tự. Làm xong việc nào thì đánh dấu ✓ và ghi số PR.
 
+## Hướng phát triển 2.5D
+
+Xem [tổng quan trong README](../README.md) và [kế hoạch triển khai 2.5D](2.5d.md). Bắt đầu bằng cảnh chuẩn và phép chiếu mặt sàn. Khi hoàn thành từng mốc, ghi số PR vào danh sách trong kế hoạch.
+
 ## Thứ tự làm hiện tại
 
 **Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm (Quan chốt 2026-12-14): **ngay sau đợt 1, trước đợt 2**.
