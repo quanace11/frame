@@ -20,6 +20,9 @@ const MX_MOVES = {
   block: ['🛡 Đỡ đòn', [{ a: { armL: 60, foreL: -70, armR: 120, foreR: -110 }, head: 5, dy: 0.015, n: 2 }, { dy: 0.02, n: 1, hold: 4, shake: 5, sfx: 'punch' }, { n: 3, back: 1 }]],
   dodge: ['💨 Né', [{ torso: -20, dx: -0.07, head: -10, a: { armL: 150, foreL: 170, armR: 120, foreR: 150 }, n: 2, sfx: 'whoosh' }, { hold: 3 }, { n: 3, back: 1 }]],
   stance: ['🥋 Thế thủ', [{ a: { armL: 20, foreL: -40, armR: 40, foreR: -60, legL: 120, shinL: 95, legR: 55, shinR: 85 }, dy: 0.04, torso: -4, n: 4, hold: 6 }, { n: 4, back: 1 }]],
+  guard_stance: ['🛡 Thủ thế vững', [{ a: { armL: 24, foreL: -48, armR: 46, foreR: -68, legL: 116, shinL: 92, legR: 62, shinR: 88 }, torso: -5, dy: 0.025, n: 3, hold: 5 }, { a: { armL: 28, foreL: -54, armR: 42, foreR: -72 }, torso: -3, dy: 0.02, n: 2, hold: 2 }, { n: 3, back: 1 }]],
+  retreat_dodge: ['💨 Lùi né', [{ a: { armL: 52, foreL: -62, armR: 126, foreR: 152, legL: 112, shinL: 92, legR: 64, shinR: 86 }, torso: -12, dx: -0.035, dy: 0.025, head: -7, n: 2, sfx: 'whoosh' }, { a: { armL: 38, foreL: -72, armR: 142, foreR: 164, legL: 126, shinL: 98, legR: 58, shinR: 82 }, torso: -22, dx: -0.16, dy: 0.035, head: -12, n: 2, hold: 3 }, { a: { legL: 104, shinL: 92, legR: 82, shinR: 90 }, torso: -5, dx: -0.08, dy: 0.01, n: 2 }, { n: 4, back: 1 }]],
+  spring_jump: ['🦘 Bật nhảy', [{ a: { armL: 142, foreL: 164, armR: 38, foreR: 16, legL: 112, shinL: 80, legR: 68, shinR: 104 }, torso: -5, dy: 0.055, n: 2 }, { a: { armL: 218, foreL: 236, armR: -38, foreR: -54, legL: 128, shinL: 62, legR: 52, shinR: 122 }, torso: -12, dy: -0.3, dx: 0.035, n: 3, sfx: 'whoosh' }, { a: { legL: 116, shinL: 76, legR: 64, shinR: 112 }, dy: -0.24, dx: 0.08, torso: -5, n: 2, hold: 2 }, { a: { legL: 96, shinL: 92, legR: 84, shinR: 88, armL: 104, foreL: 98, armR: 76, foreR: 82 }, torso: 0, dy: 0, dx: 0.08, n: 3, shake: 3 }, { n: 3, back: 1 }]],
   combo: ['👊 Liên hoàn', [{ a: { armR: 80, foreR: -80, armL: 100, foreL: -100 }, n: 2 }, { a: { armR: -2, foreR: -2 }, torso: -5, n: 1, sfx: 'punch' }, { a: { armR: 80, foreR: -80 }, torso: 0, n: 1 },
     { a: { armL: -5, foreL: -5 }, torso: -8, n: 1, sfx: 'punch' }, { a: { armL: 100, foreL: -100 }, torso: 0, n: 1 }, { a: { legR: 20, shinR: 110 }, torso: -6, n: 2 },
     { a: { legR: -12, shinR: -12 }, torso: -14, n: 1, hold: 2, sfx: 'whoosh' }, { n: 3, back: 1 }]],
@@ -47,14 +50,15 @@ const MX_GROUPS = [
   ['base', '🚶 Cơ bản', ['p:walk', 'p:run', 'p:jump', 'p:breathe', 'p:nod', 'p:shake', 'g:lookaround', 'g:bow']],
   ['talk', '🗣 Hội thoại', ['g:explain', 'g:point', 'g:shrug', 'g:think', 'g:nodyes', 'g:nope', 'g:cross', 'g:hips', 'g:hello', 'p:talk']],
   ['fun', '🤪 Hài', ['g:scratch', 'g:facepalm', 'g:flail', 'g:dance', 'g:slip', 'g:beg', 'g:kowtow']],
-  ['martial', '🥋 Võ thuật', ['g:stance', 'g:punch', 'g:kick', 'g:block', 'g:dodge', 'g:combo', 'g:fall', 'g:startle', 'g:tremble']],
+  ['martial', '🥋 Võ thuật', ['g:stance', 'g:guard_stance', 'g:punch', 'g:kick', 'g:block', 'g:dodge', 'g:retreat_dodge', 'g:combo', 'g:fall', 'g:startle', 'g:tremble']],
   ['sword', '⚔ Kiếm', ['g:draw', 'g:slash', 'g:thrust', 'g:spin']],
-  ['qing', '🕊 Khinh công', ['g:leap', 'g:land', 'g:glide', 'g:flykick']],
+  ['qing', '🕊 Khinh công', ['g:leap', 'g:spring_jump', 'g:land', 'g:glide', 'g:flykick']],
   ['emo', '😀 Cảm xúc', ['g:cheer', 'g:clap', 'g:thumbs', 'g:startle', 'g:cry', 'g:shout', 'g:rage', 'g:tremble']],
   ['mine', '⭐ Của tôi', null],
   ['char', '🎭 Của nhân vật', null]
 ];
 const MX_KW = { kick: 'da cuoc', block: 'do chan', dodge: 'ne tranh', stance: 'the thu', combo: 'lien hoan dam da', fall: 'te nga', tremble: 'run so',
+  guard_stance: 'the thu phong thu giu the', retreat_dodge: 'lui ve sau ne tranh don', spring_jump: 'bat nhay tung nguoi len khong trung',
   draw: 'rut kiem', slash: 'chem kiem', thrust: 'dam kiem', spin: 'xoay chem', leap: 'nhay khinh cong', land: 'dap dat', glide: 'bay luot', flykick: 'phi cuoc da bay',
   punch: 'dam', startle: 'giat minh', cry: 'khoc', explain: 'giai thich noi', flail: 'quo tay', dance: 'nhay mua', slip: 'truot nga chuoi', lookaround: 'nhin quanh' };
 const MX_SPEEDS = [['fast', 'Nhanh', 0.06], ['mid', 'Vừa', 0.08], ['slow', 'Chậm', 0.12]];
@@ -174,6 +178,12 @@ async function mxOverlay(poses, ch, part, dur) {
   return poses.length;
 }
 
+const MX_REQUIRED_ROLES = {
+  guard_stance: ['torso','armL','foreL','armR','foreR','legL','shinL','legR','shinR'],
+  retreat_dodge: ['torso','armL','foreL','armR','foreR','legL','shinL','legR','shinR'],
+  spring_jump: ['torso','armL','foreL','armR','foreR','legL','shinL','legR','shinR']
+};
+
 /* --- using one --- */
 async function mxUse(id) {
   if (!S.pp || !S.pp.parts.length) { toast('Cần nhân vật ghép trước: Nhập ảnh → Nhân vật ghép, hoặc 🧍 Kho nhân vật'); return 0; }
@@ -181,6 +191,15 @@ async function mxUse(id) {
   const [k, v] = [id.slice(0, 1), id.slice(2)], i0 = S.cur, n0 = S.frames.length;
   gestMirror = !!MX.mir; { const c = $('#gestMir'); if (c) c.checked = gestMirror; }
   let c = 0;
+  if (k === 'g' && MX_REQUIRED_ROLES[v]) {
+    const ch = ppSelChar(), roles = new Set(S.pp.parts.filter(p => ppCharOf(p) === ch).map(p => p.role));
+    const missing = MX_REQUIRED_ROLES[v].filter(role => !roles.has(role));
+    if (missing.length) {
+      const names = { torso: 'thân', armL: 'tay trái', foreL: 'cẳng tay trái', armR: 'tay phải', foreR: 'cẳng tay phải', legL: 'đùi trái', shinL: 'ống chân trái', legR: 'đùi phải', shinR: 'ống chân phải' };
+      toast('Thiếu vai trò xương: ' + missing.map(r => names[r] || r).join(', ') + '. Không tạo frame; cảnh hiện tại được giữ nguyên.', 4500);
+      return 0;
+    }
+  }
   if (k === 'g') c = await ppGesture(v, { dur: mxDur(), part: MX.part && MX.part !== 'all' ? MX.part : null });
   else if (k === 'p') { ppPreset = v; $('#ppPN').value = PP_PRESETS[v][1]; $('#ppPDur').value = MX.sp === 'mid' ? PP_PRESETS[v][2] : mxDur(); await ppMakePreset(); }
   else if (k === 'm') { myMoSync(); $('#myMoSel').value = v; await myMoApply(); }
