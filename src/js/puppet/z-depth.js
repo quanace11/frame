@@ -24,7 +24,7 @@ function zdApply(M) {
   for (const p of S.pp.parts) {
     const rid = ppCharOf(p) || p.id;
     if (!(rid in Z)) { const r = ppPart(rid); Z[rid] = r ? zdMat(zdCam, r.zd) : null; }
-    if (Z[rid] && M[p.id]) M[p.id] = mMul(Z[rid], M[p.id]);
+    if (Z[rid] && M[p.id]) { M[p.id] = mMul(Z[rid], M[p.id]); ldPre(M, p.id, Z[rid]); }
   }
 }
 function zdSet(r, lv) {
