@@ -10,6 +10,8 @@ const KIT_SKIN = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a2
 const KIT_HAIR = { short: 'Tóc ngắn', spiky: 'Tóc dựng', bun: 'Búi tóc', bald: 'Đầu trọc', curly: 'Tóc xoăn' };
 const KIT_HAIRC = ['#1b1b1b', '#5d4037', '#a1887f', '#f9d976', '#c62828'];
 const KIT_VIEWS = [['front', 'Trước'], ['q', '3/4'], ['side', 'Nghiêng'], ['back', 'Sau']];   // torso picture 0 + alts 1..3
+// Hai lựa chọn nhanh cho cảnh đối luyện; vẫn dùng chung bộ phận, khớp và dữ liệu áo đấu hiện có.
+const KIT_FIGHTERS = [{ id: 'red', label: 'Võ sĩ áo đỏ', c: 0 }, { id: 'blue', label: 'Võ sĩ áo xanh', c: 1 }];
 let kitOpt = { c: 0, pat: 'plain', num: 10, skin: 1, hair: 'short', hc: 0, shorts: '', socks: '', boots: '#212121' };
 try { Object.assign(kitOpt, JSON.parse(localStorage.getItem('fs-kit') || '{}')); } catch (e) { softFail('kit:14', e); }
 const KIT_INK = '#1d1d24';
@@ -214,6 +216,7 @@ function kitDialog() {
   modal({ title: '⚽ Cầu thủ mẫu', html: `<p class="lbl" style="margin-top:0">Nhân vật đã cắt sẵn từng mảnh (đầu, thân, tay, chân có khớp) — tạo dáng, cử chỉ, đường đi dùng được ngay. Sau đó thay <b>Đầu</b> bằng đầu biếm hoạ của bạn bằng 🔄 Đổi hình mảnh.</p>
     <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start"><div id="kitPrev" style="background:#fff;border-radius:10px;width:220px;height:220px;flex:none"></div>
     <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:8px">
+      <div><span class="lbl">Võ sĩ</span><br>${KIT_FIGHTERS.map(f => chip('kf', f.id, o.c === f.c && !o.body && !o.trim && !o.collar, f.label, 'style="min-width:112px"')).join(' ')}</div>
       <div><span class="lbl">Màu áo</span><br>${KIT_COLS.map((c, i) => chip('kc', i, o.c === i, dot(c[0]) + dot(c[1]), 'style="min-width:56px"')).join(' ')}</div>
       <div><span class="lbl">Kiểu áo</span><br>${Object.entries(KIT_PATS).map(([k, v]) => chip('kp', k, o.pat === k, v)).join(' ')}</div>
       <div><span class="lbl">Số áo</span> <input id="kitNum" type="text" inputmode="numeric" maxlength="2" value="${String(o.num).replace(/\D/g, '')}" style="width:64px;height:40px;font-size:18px;text-align:center"></div>
@@ -224,6 +227,7 @@ function kitDialog() {
     onOpen: ov => {
       const prev = () => { const c = kitPreview(o); c.style.cssText = 'width:220px;height:220px'; const p = ov.querySelector('#kitPrev'); p.innerHTML = ''; p.append(c); };
       const grp = (attr, set) => ov.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => { set(b.dataset[attr.replace(/-./g, m => m[1].toUpperCase())]); ov.querySelectorAll(`[data-${attr}]`).forEach(x => x.classList.toggle('on', x === b)); prev(); }));
+      grp('kf', v => { const f = KIT_FIGHTERS.find(x => x.id === v); if (f) { o.c = f.c; delete o.body; delete o.trim; delete o.collar; o.shorts = o.socks = ''; } });
       grp('kc', v => { o.c = +v; delete o.body; delete o.trim; delete o.collar; o.shorts = o.socks = ''; }); grp('kp', v => o.pat = v); grp('ks', v => o.skin = +v); grp('kh', v => o.hair = v); grp('khc', v => o.hc = +v);
       ov.querySelector('#kitNum').addEventListener('input', e => { o.num = e.target.value.replace(/\D/g, '').slice(0, 2); prev(); });
       ov.querySelector('.dlg').style.maxWidth = '640px'; prev();
