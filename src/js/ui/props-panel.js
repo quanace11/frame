@@ -64,6 +64,7 @@ function propsFor(s) {
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
     if (root) rows.push(...zdRows(s));   // 🎥 Gần ↔ Xa (z-depth.js)
+    if (root) rows.push(...stgRows(s));   // 🏟 Sân khấu (stage.js)
     if (root) rows.push(...blRows(s));   // 🔀 Hoà trộn (blend.js)
     if (root) rows.push(...csRows(s));   // 🎨 Màu nhân vật (char-styles.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)

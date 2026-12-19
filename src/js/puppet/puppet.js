@@ -8,6 +8,7 @@ const mApply = (M, x, y) => ({ x: M[0] * x + M[2] * y + M[4], y: M[1] * x + M[3]
 const ppClone = pp => JSON.parse(JSON.stringify(pp || {}));
 const ppPart = id => S.pp && S.pp.parts.find(p => p.id === id);
 function ppMats(pose) {
+  const stg = pose && STG_TAG.get(pose), pose0 = pose;   // 🏟 sân khấu (stage.js)
   pose = smPose(pose);   // 🧠 Xương thông minh (no smart bones = the same pose)
   const M = {}, parts = S.pp.parts;
   const get = (p, guard = 0) => {
@@ -26,7 +27,7 @@ function ppMats(pose) {
     if (par && p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]);   // 🛡 a stretched body does not stretch a protected head
     return M[p.id];
   };
-  parts.forEach(p => get(p)); ldApply(M, pose); tgApply(M, pose);   // 🧊 ra trước / ra sau (limb-depth.js)   // 🎯 gắn theo / nhìn theo (attach.js)
+  parts.forEach(p => get(p)); ldApply(M, pose); tgApply(M, pose); if (stg) stgApply(M, stg, pose0);   // 🧊 ra trước / ra sau (limb-depth.js)   // 🎯 gắn theo / nhìn theo (attach.js)
   return M;
 }
 // 🧩 the picture shown for part `par` (pose v) may carry where the joint of its child with this role sits: {x, y} offset from the rest joint
@@ -169,7 +170,7 @@ function ppPoseAt(i, tIn, wrap) {
     let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
     o.r = ppCubic(r[0], r[1], r[2], r[3], u);
-    for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1], ['pz', 0]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
+    for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1], ['pz', 0], ['gh', 0]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
   }
   return moved ? out : f.pp;
 }
@@ -185,6 +186,7 @@ function drawPuppet(ctx, pose, lip) {
   pose = smPose(pose);   // 🧠 driven pieces also switch picture
   pose = alPose(pose);   // 😌 Tự sống động (only while playing / exporting)
   pose = folPose(pose);   // 🎐 Chuyển động phụ (secondary.js, only while playing / exporting)
+  pose = stgTag(pose, lip);   // 🏟 sân khấu: bàn chân trên sàn, xa thì nhỏ (stage.js)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
   const ldInfo = LD_INFO.get(M), order = ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
@@ -981,6 +983,7 @@ function ppLerpPose(A, B, t) {
     out[id] = { r: lerpA(a.r || 0, b.r || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t), sx: lerp(a.sx == null ? 1 : a.sx, b.sx == null ? 1 : b.sx, t), sy: lerp(a.sy == null ? 1 : a.sy, b.sy == null ? 1 : b.sy, t), fl: t < 0.5 ? a.fl : b.fl, h: t < 0.5 ? a.h : b.h, v: t < 1 ? a.v : b.v };
     if (a.ws || b.ws) out[id].ws = t < 0.5 ? a.ws : b.ws;
     if (a.pz || b.pz) out[id].pz = lerp(a.pz || 0, b.pz || 0, t);   // 🧊
+    if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
@@ -1370,7 +1373,7 @@ const ppPoseFor = f => {   // 🔧 Sửa khớp shows the rest pose; 🦴 gập 
   if (pcOn()) return ppPoseFor0(PC.ff);   // 🎬 đang diễn trực tiếp (perf-capture.js)
   let P = ppJEOn() ? ppJEPose(ppPoseFor0(f)) : ppPoseFor0(f); if (ppPrevOn()) P = ppPrevApply(P); return P;
 };
-const ppPoseFor0 = f => { if (!f) return f; let P = f.pp; if (f.lip && f.lip.mv) P = ppApplyMv(P, f.lip.mv); if (f.lip && f.lip.off) P = ppApplyOff(P, f.lip.off); return P; };
+const ppPoseFor0 = f => { if (!f) return f; let P = f.pp; if (f.lip && f.lip.mv) P = ppApplyMv(P, f.lip.mv); if (f.lip && f.lip.off) P = ppApplyOff(P, f.lip.off); return stgTag(P, f.lip); };
 function ppLipAt(i, tIn) {
   const f = S.frames[i], nx = S.frames[i + 1], a = f.lip && f.lip.mv; if (!a || !nx) return f.lip;
   const b = (nx.lip && nx.lip.mv) || {}, dur = Math.max(1, f.dur), T = Math.min(dur, 160), u = clamp((tIn * 1000 - (dur - T)) / T, 0, 1); if (u <= 0) return f.lip;
