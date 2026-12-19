@@ -495,6 +495,8 @@ body.gon #lyrPanel, body.gon #ppbar [data-t=frames], body.gon #ppbar [data-tab=f
 #rsWrap .smItem{display:flex;gap:4px;align-items:center}#rsWrap .smItem.on>.chip:first-child{outline:2px solid #ff3b9a}
 #rsWrap .smTest input{width:160px}
 :is(#rsWrap,#pnWrap,#dwWrap) select{min-height:40px;max-width:150px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px}
+#rsWrap .rs-qn .chip.used{opacity:.45}
+#rsWrap .rs-qn .chip.on{background:#ff3b9a;color:#fff}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-name{font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-col input{width:44px;height:40px;border:0;background:none;padding:0;vertical-align:middle}
 :is(#rsWrap,#pnWrap,#dwWrap) .rs-strip{display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding-top:8px}

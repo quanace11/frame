@@ -681,8 +681,10 @@ function rsSync() {
     pr.innerHTML = `<div class="rs-row"><b class="rs-name">${escHtml(sel.name)}</b><button class="chip small" data-rsb="name">✎ Tên</button></div>
 <div class="rs-row"><label class="lbl">Vai trò <select id="rsRole">${Object.entries(PP_ROLES).map(([k, v]) => `<option value="${k}" ${k === (sel.role || '') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
 <label class="lbl">Gắn vào <select id="rsPar"><option value="">— gốc (không gắn) —</option>${others.map(q => `<option value="${q.id}" ${q.id === sel.parent ? 'selected' : ''}>${escHtml(q.name)}</option>`).join('')}</select></label></div>
+${rsQnHtml(sel)}
 <div class="rs-row"><button class="chip" data-rsb="up" title="Lên trước">⏫</button><button class="chip" data-rsb="down" title="Ra sau">⏬</button><button class="chip" data-rsb="flip">↔ Lật</button><button class="chip" data-rsb="rl">⟲</button><button class="chip" data-rsb="rr">⟳</button><button class="chip" data-rsb="sm">−</button><button class="chip" data-rsb="bg">＋</button><button class="chip" data-rsb="dup">⧉</button><button class="chip" data-rsb="del" style="color:var(--danger)">🗑</button></div>`;
     pr.querySelectorAll('[data-rsb]').forEach(b => b.addEventListener('click', () => rsBtn(b.dataset.rsb)));
+    rsQnWire(pr, sel);
     pr.querySelector('#rsRole').addEventListener('change', e => rsEdit(p => { p.role = e.target.value; if (p.role && /^Mảnh |^[^ ]+ \d+$/.test(p.name)) p.name = PP_ROLES[p.role]; }));
     pr.querySelector('#rsPar').addEventListener('change', e => {
       const v = e.target.value; if (!v) { if (RS.edit && sel.id !== RS.edit) { toast('Nhân vật đang sửa chỉ có 1 mảnh gốc'); rsSync(); return; } rsEdit(p => { p.parent = null; }); return; }
@@ -699,6 +701,40 @@ function rsSync() {
     b.addEventListener('click', () => { RS.sel = p.id; rsSync(); rsDraw(); });
     st.append(b);
   }
+}
+/* --- 🏷 Tên nhanh: tap a common body-part name = name the selected piece (+ its role when free), then go to the next
+   piece that has no common name yet. A name some piece already has moves to the end of the list or is hidden (RQN.used). --- */
+const RS_QN = [['Đầu', 'head'], ['Thân', 'torso'], ['Tay trái (trên)', 'armL'], ['Cẳng tay trái', 'foreL'], ['Bàn tay trái', ''], ['Tay phải (trên)', 'armR'], ['Cẳng tay phải', 'foreR'], ['Bàn tay phải', ''],
+  ['Đùi trái', 'legL'], ['Ống chân trái', 'shinL'], ['Bàn chân trái', ''], ['Đùi phải', 'legR'], ['Ống chân phải', 'shinR'], ['Bàn chân phải', '']];
+const RQN = { used: 'down', next: true };
+try { const o = JSON.parse(localStorage.getItem('fs-rsqn') || 'null'); if (o && typeof o === 'object') Object.assign(RQN, o); } catch (e) { /* no storage */ }
+function rsQnSave() { try { localStorage.setItem('fs-rsqn', JSON.stringify(RQN)); } catch (e) { softFail('rig-studio:qn', e); } }
+function rsQnList(sel) {   // [{n, role, used}] in the order shown
+  const taken = new Set(RS.pcs.filter(p => p !== sel).map(p => p.name)), all = RS_QN.map(([n, role]) => ({ n, role, used: taken.has(n) }));
+  return RQN.used === 'hide' ? all.filter(q => !q.used) : [...all.filter(q => !q.used), ...all.filter(q => q.used)];
+}
+function rsQnHtml(sel) {
+  const l = rsQnList(sel), hid = RS_QN.length - l.length;
+  return `<div class="rs-row rs-qn"><span class="lbl">🏷 Tên nhanh</span>${l.map(q => `<button class="chip small${q.n === sel.name ? ' on' : ''}${q.used ? ' used' : ''}" data-rsqn="${escHtml(q.n)}"${q.used ? ' title="Mảnh khác đã có tên này"' : ''}>${escHtml(q.n)}</button>`).join('')}${l.length ? '' : '<span class="lbl">Đã dùng hết tên.</span>'}</div>
+<div class="rs-row"><label class="lbl">Tên đã dùng <select id="rsQnUsed"><option value="down" ${RQN.used === 'down' ? 'selected' : ''}>⬇ dời xuống cuối</option><option value="hide" ${RQN.used === 'hide' ? 'selected' : ''}>✕ ẩn khỏi danh sách${hid ? ` (${hid})` : ''}</option></select></label>
+<label class="lbl"><input type="checkbox" id="rsQnNext" ${RQN.next ? 'checked' : ''}> xong thì sang mảnh sau</label></div>`;
+}
+function rsQnWire(pr, sel) {
+  pr.querySelectorAll('[data-rsqn]').forEach(b => b.addEventListener('click', () => rsQnSet(sel.id, b.dataset.rsqn)));
+  pr.querySelector('#rsQnUsed').addEventListener('change', e => { RQN.used = e.target.value; rsQnSave(); rsSync(); });
+  pr.querySelector('#rsQnNext').addEventListener('change', e => { RQN.next = e.target.checked; rsQnSave(); });
+}
+function rsQnSet(id, name) {
+  const p = rsPc(id), q = RS_QN.find(x => x[0] === name); if (!p || !q) return;
+  rsPush(); p.name = name;
+  if (q[1] && !RS.pcs.some(o => o !== p && o.role === q[1])) p.role = q[1];
+  if (RQN.next) {   // the strip order (front first): the next piece after this one without a common name
+    const ord = [...RS.pcs].sort((a, b) => b.z - a.z), names = new Set(RS_QN.map(x => x[0])), i = ord.indexOf(p);
+    const nx = [...ord.slice(i + 1), ...ord.slice(0, i)].find(o => !names.has(o.name));
+    if (nx) RS.sel = nx.id;
+  }
+  rsChanged();
+  if (RQN.next && RS.sel !== p.id) toast(`Đã đặt "${name}". Giờ chọn tên cho mảnh sáng hồng`, 1800);
 }
 async function rsBtn(k) {
   if (k === 'up' || k === 'down') return rsZ(k === 'up');
