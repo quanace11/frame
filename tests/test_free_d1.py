@@ -28,15 +28,15 @@ async def main():
             joints: ps.every(p => p.role === 'torso' || p.parent) };
         })()""")
         wanted = ['armL','armR','foreL','foreR','head','legL','legR','shinL','shinR','torso'].sort()
-        check('legacy footballer preset keeps all 10 articulated pieces', baseline.n === 10 && JSON.stringify(baseline.roles) === JSON.stringify(wanted))
-        check('legacy preset has unique part IDs and connected child joints', baseline.unique && baseline.joints)
+        check('legacy footballer preset keeps all 10 articulated pieces', baseline['n'] == 10 and baseline['roles'] == wanted)
+        check('legacy preset has unique part IDs and connected child joints', baseline['unique'] and baseline['joints'])
 
         await pg.evaluate('kitDialog()')
         await pg.wait_for_selector('.dlg [data-kf="blue"]')
         await pg.click('.dlg [data-kf="blue"]')
-        check('blue fighter is selectable in the sample-character dialog', await pg.locator('.dlg [data-kf="blue"].on').count() === 1)
+        check('blue fighter is selectable in the sample-character dialog', await pg.locator('.dlg [data-kf="blue"].on').count() == 1)
         await pg.click('.dlg [data-kf="red"]')
-        check('red fighter is selectable in the same dialog', await pg.locator('.dlg [data-kf="red"].on').count() === 1)
+        check('red fighter is selectable in the same dialog', await pg.locator('.dlg [data-kf="red"].on').count() == 1)
         await pg.click('.dlg .btns >> text=Huỷ')
 
         await pg.evaluate("""(async () => {
@@ -51,10 +51,10 @@ async def main():
           return { count: ps.length, roots: roots.length, unique: new Set(ids).size === ids.length,
             roles, colors, allMatrices: ps.every(p => matrices[p.id] && matrices[p.id].length === 6) };
         })()""")
-        check('two fighters added as separate characters', added.count === 20 && added.roots === 2 && added.unique && JSON.stringify(added.colors) === JSON.stringify([0, 1]))
+        check('two fighters added as separate characters', added['count'] == 20 and added['roots'] == 2 and added['unique'] and added['colors'] == [0, 1])
         check('each fighter has head, torso, both arms/forearms and both legs/shins',
-              added.roles.length === 2 && added.roles.every(r => JSON.stringify(r) === JSON.stringify(wanted)))
-        check('all pieces receive valid puppet transforms for posing', added.allMatrices)
+              len(added['roles']) == 2 and all(r == wanted for r in added['roles']))
+        check('all pieces receive valid puppet transforms for posing', added['allMatrices'])
 
         # Capture the real ZIP blob produced by the app, then import it back into a clean page state.
         await pg.evaluate("""(() => {
@@ -72,7 +72,7 @@ async def main():
           ids: window._timingD1.puppet.parts.map(p => p.id),
           roles: window._timingD1.puppet.parts.map(p => p.role).sort()
         }))()""")
-        check('ZIP contains all puppet pieces and metadata', zipMeta.count === 20 && zipMeta.ids.length === 20)
+        check('ZIP contains all puppet pieces and metadata', zipMeta['count'] == 20 and len(zipMeta['ids']) == 20)
         await pg.click('.dlg .btns >> text=Đóng'); await pg.wait_for_timeout(150)
         await pg.evaluate("""(async () => {
           await importZip(new File([window._zipD1], 'd1.zip', { type: 'application/zip' }));
@@ -84,8 +84,8 @@ async def main():
             roles: roots.map(root => ps.filter(p => ppCharOf(p) === root.id).map(p => p.role).sort()) };
         })()""")
         check('ZIP reopen restores both complete fighters and their separate IDs',
-              restored.count === 20 && restored.roots === 2 && restored.unique &&
-              restored.roles.length === 2 && restored.roles.every(r => JSON.stringify(r) === JSON.stringify(wanted)))
+              restored['count'] == 20 and restored['roots'] == 2 and restored['unique'] and
+              len(restored['roles']) == 2 and all(r == wanted for r in restored['roles']))
         print('ERR', errs)
         await b.close()
         if errs: raise AssertionError('; '.join(errs))
