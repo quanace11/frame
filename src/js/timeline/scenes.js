@@ -41,7 +41,25 @@ async function shotsDialog() {
   } else if (act.sc === 'go') selectFrame(s.a);
   else if (act.sc === 'up' || act.sc === 'down') { sceneMove(act.k, act.sc === 'up' ? -1 : 1); return shotsDialog(); }
   else if (act.sc === 'sel') { sceneSelect(s); toast(`Đã chọn ${s.b - s.a + 1} frame của "${s.name}"`); }
-  else if (act.sc === 'dup') { sceneNames(); sceneSelect(s); await mselDuplicate(); const i0 = mselIdx()[0]; if (i0 != null) { S.frames[i0].scene = s.name + ' (2)'; buildStrip(); scheduleSave(); } mselEnd(); }
+  else if (act.sc === 'dup') {
+    const src = S.frames[s.a], info = S.ser?.studio?.[src.id];
+    sceneNames(); sceneSelect(s); await mselDuplicate();
+    const i0 = mselIdx()[0];
+    if (i0 != null) {
+      const copy = S.frames[i0];
+      copy.scene = s.name + ' (2)';
+      if (src.xn) copy.xn = src.xn;
+      // A voice clip belongs to one point on the timeline. Do not move the original on re-apply.
+      if (Array.isArray(info?.lines)) {
+        const lines = jcopy(info.lines);
+        for (const line of lines) delete line.clip;
+        prodUpdate(copy.id, { lines, state:0 });
+        toast('Đã sao chép bảng thoại. Chọn bản thu riêng cho cảnh mới.', 3000);
+      }
+      buildStrip(); scheduleSave();
+    }
+    mselEnd();
+  }
   else if (act.sc === 'ren') { const n = await sceneAsk('Đổi tên cảnh', s.name); if (n) { S.frames[s.a].scene = n; buildStrip(); scheduleSave(); } return shotsDialog(); }
   else if (act.sc === 'rm') { delete S.frames[s.a].scene; delete S.frames[s.a].sn; buildStrip(); scheduleSave(); return shotsDialog(); }
 }

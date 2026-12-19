@@ -133,7 +133,12 @@ function saveFailureDialog() {
     buttons: [{ label: 'Ở lại' }, { label: 'Xuất ZIP', primary: true, value: true }]
   }).then(zip => { if (zip) exportZip(); });
 }
+function cancelProjectPreview() {
+  if (playing) stopPlay(); else cancelPlayBuild();
+  clearTimeout(thumbT); thumbQ.clear();
+}
 async function loadProjectData(p) {
+  cancelProjectPreview();
   W = p.W; H = p.H; setupWorkCanvases();
   S.bgs = p.bgs.map(b => ({ kind: 'bg', id: b.id, ver: 0, png: b.png || null, pngVer: 0, canvas: null }));
   S.frames = p.frames.map(f => ({ kind: 'char', id: f.id, dur: f.dur, bgId: f.bgId, ver: 0, png: f.png || null, pngVer: 0, canvas: null, col: null, colPng: f.col || null, colVer: 0, colPngVer: 0, thumb: null, play: null, playKey: '', vec: f.vec || [], pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], cam: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || undefined, tr: f.tr || undefined, tre: f.tre || undefined, ghost: f.ghost || undefined, bgs: f.bgs || undefined, sl: f.sl || undefined, flt: f.flt || undefined, gl: f.gl || undefined, pan: f.pan || undefined, fire: f.fire || undefined, pt: f.pt || undefined, sn: f.sn || undefined, brand: f.brand || undefined, xn: f.xn || undefined, bb: f.bb || undefined, ig: f.ig || undefined, cw: f.cw || undefined, act: f.act || undefined, shot: f.shot || undefined }));
@@ -166,6 +171,7 @@ async function loadProjectData(p) {
   buildStrip(); await selectFrame(S.cur); updUndoBtns(); histReset();
 }
 function newProject(w, h) {
+  cancelProjectPreview();
   W = w; H = h; setupWorkCanvases();
   S.frames.forEach(freeFrame);
   S.bgs.forEach(b => { if (b.canvas) b.canvas.width = 0; });

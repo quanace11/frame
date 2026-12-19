@@ -30,7 +30,7 @@ function activeObj() { const f = curFrame(); return S.layer === 'bg' ? bgOf(f) :
 // colour layer: each frame may have f.col (a canvas under the line pixels). Fill writes here, so erasing a line never moves the colour.
 function colOf(f, make) { if (!f.col && make && f.kind === 'char' && f.canvas) f.col = makeCanvas(); return f.col; }
 function copyCol(dst, src) { if (src && src.col) { colOf(dst, true).getContext('2d').drawImage(src.col, 0, 0); dst.colVer = (dst.colVer || 0) + 1; } }
-function freeFrame(f) { if (f.canvas) f.canvas.width = 0; if (f.col) { f.col.width = 0; f.col = null; } }
+function freeFrame(f) { if (f.canvas) { f.canvas.width = 0; f.canvas = null; } if (f.col) { f.col.width = 0; f.col = null; } }
 function drawCol(x, f, w, h) { if (S.showCol && f.col) w ? x.drawImage(f.col, 0, 0, w, h) : x.drawImage(f.col, 0, 0); }
 function objByTarget(t) { return t.type === 'bg' ? S.bgs.find(b => b.id === t.id) : S.frames.find(f => f.id === t.id); }
 const targetOf = o => ({ type: o.kind, id: o.id });

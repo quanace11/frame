@@ -35,17 +35,28 @@ function freePlayCache(except) { for (const f of S.frames) if (f.play && f !== e
 function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs))); if (pqLv() < 1) ph = Math.max(120, Math.round(ph * pqLv()));   // ⚡ Chất lượng xem thử (preview-quality.js)
   if (PQ.cap) ph = Math.min(ph, Math.round(PQ.cap * H / Math.min(W, H)));
   const perPx = 4 * n * W / H; if (ph * ph * perPx > PLAY_BUDGET) ph = Math.max(1, Math.floor(Math.sqrt(PLAY_BUDGET / perPx))); return ph; }
-async function buildPlayCache(range = playing ? playRange : null) {
+// A stop, undo or second preview can supersede an asynchronous cache build.
+let playGeneration = 0, playPreparing = false;
+function cancelPlayBuild() {
+  playGeneration++;
+  if (playPreparing) { playPreparing = false; setSaveState(); }
+}
+async function buildPlayCache(range = playing ? playRange : null, generation = playGeneration) {
+  const frames = S.frames.slice();
+  const stale = () => generation !== playGeneration || S.frames.length !== frames.length;
   clearTimeout(playFreeT); await panoReady();
+  if (stale()) return false;
   const a = range ? Math.max(0, range[0] - 1) : 0;
   const b = range ? Math.min(S.frames.length - 1, range[1] + 1) : S.frames.length - 1;
   if (range && !playing) freePlayCache();
   const ph = playCacheSize(b - a + 1), k = ph / H, pw = Math.max(1, Math.round(W * k));
   for (let i = a; i <= b; i++) {
-    const f = S.frames[i], bg = bgOf(f);
+    if (stale() || S.frames[i] !== frames[i]) return false;
+    const f = frames[i], bg = bgOf(f);
     const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '') + ':q' + pqLv();
     if (f.play && f.playKey === key) continue;
     await ghostLoad(f); await ensureLoaded(f); if (bg) await ensureLoaded(bg);
+    if (stale() || S.frames[i] !== f) return false;
     if (!f.play) f.play = makeCanvas(pw, ph); else { f.play.width = pw; f.play.height = ph; }
     const x = f.play.getContext('2d');
     if (S.bgVideo) x.clearRect(0, 0, pw, ph); else { x.fillStyle = '#fff'; x.fillRect(0, 0, pw, ph); }
@@ -58,13 +69,20 @@ async function buildPlayCache(range = playing ? playRange : null) {
     f.playKey = key; if (i % 6 === 5) scrubDraw();   // green ticks grow while the cache builds
   }
   scrubDraw();
+  return !stale() && frames.every((f,i)=>S.frames[i] === f);
 }
 async function startPlay() {
   if (playing) { stopPlay(); return; }
   if (stroke) strokeEnd(); commitFloating(); motionClose(); rigClose();
   $('#saveState').textContent = 'Đang chuẩn bị phát…';
-  await buildPlayCache(playRangeOnce || playRangeGet()); setSaveState();
-  playing = true; playPreview = !!playRangeOnce; playRange = playRangeOnce || playRangeGet(); playRangeOnce = null; trSrc = playTrSrc;
+  const generation = ++playGeneration, preview = !!playRangeOnce, range = playRangeOnce || playRangeGet();
+  playRangeOnce = null;
+  playPreparing = true;
+  let ready;
+  try { ready = await buildPlayCache(range, generation); }
+  finally { if (generation === playGeneration) { playPreparing = false; setSaveState(); } }
+  if (!ready || generation !== playGeneration || (range && (!S.frames[range[0]] || !S.frames[range[1]]))) return;
+  playing = true; playPreview = preview; playRange = range; trSrc = playTrSrc;
   step.last = 0; playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
   playT0 = pNow() - frameStartTimes()[playIdx] * 1000; playAudioFrom(playIdx);
   if (playRange) toast(`Phát đoạn frame ${playRange[0] + 1}–${playRange[1] + 1}` + (S.loop && !playPreview ? ' (lặp)' : ''), 1600);
@@ -87,6 +105,7 @@ function step() {
   }, f.dur / playSpeed);
 }
 function stopPlay() {
+  cancelPlayBuild();
   playing = false; trSrc = null; playRange = null; clearTimeout(playTimer); playCanvas = null; pipPauseAll(); if (vtOn()) { vtPauseAll(); setTimeout(() => bgVideoSync(true), 0); } else if (bgVid.el) { try { bgVid.el.playbackRate = 1; } catch (e) { softFail('playback:86', e); } bgVid.el.pause(); bgVid.el.muted = true; setTimeout(() => bgVideoSync(true), 0); } playStopAudio(); playStopAudio = () => {}; if (playAC) { try { playAC.close(); } catch (e) { softFail('playback:86', e); } playAC = null; }
   clearTimeout(playFreeT); playFreeT = setTimeout(() => { if (!playing) freePlayCache(); }, 45000);
   $('#playBtn span').textContent = 'Phát'; $('#playHint').hidden = true; $('#app').classList.remove('playing');

@@ -221,7 +221,7 @@ async function prodSplit(scene, cuts) {
     const f=S.frames[i], start=T[i]-T[scene.a], end=T[i+1]-T[scene.a];
     const edges=[start,...cuts.filter(t=>t>start+0.0005 && t<end-0.0005),end];
     if (edges.length<3) continue;
-    await ensurePng(f);
+    await ensurePng(f,true);
     const parts=[];
     for (let j=1;j<edges.length-1;j++) {
       const g=prodHold(f); g.dur=(edges[j+1]-edges[j])*1000;
@@ -233,23 +233,43 @@ async function prodSplit(scene, cuts) {
   }
   return addedFrames;
 }
+// Only replace a prior take if it is still the last undo step and nothing
+// has changed behind the editor. Never undo a subsequent manual adjustment.
+function prodLastTake(id) {
+  const last = undoStack[undoStack.length-1];
+  if (last?.dialogueScene !== id) return false;
+  const after = last.multi[0].snap.after, now = histSnap();
+  return now.sig === after.sig && now.frames.every(f => now.fm.get(f) === after.fm.get(f));
+}
 async function prodDirect(scene,rows) {
+  const id = S.frames[scene.a].id;
   const cuts=new Set(), base=frameStartTimes()[scene.a];
   let t=0, missing=0;
   const plan=rows.map(c=>{
-    const a=t, b=a+c.sec, clip=voiceClips().find(x=>x.id && x.id===c.clip);
+    const a=t, b=a+c.sec;
     t=b+c.gap;
     [a,b,t].forEach(x=>cuts.add(+x.toFixed(4)));
     const mouth=c.rid && lyrParts(c.rid).find(p=>p.role==='mouth');
     if (c.rid && !mouth) missing++;
     if (mouth) for(let x=a+0.1;x<b-0.02 && cuts.size<=1200;x+=0.1) cuts.add(+x.toFixed(4));
     const words=c.say.trim().split(/\s+/).filter(Boolean);
-    return {c,a,b,clip,mouth,words:words.map((w,k)=>({t:w,A:a+k*c.sec/words.length,B:a+(k+1)*c.sec/words.length}))};
+    return {c,a,b,mouth,words:words.map((w,k)=>({t:w,A:a+k*c.sec/words.length,B:a+(k+1)*c.sec/words.length}))};
   });
   if (cuts.size>1200) return toast('Chia cảnh thoại nhỏ hơn trước khi dựng (tối đa 1.200 mốc mỗi lần)',4000);
+  histFlush();
+  if (prodLastTake(id)) {
+    await undo();
+    scene = sceneList().find(s=>S.frames[s.a].id===id);
+    if (!scene) return;
+  } else if (S.ser?.studio?.[id]?.directed) {
+    const proceed = await modal({title:'Cảnh đã được dựng',html:'<p>Không thể tự tách các chỉnh sửa khác khỏi lần dựng cũ. Dựng chồng có thể giữ lại góc máy và mốc thoại cũ. Bảng thoại đã được lưu.</p>',
+      buttons:[{label:'Giữ nguyên cảnh'},{label:'Dựng chồng',value:true}]});
+    if (!proceed) return;
+  }
   await ppSnapStep(async()=>{
     const addedFrames=await prodSplit(scene,[...cuts].sort((a,b)=>a-b)), T=frameStartTimes();
-    for (const {c,a,b,clip,mouth,words} of plan) {
+    for (const {c,a,b,mouth,words} of plan) {
+      const clip=voiceClips().find(x=>x.id && x.id===c.clip);
       if (clip) { clipSetStart(clip,'voice',base+a,T); clip.vol=(c.vol ?? 100)/100; if (mouth) clip.mouth=mouth.id; }
       const subs=clip && dlWords(T), face=dlFaces(c.rid)[c.mood], reaction=dlFaces(c.listener)[c.reaction || 'normal'];
       let first=true;
@@ -278,6 +298,9 @@ async function prodDirect(scene,rows) {
     }
     return {addedFrames};
   });
+  const last = undoStack[undoStack.length-1];
+  if (last?.multi?.[0]?.snap) last.dialogueScene = id;
+  prodUpdate(id,{directed:true});
   toast('Đã dựng '+rows.length+' câu'+(missing?' · '+missing+' câu thiếu mảnh miệng':'')+' · Có thể hoàn tác',4000);
 }
 
