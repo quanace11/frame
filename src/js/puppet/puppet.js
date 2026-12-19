@@ -189,7 +189,7 @@ function drawPuppet(ctx, pose, lip) {
   pose = stgTag(pose, lip);   // 🏟 sân khấu: bàn chân trên sàn, xa thì nhỏ (stage.js)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
-  const ldInfo = LD_INFO.get(M), order = ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
+  const ldInfo = LD_INFO.get(M), order = stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
   if (foc) { order.splice(order.indexOf(foc), 1); order.push(foc); }   // ✎ Vẽ lại mảnh: the part being redrawn on top, the others faded
   const faceHid = p => { if (p.role !== 'eyes' && p.role !== 'mouth') return false; const par = p.parent && byId[p.parent], q = par && pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return !!(a && a.hk); };   // 🧩 a head picture with its own face hides the loose eyes/mouth
   const shown = p => { const q = pose && pose[p.id]; return !((q && q.h) || faceHid(p) || !p.c || (off && off.has(p.id)) || (ppOnlyRoot && (ppCharOf(p) || p.id) !== ppOnlyRoot) || (lfSoloNow && !lfSoloNow.has(ppCharOf(p) || p.id))); };
@@ -208,12 +208,13 @@ function drawPuppet(ctx, pose, lip) {
     const le = ldInfo && ldInfo.end[p.id]; if (le) { ldDrawEnd(cx, le, im, plain); return; }   // 🧊 the hand keeps its shape (limb-depth.js)
     plain(cx);
   };
-  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set(), blDone = new Set();
+  const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set(), blDone = new Set(), sdDone = new Set();
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   for (const p of order) {
     if (!shown(p)) continue;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
+    if (!sdDone.has(rid)) { sdDone.add(rid); stgShadow(ctx, rid, M, pose, lip); }   // 🏟 bóng trên sàn (stage.js)
     if (lip && lip.nb && lip.nb[rid] && !nbDone.has(rid)) { nbDone.add(rid); const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid); nbDraw(ctx, rid, mine.map(x => x.id), pose, M, lip, cx => drawChar(cx, rid, mine)); }   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo], blM = blOf(byId[rid]);
     if (blM) {   // 🔀 Kiểu hoà trộn (blend.js): cả layer vẽ riêng rồi trộn với những gì bên dưới
@@ -246,7 +247,8 @@ function drawPuppet(ctx, pose, lip) {
 }
 function ppHit(pt, pose, skipLocked) {
   if (!S.pp) return null; const M = ppMats(pose), off = lyrOff('lh', skipLocked ? 'lk' : null);
-  for (const p of [...S.pp.parts].sort((a, b) => b.z - a.z)) {
+  const top = [...S.pp.parts].sort((a, b) => b.z - a.z), hits = STG_ON.get(M) ? stgOrder([...top].reverse(), M).reverse() : top;   // 🏟 gần máy chạm trước (stage.js)
+  for (const p of hits) {
     const q = pose && pose[p.id]; if ((q && q.h) || !p.c || (off && off.has(p.id)) || (LF.solo && !LF.solo.has(ppCharOf(p) || p.id))) continue;
     const im = ppImg(p, q), l = mApply(mInv(M[p.id]), pt.x, pt.y), x = Math.floor(l.x - im.x), y = Math.floor(l.y - im.y);
     if (x < 0 || y < 0 || x >= im.c.width || y >= im.c.height) continue;
