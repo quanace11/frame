@@ -1,11 +1,11 @@
-import os, subprocess, time, json, base64
+import os, subprocess, time
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 DIST = os.environ.get('FS_DIST') or os.path.join(ROOT, 'dist')
 OUT = os.path.join(HERE, 'out'); os.makedirs(OUT, exist_ok=True); os.chdir(OUT)
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9931'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3', '-m', 'http.server', '9718'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 
@@ -18,7 +18,7 @@ async def main():
         def check(name, ok):
             print(name, bool(ok))
             if not ok: errs.append('FAIL ' + name)
-        await pg.goto('http://localhost:9931/index.html'); await pg.wait_for_timeout(900)
+        await pg.goto('http://localhost:9718/index.html'); await pg.wait_for_timeout(900)
         await pg.click('.dlg .btns >> text=Bắt đầu vẽ'); await pg.wait_for_timeout(250)
 
         # Existing kitParts shape remains the compatibility baseline for the old footballer preset.
@@ -27,67 +27,48 @@ async def main():
           return { n: ps.length, roles: ps.map(p => p.role).sort(), unique: new Set(ps.map(p => p.id)).size === ps.length,
             joints: ps.every(p => p.role === 'torso' || p.parent) };
         })()""")
-        wanted = ['armL','armR','foreL','foreR','head','legL','legR','shinL','shinR','torso'].sort()
-        check('legacy footballer preset keeps all 10 articulated pieces', baseline['n'] == 10 and baseline['roles'] == wanted)
-        check('legacy preset has unique part IDs and connected child joints', baseline['unique'] and baseline['joints'])
-
-        await pg.evaluate('kitDialog()')
-        await pg.wait_for_selector('.dlg [data-kf="blue"]')
-        await pg.click('.dlg [data-kf="blue"]')
-        check('blue fighter is selectable in the sample-character dialog', await pg.locator('.dlg [data-kf="blue"].on').count() == 1)
-        await pg.click('.dlg [data-kf="red"]')
-        check('red fighter is selectable in the same dialog', await pg.locator('.dlg [data-kf="red"].on').count() == 1)
-        await pg.click('.dlg .btns >> text=Huỷ')
-
-        await pg.evaluate("""(async () => {
-          await kitAdd({ ...kitOpt, c: 0, body: undefined, trim: undefined, collar: undefined, num: 10 });
-          await kitAdd({ ...kitOpt, c: 1, body: undefined, trim: undefined, collar: undefined, num: 9 });
-        })()""")
-        added = await pg.evaluate("""(() => {
-          const ps = S.pp.parts, roots = ps.filter(p => !p.parent), ids = ps.map(p => p.id);
-          const roles = roots.map(root => ps.filter(p => ppCharOf(p) === root.id).map(p => p.role).sort());
-          const colors = roots.map(root => (ps.find(p => p.id === root.id) || {}).kit?.o?.c);
-          const matrices = ppMats(ppPoseFor(curFrame()));
-          return { count: ps.length, roots: roots.length, unique: new Set(ids).size === ids.length,
-            roles, colors, allMatrices: ps.every(p => matrices[p.id] && matrices[p.id].length === 6) };
-        })()""")
-        check('two fighters added as separate characters', added['count'] == 20 and added['roots'] == 2 and added['unique'] and added['colors'] == [0, 1])
-        check('each fighter has head, torso, both arms/forearms and both legs/shins',
-              len(added['roles']) == 2 and all(r == wanted for r in added['roles']))
-        check('all pieces receive valid puppet transforms for posing', added['allMatrices'])
-
-        # Capture the real ZIP blob produced by the app, then import it back into a clean page state.
-        await pg.evaluate("""(() => {
-          window._makeZip = makeZip;
-          makeZip = files => {
-            window._zipD1 = window._makeZip(files);
-            window._timingD1 = JSON.parse(new TextDecoder().decode(files.find(f => f.name === 'timing.json').data));
-            return window._zipD1;
-          };
-          exportZip();
-        })()""")
-        await pg.wait_for_selector('.dlg:has-text("Xuất xong")', timeout=20000)
-        zipMeta = await pg.evaluate("""(() => ({
-          count: window._timingD1.puppet.parts.length,
-          ids: window._timingD1.puppet.parts.map(p => p.id),
-          roles: window._timingD1.puppet.parts.map(p => p.role).sort()
-        }))()""")
-        check('ZIP contains all puppet pieces and metadata', zipMeta['count'] == 20 and len(zipMeta['ids']) == 20)
-        await pg.click('.dlg .btns >> text=Đóng'); await pg.wait_for_timeout(150)
-        await pg.evaluate("""(async () => {
-          await importZip(new File([window._zipD1], 'd1.zip', { type: 'application/zip' }));
-        })()""")
-        await pg.wait_for_timeout(1800)
-        restored = await pg.evaluate("""(() => {
-          const ps = S.pp.parts, roots = ps.filter(p => !p.parent);
-          return { count: ps.length, roots: roots.length, unique: new Set(ps.map(p => p.id)).size === ps.length,
-            roles: roots.map(root => ps.filter(p => ppCharOf(p) === root.id).map(p => p.role).sort()) };
-        })()""")
-        check('ZIP reopen restores both complete fighters and their separate IDs',
-              restored['count'] == 20 and restored['roots'] == 2 and restored['unique'] and
-              len(restored['roles']) == 2 and all(r == wanted for r in restored['roles']))
-        print('ERR', errs)
+        wanted = sorted(['armL','armR','foreL','foreR','head','legL','legR','shinL','shinR','torso'])
+        check('legacy footballer roles and joints', baseline['n'] == 10 and baseline['roles'] == wanted and baseline['unique'] and baseline['joints'])
+        pg.set_default_timeout(7000)
+        for i, color in enumerate(['red', 'blue']):
+            await pg.evaluate('kitDialog()')
+            await pg.wait_for_selector('[data-kf="player"].on')
+            await pg.click('[data-kf="blue"]')
+            await pg.click('[data-kc="0"]')
+            await pg.wait_for_selector('[data-kf="red"].on')
+            await pg.click(f'[data-kf="{color}"]')
+            await pg.wait_for_selector(f'[data-kc="{i}"].on')
+            await pg.locator('#kitPrev').screenshot(path=f'fighter-{color}.png')
+            await pg.click('.dlg .btns >> text=Thêm võ sĩ')
+            await pg.wait_for_function('n => S.pp?.parts.length === n', arg=10*(i+1))
+        meta = """()=>{
+          const parts=S.pp.parts, roots=parts.filter(p=>!p.parent), M=ppMats(ppPoseFor(curFrame()));
+          return {ids:parts.map(p=>p.id).sort(),roles:roots.map(r=>lyrParts(r.id).map(p=>p.role).sort()),
+            colors:roots.map(r=>r.kit.o.fighter && r.kit.o.c),
+            ready:parts.every(p=>p.c && M[p.id]?.length===6 && M[p.id].every(Number.isFinite))};
+        }"""
+        before=await pg.evaluate(meta)
+        check('two distinct rigs and valid transforms',before['roles']==[wanted,wanted] and
+              len(set(before['ids']))==20 and before['ready'] and before['colors']==[0,1])
+        check('punch and kick use independent rigs', await pg.evaluate("""async()=>{
+          const [a,b]=ppRoots();
+          const n=await fcApply({a:a.id,b:b.id,beats:[{atk:'punch',re:'block'},{by:'b',atk:'kick',re:'hit'}],fx:true});
+          return n>0 && S.audio.sfx.length===2 && [a,b].every(r=>S.frames.slice(1).some(f=>
+            lyrParts(r.id).some(p=>Math.abs(f.pp?.[p.id]?.r||0)>1)));
+        }"""))
+        await pg.evaluate('undo()')
+        await pg.evaluate("""()=>{
+          const make=makeZip;
+          makeZip=files=>(window._zipD1=make(files));
+          window._old=curProjId;
+          void exportZip();
+        }""")
+        await pg.wait_for_selector('.dlg:has-text("Xuất xong")',timeout=20000)
+        await pg.click('.dlg .btns >> text=Đóng')
+        await pg.evaluate('importZip(window._zipD1)')
+        check('new project from ZIP, same IDs, colors, roles and transforms',
+              await pg.evaluate('curProjId!==window._old') and await pg.evaluate(meta)==before)
+        print('ERR',errs)
         await b.close()
         if errs: raise AssertionError('; '.join(errs))
 asyncio.run(main())
-srv.kill()
