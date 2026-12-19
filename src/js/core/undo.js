@@ -77,6 +77,7 @@ async function applyHistory(from, to, key) {
   let e;
   while ((e = from.pop())) { if (entryAlive(e)) break; undoBytes -= e.bytes; }
   if (!e) { toast(key === 'before' ? 'Không còn gì để hoàn tác' : 'Không còn gì để làm lại'); updUndoBtns(); return; }
+  if (playing) stopPlay(); else cancelPlayBuild();
   const o = await applyEntry(e, key);
   to.push(e); histRebase();
   if (o && o.kind === 'char' && o !== curFrame()) await selectFrame(S.frames.indexOf(o));
