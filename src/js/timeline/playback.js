@@ -42,6 +42,7 @@ async function buildPlayCache(range = playing ? playRange : null) {
   if (range && !playing) freePlayCache();
   const ph = playCacheSize(b - a + 1), k = ph / H, pw = Math.max(1, Math.round(W * k));
   for (let i = a; i <= b; i++) {
+    if (i >= S.frames.length) break; // frame bị xoá (vd. hoàn tác) trong lúc đang dựng cache
     const f = S.frames[i], bg = bgOf(f);
     const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '') + ':q' + pqLv();
     if (f.play && f.playKey === key) continue;
