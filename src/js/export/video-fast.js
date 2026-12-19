@@ -62,7 +62,10 @@ function mp4Mux({ w, h, fps, vDesc, vSamples, audio }) {
     }
     const stts = []; let run = null;
     for (const s of A.samples) { if (run && run[1] === s.dur) run[0]++; else stts.push(run = [1, s.dur]); }
-    atrak = box('trak', tkhd(2, Math.round(aDur / A.sr * 1000), 0x100, 0, 0), box('mdia', mdhd(A.sr, aDur), hdlr('soun', 'SoundHandler'),
+    // Signal the presentation window without dropping the final padded audio packet.
+    const audioMs = Math.min(movDur, Math.round(aDur / A.sr * 1000));
+    const edit = box('edts', fbox('elst', 0, 0, u32(1), u32(audioMs), u32(0), u16(1), u16(0)));
+    atrak = box('trak', tkhd(2, audioMs, 0x100, 0, 0), edit, box('mdia', mdhd(A.sr, aDur), hdlr('soun', 'SoundHandler'),
       box('minf', fbox('smhd', 0, 0, u16(0), u16(0)), dinf,
         box('stbl', fbox('stsd', 0, 0, u32(1), sd), fbox('stts', 0, 0, u32(stts.length), stts.flatMap(r => [...u32(r[0]), ...u32(r[1])])), stsc, stsz(A.samples), stco('a')))));
   }

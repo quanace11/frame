@@ -101,10 +101,11 @@ async def main():
           await createProject(320,180,'Two shots');
           S.frames[0].dur=500;
           await ksBuild([{name:'Second',sec:0.5,shot:'wide'}],'end');
+          S.audio={sfx:S.frames.map(f=>({id:newId(),frameId:f.id,kind:'punch',vol:0.5}))};
           const id=curProjId;
           const done=await vqScenes({quiet:true});
           return done?.length===2 && await vqJoin(id,vqScenesNow(),done) &&
-            id!==curProjId && vtList().length===2 && Math.abs(vtEnd()-1)<0.3;
+            id!==curProjId && vtList().length===2 && Math.abs(vtEnd()-1)<0.001;
         }"""),"two scenes exported and assembled as new project")
         await b.close()
         print('ERR',errs)

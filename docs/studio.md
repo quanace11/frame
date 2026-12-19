@@ -40,3 +40,4 @@ Tớ đang cầm vé của hôm qua.
 - Biên đạo chiến đấu căn đầu mảnh đã chọn tại thời điểm va chạm, có tùy chọn kéo dài frame va chạm. Chuỗi lưu trên thiết bị gồm thứ tự đòn và phản ứng. Có thể sửa tư thế sau khi áp dụng.
 - Dự án ở trong trình duyệt trên từng địa chỉ web. Dùng **Lưu ra ZIP** để sao lưu và chuyển giữa các địa chỉ. Nhập ZIP mở thành dự án riêng. Khi lưu lỗi, ở lại bài đang mở và xuất bản sao ZIP nếu thiết bị còn đủ bộ nhớ.
 - Chạy thử phim 10 phút sau khi build bằng `CHROME=/usr/bin/chromium python3 tests/bench_studio.py`. Bài thử dùng 600 frame giữ hình, 320×180, 24 fps, chữ thay đổi mỗi giây, không âm thanh. Cần trình duyệt có WebCodecs H.264.
+- Thêm `--720p` để thử lịch 8 cảnh dài 440 giây ở 1280×720, 24 fps với nhân vật mẫu, góc máy và hiệu ứng âm thanh.

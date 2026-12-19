@@ -105,6 +105,7 @@ async function vqJoin(pid, list, done) {
   const pm = progress('Đang ghép cảnh…');
   try {
     const srcs = [], clips = [], [w,h] = vxResSize(...xrOut());
+    const T = frameStartTimes();
     for (const scene of list) {
       const d = done.find(x=>x.id === scene.id && x.sig === scene.sig);
       const blob = d && await idbGet(vqKey(pid)+':'+d.id);
@@ -118,7 +119,8 @@ async function vqJoin(pid, list, done) {
         if (!Number.isFinite(dur) || dur<=0) throw new Error('Không đọc được độ dài '+scene.name);
         const id = newId();
         srcs.push({id, name:scene.name, type:blob.type, buf:await blob.arrayBuffer(), dur, w:video.videoWidth, h:video.videoHeight});
-        clips.push({id:newId(),s:id,off:0,len:dur,fit:'contain'});
+        // A recorder or codec may pad the end. Do not accumulate that delay between scenes.
+        clips.push({id:newId(),s:id,off:0,len:Math.min(dur,T[scene.b+1]-T[scene.a]),fit:'contain'});
       } finally { video?.remove(); URL.revokeObjectURL(url); }
     }
     if (!await createProject(w,h,S.projName+' · Bản ghép')) return false;
