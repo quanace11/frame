@@ -14,8 +14,8 @@
     return ok?{ok:true,message:'Đã đặt camera '+p.label+'.'}:{ok:false,message:'Không đặt được camera.'};
   }
   function impactPreview(kind,offsetMs,strength) {
-    if(!window.S||!S.frames||!S.frames[S.cur])return {ok:false,message:'Không có frame đang chọn.'};
-    if(!window.SFX||!SFX[kind])return {ok:false,message:'Loại tiếng động không hỗ trợ.'};
+    if(typeof S==='undefined'||!S.frames||!S.frames[S.cur])return {ok:false,message:'Không có frame đang chọn.'};
+    if(typeof SFX==='undefined'||!SFX[kind])return {ok:false,message:'Loại tiếng động không hỗ trợ.'};
     if(!Number.isInteger(offsetMs)||offsetMs<0||offsetMs>30000)return {ok:false,message:'Mốc tiếng phải từ 0 đến 30000 ms.'};
     if(!finite(strength)||strength<0||strength>1)return {ok:false,message:'Cường độ phải từ 0 đến 1.'};
     const f=S.frames[S.cur],duration=Math.max(1,Math.round((Number(f.dur)||0.1)*1000));
@@ -52,7 +52,7 @@
     const html='<p>Chọn cỡ cảnh có sẵn hoặc đặt tiếng va chạm đồng bộ với rung camera. Mốc được tính từ đầu frame đang chọn.</p>'+
       '<label class="set-row">Cỡ cảnh <select id="frameShotKind" class="chip small">'+Object.entries(SHOTS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select></label>'+
       '<button class="btn" id="frameShotApply">Đặt camera</button><hr>'+
-      '<label class="set-row">Tiếng động <select id="frameImpactKind" class="chip small">'+['bonk','splat','zip','gong'].filter(k=>window.SFX&&SFX[k]).map(k=>'<option value="'+k+'">'+SFX[k].label+'</option>').join('')+'</select></label>'+
+      '<label class="set-row">Tiếng động <select id="frameImpactKind" class="chip small">'+['bonk','splat','zip','gong'].filter(k=>typeof SFX!=='undefined'&&SFX[k]).map(k=>'<option value="'+k+'">'+SFX[k].label+'</option>').join('')+'</select></label>'+
       '<label class="set-row">Mốc (ms) <input id="frameImpactMs" type="number" min="0" max="30000" step="10" value="200"></label>'+
       '<label class="set-row">Cường độ <input id="frameImpactStrength" type="number" min="0" max="1" step="0.05" value="0.65"></label>'+
       '<button class="btn primary" id="frameImpactApply">Đặt tiếng + rung</button>'+
