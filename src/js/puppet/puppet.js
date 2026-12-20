@@ -191,7 +191,7 @@ function drawPuppet(ctx, pose, lip) {
   pose = stgTag(pose, lip);   // 🏟 sân khấu: bàn chân trên sàn, xa thì nhỏ (stage.js)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
-  const ldInfo = LD_INFO.get(M), order = stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
+  const ldInfo = LD_INFO.get(M), order = kcBackOrder(stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), pose), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
   if (foc) { order.splice(order.indexOf(foc), 1); order.push(foc); }   // ✎ Vẽ lại mảnh: the part being redrawn on top, the others faded
   const faceHid = p => { if (p.role !== 'eyes' && p.role !== 'mouth') return false; const par = p.parent && byId[p.parent], q = par && pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return !!(a && a.hk); };   // 🧩 a head picture with its own face hides the loose eyes/mouth
   const shown = p => { const q = pose && pose[p.id]; return !((q && q.h) || faceHid(p) || !p.c || (off && off.has(p.id)) || (ppOnlyRoot && (ppCharOf(p) || p.id) !== ppOnlyRoot) || (lfSoloNow && !lfSoloNow.has(ppCharOf(p) || p.id))); };
@@ -200,6 +200,7 @@ function drawPuppet(ctx, pose, lip) {
     let q = pose && pose[p.id]; let im = csImg(p, ppImg(p, q));   // 🎨 màu dùng chung (char-styles.js)
     if (p.sk && dynHas(p)) { if (dyn === undefined) dyn = dynWhen(pose0); const o = dyn && dynOffsets(p, dyn, q); if (o) q = { ...(q || {}), b: { ...((q && q.b) || {}), ...o } }; } if (lip && lip.jg && !ppPgRigid(p)) im = jgWarp(p, im, lip.jg, lip) || im;   // 🫨 Rung 1 chỗ
     if (foc) cx.globalAlpha = p === foc ? 1 : 0.35;
+    if (!p.parent && p.wt) wtDraw(cx, p, M, pose0, pose, lip);   // ⚔ vệt gậy / kiếm phía sau đạo cụ (weapon-trail.js)
     if (p.mt) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
     if (p.dv) { csDrawDv(p, () => dwDrawPart(cx, p, M[p.id], q)); return; }   // ✏️ drawn in the workshop: vector lines bent by its bones
     if (p.sk && skUse(p, q) && skDrawPiece(cx, p, im, M[p.id], q)) return;   // 🦴 Xương mềm: one picture bent by its bones
@@ -629,7 +630,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null, wt: p.wt || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -995,6 +996,7 @@ function ppLerpPose(A, B, t) {
     if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
+    if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
