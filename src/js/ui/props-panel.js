@@ -60,7 +60,7 @@ function propsFor(s) {
     if (root) rows.push(...ceRows(s, keyOf));
     if (root) rows.push(...nbRows(s));   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
-    if (root) rows.push(...prRows(s));   // 🤲 Cầm đạo cụ (props.js)
+    if (root) rows.push(...prRows(s), ...lqRows(s));   // 🤲 Cầm đạo cụ (props.js), 🎋 gậy lưng ↔ tay (leap-staff.js)
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
     if (root) rows.push(...zdRows(s));   // 🎥 Gần ↔ Xa (z-depth.js)

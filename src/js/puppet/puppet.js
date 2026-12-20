@@ -629,7 +629,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, hs: p.hs || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -887,7 +887,7 @@ function ppStart(p, base) {
   if (skMode) { skStart(p, base, f); return; }
   if (ppCutMode || ppPatchMode) { lasso = [p]; action = { ...base, kind: ppPatchMode ? 'pppatch' : 'ppcut' }; return; }
   if (ppJEOn() && !ppPaint && jlStart(p, base, f)) return;   // 📐 a handle of the limit arc (joint-limits.js)
-  if (tgPickAt(p, f)) return;   // 🎯 choosing what to follow
+  if (tgPickAt(p, f)) return; if (lqPickAt(p)) return;   // 🎯 choosing what to follow
   if ((ppPaint || ppJEOn()) && ppPrevStart(p, base, f)) return;
   if (ppPaint) { ppPaintStart(p, base, f); return; }
   if (ppJEOn()) { ppJEStart(p, base, f); return; }
@@ -995,6 +995,7 @@ function ppLerpPose(A, B, t) {
     if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
+    if (a.hd || b.hd) out[id].hd = t < 1 ? a.hd : b.hd;   // 🎋 holder slot (leap-staff.js) held until the next keyframe
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
@@ -1174,7 +1175,7 @@ function renderPP(c, f, px) {
   }
   if (S.tool !== 'puppet' || !S.pp) return;
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
-  tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
+  tgDraw(c, f, px); lqPickDraw(c, f, px);   // 🎯 dotted line piece → what it follows; 🕊 take-off point
   if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (CW.pick) { cwPickDraw(c, px); return; }   // 🏟 Đám đông
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }

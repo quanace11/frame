@@ -47,6 +47,8 @@ function stgApply(M, tag, pose) {
     const r = ppPart(rid); if (!r || r.parent) continue;
     const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
     for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) M[p.id] = mMul(g.G, M[p.id]);
+    // 🎋 / 🎯 đồ đang cầm hoặc đeo (leap-staff.js, attach.js) đi + co cùng người cầm
+    for (const hid of lqHeldBy(rid, pose, tag)) for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === hid && M[p.id]) M[p.id] = mMul(g.G, M[p.id]);
     done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: tag });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
   }
   if (done.size) STG_ON.set(M, done);

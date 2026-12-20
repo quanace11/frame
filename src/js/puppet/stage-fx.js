@@ -32,6 +32,7 @@ function sxEvents() {
       out.push({ k: 'land', t: T[i], x: ft.x, y: ft.y, s: stgInv(st, ft.x, ft.y).s, seed: sxHash(rid + b.id), scene: sxSceneOf(i), id: rid, v: clamp(h0 / Math.max(1, st.ry - st.hy) * 3, 0.4, 1) });
     }
   }
+  out.push(...lqLandEvents());   // 🕊 khinh công đáp xuống khi không có sân khấu (leap-staff.js)
   // 🎋 gãy trúc
   for (const p of S.pp.parts) {
     if (!p.brk || !p.ob || p.lh) continue; const t0 = bkStart(p); if (t0 == null) continue;

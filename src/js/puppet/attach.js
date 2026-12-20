@@ -20,29 +20,31 @@ function tgUnder(id, anc) {   // is part `id` the same as or hung (at any depth)
 // end of ppMats: move / turn constrained pieces (targets first; a few passes settle chains, cycles are refused at link time)
 function tgApply(M, pose) {
   const parts = S.pp.parts; let list = null;
-  for (const p of parts) if (p.tg && tgOn(p, pose)) (list = list || []).push(p);
+  // 🎋 chỗ giữ theo frame (leap-staff.js `p.hs` + `hd`) đứng trước 🎯 gắn theo
+  const tgOf = p => { const sl = lqSlot(p, pose); return sl ? { tg: { id: sl.id, k: 'both', rel: sl.rel }, tid: sl.id, sl: 1 } : { tg: p.tg, tid: pose?.[p.id]?.viewTarget || p.tg.id }; };
+  for (const p of parts) if ((p.hs && lqSlot(p, pose)) || (p.tg && tgOn(p, pose))) (list = list || []).push(p);
   if (!list) return;
   const done = new Set();
   for (let pass = 0; pass < 3 && done.size < list.length; pass++) for (const p of list) {
     if (done.has(p.id)) continue;
-    const tid = pose?.[p.id]?.viewTarget || p.tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
+    const { tg, tid, sl } = tgOf(p); if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
     const Mt = M[tid], Mp = M[p.id]; if (!Mt || !Mp) { done.add(p.id); continue; }
     let A = null;
-    if (p.tg.k === 'both' || p.tg.k === 'pos') {
-      let rel = p.tg.rel;
-      if (tid !== p.tg.id) {
-        const src = ppPart(p.tg.id), dest = ppPart(tid);
+    if (tg.k === 'both' || tg.k === 'pos') {
+      let rel = tg.rel;
+      if (!sl && tid !== tg.id) {
+        const src = ppPart(tg.id), dest = ppPart(tid);
         if (src && dest) {
           const a = src.c ? ppTipOf(src) : {x:src.px,y:src.py}, b = dest.c ? ppTipOf(dest) : {x:dest.px,y:dest.py};
           rel = mMul(mT(b.x-a.x,b.y-a.y),rel);
         }
       }
       const want = mMul(Mt, rel);
-      if (p.tg.k === 'both') A = mMul(want, mInv(Mp));
+      if (tg.k === 'both') A = mMul(want, mInv(Mp));
       else { const T = mApply(want, p.px, p.py), W = mApply(Mp, p.px, p.py); A = mT(T.x - W.x, T.y - W.y); }
     } else {
       const t = ppPart(tid), G = mApply(Mt, tgCenter(t).x, tgCenter(t).y), W = mApply(Mp, p.px, p.py), tip = p.tip || ppTipOf(p), E = mApply(Mp, tip.x, tip.y);
-      const d = Math.atan2(G.y - W.y, G.x - W.x) + (p.tg.a0 || 0) - Math.atan2(E.y - W.y, E.x - W.x);
+      const d = Math.atan2(G.y - W.y, G.x - W.x) + (tg.a0 || 0) - Math.atan2(E.y - W.y, E.x - W.x);
       A = mMul(mMul(mT(W.x, W.y), mR(d)), mT(-W.x, -W.y));
     }
     for (const q of parts) if (tgUnder(q.id, p.id) && M[q.id]) M[q.id] = mMul(A, M[q.id]);

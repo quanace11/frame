@@ -227,7 +227,7 @@ function fingerActs(e) {
     return false;
   }
   if (S.tool === 'puppet' && S.pp && !rig && !motion) {
-    if (ppPathMode || ppWalkPick || jgMode) return true;
+    if (ppPathMode || ppWalkPick || jgMode || lqPick) return true;
     if (bwMode) return bwHitPin(p, f) || !!ppHit(p, ppPoseFor(f));
     if (skMode) return true;   // 🦴 Xương mềm: a finger poses / places bones
     if ((ppPaint || ppJEOn()) && ppPrevHit(p, f)) return true;
