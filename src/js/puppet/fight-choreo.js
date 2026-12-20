@@ -75,24 +75,143 @@ function fcCamera(frames, a, b, impacts, restore) {
   if (restore && frames.length) frames[frames.length-1].cam = {...restore,tr:'cut'};
 }
 
-// Use an explicit weapon / hand tip when provided. Ease into the contact and out again.
-function fcContact(block, hit, att, def, beat, mir, parts, lo, hi) {
-  const tip = (id,roles) => {
-    const group=lyrParts(id), manual=group.find(p=>p.id===parts?.[id]);
-    const p=manual || roles.map(k=>group.find(q=>q.role===k)).find(Boolean);
-    if (!p?.c) return null;
-    const pos=p.role==='torso' && !manual ? tgCenter(p) : ppTipOf(p);
-    return mApply(ppMats(ppPoseFor0(block[hit]))[p.id],pos.x,pos.y);
+/* ===== A1 · Khoá chân khi căn điểm chạm =====
+   Trước đây "Căn điểm chạm" dời cả gốc người ra đòn về phía đối thủ trong từng frame, nên hai bàn chân trượt theo (đo ở
+   1280×720: 94 / 299 / 606 px với khoảng cách 16 / 32 / 56% bề ngang). Giờ:
+   - Với tới được: chỉ tay (cẳng tay + tay trên) với tới bằng IK, gốc và hai chân đứng yên (pha trụ).
+   - Xa quá tầm tay: người ra đòn BƯỚC TỚI trước khi đánh (bước trượt: chân trước bước, chân sau theo; mỗi lần 1 chân,
+     chân kia đứng yên bằng IK chân), đánh ở chỗ mới, rồi bước về chỗ cũ. Các frame bước là pha bước chủ động, có ghi lại.
+   - Thiếu đùi / ống chân thì báo đúng vai trò thiếu và không sửa gì.
+   Kết quả lần dựng cuối ở FC_OUT (chỉ trong bộ nhớ): steps = pha bước từng bàn chân, events = mốc đòn theo mẫu sự kiện
+   của docs/2.5d-chia-viec.md (version 1) cho B và D: swing / hit / block / dodge, điểm neo tip, điểm chạm x, y. */
+const FC_LEGS = ['legL', 'shinL', 'legR', 'shinR'];
+let FC_OUT = { steps: [], events: [] };
+const FC_POW = { block: 0.6, dodge: 0.3, hit: 0.8, fall: 1 };
+function fcLegMissing(rid) { const g = lyrParts(rid); return FC_LEGS.filter(r => !g.some(p => p.role === r)); }
+const fcWorld = (f, p, pt) => mApply(ppMats(ppPoseFor0(f))[p.id], pt.x, pt.y);
+const fcRole = (rid, r) => lyrParts(rid).find(p => p.role === r);
+function fcFeet(f, rid) { const o = {}; for (const sd of ['L', 'R']) { const p = fcRole(rid, 'shin' + sd); if (p) o[sd] = fcWorld(f, p, ppTipOf(p)); } return o; }
+function fcLegLen(f, rid, sd) {
+  const up = fcRole(rid, 'leg' + sd), lo = fcRole(rid, 'shin' + sd); if (!up || !lo) return 0;
+  const a = fcWorld(f, up, { x: up.px, y: up.py }), b = fcWorld(f, lo, { x: lo.px, y: lo.py }), c = fcWorld(f, lo, ppTipOf(lo));
+  return Math.hypot(b.x - a.x, b.y - a.y) + Math.hypot(c.x - b.x, c.y - b.y);
+}
+// dời cả người (gốc) sao cho trên màn hình đi đúng (ux, uy), kể cả khi có sân khấu / độ sâu
+function fcShift(f, rid, ux, uy) {
+  const r = ppPart(rid), q = ppQ(f, rid), at = () => fcWorld(f, r, { x: r.px, y: r.py });
+  for (let k = 0, p0 = at(), want = { x: p0.x + ux, y: p0.y + uy }; k < 3; k++) {
+    const p = at(), ex = want.x - p.x, ey = want.y - p.y; if (Math.abs(ex) < 0.05 && Math.abs(ey) < 0.05) break;
+    q.dx = (q.dx || 0) + ex; q.dy = (q.dy || 0) + ey;
+  }
+}
+// IK 2 xương có kiểm tra phía gập: giữ phía cũ, chân thẳng thì gối gập về phía mặt (face = ±1)
+function fcIK(f, lo, T, face) {
+  const up = ppPart(lo.parent), cr = () => { const a = fcWorld(f, up, { x: up.px, y: up.py }), b = fcWorld(f, lo, { x: lo.px, y: lo.py }), c = fcWorld(f, lo, ppTipOf(lo)); return { v: (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x), L: Math.hypot(c.x - a.x, c.y - a.y) }; };
+  const c0 = cr(), want = Math.abs(c0.v) > 0.02 * c0.L * c0.L ? Math.sign(c0.v) : face, qu = ppQ(f, up.id), ql = ppQ(f, lo.id), save = [qu.r, ql.r];
+  for (let k = 0; k < 4; k++) ppIKDrag(lo, T, f);
+  const c1 = cr();
+  if (Math.sign(c1.v) !== want && Math.abs(c1.v) > 0.02 * c1.L * c1.L) { qu.r = save[0]; ql.r = save[1]; for (let k = 0; k < 4; k++) ppIKDrag(lo, T, f, !k); }
+}
+/* Sân khấu (stage.js) co cả người quanh bàn chân thấp nhất A với tỉ lệ k theo độ xa: màn hình = A + k·(điểm − A). Nên chân
+   được khoá TRƯỚC khi chiếu (không có phép co, IK không vòng lặp theo điểm co): bàn chân đặt ở T trên màn hình ⇔ trước khi
+   chiếu ở A + (T − A) / k, A = bàn chân thấp nhất (bằng nhau thì theo thứ tự mảnh như stgFoot). Không có sân khấu: k = 1. */
+function fcNoStg(f, fn) { const lip = f.lip; if (!(lip && lip.stg)) return fn(); f.lip = { ...lip }; delete f.lip.stg; try { return fn(); } finally { f.lip = lip; } }
+function fcPre(f, rid, T) {
+  const st = stgHas(f, rid) && stgOk(stgOf(f)) ? stgOf(f) : null, ks = Object.keys(T).filter(sd => T[sd]);
+  if (!st || !ks.length) return { T, map: P => P };
+  const ord = sd => S.pp.parts.findIndex(p => p.role === 'shin' + sd && (ppCharOf(p) || p.id) === rid);
+  const an = ks.sort((u, v) => (T[v].y - T[u].y) || (ord(u) - ord(v)))[0], A = T[an], k = stgInv(st, A.x, A.y).s;
+  const map = P => ({ x: A.x + (P.x - A.x) / k, y: A.y + (P.y - A.y) / k });
+  // chân kia đứng cùng mặt sàn thì đặt cao hơn 0,02 px: stgFoot luôn chọn đúng bàn chân A làm tâm co (không lật qua lật lại vì sai số)
+  return { T: Object.fromEntries(ks.map(sd => { const P = map(T[sd]); if (sd !== an && P.y > A.y - 0.02) P.y = A.y - 0.02; return [sd, P]; })), map };
+}
+// bước trượt: từ chỗ đứng của tpl tới chỗ đứng của frame `end` (bàn chân + gốc trên màn hình), mỗi lần 1 bàn chân
+// (2 frame: nhấc giữa chừng + đặt xuống, chân kia đứng yên), dáng người giữ như tpl; fix = chỗ đặt riêng cho 1 bàn chân
+function fcSteps(tpl, end, rid, face, dur, side, fix) {
+  const r = ppPart(rid), piv = { x: r.px, y: r.py }, F0 = fcFeet(tpl, rid), F1 = { ...fcFeet(end, rid), ...(fix || {}) }, R0 = fcWorld(tpl, r, piv), R1 = fcWorld(end, r, piv);
+  const Lg = fcNoStg(tpl, () => Math.min(fcLegLen(tpl, rid, 'L'), fcLegLen(tpl, rid, 'R'))), Ls = Math.min(fcLegLen(tpl, rid, 'L'), fcLegLen(tpl, rid, 'R'));
+  if (!F0.L || !F0.R || !F1.L || !F1.R || Ls < 4) return { frames: [], steps: [] };
+  const D = { L: { x: F1.L.x - F0.L.x, y: F1.L.y - F0.L.y }, R: { x: F1.R.x - F0.R.x, y: F1.R.y - F0.R.y } }, far = Math.max(Math.abs(D.L.x), Math.abs(D.R.x));
+  if (far < 0.5) return { frames: [], steps: [] };
+  const dir = Math.sign(D.L.x + D.R.x) || 1, n = Math.max(1, Math.ceil(far / (1.1 * Ls))), lift = 0.18 * Ls;
+  const lead = F0.L.x * dir >= F0.R.x * dir ? 'L' : 'R', rear = lead === 'L' ? 'R' : 'L', F = { L: { ...F0.L }, R: { ...F0.R } };
+  const frames = [], steps = []; let u = 0;
+  const make = (t, Ts) => {
+    const g = prodHold(tpl); g.pp = ppClone(tpl.pp || {}); g.dur = dur; ppLayerSetKey(g, rid, true);
+    const pre = fcPre(g, rid, Ts), Rt = pre.map({ x: R0.x + (R1.x - R0.x) * t, y: R0.y + (R1.y - R0.y) * t });
+    fcNoStg(g, () => {
+      const q = ppQ(g, rid), now = fcWorld(g, r, piv); q.dx = (q.dx || 0) + Rt.x - now.x; q.dy = (q.dy || 0) + Rt.y - now.y;
+      // hông hạ xuống vừa đủ để cả 2 chân với tới chỗ đặt (chân không bao giờ phải duỗi quá 97%)
+      let drop = 0;
+      for (const sd of ['L', 'R']) { const h = fcRole(rid, 'leg' + sd), H0 = fcWorld(g, h, { x: h.px, y: h.py }), T = pre.T[sd], dx = T.x - H0.x, R = 0.97 * Lg; drop = Math.max(drop, (T.y - H0.y) - Math.sqrt(Math.max(0, R * R - dx * dx))); }
+      if (drop > 0) q.dy += drop;
+      for (let k = 0; k < 2; k++) for (const sd of ['L', 'R']) fcIK(g, fcRole(rid, 'shin' + sd), pre.T[sd], face);
+    });
+    g.ver = (g.ver || 0) + 1; frames.push(g); return g;
   };
-  const side=mir[att]?'L':'R', guard=mir[def]?'R':'L';
-  const a=tip(att,/kick/.test(beat.atk)?['shin'+side,'leg'+side]:['fore'+side,'arm'+side]);
-  const b=tip(def,beat.re==='block'?['fore'+guard,'arm'+guard,'torso']:['torso','head']);
-  if (!a || !b) return;
-  block.forEach((f,i)=>{
-    if (i<=lo || i>=hi) return;
-    const k=i<=hit?(i-lo)/(hit-lo):(hi-i)/(hi-hit);
-    const q=ppQ(f,att);
-    q.dx=(q.dx||0)+(b.x-a.x)*k; q.dy=(q.dy||0)+(b.y-a.y)*k;
+  for (let k = 0; k < n; k++) for (const mv of [lead, rear]) {
+    const still = mv === lead ? rear : lead, st = { x: D[mv].x / n, y: D[mv].y / n };
+    const a = make(u + 1 / (4 * n), { [still]: { ...F[still] }, [mv]: { x: F[mv].x + st.x / 2, y: F[mv].y + st.y / 2 - lift } });
+    F[mv] = { x: F[mv].x + st.x, y: F[mv].y + st.y }; u += 1 / (2 * n);
+    if (k === n - 1) F[mv] = { ...F1[mv] };
+    const b = make(u, { [still]: { ...F[still] }, [mv]: { ...F[mv] } });
+    steps.push({ actor: rid, foot: mv, from: a.id, to: b.id, dx: st.x, side });
+  }
+  return { frames, steps };
+}
+// pha trụ trong đoạn đánh: hai bàn chân đứng yên ở chỗ của frame `from` (IK chân). Thân nghiêng làm chân không với tới thì
+// hông hạ xuống một chút (gập gối, tối đa 1/4 chân); phản ứng trúng đòn / té / né mà thân nhấc LÊN cao hơn lúc đầu
+// (giật mình nảy lên, ngã) thì bàn chân rời đất: để nguyên dáng, ghi thành pha bước {from: frame rời đất, to: frame chạm
+// lại}, rồi chạm lại đúng chỗ cũ. Chân đang đá (kick = 'L' | 'R') không khoá, cả đoạn là pha bước 'kick' của chân đó.
+function fcPlant(block, rid, from, face, kind, kick) {
+  const steps = [], anc = fcFeet(block[from], rid), legs = ['L', 'R'].map(sd => ({ sd, lo: fcRole(rid, 'shin' + sd), up: fcRole(rid, 'leg' + sd) })).filter(q => q.lo && q.up && anc[q.sd] && q.sd !== kick);
+  if (kick && block.length > from + 2) steps.push({ actor: rid, foot: kick, from: block[from].id, to: block[block.length - 1].id, dx: 0, side: 'kick' });   // chân đá = động tác, không phải chân trụ
+  const hipOf = (f, q) => fcWorld(f, q.up, { x: q.up.px, y: q.up.py }), air = {}, air0 = /^(hit|fall|dodge)$/.test(kind);
+  const hip0 = fcNoStg(block[from], () => Object.fromEntries(legs.map(q => [q.sd, hipOf(block[from], q)])));
+  for (let i = from + 1; i < block.length; i++) {
+    const f = block[i], pre = fcPre(f, rid, anc).T;
+    fcNoStg(f, () => {
+      let drop = 0;
+      for (const q of legs) {
+        const hp = hipOf(f, q), L = fcLegLen(f, rid, q.sd), T = pre[q.sd], dx = T.x - hp.x;
+        if (Math.hypot(dx, T.y - hp.y) > L + 0.5 && (!air0 || hp.y >= hip0[q.sd].y - 1)) drop = Math.max(drop, (T.y - hp.y) - Math.sqrt(Math.max(0, L * L - dx * dx)) + 0.5);
+      }
+      if (drop > 0 && drop <= 0.25 * fcLegLen(f, rid, legs[0]?.sd || 'L')) { const q = ppQ(f, rid); q.dy = (q.dy || 0) + drop; }
+      for (const q of legs) {
+        const T = pre[q.sd], now = fcWorld(f, q.lo, ppTipOf(q.lo)), hp = hipOf(f, q), off = Math.hypot(T.x - now.x, T.y - now.y);
+        if (off < 0.2 || Math.hypot(T.x - hp.x, T.y - hp.y) <= fcLegLen(f, rid, q.sd) + 0.5) { if (off >= 0.2) fcIK(f, q.lo, T, face); if (air[q.sd]) { air[q.sd].to = f.id; delete air[q.sd]; } continue; }
+        if (!air[q.sd]) { air[q.sd] = { actor: rid, foot: q.sd, from: f.id, to: block[block.length - 1].id, dx: 0, side: kind }; steps.push(air[q.sd]); }
+      }
+    });
+  }
+  return steps;
+}
+// tầm với của đòn ở frame đánh trúng: cần bước tới bao nhiêu px (theo chiều ngang) để tay với tới đích b
+function fcNeed(f, p, a, b) {
+  const up = p.parent && ppPart(p.parent);
+  if (!(LOWER[p.role] && up && up.role === LOWER[p.role])) return b.x - a.x;   // 1 mảnh (thân, vũ khí cứng): không có IK, bước cả đoạn
+  const S0 = fcWorld(f, up, { x: up.px, y: up.py }), E = fcWorld(f, p, { x: p.px, y: p.py });
+  const R = 0.97 * (Math.hypot(E.x - S0.x, E.y - S0.y) + Math.hypot(a.x - E.x, a.y - E.y)), dx = b.x - S0.x, dy = b.y - S0.y;
+  if (Math.hypot(dx, dy) <= R) return 0;
+  return Math.abs(dy) < R ? dx - Math.sign(dx) * Math.sqrt(R * R - dy * dy) : b.x - a.x;
+}
+// mảnh ra đòn (đầu tay / chân / vũ khí) và chỗ trúng trên người kia
+function fcPoints(block, hit, att, def, beat, mir, parts) {
+  const pick = (id, roles) => { const group = lyrParts(id), manual = group.find(p => p.id === parts?.[id]); return { p: manual || roles.map(k => group.find(q => q.role === k)).find(Boolean), manual: !!manual }; };
+  const side = mir[att] ? 'L' : 'R', guard = mir[def] ? 'R' : 'L';
+  const A = pick(att, /kick/.test(beat.atk) ? ['shin' + side, 'leg' + side] : ['fore' + side, 'arm' + side]);
+  const B = pick(def, beat.re === 'block' ? ['fore' + guard, 'arm' + guard, 'torso'] : ['torso', 'head']);
+  if (!A.p?.c || !B.p?.c) return null;
+  const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p), ptB = B.p.role === 'torso' && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
+  return { pa: A.p, ptA, pb: B.p, ptB, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB) };
+}
+// tay (hoặc chân) với tới chỗ trúng, dịu vào / dịu ra; gốc và hai bàn chân không đổi
+function fcReach(block, hit, P, lo, hi, face) {
+  const a = fcWorld(block[hit], P.pa, P.ptA), d = { x: P.b.x - a.x, y: P.b.y - a.y }, two = LOWER[P.pa.role] && P.pa.parent && ppPart(P.pa.parent)?.role === LOWER[P.pa.role];
+  block.forEach((f, i) => {
+    if (i <= lo || i >= hi) return;
+    const k = i <= hit ? (i - lo) / (hit - lo) : (hi - i) / (hi - hit), t = fcWorld(f, P.pa, P.ptA), T = { x: t.x + d.x * k, y: t.y + d.y * k };
+    if (two) fcIK(f, P.pa, T, face); else for (let n = 0; n < 3; n++) ppIKDrag(P.pa, T, f);
   });
 }
 async function fcApply(o) {
@@ -101,7 +220,14 @@ async function fcApply(o) {
   const i0 = S.cur, dur = o.dur || 80, f00 = S.frames[i0];
   const mirA = fcX(f00, A) > fcX(f00, B), mir = { [A]: mirA, [B]: !mirA };   // moves are written facing right
   const restore = o.duo && S.frames[i0+1] ? camAt(i0+1) : null;
-  const hits = []; let total = 0;
+  if (o.lock) {   // A1: khoá chân cần đủ đùi + ống chân của người ra đòn; thiếu thì báo đúng vai trò, không sửa cảnh
+    for (const rid of [A, B]) {
+      if (!beats.some(b => (b.by === 'b' ? B : A) === rid && b.re !== 'dodge')) continue;
+      const miss = fcLegMissing(rid);
+      if (miss.length) { const i = [A, B].indexOf(rid); toast(`🦶 Căn điểm chạm cần đủ 2 chân để giữ chân trụ: ${fcName(rid, i)} thiếu ${miss.map(r => PP_ROLES[r] + ' (' + r + ')').join(', ')}. Gán vai trò cho mảnh hoặc tắt Căn điểm chạm.`, 6000); FC_OUT = { steps: [], events: [], missing: { actor: rid, roles: miss } }; return 0; }
+    }
+  }
+  const hits = [], out = { steps: [], events: [] }; let total = 0;
   await ppSnapStep(async () => {
     const addedFrames = [];
     await ensurePng(f00,true);
@@ -130,21 +256,43 @@ async function fcApply(o) {
         fcPut(f, def, pick(reaction, reactionStart, j));
         ppLayerSetKey(f, att, true); ppLayerSetKey(f, def, true); f.ver = (f.ver || 0) + 1;
       }
+      // A1: xa quá tầm thì bước tới trước khi đánh (cả đoạn đánh đứng ở chỗ mới, chân trụ yên), đánh xong bước về
+      let pre = [], post = [];
+      const P0 = o.lock && bt.re !== 'dodge' ? fcPoints(block, strikes[0], att, def, bt, mir, o.parts) : null, face = mir[att] ? -1 : 1;
+      const kick = /^(shin|leg)[LR]$/.test(P0?.pa.role || '') ? P0.pa.role.slice(-1) : null;
+      if (P0) {
+        const need = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b);
+        if (Math.abs(need) > 0.5) {
+          const tplIn = prodHold(f00); tplIn.pp = { ...(f0.pp || {}) }; fcPut(tplIn, att, f0.pp); fcPut(tplIn, def, f0.pp);
+          block.forEach(f => fcShift(f, att, need, 0));
+          // chân sắp đá: bước tới đặt chân xuống sàn (dáng đầu của cú đá có thể đã nhấc chân)
+          const fix = kick ? { [kick]: (F => F && { x: F.x + need, y: F.y })(fcFeet(tplIn, att)[kick]) } : null;
+          const sIn = fcSteps(tplIn, block[0], att, face, dur, 'in', fix), sOut = fcSteps(block[L - 1], tplIn, att, face, dur, 'out');
+          pre = sIn.frames; post = sOut.frames; out.steps.push(...sIn.steps, ...sOut.steps);
+          for (const g of [...pre, ...post]) ppLayerSetKey(g, def, true);
+          S.frames.splice(at + 1, 0, ...pre); S.frames.splice(at + 1 + pre.length + L, 0, ...post); addedFrames.push(...pre, ...post);
+        }
+      }
+      if (o.lock) for (const [rid, kind] of [[att, 'attack'], [def, bt.re]]) out.steps.push(...fcPlant(block, rid, 0, mir[rid] ? -1 : 1, kind, rid === att ? kick : null));
+      const base = at + 1 + pre.length;
+      out.events.push({ version: 1, id: newId(), frameId: block[Math.max(0, offA)].id, offsetMs: 0, actorId: att, partId: P0?.pa.id || null, anchor: 'tip', kind: 'swing', targetId: def, strength: 0.5, seed: 0 });
       strikes.forEach((hit,k) => {
         if (bt.re !== 'dodge') {
           block[hit].dur += clamp(+o.hitMs || 0,0,1000);
           if (o.lock) {
             const lo = k ? Math.floor((hit+strikes[k-1])/2) : -1;
             const hi = k+1 < strikes.length ? Math.floor((hit+strikes[k+1])/2) : L-1;
-            fcContact(block,hit,att,def,bt,mir,o.parts,lo,hi);
+            const P = fcPoints(block, hit, att, def, bt, mir, o.parts);
+            if (P) { fcReach(block, hit, P, lo, hi, face); P.a = fcWorld(block[hit], P.pa, P.ptA); }
+            if (P) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P.pa.id, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, targetPartId: P.pb.id, strength: FC_POW[bt.re], seed: 0, x: P.a.x, y: P.a.y });
           }
-        }
-        hits.push({ i: at + 1 + hit, re: stagger && hit !== last ? 'hit' : bt.re, blade: FC_ATK[bt.atk][2] });
+        } else out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: def, partId: null, anchor: 'tip', kind: 'dodge', targetId: att, strength: FC_POW.dodge, seed: 0 });
+        hits.push({ i: base + hit, re: stagger && hit !== last ? 'hit' : bt.re, blade: FC_ATK[bt.atk][2] });
       });
-      at += L; total += L;
+      at += pre.length + L + post.length; total += pre.length + L + post.length;
     }
     ppLayerSetKey(S.frames[i0], A, true); ppLayerSetKey(S.frames[i0], B, true);
-    if (o.duo) fcCamera(addedFrames,A,B,new Set(hits.filter(h=>h.re!=='dodge').map(h=>h.i-i0-1)),restore);
+    if (o.duo) fcCamera(S.frames.slice(i0 + 1, at + 1),A,B,new Set(hits.filter(h=>h.re!=='dodge').map(h=>h.i-i0-1)),restore);
     if (o.fx) {
       S.audio = S.audio || {}; S.audio.sfx = [...(S.audio.sfx || [])];
       for (const h of hits) {
@@ -156,6 +304,7 @@ async function fcApply(o) {
     }
     return { addedFrames };
   });
+  FC_OUT = out;
   return total;
 }
 
@@ -184,8 +333,8 @@ function fcDialog() {
         <label class="chip small"><input type="checkbox" id="fcFx"${st.fx ? ' checked' : ''}> Rung + tiếng lúc trúng</label></div>
       <div class="fcTpl"><label><input id="fcDuo" type="checkbox"${st.duo?' checked':''}> Camera bám đôi, zoom khi trúng</label>
         <label><input id="fcMulti" type="checkbox"${st.multi?' checked':''}> Tính cả hai cú đấm</label></div>
-      <div class="fcTpl"><label><input id="fcLock" type="checkbox"${st.lock?' checked':''}> Căn điểm chạm</label>
-      <label>A <select id="fcPointA"></select></label><label>B <select id="fcPointB"></select></label>
+      <div class="fcTpl"><label title="Tay / chân với tới đúng chỗ trúng, chân trụ đứng yên; xa quá tầm thì bước tới trước khi đánh rồi bước về"><input id="fcLock" type="checkbox" aria-label="Căn điểm chạm, giữ chân trụ"${st.lock?' checked':''}> Căn điểm chạm (chân trụ đứng yên)</label>
+      <label>A <select id="fcPointA" aria-label="Điểm chạm của A"></select></label><label>B <select id="fcPointB" aria-label="Điểm chạm của B"></select></label>
       <label>Dừng khi trúng (ms) <input id="fcHold" type="number" min="0" max="1000" style="width:75px" value="${st.hitMs}"></label></div>
       <div class="fcTpl"><button id="fcSave" class="chip">Lưu chuỗi này</button><select id="fcSaved"><option value="">Chọn chuỗi đã lưu</option></select></div>
       <p class="hint">Mỗi lượt: 1 người ra đòn, người kia đỡ / né / trúng đòn đúng lúc đòn tới. Hai người tự quay mặt vào nhau. Frame mới thêm sau frame đang xem, 1 lần hoàn tác gỡ hết.</p>`,
@@ -228,7 +377,7 @@ async function fcRun(a, b, parts) {
   const st = fcState(), i0 = S.cur, sp = FC_SPEEDS.find(x => x[0] === st.sp) || FC_SPEEDS[1];
   if (a === b) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
   const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, duo:st.duo, multi:st.multi, lock:st.lock, hitMs:st.hitMs, parts });
-  if (n) { toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame. Sửa dáng ở từng frame được, bấm Phát để xem lại.`, 4500); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
+  if (n) { const walk = FC_OUT.steps.filter(q => q.side === 'in').length; toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame${walk ? `, bước tới ${walk} bước cho tay với tới (chân trụ đứng yên)` : ''}. Sửa dáng ở từng frame được, bấm Phát để xem lại.`, 4500); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
   return n;
 }
 { const row = $('#ppGests'), mx = $('#mxBtn'); if (row) { const b = document.createElement('button'); b.className = 'chip small'; b.id = 'fcBtn'; b.textContent = '🥋 Đánh nhau…'; b.title = 'Biên đạo chiến đấu: chuỗi đòn cho 2 nhân vật (đánh – đỡ – phản đòn)'; b.addEventListener('click', () => { setTool('puppet'); fcDialog(); }); if (mx) mx.after(b); else row.prepend(b); } }
