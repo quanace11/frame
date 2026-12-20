@@ -113,7 +113,12 @@ function jlEnd(a) {
 // guess a range from the drawing: an elbow / knee bends only one way (the way it is drawn bent, or bent on the frames),
 // the head turns a little; upper arms / thighs stay free
 function jlGuess(p) {
+  // Presets for joints that rotate directly at the torso/hip. Keep them symmetric:
+  // left/right characters may be mirrored, while the rest-pose geometry determines
+  // the bend direction for elbows and knees below.
   if (p.role === 'head') return [-35, 35];
+  if (p.role === 'armL' || p.role === 'armR') return [-135, 135];
+  if (p.role === 'legL' || p.role === 'legR') return [-100, 100];
   if (!JL_PIN_ROLES[p.role]) return null;
   const up = ppPart(p.parent); let s = 0;
   if (up && up.tip) {
