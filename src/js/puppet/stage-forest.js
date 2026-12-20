@@ -130,12 +130,14 @@ async function bfDialog() {
 /* --- vật thể + vùng va chạm --- */
 const bfOb = p => (p && !p.parent && p.ob) || null;
 // vật thể trong frame f: vùng va chạm trên khung (sau tư thế + sân khấu, trước camera)
-function bfObjects(f) {
+function bfObjects(f, t) {
   if (!S.pp || !f) return [];
+  if (t == null) { const i = S.frames.indexOf(f); t = i < 0 ? null : alStartT(i); }
   const P = ppPoseFor0(f), M = ppMats(P), d = STG_ON.get(M), out = [];
   for (const p of S.pp.parts) {
     const ob = bfOb(p); if (!ob || !M[p.id] || p.lh || (P && P[p.id] && P[p.id].h) || ppOffAt(f, p.id)) continue;
-    const [x0, y0, x1, y1] = ob.hb, c = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([u, v]) => mApply(M[p.id], p.ox + u, p.oy + v));
+    const cut = typeof bkCut === 'function' ? bkCut(p, t) : null, [x0, y00, x1, y1] = ob.hb, y0 = cut == null ? y00 : Math.max(y00, cut);   // 💥 cây đã gãy: chỉ còn gốc
+    const c = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([u, v]) => mApply(M[p.id], p.ox + u, p.oy + v));
     const xs = c.map(q => q.x), ys = c.map(q => q.y), g = d && d.get(p.id), st = stgOf(f);
     out.push({ id: p.id, n: ob.n, k: ob.k, name: lyrName(p), hb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], Z: g && st ? stgInv(st, g.x, g.y).Z : null, foot: g ? { x: g.x, y: g.y } : null });
   }
