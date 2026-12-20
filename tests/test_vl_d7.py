@@ -17,14 +17,14 @@ async def main():
     motions:FrameStudioControl.motions().map(m=>m.id)})""")
   assert meta['api'] and meta['button'] and all(x in meta['motions'] for x in ['guard_stance','retreat_dodge','spring_jump']),meta
   async def panel():
-   await pg.click('#moreBtn')
+   await pg.click('[data-tool="puppet"]');await pg.click('#moreBtn')
    await pg.click('#frameStudioControlBtn')
   for color in ['red','blue']:
    await panel()
    await pg.click('.dlg .btns >> text=Thêm mẫu')
    await pg.click('[data-kf="'+color+'"]')
    await pg.click('.dlg .btns >> text=Thêm võ sĩ')
-   await pg.wait_for_timeout(450)
+   await pg.wait_for_function('n=>FrameStudioControl.actors().length===n',arg=1 if color=='red' else 2)
   actors=await pg.evaluate("()=>FrameStudioControl.actors()")
   assert len(actors)==2,actors
   for i,m in enumerate(['guard_stance','retreat_dodge']):

@@ -83,7 +83,7 @@
     if(host&&!document.querySelector('#frameStudioControlBtn')){
       const b=document.createElement('button');b.type='button';b.id='frameStudioControlBtn';b.className='chip small';
       b.textContent='Điều khiển Frame';b.title='Chọn nhân vật và điều khiển động tác bằng giao diện';
-      b.addEventListener('click',open);host.appendChild(b);OPT_ALWAYS.push(b.id);
+      b.addEventListener('click',()=>{closePop();open();});host.appendChild(b);(OPT_MORE.pp ||= []).push(b.id);
     }
   });
 })();
