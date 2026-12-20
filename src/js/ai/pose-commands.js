@@ -1,0 +1,97 @@
+/* Frame 2.5D · D6 safe pose commands. All edits are local and committed as one undo step. */
+(() => {
+  'use strict';
+  const finite = n => typeof n === 'number' && Number.isFinite(n);
+  const idOk = v => typeof v === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(v);
+  const parts = () => Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
+  const actorOf = p => {
+    try { return typeof window.ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
+    catch (_) { return !p.parent ? p.id : null; }
+  };
+  function validate(commands) {
+    const errors = [], out = [];
+    if (!Array.isArray(commands) || !commands.length) return { ok: false, errors: [{ field: '$', message: 'Cần ít nhất một lệnh.' }], commands: [] };
+    if (commands.length > 100) return { ok: false, errors: [{ field: '$', message: 'Tối đa 100 lệnh mỗi lần.' }], commands: [] };
+    const ps = parts(), frames = Array.isArray(window.S && S.frames) ? S.frames : [];
+    commands.forEach((c, i) => {
+      const fail = (field, message) => errors.push({ index: i, field, message });
+      if (!c || typeof c !== 'object' || Array.isArray(c)) { fail('$', 'Lệnh phải là object.'); return; }
+      for (const k of Object.keys(c)) if (!['actorId','partId','frameIndex','rotationDelta','dx','dy'].includes(k)) fail(k, 'Trường không hỗ trợ.');
+      if (!idOk(c.actorId)) fail('actorId', 'ID vai không hợp lệ.');
+      if (!idOk(c.partId)) fail('partId', 'ID khớp không hợp lệ.');
+      if (!Number.isInteger(c.frameIndex) || c.frameIndex < 0 || c.frameIndex >= frames.length) fail('frameIndex', 'Frame không tồn tại.');
+      const actor = ps.find(p => p.id === c.actorId && !p.parent);
+      if (!actor || actorOf(actor) !== c.actorId) fail('actorId', 'Không tìm thấy vai trong dự án.');
+      const part = ps.find(p => p.id === c.partId && actorOf(p) === c.actorId);
+      if (!part) fail('partId', 'Khớp không thuộc vai đã chọn.');
+      for (const k of ['rotationDelta','dx','dy']) if (c[k] != null && !finite(c[k])) fail(k, 'Giá trị phải là số hữu hạn.');
+      if (Math.abs(Number(c.rotationDelta || 0)) > 180) fail('rotationDelta', 'Góc chỉnh phải trong ±180°.');
+      if (Math.abs(Number(c.dx || 0)) > 1000) fail('dx', 'Dịch X phải trong ±1000 px.');
+      if (Math.abs(Number(c.dy || 0)) > 1000) fail('dy', 'Dịch Y phải trong ±1000 px.');
+      if (!errors.some(e => e.index === i)) out.push({ actorId:c.actorId, partId:c.partId, frameIndex:c.frameIndex,
+        rotationDelta:Number(c.rotationDelta || 0), dx:Number(c.dx || 0), dy:Number(c.dy || 0) });
+    });
+    return { ok: errors.length === 0, errors, commands: errors.length ? [] : out };
+  }
+  function preview(commands) {
+    const v = validate(commands);
+    return { ok:v.ok, errors:v.errors, changes:v.ok ? v.commands.map(c => ({ action:'adjust-joint', ...c })) : [] };
+  }
+  async function apply(commands) {
+    const v = validate(commands);
+    if (!v.ok) return { ok:false, errors:v.errors };
+    if (typeof window.ppSnapStep !== 'function' || typeof window.ppPoseFor !== 'function' || typeof window.ppSetCharPose !== 'function') {
+      return { ok:false, errors:[{ field:'$', message:'Bộ máy nhân vật ghép chưa sẵn sàng.' }] };
+    }
+    await ppSnapStep(async () => {
+      for (const c of v.commands) {
+        const f = S.frames[c.frameIndex], P = ppPoseFor(f), q = { ...(P[c.partId] || {}) };
+        q.r = (Number(q.r) || 0) + c.rotationDelta;
+        q.dx = (Number(q.dx) || 0) + c.dx;
+        q.dy = (Number(q.dy) || 0) + c.dy;
+        P[c.partId] = q;
+        ppSetCharPose(f, c.actorId, P, true);
+      }
+      return { addedFrames:[] };
+    });
+    return { ok:true, applied:v.commands.length };
+  }
+  function open() {
+    const ps = parts(), selected = ps.find(p => p.id === (window.ppSel || '')) || ps.find(p => p.parent) || ps[0];
+    const actorId = selected ? actorOf(selected) : '';
+    const partId = selected ? selected.id : '';
+    const sample = [{ actorId, partId, frameIndex:Number(window.S && S.cur) || 0, rotationDelta:0, dx:0, dy:-12 }];
+    const html = '<p>Chỉnh tư thế bằng JSON có kiểm tra. Có thể xem trước, hủy hoặc áp dụng; một lần áp dụng tạo đúng một bước hoàn tác.</p>' +
+      '<textarea id="framePoseCommands" rows="8" spellcheck="false" style="width:100%;box-sizing:border-box;font:12px monospace"></textarea>' +
+      '<div class="set-row"><button class="btn" id="framePosePreview">Xem trước</button><button class="btn primary" id="framePoseApply">Áp dụng</button></div>' +
+      '<div id="framePoseStatus" role="status" class="lbl" style="white-space:pre-wrap;margin-top:8px"></div>';
+    if (typeof window.modal !== 'function') { window.toast('Không mở được bảng sửa tư thế'); return; }
+    window.modal({ title:'Sửa tư thế bằng lệnh · D6', html, buttons:[{label:'Đóng',value:null}], onOpen:ov => {
+      const q=s=>ov.querySelector(s), input=q('#framePoseCommands'), status=q('#framePoseStatus');
+      input.value=JSON.stringify(sample,null,2);
+      const read=()=>{try{return JSON.parse(input.value);}catch(e){return {__parseError:e.message};}};
+      q('#framePosePreview').addEventListener('click',()=>{
+        const raw=read(); if(raw && raw.__parseError){status.textContent='JSON lỗi: '+raw.__parseError;return;}
+        const p=preview(raw); status.textContent=p.ok ? 'Hợp lệ · '+p.changes.length+' thay đổi dự kiến. Chưa ghi vào dự án.' :
+          p.errors.map(e=>'['+e.index+'] '+e.field+': '+e.message).join('\n');
+      });
+      q('#framePoseApply').addEventListener('click',async()=>{
+        const raw=read(); if(raw && raw.__parseError){status.textContent='JSON lỗi: '+raw.__parseError;return;}
+        const p=preview(raw); if(!p.ok){status.textContent=p.errors.map(e=>'['+e.index+'] '+e.field+': '+e.message).join('\n');return;}
+        q('#framePoseApply').disabled=true;
+        try { const r=await apply(raw); status.textContent=r.ok ? 'Đã áp dụng '+r.applied+' lệnh. Có thể Hoàn tác một lần.' : r.errors.map(e=>e.message).join('\n'); }
+        catch(e){status.textContent='Không áp dụng được: '+String(e.message||e);}
+        finally {q('#framePoseApply').disabled=false;}
+      });
+    }});
+  }
+  window.FramePoseCommands = Object.freeze({ validate, preview, apply, open });
+  window.addEventListener('DOMContentLoaded',()=>{
+    const host=document.querySelector('#moreHold');
+    if(host && !document.querySelector('#framePoseCommandsBtn')){
+      const b=document.createElement('button');b.type='button';b.id='framePoseCommandsBtn';b.className='chip small';
+      b.textContent='Sửa tư thế bằng lệnh';b.title='Xem trước và áp dụng chỉnh khớp bằng lệnh JSON';
+      b.addEventListener('click',open);host.appendChild(b);
+    }
+  });
+})();
