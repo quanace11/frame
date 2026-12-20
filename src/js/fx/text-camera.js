@@ -122,7 +122,7 @@ function camFx(i, tIn = 0) {
     if(tau+1e-8<e.t0||tau>=e.t1)continue;
     const power=e.power*Math.max(0,1-(tau-e.t0)/.25);
     out.sh+=power*14;
-    out.spark=Math.max(out.spark||0,Math.min(1,power));
+    if(!e.kx)out.spark=Math.max(out.spark||0,Math.min(1,power));   // 🔊 Kho tiếng draws its own sparks at the contact point
   }
   let hh = null;
   S.frames.forEach((f, k) => {
@@ -440,11 +440,11 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   const A = S.audio || {}, srcs = [], jobs = [], T = frameStartTimes();
   // one clip: starts at st on the timeline, plays the file from off for len seconds (🎚 audio timeline trims / splits)
   let duck = null;
-  const clip = (b, c, kind, vol) => {
-    const st = clipStart(c, kind, T); if (st == null) return; const off = Math.min(clipOff(c), b.duration), len = clipLen(c, kind, b.duration);
+  const clip = (b, c, kind, vol, pan = 0, sh = 0) => {
+    let st = clipStart(c, kind, T); if (st == null) return; st = Math.max(0, st + sh);   /* sh: 🔊 Kho tiếng nudge of the group */ const off = Math.min(clipOff(c), b.duration), len = clipLen(c, kind, b.duration);
     if (len <= 0.005 || st + len <= offsetSec + 0.005 || st > totalSec) return;
     const skip = Math.max(0, offsetSec - st), pts = auEnvPts(kind, c, len, st, duck);   // 🎚 fades + 🔉 ducking (volume.js)
-    jobs.push([b, Math.max(0, st - offsetSec), off + skip, vol, len - skip, pts, skip]);
+    jobs.push([b, Math.max(0, st - offsetSec), off + skip, vol, len - skip, pts, skip, 1, pan]);
   };
   // one bad file only drops itself, never the sounds after it
   const each = async (list, fn) => { for (const x of list) { try { await fn(x); } catch (e) { console.error(e); } } };
@@ -454,8 +454,13 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   await each(musicClips(), async c => ms.push([await decodeAB(ac, c.buf), c]));
   duck = auDuckSpans(T, dec);
   for (const [b, c] of ms) clip(b, c, 'music', c.vol ?? 0.6);
-  for (const [b, c] of vs) clip(b, c, 'voice', c.vol ?? 1);
-  await each(A.sfx || [], async x => { if (!SFX[x.kind] || clipStart(x, 'sfx', T) == null) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9); });
+  const dv = kxDlgVol(); if (dv > 0) for (const [b, c] of vs) clip(b, c, 'voice', (c.vol ?? 1) * dv);   // 🔊 Kho tiếng: nhóm Thoại
+  await each(A.sfx || [], async x => {
+    if (clipStart(x, 'sfx', T) == null) return;
+    if (x.kx && kxOn()) { const k = await kxClip(ac, x); if (k) clip(k.b, x, 'sfx', k.vol, k.pan, k.sh); return; }   // 🔊 tiếng của bộ (sound-kit.js)
+    if (!SFX[x.kind]) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9);
+  });
+  await each([0], () => kxBeds(ac, jobs, T, offsetSec, totalSec, dec));   // 🌲🌬 nền lặp suốt phim, hạ dưới thoại
   // 🎞 the sound of each piece on the video row (a file without sound is skipped)
   await each(vtList(), async o => {
     const vol = o.c.vol ?? 1, src = vtSrc(o.c.s); if (vol <= 0.001 || !src || !src.buf || vtNoSound.has(src.buf)) return;
@@ -474,9 +479,15 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   });
   // transition sounds (📺 click, whoosh…) start with the transition itself, which can begin inside an earlier frame
   await each(trList(T), async x => { const kk = TR_KINDS[x.k].sfx; if (!x.snd || !kk || !SFX[kk]) return; const st = Math.max(0, x.k === 'tvoff' ? x.t0 + x.d * 0.05 : x.t0); if (st < offsetSec - 0.01 || st > totalSec) return; jobs.push([await sfxBuffer(kk), st - offsetSec, 0, 0.8, null]); });
-  const now = ac.currentTime + lead;
-  for (const [buf, at, off, vol, dur, pts, skip, rate] of jobs) {
-    try { const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; if (rate && rate !== 1) s.playbackRate.value = rate; auGain(g, vol, pts, now + at, skip || 0); s.connect(g).connect(dest); if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off); srcs.push(s); } catch (e) { console.error(e); }
+  const now = ac.currentTime + lead, out = kxOut(ac, dest);   // 🔊 limiter only when the project has a sound kit
+  for (const [buf, at, off, vol, dur, pts, skip, rate, pan, loop] of jobs) {
+    try {
+      const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; if (rate && rate !== 1) s.playbackRate.value = rate; auGain(g, vol, pts, now + at, skip || 0);
+      let tail = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); g.connect(p); tail = p; }
+      s.connect(g); tail.connect(out);
+      if (loop) { s.loop = true; s.start(now + at, off); s.stop(now + at + dur); } else if (dur != null) s.start(now + at, off, dur); else s.start(now + at, off);
+      srcs.push(s);
+    } catch (e) { console.error(e); }
   }
   return () => srcs.forEach(s => { try { s.stop(); } catch (e) { softFail('text-camera:475', e); } });
 }

@@ -111,7 +111,7 @@ async function exportVideo(q) {
       try { vid.currentTime = ((S.bgVideo.offset || 0) + ta) % (vid.duration || 1); } catch (e) { softFail('cover:110', e); }
       await new Promise(r => { vid.onseeked = r; setTimeout(r, 800); });
     }
-    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
+    const hasAudio = !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || kxHasBed() || !!(vid && S.bgVideo.audio) || vtHasAudio() || pipHasAudio();
     if (vid && S.bgVideo.audio) { try { const src = ac.createMediaElementSource(vid), g = ac.createGain(); g.gain.value = S.bgVideo.vol ?? 0.7; src.connect(g).connect(dest); } catch (e) { console.error(e); } }
     if (hasAudio) dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
     const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: VX_BITRATE }), chunks = [];
