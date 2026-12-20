@@ -1124,3 +1124,5 @@ body.light #zoomBox{background:#ffffffd0}
 .kxRow b{min-width:7.5em}
 .kxRow input[type=number],.kxHead input[type=number]{width:4.6em}
 .kxRow select{max-width:12em}
+.cqWarn{margin:4px 0;padding-left:1.2em;color:#ffcf6b}
+.cqCards{flex-wrap:wrap}
