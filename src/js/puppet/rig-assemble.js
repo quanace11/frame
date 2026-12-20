@@ -46,7 +46,7 @@ function raCopy(p, name) {
 }
 function rsAssemble() {
   if (!RS || RS.edit) { toast('Tự ghép chỉ dùng cho nhân vật mới'); return false; }
-  const all = RS.pcs.map(raInfo).filter(I => I.n > 50);
+  const all = RS.pcs.filter(p => !p.fw).map(raInfo).filter(I => I.n > 50);
   if (all.length < 4) { toast('Cần ít nhất đầu, thân, tay, chân (mỗi bộ phận 1 mảnh rời)', 3500); return false; }
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // the small picture of the whole character: tall, and has the main colours of most other pieces
@@ -66,7 +66,7 @@ function rsAssemble() {
   const upArm = [], upLeg = [];
   for (const I of upper) (legCol && dist(I.dom, legCol) < dist(I.dom, armCol) ? upLeg : upArm).push(I);
   if (!legCol && upArm.length > 2) { upArm.sort((a, b) => b.hh - a.hh); upLeg.push(...upArm.splice(0, 2)); }
-  rsPush();
+  rsPush(); const keep = rsTwinKeep();
   if (ref) RS.pcs = RS.pcs.filter(p => p !== ref.p);
   // the body: shoulders = first row (from the top) at least 80 % of the widest; hips at the bottom
   const B = body, s = B.p.s; let wmax = 0; for (let y = B.top; y <= B.bot; y++) if (B.L[y] >= 0) wmax = Math.max(wmax, B.R[y] - B.L[y]);
@@ -108,7 +108,7 @@ function rsAssemble() {
     if (ch.L === 'copy') putSide(kind, 'L', ch.R, true);
     else if (ch.L) putSide(kind, 'L', ch.L, false);
   }
-  B.p.z = 0; H.p.z = 50;
+  B.p.z = 0; H.p.z = 50; keep();
   [...RS.pcs].sort((a, b) => a.z - b.z).forEach((q, k) => { q.z = k; });
   RS.sel = B.p.id; rsChanged();
   const miss = [!upArm.length && !hand.length && 'tay', !upLeg.length && !shoe.length && 'chân'].filter(Boolean);
@@ -137,7 +137,7 @@ function rsQuickJoin() {
   if (!sl.torso) { toast('Chưa có mảnh tên "Thân". Chọn mảnh thân rồi chạm 🏷 Thân ở Tên nhanh', 3500); return false; }
   if (RS.edit && sl.torso.id !== RS.edit) { toast('Nhân vật đang sửa: "Thân" phải là mảnh gốc (★)', 3500); return false; }
   if (Object.keys(sl).length < 2) { toast('Đặt tên cho tay, chân, đầu bằng 🏷 Tên nhanh trước', 3500); return false; }
-  rsPush();
+  rsPush(); const keep = rsTwinKeep();
   const B = raInfo(sl.torso), bp = sl.torso; let wmax = 0;
   for (let y = B.top; y <= B.bot; y++) if (B.L[y] >= 0) wmax = Math.max(wmax, B.R[y] - B.L[y]);
   let ysh = B.top; while (ysh < B.bot && !(B.L[ysh] >= 0 && B.R[ysh] - B.L[ysh] >= 0.8 * wmax)) ysh++;
@@ -165,10 +165,10 @@ function rsQuickJoin() {
       p.z = base + (end ? 3 : j ? 1 : 2); par = p; tip = mApply(rsA(p), e.bot.x, e.bot.y); n++;
     });
   }
-  bp.z = 0;
+  bp.z = 0; keep();
   [...RS.pcs].sort((a, b) => a.z - b.z).forEach((q, k) => { q.z = k; });
   RS.sel = bp.id; rsChanged();
-  const left = RS.pcs.filter(p => !Object.values(sl).includes(p)).length;
+  const left = RS.pcs.filter(p => !p.fw && !Object.values(sl).includes(p)).length;
   toast(`Đã khớp ${n} mảnh vào thân.${left ? ` ${left} mảnh chưa có tên nên để nguyên.` : ''} Kéo chấm khớp ở 🦴 Xương nếu lệch, thử gập ở 🤸 Thử`, 5000);
   return true;
 }

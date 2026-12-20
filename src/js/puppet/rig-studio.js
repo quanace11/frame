@@ -32,6 +32,23 @@ const rsKids = id => RS.pcs.filter(p => p.parent === id);
 function rsDesc(id) { const out = []; const walk = (k, n) => { if (n > 40) return; for (const c of rsKids(k)) { out.push(c); walk(c.id, n + 1); } }; walk(id, 0); return out; }
 const rsIsDesc = (a, b) => rsDesc(a.id).includes(b);   // b hangs (somewhere) under a
 const rsRoots = () => RS.pcs.filter(p => !p.parent);
+// 🔗 Đi theo: a piece linked to another (p.fw, hung under it) keeps the place it was put at relative to it and moves, turns,
+// flips with it exactly (no pose of its own: touching it to pose turns the piece it follows), e.g. a hand drawn under a sleeve
+const rsFw = p => !!(p && p.fw && p.parent);
+function rsTwinOf(p) { for (let n = 0; rsFw(p) && n < 40; n++) { const q = rsPc(p.parent); if (!q) break; p = q; } return p; }
+function rsTwins(id) { const out = []; for (const k of rsKids(id)) if (k.fw) out.push(k, ...rsDesc(k.id)); return out; }
+// the joint of a follower sits on the joint of the piece it follows (no bone of its own is drawn)
+function rsFwJoint(q) { const par = rsPc(q.parent); if (!par) return; const l = mApply(mInv(rsA(q)), ...Object.values(rsJD(par))); q.jx = l.x; q.jy = l.y; }
+// tools that place pieces themselves (🧍 Tự ghép, 🔗 Khớp nhanh): the followers keep their place relative to their piece
+function rsTwinKeep() {
+  const rel = RS.pcs.filter(rsFw).map(q => { const par = rsPc(q.parent); return par && [q, par, mMul(mInv(rsA(par)), rsA(q)), q.z >= par.z ? 1 : -1]; }).filter(Boolean);
+  return () => {
+    for (const [q, par, R, up] of rel) {
+      const L = mMul(mMul(rsA(par), R), mT(q.ax, q.ay));
+      q.x = L[4]; q.y = L[5]; q.r = Math.atan2(-L[2], L[3]) / DEG; q.s = Math.hypot(L[2], L[3]); q.fl = L[0] * L[3] - L[1] * L[2] < 0; q.z = par.z + up * 0.5; rsFwJoint(q);
+    }
+  };
+}
 const rsShift = (p, dx, dy) => { p.ax += dx; p.ay += dy; if (p.jx != null) { p.jx += dx; p.jy += dy; } p.ao = { x: p.ao.x + dx, y: p.ao.y + dy }; };
 // posed matrices (🤸 Thử): every piece turns round its own joint, children follow; elsewhere the pieces lie as placed
 function rsMats() {
@@ -261,7 +278,7 @@ function rsBake(c, M) {
   return { c: o, x: x0, y: y0, same: false };
 }
 function rsTipOf(p, baked, piv) {   // the end of the bone: the child joint, else the drawn point farthest from the joint
-  const kids = rsKids(p.id), sub = { armL: 'foreL', armR: 'foreR', legL: 'shinL', legR: 'shinR' }[p.role];
+  const kids = rsKids(p.id).filter(q => !q.fw), sub = { armL: 'foreL', armR: 'foreR', legL: 'shinL', legR: 'shinR' }[p.role];
   const kid = kids.find(q => sub && q.role === sub) || (kids.length === 1 ? kids[0] : null);
   if (kid) return rsJD(kid);
   const a = rsAlpha(baked.c), w = baked.c.width, h = baked.c.height; let bd = -1, tip = { x: piv.x, y: piv.y + 1 };
@@ -295,7 +312,7 @@ async function rsFinish() {
     for (const p of order) baked.set(p, rsBake(p.c, rsA(p)));
     const pv = p => rsJD(p), mk = p => {
       const b = baked.get(p), piv = pv(p), t = rsTipOf(p, b, piv);
-      return { name: p.name || PP_ROLES[p.role] || 'Mảnh', role: p.role || '', parent: p.parent, ox: b.x, oy: b.y, px: piv.x, py: piv.y, tip: { x: t.x, y: t.y }, c: b.c, same: b.same };
+      return { name: p.name || PP_ROLES[p.role] || 'Mảnh', role: p.role || '', parent: p.parent, fw: rsFw(p) ? 1 : null, ox: b.x, oy: b.y, px: piv.x, py: piv.y, tip: { x: t.x, y: t.y }, c: b.c, same: b.same };
     };
     let parts, rootId;
     if (!RS.edit) {
@@ -311,7 +328,7 @@ async function rsFinish() {
       for (let i = 0; i < order.length; i++) {
         const p = order[i], o = mk(p), z = z0 + span * i / order.length, part = S.pp.parts.find(q => q.id === p.id);
         if (part) {
-          Object.assign(part, { name: o.name, role: o.role, parent: o.parent, ox: o.ox, oy: o.oy, px: o.px, py: o.py, tip: o.tip, z });
+          Object.assign(part, { name: o.name, role: o.role, parent: o.parent, fw: o.fw, ox: o.ox, oy: o.oy, px: o.px, py: o.py, tip: o.tip, z });
           if (part.c !== o.c) { part.c = o.c; part.png = null; part.alpha = null; part.kit = null; await encodePart(part); }
           if (p.alts && p.alts.length) {
             const A = rsA(p), alts = [];
@@ -324,7 +341,7 @@ async function rsFinish() {
             part.alts = alts;
           }
         } else {
-          const q = { id: p.id, name: o.name, role: o.role, parent: o.parent, z, ox: o.ox, oy: o.oy, px: o.px, py: o.py, tip: o.tip, c: o.c, hard: 1 };
+          const q = { id: p.id, name: o.name, role: o.role, parent: o.parent, fw: o.fw, z, ox: o.ox, oy: o.oy, px: o.px, py: o.py, tip: o.tip, c: o.c, hard: 1 };
           await encodePart(q); S.pp.parts.push(q);
         }
       }
@@ -359,7 +376,7 @@ async function rsOpen(editRoot) {
     RS.edit = rid;
     for (const q of S.pp.parts.filter(p => (ppCharOf(p) || p.id) === rid).sort((a, b) => a.z - b.z)) {
       RS.pcs.push({ id: q.id, name: q.name, role: q.role || '', c: q.c, x: q.ox + q.c.width / 2, y: q.oy + q.c.height / 2, ax: q.c.width / 2, ay: q.c.height / 2, s: 1, r: 0, fl: false,
-        parent: q.parent, jx: q.px - q.ox, jy: q.py - q.oy, z: q.z, src: q.id, ao: { x: 0, y: 0 }, alts: q.alts && q.alts.length ? q.alts : null });
+        parent: q.parent, fw: q.fw || null, jx: q.px - q.ox, jy: q.py - q.oy, z: q.z, src: q.id, ao: { x: 0, y: 0 }, alts: q.alts && q.alts.length ? q.alts : null });
     }
     RS.sel = rid;
   }
@@ -468,13 +485,14 @@ function rsDraw() {
   if (bones || faint) {
     x.globalAlpha = faint ? 0.45 : 1;
     for (const p of RS.pcs) {
-      const a = mApply(P[p.id], ...Object.values(rsJD(p))), kids = rsKids(p.id);
+      if (rsFw(p)) continue;
+      const a = mApply(P[p.id], ...Object.values(rsJD(p))), kids = rsKids(p.id).filter(q => !q.fw);
       const ends = kids.length ? kids.map(c => mApply(P[c.id], ...Object.values(rsJD(c)))) : [mApply(M[p.id], p.c.width / 2, p.c.height / 2)];
       if (!p.parent && !kids.length) continue;
       for (const b of ends) { x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 8 * px; x.beginPath(); x.moveTo(a.x, a.y); x.lineTo(b.x, b.y); x.stroke(); x.strokeStyle = p.id === RS.sel ? '#ff3b9a' : '#2f7bff'; x.lineWidth = 4 * px; x.stroke(); }
     }
     for (const p of RS.pcs) {
-      if (!p.parent && !rsKids(p.id).length) continue;
+      if (rsFw(p) || (!p.parent && !rsKids(p.id).length)) continue;
       const a = mApply(P[p.id], ...Object.values(rsJD(p)));
       x.beginPath(); x.arc(a.x, a.y, (p.parent ? 9 : 12) * px, 0, Math.PI * 2); x.fillStyle = p.id === RS.sel ? '#ff3b9a' : p.parent ? '#2f7bff' : '#ffb21e'; x.fill(); x.lineWidth = 2.5 * px; x.strokeStyle = '#fff'; x.stroke();
     }
@@ -509,17 +527,17 @@ function rsDown(e) {
   if (touchPan) { RS.act = { k: 'pan', s0: { x: e.clientX, y: e.clientY }, v0: RS.vw.slice() }; return; }
   if (RS.mode === 'arrange') {
     if (RS.cut) { if (!sel) { const h = rsHit(pt); if (h) { RS.sel = h.id; rsSync(); } } RS.act = { k: 'lasso', pts: [pt] }; rsDraw(); return; }
-    if (sel) { const kb = rsKnob(sel, M[sel.id]); if (Math.hypot(pt.sx - kb.x, pt.sy - kb.y) < 30 * DPR) { rsPush(); const c = { x: sel.x, y: sel.y }; RS.act = { k: 'knob', p: sel, c, a0: Math.atan2(pt.y - c.y, pt.x - c.x), d0: Math.hypot(pt.x - c.x, pt.y - c.y) || 1, s0: sel.s, r0: sel.r, snap: RS.undo[RS.undo.length - 1], grp: (RS.kids ? rsDesc(sel.id) : []).map(q => [q, q.x, q.y, q.s, q.r]) }; return; } }
+    if (sel) { const kb = rsKnob(sel, M[sel.id]); if (Math.hypot(pt.sx - kb.x, pt.sy - kb.y) < 30 * DPR) { rsPush(); const c = { x: sel.x, y: sel.y }; RS.act = { k: 'knob', p: sel, c, a0: Math.atan2(pt.y - c.y, pt.x - c.x), d0: Math.hypot(pt.x - c.x, pt.y - c.y) || 1, s0: sel.s, r0: sel.r, snap: RS.undo[RS.undo.length - 1], grp: (RS.kids ? rsDesc(sel.id) : rsTwins(sel.id)).map(q => [q, q.x, q.y, q.s, q.r]) }; return; } }
     const h = rsHit(pt);
-    if (h) { rsPush(); RS.sel = h.id; const grp = [h, ...(RS.kids ? rsDesc(h.id) : [])]; RS.act = { k: 'move', p0: pt, grp: grp.map(q => [q, q.x, q.y]), snap: RS.undo[RS.undo.length - 1], moved: 0 }; rsSync(); rsDraw(); return; }
+    if (h) { rsPush(); RS.sel = h.id; const grp = [h, ...(RS.kids ? rsDesc(h.id) : rsTwins(h.id))]; RS.act = { k: 'move', p0: pt, grp: grp.map(q => [q, q.x, q.y]), snap: RS.undo[RS.undo.length - 1], moved: 0 }; rsSync(); rsDraw(); return; }
   } else if (RS.mode === 'bone') {
     const { P } = rsMats();
-    let best = null; for (const p of RS.pcs) { if (!p.parent && !rsKids(p.id).length) continue; const j = mApply(mMul(RS.vw, P[p.id]), ...Object.values(rsJD(p))), d = Math.hypot(pt.sx - j.x, pt.sy - j.y); if (d < 24 * DPR && (!best || d < best.d)) best = { p, d }; }
+    let best = null; for (const p of RS.pcs) { if (rsFw(p) || (!p.parent && !rsKids(p.id).length)) continue; const j = mApply(mMul(RS.vw, P[p.id]), ...Object.values(rsJD(p))), d = Math.hypot(pt.sx - j.x, pt.sy - j.y); if (d < 24 * DPR && (!best || d < best.d)) best = { p, d }; }
     if (best) { rsPush(); RS.sel = best.p.id; RS.act = { k: 'joint', p: best.p, snap: RS.undo[RS.undo.length - 1], moved: 0 }; rsSync(); rsDraw(); return; }
     const h = rsHit(pt);
     if (h) { RS.sel = h.id; RS.act = { k: 'link', p: h, p0: pt, cur: null }; rsSync(); rsDraw(); return; }
   } else if (RS.mode === 'pose') {
-    const h = rsHit(pt);
+    const h = rsTwinOf(rsHit(pt));
     if (h) { const { P } = rsMats(), J = mApply(P[h.id], ...Object.values(rsJD(h))); RS.sel = h.id; RS.act = { k: 'rot', p: h, J, a0: Math.atan2(pt.y - J.y, pt.x - J.x), b0: RS.pose[h.id] || 0 }; rsSync(); rsDraw(); return; }
   } else if (RS.mode === 'smart') {
     if (smRsDown(pt)) return;
@@ -644,8 +662,23 @@ function rsDelete() {
 function rsDup() {
   const p = rsPc(RS.sel); if (!p) return; rsPush();
   const c = makeCanvas(p.c.width, p.c.height); c.getContext('2d').drawImage(p.c, 0, 0);
-  const q = { ...p, id: newId(), name: p.name + ' 2', role: '', c, x: p.x + 40, y: p.y + 20, parent: null, jx: p.jx, jy: p.jy, z: RS.pcs.reduce((m, o) => Math.max(m, o.z), 0) + 1, src: null, alts: null, ao: { x: 0, y: 0 } };
+  const q = { ...p, id: newId(), name: p.name + ' 2', role: '', c, x: p.x + 40, y: p.y + 20, parent: null, fw: null, jx: p.jx, jy: p.jy, z: RS.pcs.reduce((m, o) => Math.max(m, o.z), 0) + 1, src: null, alts: null, ao: { x: 0, y: 0 } };
   RS.pcs.push(q); RS.sel = q.id; rsChanged(); toast('Đã nhân đôi (vd. tay trái → tay phải: ↔ Lật rồi kéo sang bên kia)', 3000);
+}
+// ⧉🔗 Nhân bản đi theo: the copy lies exactly on the piece, one layer above it, and follows it (move it aside, ⏬ under, ✎ redraw)
+function rsTwin() {
+  const p = rsPc(RS.sel); if (!p) { toast('Chạm chọn một mảnh trước'); return; } rsPush();
+  const c = makeCanvas(p.c.width, p.c.height); c.getContext('2d').drawImage(p.c, 0, 0);
+  const q = { ...p, id: newId(), name: p.name + ' (lớp đi theo)', role: '', c, parent: p.id, fw: 1, z: p.z + 0.5, src: null, alts: null, ao: { x: 0, y: 0 } };
+  RS.pcs.push(q); rsFwJoint(q); [...RS.pcs].sort((a, b) => a.z - b.z).forEach((o, k) => { o.z = k; });
+  RS.sel = q.id; rsChanged(); toast('Đã nhân bản thành lớp đi theo: ' + p.name + ' cử động thế nào thì lớp này theo y vậy. Kéo lệch, ⏬ cho xuống dưới, ✎ Vẽ để sửa hình', 4500);
+}
+// 🔗 Đi theo: link the selected piece to another one, keeping where it lies now (— không — = unlink, it stays attached as a normal piece)
+function rsFollow(p, par) {
+  if (!par) { if (!p.fw) return; rsPush(); p.fw = null; rsChanged(); toast('Đã thôi đi theo. Mảnh vẫn gắn vào ' + (rsPc(p.parent) || { name: '…' }).name + ' như mảnh thường', 3000); return; }
+  if (par === p || rsIsDesc(p, par)) { toast('Không cho đi theo chính nó hoặc mảnh đang gắn vào nó'); rsSync(); return; }
+  if (RS.edit && p.id === RS.edit) { toast('Mảnh gốc của nhân vật đang sửa không đi theo mảnh khác được'); rsSync(); return; }
+  rsPush(); p.parent = par.id; p.fw = 1; rsFwJoint(p); rsChanged(); toast('🔗 ' + p.name + ' đi theo ' + par.name + ' (giữ đúng chỗ đang đặt)', 3000);
 }
 function rsZ(top) {
   const p = rsPc(RS.sel); if (!p) return; rsPush();
@@ -671,7 +704,7 @@ function rsWiggle() {
   if (!RS.wig) { RS.pose = {}; rsSync(); rsDraw(); return; }
   const t0 = performance.now(), tick = () => {
     if (!RS || !RS.wig) return; const t = (performance.now() - t0) / 1000;
-    RS.pcs.forEach((p, i) => { if (p.parent && !(RS.act && RS.act.k === 'rot' && RS.act.p === p)) RS.pose[p.id] = 22 * Math.sin(t * 3.2 + i * 1.3); });
+    RS.pcs.forEach((p, i) => { if (p.parent && !p.fw && !(RS.act && RS.act.k === 'rot' && RS.act.p === p)) RS.pose[p.id] = 22 * Math.sin(t * 3.2 + i * 1.3); });
     rsDraw(); RS.wigF = requestAnimationFrame(tick);
   };
   rsSync(); tick();
@@ -712,10 +745,12 @@ function rsSync() {
     pr.innerHTML = `<div class="rs-row"><b class="rs-name">${escHtml(sel.name)}</b><button class="chip small" data-rsb="name">✎ Tên</button></div>
 <div class="rs-row"><label class="lbl">Vai trò <select id="rsRole">${Object.entries(PP_ROLES).map(([k, v]) => `<option value="${k}" ${k === (sel.role || '') ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
 <label class="lbl">Gắn vào <select id="rsPar"><option value="">— gốc (không gắn) —</option>${others.map(q => `<option value="${q.id}" ${q.id === sel.parent ? 'selected' : ''}>${escHtml(q.name)}</option>`).join('')}</select></label></div>
+<div class="rs-row"><label class="lbl" title="Lớp này giữ chỗ đang đặt và cử động y như mảnh được chọn (vd. bàn tay nằm trong tay áo)">🔗 Đi theo <select id="rsFw"><option value="">— không —</option>${RS.pcs.filter(q => q !== sel && !rsIsDesc(sel, q)).map(q => `<option value="${q.id}" ${rsFw(sel) && q.id === sel.parent ? 'selected' : ''}>${escHtml(q.name)}</option>`).join('')}</select></label><button class="chip" data-rsb="twin" title="Nhân bản thành lớp đè lên, cử động theo mảnh này">⧉🔗 Nhân bản đi theo</button></div>
 ${rsQnHtml(sel)}
 <div class="rs-row"><button class="chip" data-rsb="up" title="Lên trước">⏫</button><button class="chip" data-rsb="down" title="Ra sau">⏬</button><button class="chip" data-rsb="flip">↔ Lật</button><button class="chip" data-rsb="rl">⟲</button><button class="chip" data-rsb="rr">⟳</button><button class="chip" data-rsb="sm">−</button><button class="chip" data-rsb="bg">＋</button><button class="chip" data-rsb="dup">⧉</button><button class="chip" data-rsb="del" style="color:var(--danger)">🗑</button></div>`;
     pr.querySelectorAll('[data-rsb]').forEach(b => b.addEventListener('click', () => rsBtn(b.dataset.rsb)));
     rsQnWire(pr, sel);
+    pr.querySelector('#rsFw').addEventListener('change', e => rsFollow(sel, rsPc(e.target.value)));
     pr.querySelector('#rsRole').addEventListener('change', e => rsEdit(p => { p.role = e.target.value; if (p.role && /^Mảnh |^[^ ]+ \d+$/.test(p.name)) p.name = PP_ROLES[p.role]; }));
     pr.querySelector('#rsPar').addEventListener('change', e => {
       const v = e.target.value; if (!v) { if (RS.edit && sel.id !== RS.edit) { toast('Nhân vật đang sửa chỉ có 1 mảnh gốc'); rsSync(); return; } rsEdit(p => { p.parent = null; }); return; }
@@ -728,7 +763,7 @@ ${rsQnHtml(sel)}
   for (const p of [...RS.pcs].sort((a, b) => b.z - a.z)) {
     const b = document.createElement('button'); b.className = 'rs-pc' + (p.id === RS.sel ? ' on' : ''); b.title = p.name;
     const c = makeCanvas(56, 56), x = c.getContext('2d'), k = Math.min(52 / p.c.width, 52 / p.c.height); x.drawImage(p.c, (56 - p.c.width * k) / 2, (56 - p.c.height * k) / 2, p.c.width * k, p.c.height * k);
-    b.append(c); const s = document.createElement('span'); s.textContent = (p.parent ? '' : '★ ') + p.name; b.append(s);
+    b.append(c); const s = document.createElement('span'); s.textContent = (rsFw(p) ? '🔗 ' : p.parent ? '' : '★ ') + p.name; b.append(s);
     b.addEventListener('click', () => { RS.sel = p.id; rsSync(); rsDraw(); });
     st.append(b);
   }
@@ -770,6 +805,7 @@ function rsQnSet(id, name) {
 async function rsBtn(k) {
   if (k === 'up' || k === 'down') return rsZ(k === 'up');
   if (k === 'dup') return rsDup();
+  if (k === 'twin') return rsTwin();
   if (k === 'del') return rsDelete();
   if (k === 'name') {
     const p = rsPc(RS.sel); let v = null;
