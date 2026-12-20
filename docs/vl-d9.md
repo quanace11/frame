@@ -1,19 +1,52 @@
-# D9 · Kiểm tra tích hợp 15 giây
+# D9 · Bài ghép thử 15 giây
 
-Chạy `python3 tests/run_all.py -j 1 test_vl_d9` trên bản có B1–B5 và D5–D8. Thiếu bất kỳ module nào trong bốn module này làm bài kiểm thử thất bại.
+Chạy `python3 tests/run_all.py -j 1 test_vl_d9` (cổng 9832). Bài dựng một cảnh võ 15 giây từ dự án trống, chủ yếu bằng các hộp thoại của app, cho cả 16:9 (1280 × 720) và 9:16 (720 × 1280). Sau đó bài kiểm tra từng đoạn, xuất ZIP, mở lại, đổi riêng nhịp vung gậy và xuất MP4. Mọi tệp ra nằm ở `tests/out/vl-d9/`, thư mục này không được commit.
 
-- Hai phiên trình duyệt độc lập, ngang 1280 × 720 không có khóa và dọc 720 × 1280 với khóa giả. Chặn và đếm yêu cầu Gemini từ trước khi tải trang.
-- Dùng nút và danh sách để tạo hai võ sĩ, kiểm tra JSON, sửa tay, undo/redo, thủ thế, lùi né, bật nhảy, đặt camera và tiếng. Script chèn rừng trúc, đặt vị trí và thời lượng, tạo chưởng lực và gọi bộ xuất. Kiểm tra thứ tự né rồi gãy trúc và sự kiện âm thanh khi gãy cả sau khi mở ZIP. Giữ tư thế thật thay vì nhân bản một khung tĩnh.
-- Mở ZIP thành dự án khác và so ID, thời lượng, tư thế, sân khấu, góc máy, âm thanh và mốc rung. Kiểm tra video 15 giây ở 24 fps bằng metadata trình duyệt và kiểm tra 360 hình, kích thước và âm thanh với ffprobe nếu có. Xem dòng UNVERIFIED khi thiếu công cụ.
+## Kịch bản
 
-Tệp ở `tests/out` gồm ZIP, ảnh giao diện và MP4 nếu có bộ mã hóa. Khi có ffmpeg, mỗi phim có thêm năm ảnh tại giây 1, 4, 8.7, 11 và 14. Đây là mốc kiểm tra kỹ thuật. Chưa đo p95, chưa so hiệu năng khi tắt hiệu ứng và chưa thử đổi nhịp gậy sau khi mở lại.
+| Giây | Diễn | Kiểm tra |
+|---|---|---|
+| 0–3 | Máy lia từ cận trúc ra toàn cảnh. Lão (võ sĩ mẫu) nói, rồi Bạch (nhân vật nhập từ 10 lớp PNG tự vẽ) nói. Hai người nhìn nhau. Gậy đeo sau lưng Lão. | Miệng ai nói người đó mở, người kia ngậm. Hướng nhìn ngược nhau. Có 3 lớp độ sâu. Chân trụ không trượt. Có bóng dưới chân. Gậy ở lưng. |
+| 3–6 | Rút gậy ra tay phải, vung chém, Bạch đỡ. | Có đúng 1 tiếng đỡ, kèm toạ độ tia lửa. Gậy trong tay phải lúc đỡ. Vệt gậy có ≥ 3 mẫu. |
+| 6–9 | Bạch bật nhảy lùi rồi đáp. | Không có tiếng trúng. Bạch rời sàn ≥ 3 hình. Bóng nằm ở sàn khi đang bay. Có bụi lúc đáp. |
+| 9–12 | Lão tung chưởng, Bạch né, chưởng bay tiếp làm gãy trúc phía sau. | Né xảy ra trước gãy. Chỉ 1 thân trúc gãy. Có lá rơi ở chỗ gãy. Không có tiếng trúng. |
+| 12–15 | Thu thế, máy về toàn cảnh, Lão nói câu cuối. | Máy z = 1 ở cuối. Trúc vẫn gãy. Cả phim là 1 cảnh, nên hiệu ứng không sang cảnh khác. |
 
-## Phạm vi chưa đạt để nghiệm thu toàn cảnh
+## Bước nào qua giao diện, bước nào bằng script
 
-Bài này kiểm tra ghép D5–D8 bằng nhân vật có sẵn. Cần bổ sung nhân vật nhập có xương, thoại và biểu cảm, rút gậy, vệt gậy và tia lửa bám điểm đỡ khi A3–A5 đã có trên main. Chưa xác minh một phiên chat bên ngoài tự thao tác toàn bộ. Không dùng kết quả bài kỹ thuật này để xác nhận các phần còn thiếu.
+Mỗi lần chạy, bài ghi 44 bước qua giao diện và 16 bước bằng script, xem `steps` trong `tests/out/vl-d9/vl-d9.json`. Các bước bằng script là những bước chưa có nút gọn, hoặc là bước chỉ dùng để đo:
 
-## Kết quả trên bản ghép thử A1, B1–B5, D5–D8
+- Đặt 2 người và 3 thân trúc lên sàn. Trên máy tính bảng làm bằng ⬚ kéo trên khung.
+- Cho gậy hiện ở mọi frame, giống 📍 Hiện ở… → mọi frame.
+- Chia lại thời lượng để mỗi đoạn đúng 3 giây. Làm tay được bằng ô Thời lượng hoặc 📋 Bảng thời gian.
+- Đặt 2 key camera (lia mở màn, về toàn cảnh). Làm tay được ở tab 🎥.
+- ＋ 1 giây ở Dòng layer.
+- Mở lại ZIP bằng `importZip`. Bộ chọn tệp của 📁 Dự án → Nhập ZIP không điều khiển được trong test.
+- Gọi thẳng ⚡ Xuất nhanh, để chèn đồng hồ đo thời gian từng hình.
+- Chọn layer cho 👄 Điền đủ bộ miệng.
 
-Chromium cục bộ xuất hai MP4 15 giây, 24 fps, 360 hình và có luồng tiếng. Hai phiên ghi nhận 0 yêu cầu Gemini. Trên dòng thời gian đếm được 37 tư thế khác nhau ở bản ngang và 35 ở bản dọc. Né và gãy trúc vẫn có sau khi mở ZIP. Đây là kết quả chạy cục bộ với võ sĩ mẫu.
+## Kết quả lần chạy cục bộ (Chromium, 2026-12-20)
 
-Còn lỗi bố cục ở 9:16. Lá tiền cảnh che một phần mặt võ sĩ đỏ đầu đoạn khi máy bám đôi. Kiểm tra các hình ở giây 1, 4 và lúc nhảy. Cần điều chỉnh vị trí lớp gần hoặc khung máy rồi kiểm tra lại cả hai tỷ lệ. Một số đoạn đứng yên lâu, chưa thể hiện đủ năm đoạn diễn theo kịch bản.
+| | 16:9 | 9:16 |
+|---|---|---|
+| App sẵn sàng | 506 ms | 435 ms |
+| Hình đầu tiên | 25,5 ms | 20,2 ms |
+| Mở lại ZIP | 2,95 s | 2,39 s |
+| Xuất, bật hiệu ứng: thời gian / p50 / p95 mỗi hình | 8,44 s / 5,5 ms / 8,4 ms | 9,33 s / 5,6 ms / 8,3 ms |
+| Xuất, tắt hiệu ứng (`SX.on`, `MB.on` tắt) | 7,73 s / 3,3 ms / 5,1 ms | 8,06 s / 3,0 ms / 4,7 ms |
+| ffprobe | 1280×720, 24/1, 15,000 s, 360 hình, có tiếng | 720×1280, 24/1, 15,000 s, 360 hình, có tiếng |
+| Âm lượng 0,5 s đầu / cuối | −25,1 / −24,7 dB | −25,1 / −24,7 dB |
+| Yêu cầu tới dịch vụ AI (không khoá / khoá giả) | 0 | 0 |
+
+Khi thiếu ffmpeg hoặc ffprobe, bài in `UNVERIFIED` cho các dòng liên quan và không báo đạt.
+
+- ZIP mở lại giữ nguyên id frame, thời lượng, camera, sân khấu, SFX, giọng, mảnh (chưởng, gãy, vệt) và người cầm gậy.
+- Đổi nhịp vung gậy sau khi mở lại: frame trước lúc đỡ +125 ms, 5 frame cuối −25 ms mỗi frame. Tiếng đỡ, tia lửa, lúc gãy trúc và lá rơi đều dời đúng 125 ms, và phim vẫn dài 15 giây.
+- JSON dự phòng (🎬 Cảnh cục bộ → Dán JSON) từ chối lệnh lạ `{"cmd": "eval", …}` và báo từng trường sai.
+- Ảnh 5 đoạn: `vl-d9-<tỉ lệ>-5-doan.png` (giây 1,5 · 4,5 · 7,5 · 10,5 · 13,5) và ảnh giao diện `giao-dien-<tỉ lệ>.png`.
+
+## Còn thiếu
+
+- **Điểm đỡ chưa nằm ở mũi gậy.** 🥋 Đánh nhau đặt điểm chạm ở đầu cẳng tay người đánh, không phải ở mũi đạo cụ đang cầm. Tiếng, rung và tia lửa vẫn cùng một mốc và cùng toạ độ, nhưng toạ độ này cách mũi gậy khoảng 250 px ở 16:9 và 140 px ở 9:16. Cần sửa ở fight-choreo.js: khi tay đánh cầm đạo cụ (`tgh`), lấy mũi `p.wt.b` làm điểm chạm. Bài này chỉ ghi khoảng cách (`tipToBlock`), chưa chặn.
+- Chưa thử với một phiên chat bên ngoài tự thao tác. Mọi bước đều do Playwright bấm.
+- Thời gian đo trên máy CI hoặc máy chủ, chưa đo trên iPad.
