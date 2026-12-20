@@ -72,11 +72,42 @@ function rsNewPiece(c, o) {
 function rsCutPaper(id) {
   const w = id.width, h = id.height, d = id.data, n = w * h, fig = aiWhiteMask(id);
   for (let i = 0; i < n; i++) if (!fig[i]) d[i * 4 + 3] = 0;
-  // the soft edge of a line against the paper: light pixels next to the paper fade out instead of leaving a white rim
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x; if (!fig[i]) continue;
-    if (!((x > 0 && !fig[i - 1]) || (x < w - 1 && !fig[i + 1]) || (y > 0 && !fig[i - w]) || (y < h - 1 && !fig[i + w]))) continue;
-    const m = Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]); if (m > 170) d[i * 4 + 3] = Math.round(d[i * 4 + 3] * clamp((255 - m) / 85, 0, 1));
+  rsDefringe(id, fig);
+}
+// the soft edge of a drawing against white paper is part paper: within RS_FRINGE px of the paper (not past a dark line) every
+// pixel is unmixed from white with the colour of the nearest solid pixel (c = a·F + (1 − a)·255 → alpha a, colour F), so no
+// white/light rim is left around the piece (JPEG, scaled-down pictures, parts without a dark outline)
+const RS_FRINGE = 3;
+function rsDefringe(id, fig) {
+  const w = id.width, h = id.height, d = id.data, n = w * h, R = RS_FRINGE;
+  const solid = i => Math.min(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]) < 120;   // a dark line: the edge stops here
+  const dist = new Int8Array(n).fill(-1), src = new Int32Array(n).fill(-1);
+  let q = [];
+  for (let i = 0; i < n; i++) if (!fig[i]) { dist[i] = 0; q.push(i); }
+  const nb = (i, f) => { const x = i % w; if (x > 0) f(i - 1); if (x < w - 1) f(i + 1); if (i >= w) f(i - w); if (i < n - w) f(i + w); };
+  for (let k = 1; k <= R && q.length; k++) {
+    const nq = [];
+    for (const i of q) nb(i, j => { if (fig[j] && dist[j] < 0 && !solid(j)) { dist[j] = k; nq.push(j); } });
+    q = nq;
+  }
+  const band = i => fig[i] && dist[i] > 0;
+  q = [];   // the colour of the nearest solid / inside pixel spreads into the edge band
+  for (let i = 0; i < n; i++) if (fig[i] && !band(i)) { let t = false; nb(i, j => { if (band(j)) t = true; }); if (t) { src[i] = i; q.push(i); } }
+  while (q.length) { const nq = []; for (const i of q) nb(i, j => { if (band(j) && src[j] < 0) { src[j] = src[i]; nq.push(j); } }); q = nq; }
+  for (let i = 0; i < n; i++) {
+    if (!band(i)) continue;
+    const o = i * 4, f = src[i] >= 0 ? src[i] * 4 : -1;
+    const m = Math.min(d[o], d[o + 1], d[o + 2]);
+    let den = 0, num = 0;
+    if (f >= 0) for (let c = 0; c < 3; c++) { const F = d[f + c] - 255; den += F * F; num += (d[o + c] - 255) * F; }
+    if (den < 3 * 45 * 45) {   // nothing to unmix with (a white part touching the paper): only fade light pixels next to the paper
+      if (dist[i] === 1 && m > 170) d[o + 3] = Math.round(d[o + 3] * clamp((255 - m) / 85, 0, 1));
+      continue;
+    }
+    const a = clamp(num / den, 0, 1);
+    if (a < 0.04) { d[o + 3] = 0; continue; }
+    for (let c = 0; c < 3; c++) d[o + c] = Math.round(clamp((d[o + c] - (1 - a) * 255) / a, 0, 255));
+    d[o + 3] = Math.round(d[o + 3] * a);
   }
 }
 // loose pieces of a picture with see-through background: [{b: [x0, y0, x1, y1], n, k}] + the label of every pixel
