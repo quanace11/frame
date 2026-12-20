@@ -20,6 +20,19 @@ const BM_MOVES = {
   punch: ['👊 Đấm thẳng', 0.65, t => { const a = Math.sin(Math.PI * t), hit = Math.max(0, Math.sin(Math.PI * t)); return { spine: -9 * a, armR: -18 - 72 * hit, foreR: 25 + 45 * hit, armL: 28, foreL: -48, hip: -4 * a }; }],
   kick: ['🦵 Đá trước', 0.9, t => { const lift = Math.max(0, Math.sin(Math.PI * t)); return { spine: -7 * lift, armL: 35, armR: -35, legR: -18 - 62 * lift, shinR: 35 + 45 * lift, legL: 8 * lift }; }],
   sidestep: ['↔️ Né sang bên', 0.75, t => { const s = Math.sin(2 * Math.PI * t); return { spine: 9 * s, head: -5 * s, armL: 25 + 12 * s, armR: -25 - 12 * s, legL: 20 * s, legR: -20 * s, shinL: -18 * s, shinR: 18 * s }; }],
+  idle: ['🧍 Đứng chờ', 2.4, t => { const s = Math.sin(2 * Math.PI * t); return { spine: 1.2 * s, head: 1.8 * Math.sin(2 * Math.PI * t - 0.7), armL: 1.5 * s, armR: -1.5 * s, legL: 0.5 * s, legR: -0.5 * s }; }],
+  laugh: ['😂 Cười vui', 1.1, t => { const s = Math.max(0, Math.sin(2 * Math.PI * t)); return { spine: -7 * s, head: 9 * s, armL: 22 + 12 * s, armR: -22 - 12 * s, foreL: -32 * s, foreR: 32 * s }; }],
+  point: ['👉 Chỉ tay', 1.2, t => { const s = Math.sin(Math.PI * t); return { spine: -3 * s, head: -5 * s, armR: -105 * s - 20, foreR: 12 * s, armL: 8 * s }; }],
+  shrug: ['🤷 Nhún vai', 1.3, t => { const s = Math.sin(Math.PI * t); return { spine: 3 * s, head: -4 * s, armL: 75 * s, armR: -75 * s, foreL: -45 * s, foreR: 45 * s }; }],
+  clap: ['👏 Vỗ tay', 0.9, t => { const s = Math.abs(Math.sin(2 * Math.PI * t)); return { armL: 105 + 18 * s, armR: -105 - 18 * s, foreL: -65 - 12 * s, foreR: 65 + 12 * s, spine: 2 * s }; }],
+  sneak: ['🤫 Đi rón rén', 1.4, t => { const a = 2 * Math.PI * t, s = Math.sin(a), lift = Math.max(0, Math.sin(a)); return { spine: 12 + 3 * s, head: -8, armL: 32 * s, armR: -32 * s, foreL: -45, foreR: 45, legL: -18 * s, legR: 18 * s, shinL: 25 * lift, shinR: -25 * Math.max(0, -s) }; }],
+  stumble: ['😵 Loạng choạng', 1.05, t => { const s = Math.sin(2 * Math.PI * t), kick = Math.max(0, Math.sin(4 * Math.PI * t)); return { spine: 15 * s, head: -12 * s, armL: 85 * s, armR: -85 * s, foreL: -35 * s, foreR: 35 * s, legL: 18 * s, legR: -18 * s, shinL: 28 * kick, shinR: -28 * kick }; }],
+  sit: ['🪑 Ngồi xuống', 1.5, t => { const s = Math.sin(Math.PI * t); return { hip: -5 * s, spine: -3 * s, legL: 55 * s, legR: -55 * s, shinL: -75 * s, shinR: 75 * s, armL: 12 * s, armR: -12 * s }; }],
+  stretch: ['🙆 Vươn vai', 1.8, t => { const s = Math.sin(Math.PI * t); return { spine: -8 * s, head: 4 * s, armL: 155 * s, armR: -155 * s, foreL: 20 * s, foreR: -20 * s }; }],
+  sneakpeek: ['👀 Ngó nghiêng', 1.3, t => { const s = Math.sin(2 * Math.PI * t); return { head: 18 * s, spine: -4 * s, armL: 8 * s, armR: -8 * s }; }],
+  recoil: ['💫 Giật lùi', 0.8, t => { const s = Math.max(0, Math.sin(Math.PI * t)); return { spine: 20 * s, head: -15 * s, armL: 95 * s, armR: -95 * s, foreL: -55 * s, foreR: 55 * s, legL: -18 * s, legR: 18 * s }; }],
+  salute: ['🫡 Chào kiểu nghiêm', 1.1, t => { const s = Math.sin(Math.PI * t); return { spine: -2 * s, head: -4 * s, armR: -125 * s, foreR: 35 * s, armL: 3 * s, legL: 1 * s, legR: -1 * s }; }],
+  celebrate: ['🎉 Ăn mừng', 1.6, t => { const a = 2 * Math.PI * t, s = Math.sin(a), lift = Math.max(0, s); return { spine: -5 * s, head: 5 * s, armL: 145 + 12 * s, armR: -145 - 12 * s, foreL: 18 * s, foreR: -18 * s, legL: -10 * lift, legR: 10 * lift, shinL: 18 * lift, shinR: -18 * lift }; }],
 };
 let bmOpt = { k: 'talk', d: 2, fps: 12, a: 1, sp: 1 };
 try { const o = JSON.parse(localStorage.getItem('fs-bonemoves') || 'null'); if (o && typeof o === 'object') bmOpt = { ...bmOpt, ...o }; } catch (e) { /* no storage */ }
