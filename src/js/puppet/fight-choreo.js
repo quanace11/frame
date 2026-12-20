@@ -269,7 +269,7 @@ async function fcApply(o) {
       if (miss.length) { const i = [A, B].indexOf(rid); toast(`🦶 Căn điểm chạm cần đủ 2 chân để giữ chân trụ: ${fcName(rid, i)} thiếu ${miss.map(r => PP_ROLES[r] + ' (' + r + ')').join(', ')}. Gán vai trò cho mảnh hoặc tắt Căn điểm chạm.`, 6000); FC_OUT = { steps: [], events: [], missing: { actor: rid, roles: miss } }; return 0; }
     }
   }
-  const hits = [], out = { steps: [], events: [], phases: [] }; let total = 0;
+  const hits = [], cues = [], out = { steps: [], events: [], phases: [] }; let total = 0;
   await ppSnapStep(async () => {
     const addedFrames = [];
     await ensurePng(f00,true);
@@ -358,7 +358,8 @@ async function fcApply(o) {
         else if (bt.re !== 'dodge') {
           block[hit].dur += clamp(+o.hitMs || 0,0,1000) + (rt ? frClean(o.rh).stop * dur : 0);   // E3: dừng hình chỉ khi trúng / đỡ
           const P = contact[k];
-          if (P) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P.pa.id, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, targetPartId: P.zone.id, strength: FC_POW[bt.re], seed: 0, x: P.a.x, y: P.a.y });
+          if (P) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P.pa.id, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, targetPartId: P.zone.id, strength: FC_POW[bt.re], seed: 0, x: P.a.x, y: P.a.y, blade: !!FC_ATK[bt.atk][2] });
+          else if (!real) cues.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: null, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, strength: FC_POW[bt.re], seed: 0, blade: !!FC_ATK[bt.atk][2] });   // không căn điểm chạm: mốc va chạm cho 🔊 Kho tiếng (không toạ độ, không vào FC_OUT.events)
         } else out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: def, partId: null, anchor: 'tip', kind: 'dodge', targetId: att, strength: FC_POW.dodge, seed: 0 });
         hits.push({ i: base + hit, re: miss ? 'miss' : stagger && hit !== last ? 'hit' : bt.re, blade: FC_ATK[bt.atk][2] });
       });
@@ -368,7 +369,7 @@ async function fcApply(o) {
     }
     ppLayerSetKey(S.frames[i0], A, true); ppLayerSetKey(S.frames[i0], B, true);
     if (o.duo) fcCamera(S.frames.slice(i0 + 1, at + 1),A,B,new Set(hits.filter(h=>h.re!=='dodge'&&h.re!=='miss').map(h=>h.i-i0-1)),restore);
-    if (o.fx) {
+    if (o.fx && kxFight([...out.events, ...cues])) { /* 🔊 Kho tiếng: 1 clip mỗi va chạm = tiếng + rung + tia lửa (sound-kit.js) */ } else if (o.fx) {
       S.audio = S.audio || {}; S.audio.sfx = [...(S.audio.sfx || [])];
       for (const h of hits) {
         const R = FC_RE[h.re], f = S.frames[h.i]; if (!f) continue;

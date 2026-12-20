@@ -73,7 +73,7 @@
       let end=i+1;
       while(end<S.frames.length&&!S.frames[end].scene)end++;
       const t0=clipStart(c,'sfx',T), t1=Math.min(t0+.25,T[end]);
-      if(t0!=null&&t0<t1)out.push({t0,t1,power:Math.min(1,c.vlImpact)});
+      if(t0!=null&&t0<t1)out.push({t0,t1,power:Math.min(1,c.vlImpact),kx:!!c.kx});
     }
     return out;
   }
