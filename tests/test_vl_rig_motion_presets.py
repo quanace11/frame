@@ -37,6 +37,13 @@ class RigMotionPresetTests(unittest.TestCase):
         self.assertIn("p.role === 'legL' || p.role === 'legR'", self.limits)
         self.assertIn("JL_PIN_ROLES[p.role]", self.limits)
 
+    def test_joint_limits_validate_and_normalize_ranges(self):
+        self.assertIn("function jlRange(p)", self.limits)
+        self.assertIn("Number.isFinite(a)", self.limits)
+        self.assertIn("a = clamp(a, -180, 180)", self.limits)
+        self.assertIn("if (a > b) [a, b] = [b, a]", self.limits)
+        self.assertIn("const range = jlRange(p)", self.limits)
+
     def test_rig_validation_is_non_mutating_and_exposed(self):
         self.assertIn("function rsValidateRig()", self.rig)
         self.assertIn("function rsValidate()", self.rig)
