@@ -212,6 +212,7 @@ function drawPuppet(ctx, pose, lip) {
   const bwDone = new Set(), ceDone = new Set(), lmDone = new Set(), nbDone = new Set(), blDone = new Set(), sdDone = new Set();
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
+  const sxT = SX.on && !ppOnlyRoot && !ppPaintFocus ? bkTime(pose0, lip) : null; if (sxT != null) sxDraw(ctx, 'back', sxT);   // 🍃 lá, bụi phía sau (stage-fx.js)
   for (const p of order) {
     if (!shown(p)) continue;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
@@ -244,6 +245,7 @@ function drawPuppet(ctx, pose, lip) {
     }
     drawOne(ctx, p);
   }
+  if (sxT != null) { sxRim(ctx, sxT, (cx, rid) => drawChar(cx, rid, order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid))); sxDraw(ctx, 'front', sxT); }   // 🍃 ánh viền + lá, bụi phía trước
   if (foc) ctx.globalAlpha = 1;
 }
 function ppHit(pt, pose, skipLocked) {
