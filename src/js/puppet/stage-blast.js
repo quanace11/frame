@@ -127,7 +127,7 @@ function zcFlash(ctx, kind, pt, u, r, col) {
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(pt.x, pt.y);
   if (kind === 'hit') { for (let k = 0; k < 2; k++) { const rr = r * (1 + 4 * u) * (1 - 0.35 * k); ctx.globalAlpha = (1 - u) * (k ? 0.6 : 1); ctx.lineWidth = Math.max(1.5, r * 0.35 * (1 - u)); ctx.strokeStyle = k ? '#fff' : col; ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke(); } }
   else { ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = Math.max(1.5, r * 0.18); ctx.lineCap = 'round'; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6, L = r * (k % 2 ? 1.6 : 2.6) * (0.4 + u); ctx.beginPath(); ctx.moveTo(Math.cos(a) * L * 0.35, Math.sin(a) * L * 0.35); ctx.lineTo(Math.cos(a) * L, Math.sin(a) * L); ctx.stroke(); } }
-  zcGlow(ctx, 0, 0, r * 0.8, col, 1 - u); ctx.restore();
+  if (!SX.nf) zcGlow(ctx, 0, 0, r * 0.8, col, 1 - u); ctx.restore();   // 🚫 Tắt chớp (stage-fx.js): không loá, sóng / tia lửa vẫn có
 }
 // vẽ mọi chưởng ở thời điểm phim t (gọi trong camera)
 function zcDrawAt(ctx, t) {
