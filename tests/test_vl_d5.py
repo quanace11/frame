@@ -24,7 +24,9 @@ async def main():
     guard:!!window.__frameAiGuardInstalled
   })""")
   assert meta['api'] and meta['version']==1 and meta['hasPreview'] and meta['button'] and meta['guard'],meta
-  valid={"version":1,"sceneId":"scene","id":"hit-1","frameId":"frame-1","offsetMs":0,"actorId":"fighter-a","partId":"hand-r","anchor":"tip","kind":"hit","targetId":"fighter-b","strength":0.7,"seed":17}
+  summary=await pg.evaluate("()=>FrameLocalScene.summary()")
+  frame=summary["frames"][0]
+  valid={"version":1,"sceneId":summary["sceneId"],"id":"hit-1","frameId":frame["id"],"offsetMs":0,"actorId":"fighter-a","partId":"hand-r","anchor":"tip","kind":"hit","targetId":"fighter-b","strength":0.7,"seed":17}
   result=await pg.evaluate("(v)=>FrameLocalScene.preview([v])",valid)
   assert result['ok'] and len(result['changes'])==1,result
   for key,value in [('strength',1.2),('offsetMs',-1),('kind','eval'),('actorId','bad id')]:
