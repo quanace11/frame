@@ -25,12 +25,12 @@ class RigMotionPresetTests(unittest.TestCase):
     def test_extended_motion_presets_are_registered(self):
         for key in ("nod", "squat", "jump", "run", "guard", "punch", "kick", "sidestep"):
             with self.subTest(key=key):
-                self.assertRegex(self.moves, rf"(?m)^\\s*{key}: \\[")
+                self.assertRegex(self.moves, rf"(?m)^\s*{key}: \[")
 
     def test_fight_templates_are_registered(self):
         for key in ("evade", "kickbox", "staff", "duel"):
             with self.subTest(key=key):
-                self.assertRegex(self.fight, rf"(?m)^\\s*{key}: \\[")
+                self.assertRegex(self.fight, rf"(?m)^\s*{key}: \[")
 
     def test_joint_limit_presets_cover_upper_limbs(self):
         self.assertIn("p.role === 'armL' || p.role === 'armR'", self.limits)
