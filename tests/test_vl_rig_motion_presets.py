@@ -1,0 +1,48 @@
+"""Focused source-level regression checks for the new rig/motion presets.
+
+These checks intentionally avoid a browser dependency; the full visual / tablet
+acceptance pass remains covered by the Playwright studio tests.
+"""
+from pathlib import Path
+import re
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def source(path):
+    return (ROOT / path).read_text(encoding="utf-8")
+
+
+class RigMotionPresetTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.moves = source("src/js/puppet/bone-moves.js")
+        cls.fight = source("src/js/puppet/fight-choreo.js")
+        cls.limits = source("src/js/puppet/joint-limits.js")
+        cls.rig = source("src/js/puppet/rig-studio.js")
+
+    def test_extended_motion_presets_are_registered(self):
+        for key in ("nod", "squat", "jump", "run", "guard", "punch", "kick", "sidestep"):
+            with self.subTest(key=key):
+                self.assertRegex(self.moves, rf"(?m)^\\s*{key}: \\[")
+
+    def test_fight_templates_are_registered(self):
+        for key in ("evade", "kickbox", "staff", "duel"):
+            with self.subTest(key=key):
+                self.assertRegex(self.fight, rf"(?m)^\\s*{key}: \\[")
+
+    def test_joint_limit_presets_cover_upper_limbs(self):
+        self.assertIn("p.role === 'armL' || p.role === 'armR'", self.limits)
+        self.assertIn("p.role === 'legL' || p.role === 'legR'", self.limits)
+        self.assertIn("JL_PIN_ROLES[p.role]", self.limits)
+
+    def test_rig_validation_is_non_mutating_and_exposed(self):
+        self.assertIn("function rsValidateRig()", self.rig)
+        self.assertIn("function rsValidate()", self.rig)
+        self.assertIn("data-rsa=\"validate\"", self.rig)
+        self.assertIn("Không tự sửa dữ liệu", self.rig)
+
+
+if __name__ == "__main__":
+    unittest.main()
