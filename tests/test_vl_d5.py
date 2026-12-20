@@ -44,7 +44,7 @@ async def main():
   await pg.click('#moreBtn');await pg.click('#frameLocalSceneBtn')
   await pg.wait_for_selector('#frameSceneJson')
   print('D5 local scene API, validation, no-code execution, UI and AI network guard: PASS')
-  print('PAGE_ERRORS',errs)
+  print('ERRORS',errs)
   await b.close()
   if errs: raise AssertionError('; '.join(errs))
 asyncio.run(main());srv.kill()
