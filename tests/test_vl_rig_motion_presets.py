@@ -37,6 +37,13 @@ class RigMotionPresetTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertRegex(self.moves, rf"(?m)^\s*{key}: \[")
 
+    def test_motion_authoring_sanitizes_options_and_angles(self):
+        self.assertIn("function bmAngles(k, bones, t, a, sp)", self.moves)
+        self.assertIn("Number.isFinite(Number(t))", self.moves)
+        self.assertIn("const k = BM_MOVES[o.k] ? o.k : 'talk'", self.moves)
+        self.assertIn("clamp(Number.isFinite(d) ? d : 2, 0.5, 30)", self.moves)
+        self.assertIn("clamp(Number.isFinite(fps0) ? fps0 : 12, 4, 30)", self.moves)
+
     def test_fight_templates_are_registered(self):
         for key in ("evade", "kickbox", "staff", "duel"):
             with self.subTest(key=key):
