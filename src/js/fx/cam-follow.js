@@ -18,10 +18,15 @@ function cfTargets() {
     out.push({ id: r.id, name: '🧍 ' + lyrName(r) + ' (cả người)' });
     for (const p of lyrParts(r.id)) if (p.id !== r.id && p.role === 'head') out.push({ id: p.id, name: '🙂 ' + lyrName(r) + ' · ' + PP_ROLES.head });
   }
+  // 👥 đôi (Frame VL E6): 2 nhân vật có Đầu đầu tiên → camera giữ cả hai trong hình
+  const ch = lyrRoots().filter(r => !r.lh && lyrParts(r.id).some(p => p.role === 'head'));
+  if (ch.length >= 2) out.unshift({ id: 'pair:' + ch[0].id + ',' + ch[1].id, name: '👥 ' + lyrName(ch[0]) + ' + ' + lyrName(ch[1]) + ' (đôi)' });
   return out;
 }
 // point to follow on frame f: centre of the piece (or of the whole layer when id is a root)
+const cfPair = id => (typeof id === 'string' && id.startsWith('pair:') ? id.slice(5).split(',') : null);
 function cfPoint(f, id) {
+  const pr = cfPair(id); if (pr) { const a = cfPoint(f, pr[0]), b = cfPoint(f, pr[1]); return a && b ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } : a || b; }
   const p = ppPart(id); if (!p || !f) return null;
   const pose = ppPoseFor0(f), root = ppPart(ppCharOf(p) || p.id) || p;
   if (root.lh) return null;
@@ -29,6 +34,18 @@ function cfPoint(f, id) {
   const q = pose && pose[p.id]; if ((q && q.h) || !p.c) return null;
   const M = ppMats(pose)[p.id], im = ppImg(p, q);
   return mApply(M, im.x + im.c.width / 2, im.y + im.c.height / 2);
+}
+// khung đầu (trên khung) của các nhân vật đang bám: [{x0, y0, x1, y1}]
+function cfHeads(f, id) {
+  const ids = cfPair(id) || [id], pose = ppPoseFor0(f), M = ppMats(pose), out = [];
+  for (const k of ids) {
+    const p0 = ppPart(k); if (!p0) continue; const root = ppPart(ppCharOf(p0) || p0.id) || p0; if (root.lh) continue;
+    const hd = p0.role === 'head' ? p0 : lyrParts(root.id).find(p => p.role === 'head'); if (!hd || !hd.c || !M[hd.id]) continue;
+    const q = pose && pose[hd.id]; if (q && q.h) continue; const im = ppImg(hd, q);
+    const c = [[im.x, im.y], [im.x + im.c.width, im.y], [im.x, im.y + im.c.height], [im.x + im.c.width, im.y + im.c.height]].map(([u, v]) => mApply(M[hd.id], u, v));
+    out.push({ x0: Math.min(...c.map(q => q.x)), y0: Math.min(...c.map(q => q.y)), x1: Math.max(...c.map(q => q.x)), y1: Math.max(...c.map(q => q.y)) });
+  }
+  return out;
 }
 function cfIdx() {
   if (typeof msel !== 'undefined' && msel.size > 1) return S.frames.map((f, i) => (msel.has(f.id) ? i : -1)).filter(i => i >= 0);
@@ -43,6 +60,7 @@ function cfSmooth(xs, h) {
 }
 function cfPlan(idx, id, lv, z) {
   const L = CF_LV[lv] || CF_LV.mid, hw = W / (2 * z), hh = H / (2 * z), dzx = hw * L[1], dzy = hh * L[1];
+  const heads = idx.map(i => cfHeads(S.frames[i], id));
   const pts = []; let last = null;
   for (const i of idx) { const P = cfPoint(S.frames[i], id); if (P) last = P; pts.push(last); }
   const first = pts.find(Boolean); if (!first) return null;
@@ -55,7 +73,19 @@ function cfPlan(idx, id, lv, z) {
     X.push(cx); Y.push(cy);
   }
   const sx = cfSmooth(X, L[2]), sy = cfSmooth(Y, L[2]);
-  return idx.map((i, k) => camClamp({ z, x: sx[k], y: sy[k] }));
+  // 👥 đôi: zoom lùi khi 2 đầu cách xa (mượt, không bao giờ chặt hơn mức cần)
+  const zr = heads.map(hs => { if (hs.length < 2) return z; const x0 = Math.min(...hs.map(h => h.x0)), x1 = Math.max(...hs.map(h => h.x1)), y0 = Math.min(...hs.map(h => h.y0)), y1 = Math.max(...hs.map(h => h.y1));
+    return clamp(Math.min(z, W * 0.8 / Math.max(1, x1 - x0 + W * 0.1), H * 0.8 / Math.max(1, y1 - y0 + H * 0.25)), 1, z); });
+  const zs = cfSmooth(zr, L[2]).map((v, k) => Math.min(v, zr[k]));
+  // giữ đầu trong hình: khung đầu + lề 6% phải nằm trong khung nhìn (cú nhảy cao thì camera đi lên theo)
+  return idx.map((i, k) => {
+    const zk = zs[k], w2 = W / (2 * zk), h2 = H / (2 * zk), mx = w2 * 0.12, my = h2 * 0.12; let x = sx[k], y = sy[k];
+    for (const h of heads[k]) {
+      if (h.y1 + my > y + h2) y = h.y1 + my - h2; if (h.y0 - my < y - h2) y = h.y0 - my + h2;   // đỉnh đầu ưu tiên
+      if (h.x1 + mx > x + w2) x = h.x1 + mx - w2; if (h.x0 - mx < x - w2) x = h.x0 - mx + w2;
+    }
+    return camClamp({ z: zk, x, y });
+  });
 }
 async function cfApply(idx, id, lv, z) {
   const plan = cfPlan(idx, id, lv, z); if (!plan) { toast('Nhân vật này bị ẩn ở mọi frame đã chọn'); return 0; }
