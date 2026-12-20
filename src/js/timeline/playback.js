@@ -9,7 +9,7 @@ const voiceClips = () => { const A = S.audio || {}; return [A.voice, ...(A.voice
 const voiceStart = c => clipFrame(c, 'voice');
 // music clips: S.audio.music is the first one (older projects: the only one, starting at 0 s), S.audio.musics the pieces made by ✂ Cắt / ⧉
 const musicClips = () => { const A = S.audio || {}; return [A.music, ...(A.musics || [])].filter(Boolean); };
-const hasAudio = () => !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || vtHasAudio() || pipHasAudio();
+const hasAudio = () => !!(S.audio && (musicClips().length || voiceClips().length || (S.audio.sfx || []).length)) || kxHasBed() || vtHasAudio() || pipHasAudio();
 /* --- where a sound clip sits in time (🎚 audio timeline). Each clip is pinned to a frame (voice/sfx: frameId, music: fa; music without
    fa starts at 0 s like before) + dt seconds after that frame starts, so it follows the frame when earlier frames get longer/shorter.
    off = seconds skipped at the start of the file (trim), len = seconds played (missing = to the end of the file). --- */

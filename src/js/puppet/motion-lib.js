@@ -6,6 +6,8 @@
    step and can be edited at the 🔑 frames. MX_MOVES is merged into GESTURES after the Cử chỉ row was built, so that row
    stays short. A stick figure previews the selected card (mxStates replays the keyframes like ppGesture). */
 const MX_MOVES = {
+  // 🖐 Chưởng (Frame VL E3): kéo 2 tay về cạnh hông (tích lực) rồi đẩy thẳng 2 bàn tay ra trước
+  palm: ['🖐 Chưởng', [{ a: { armL: 125, foreL: 20, armR: 135, foreR: 25 }, torso: 6, dy: 0.02, n: 3, hold: 1 }, { a: { armL: 0, foreL: -4, armR: 4, foreR: 0 }, torso: -10, dy: 0.01, n: 2, hold: 1, sfx: 'whoosh' }, { n: 4, back: 1 }]],
   lookaround: ['👀 Nhìn quanh', [{ head: -14, n: 3, hold: 3 }, { head: 14, n: 4, hold: 3 }, { head: 0, n: 3 }]],
   explain: ['🗣 Giải thích', [{ a: { armL: 120, foreL: 200, armR: 60, foreR: -20 }, n: 3 }, { a: { foreL: 220, foreR: -40 }, head: 4, n: 2 }, { a: { foreL: 190, foreR: -10 }, head: -3, n: 2 }, { a: { foreL: 220, foreR: -40 }, head: 3, n: 2 }, { n: 3, back: 1 }]],
   flail: ['🙆 Quơ tay loạn', [{ a: { armL: 220, foreL: 260, armR: -40, foreR: -80 }, dy: -0.02, n: 1 }, { a: { armL: 160, foreL: 140, armR: 20, foreR: 40 }, dy: 0, n: 1 },
@@ -50,14 +52,14 @@ const MX_GROUPS = [
   ['base', '🚶 Cơ bản', ['p:walk', 'p:run', 'p:jump', 'p:breathe', 'p:nod', 'p:shake', 'g:lookaround', 'g:bow']],
   ['talk', '🗣 Hội thoại', ['g:explain', 'g:point', 'g:shrug', 'g:think', 'g:nodyes', 'g:nope', 'g:cross', 'g:hips', 'g:hello', 'p:talk']],
   ['fun', '🤪 Hài', ['g:scratch', 'g:facepalm', 'g:flail', 'g:dance', 'g:slip', 'g:beg', 'g:kowtow']],
-  ['martial', '🥋 Võ thuật', ['g:stance', 'g:guard_stance', 'g:punch', 'g:kick', 'g:block', 'g:dodge', 'g:retreat_dodge', 'g:combo', 'g:fall', 'g:startle', 'g:tremble']],
+  ['martial', '🥋 Võ thuật', ['g:stance', 'g:guard_stance', 'g:punch', 'g:kick', 'g:palm', 'g:block', 'g:dodge', 'g:retreat_dodge', 'g:combo', 'g:fall', 'g:startle', 'g:tremble']],
   ['sword', '⚔ Kiếm', ['g:draw', 'g:slash', 'g:thrust', 'g:spin']],
   ['qing', '🕊 Khinh công', ['g:leap', 'g:spring_jump', 'g:land', 'g:glide', 'g:flykick']],
   ['emo', '😀 Cảm xúc', ['g:cheer', 'g:clap', 'g:thumbs', 'g:startle', 'g:cry', 'g:shout', 'g:rage', 'g:tremble']],
   ['mine', '⭐ Của tôi', null],
   ['char', '🎭 Của nhân vật', null]
 ];
-const MX_KW = { kick: 'da cuoc', block: 'do chan', dodge: 'ne tranh', stance: 'the thu', combo: 'lien hoan dam da', fall: 'te nga', tremble: 'run so',
+const MX_KW = { palm: 'chuong luc day tay', kick: 'da cuoc', block: 'do chan', dodge: 'ne tranh', stance: 'the thu', combo: 'lien hoan dam da', fall: 'te nga', tremble: 'run so',
   guard_stance: 'the thu phong thu giu the', retreat_dodge: 'lui ve sau ne tranh don', spring_jump: 'bat nhay tung nguoi len khong trung',
   draw: 'rut kiem', slash: 'chem kiem', thrust: 'dam kiem', spin: 'xoay chem', leap: 'nhay khinh cong', land: 'dap dat', glide: 'bay luot', flykick: 'phi cuoc da bay',
   punch: 'dam', startle: 'giat minh', cry: 'khoc', explain: 'giai thich noi', flail: 'quo tay', dance: 'nhay mua', slip: 'truot nga chuoi', lookaround: 'nhin quanh' };
@@ -89,7 +91,7 @@ function mxSearch(q) {
 
 /* --- preview: replay the keyframes on a stick figure (same in-between as ppGesture) --- */
 const MX_REST = { armL: 100, foreL: 95, armR: 80, foreR: 85, legL: 95, shinL: 92, legR: 85, shinR: 88 };
-function mxStates(id, mir) {
+function mxStates(id, mir, gesture) {
   const [k, v] = [id.slice(0, 1), id.slice(2)], rest = { a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} };
   if (k === 'm') { const m = myMoLoad().find(x => x.id === v); return m ? m.frames.map(fr => ({ a: { ...MX_REST, ...(fr.a || {}) }, head: fr.head || 0, torso: fr.torso || 0, dy: fr.dy || 0, dx: 0, sy: {} })) : [rest]; }
   if (k === 'p') {   // a cheap look-alike of the preset (the real one is made by ppPresetPose on the character)
@@ -105,7 +107,7 @@ function mxStates(id, mir) {
     }
     return out;
   }
-  const G = k === 'g' && GESTURES[v]; if (!G) return [rest];
+  const G = k === 'g' && (gesture || GESTURES[v]); if (!G) return [rest];
   const mapRole = r => mir ? r.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : r, mapAng = a => mir ? 180 - a : a;
   const out = [rest]; let prev = rest, tick = 0;
   for (const kf of G[1]) {

@@ -111,7 +111,8 @@ function histSnap() {
     audio: audioCopy(A),
     bgVideo: vidCopy(S.bgVideo), ref: { ...REF }, poses: (S.poses || []).slice(), panos: (S.panos || []).slice(), marks: (S.marks || []).slice(), pip: pipCopy(S.pip)
   };
-  g.sig = histJSON([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks, g.pip]);
+  // `alpha` = hit-test cache of a picture (ppAlphaH), filled lazily by ppHit / drawing: not an edit, so not an undo step of its own
+  g.sig = JSON.stringify([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks, g.pip], (k, x) => k === 'alpha' ? undefined : histBig(x) ? histId(x) : x);
   g.fm = new Map(g.frames.map(f => [f, histFrameStr(f)]));
   return g;
 }
@@ -124,6 +125,7 @@ function histCheck(force) {
   histT = null;
   if (!histBase) { histRebase(); return; }
   if (!force && histBusy()) { histT = setTimeout(histCheck, 400); return; }
+  if (typeof rlPrune === 'function') rlPrune();   // 🎭 Thoại theo vai: câu bị dời/xoá thì frame nhép cũ về ngậm (cùng bước undo)
   const now = histSnap();
   if (histCovered) { histBase = now; histCovered = false; return; }
   const fr = [];

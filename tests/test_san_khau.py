@@ -94,7 +94,7 @@ async def main():
         if not any(r['k'] == 'stg' for g in await pg.evaluate("propsFor({ kind: 'layer', f: curFrame(), rid: _T.A, p: ppPart(_T.A) }).map(g => ({ rows: g.rows.map(r => ({ k: r.k })) }))") for r in g['rows']): errs.append('🏟 row should be in Thuộc tính → Layer')
         # undo / redo of turning the stage on, frame copy, save + reopen
         pe = await pg.evaluate("""(async () => { const f = curFrame(), out = {};
-          undo(); await new Promise(r => setTimeout(r, 300)); out.undone = S.frames.map(g => !!(g.lip && g.lip.stg));
+          histFlush(); undo(); await new Promise(r => setTimeout(r, 300)); out.undone = S.frames.map(g => !!(g.lip && g.lip.stg));
           redo(); await new Promise(r => setTimeout(r, 300)); out.redone = S.frames.map(g => !!(g.lip && g.lip.stg));
           out.copy = !!(frameCopyOf(f, false).lip || {}).stg;
           out.poseClean = !JSON.stringify(S.frames.map(g => g.pp)).includes('stg');

@@ -55,7 +55,7 @@ async function charLibStore(parts, name, opt = {}) {
   const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(opt.thumb || charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, clipTo: ids.has(q.clipTo) ? charRid(byId.get(q.clipTo)) : null, cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { k: q.vw.k } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, clipTo: ids.has(q.clipTo) ? charRid(byId.get(q.clipTo)) : null, fc: faRemap(q.fc, id => (ids.has(id) ? charRid(byId.get(id)) : null)), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { k: q.vw.k } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note, extra: opt.views ? { views: opt.views } : null });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);
@@ -113,7 +113,7 @@ async function charAddRec(rec, link) {
     for (const q of rec.parts) {
       const c = await dec(q.png), alts = [];
       for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) { softFail('char-lib:115', e); } }
-      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
+      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, fc: faRemap(q.fc, id => idMap[id] || null), name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
     // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
     for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (link && !q.parent) q.cm = { ...link }; else delete q.cm; }
@@ -135,7 +135,7 @@ async function charLibDialog() {
   const urls = [];
   const sel = S.pp && ppPart(ppSel);
   modal({ title: '🧍 Kho nhân vật của tôi', html: `<p style="margin-top:0">Chạm một nhân vật để thêm vào dự án này (xuất hiện từ frame đang chọn). Nhân vật lưu trên máy này, dùng được ở mọi dự án. 📋 = hồ sơ gốc: thông tin, phiên bản, nhân bản.</p>
-${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu nhân vật chứa mảnh đang chọn">💾 Lưu nhân vật đang chọn</button></div>' : ''}
+<div class="mrow">${sel ? '<button class="btn primary" id="chSave" title="Lưu nhân vật chứa mảnh đang chọn">💾 Lưu nhân vật đang chọn</button>' : ''}<button class="btn" id="chExport" title="Xuất nhân vật thành file (1 hoặc nhiều) để gửi sang máy khác: chia sẻ, lưu file hoặc 📮 Hộp thư">📤 Xuất sang máy khác…</button><button class="btn" id="chImport" title="Nhận file nhân vật (.fschar.png hoặc ZIP nhiều nhân vật) từ máy khác vào kho">📥 Nhập file nhân vật</button></div>
 <div id="chList" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"></div>`, buttons: [{ label: 'Đóng', value: null }], onOpen: (ov, close) => {
     ov.querySelector('.dlg').classList.add('wide');
     const q = s => ov.querySelector(s);
@@ -146,9 +146,10 @@ ${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu n
         const d = document.createElement('div'); d.className = 'ch-item'; d.dataset.id = e.id;
         d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:144px';
         const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
-        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
+        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="send" title="📤 Xuất nhân vật này thành file / gửi sang máy khác" style="min-width:44px">📤</button><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
         d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); if (await charLibAdd(e.id)) await ppAskNew(ppCharOf(ppPart(ppSel))); });
         d.querySelector('[data-a=upd]') && d.querySelector('[data-a=upd]').addEventListener('click', async () => { close(null); for (const r of cmLinked(e.id)) if ((r.cm.v || 1) < charVer(e)) await cmApply(r.id, e.id); });
+        d.querySelector('[data-a=send]').addEventListener('click', () => { close(null); fscExportDialog([e.id]); });
         d.querySelector('[data-a=prof]').addEventListener('click', async () => { ov.style.display = 'none'; const k = await cmProfileDialog(e.id); if (k) { close(null); return; } ov.style.display = ''; if (ov.isConnected) show(); });
         d.querySelector('[data-a=ren]').addEventListener('click', async () => {
           const L2 = await charLib(), it = L2.find(x => x.id === e.id); if (!it) return;
@@ -168,6 +169,8 @@ ${sel ? '<div class="mrow"><button class="btn primary" id="chSave" title="Lưu n
       }
     };
     show();
+    q('#chExport').addEventListener('click', () => { close(null); fscExportDialog(); });
+    q('#chImport').addEventListener('click', () => { close(null); fscPickFiles(); });
     q('#chSave') && q('#chSave').addEventListener('click', async () => { ov.style.display = 'none'; await charLibSave(); ov.style.display = ''; show(); });
     const mo = new MutationObserver(() => { if (!ov.isConnected) { mo.disconnect(); urls.forEach(u => URL.revokeObjectURL(u)); } });
     mo.observe(document.body, { childList: true });
