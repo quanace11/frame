@@ -1092,3 +1092,13 @@ body.light #zoomBox{background:#ffffffd0}
 .asOff{color:#e8a33d;font-style:normal}
 .setChip{display:inline-flex;align-items:center;gap:4px}.setChip .setTh{width:28px;height:28px;border-radius:6px;background:var(--panel)}.setImpList{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto}.setImpList canvas{width:44px;height:44px;border-radius:6px;background:var(--panel)}
 #setImpPc,.setImpList input{min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+/* 👀 Đối mặt (face-to.js) */
+.faSides{display:flex;flex-wrap:wrap;gap:12px}
+.faSide{flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.faHd,.faRow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.faRow label,.faRoles label{display:flex;align-items:center;gap:4px}
+.faRow select,.faHd select,.faRoles select{max-width:100%;min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
+.faPrev{width:100%;max-width:240px;aspect-ratio:8/5;background:var(--panel);border-radius:8px;align-self:center}
+.faErr{color:var(--warn,#f90);margin:0}
+.faRoles{display:flex;flex-direction:column;gap:4px}
+.faRoles[open]{gap:6px}
