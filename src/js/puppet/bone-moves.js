@@ -53,13 +53,21 @@ let bmOpt = { k: 'talk', d: 2, fps: 12, a: 1, sp: 1 };
 try { const o = JSON.parse(localStorage.getItem('fs-bonemoves') || 'null'); if (o && typeof o === 'object') bmOpt = { ...bmOpt, ...o }; } catch (e) { /* no storage */ }
 // angles of the move at time t (seconds), only for the bones this layer has; null = none of the standard bones
 function bmAngles(k, bones, t, a, sp) {
-  const mv = BM_MOVES[k]; if (!mv) return null; const raw = mv[2](t * mv[1] * (sp || 1)), ids = new Set(bones.map(b => b.id)), out = {}; let n = 0;
-  for (const id in raw) if (ids.has(id)) { out[id] = raw[id] * (a == null ? 1 : a); n++; }
+  const mv = BM_MOVES[k];
+  if (!mv || !Array.isArray(bones) || !Number.isFinite(Number(t))) return null;
+  const intensity = a == null ? 1 : Number(a), speed = sp == null ? 1 : Number(sp);
+  if (!Number.isFinite(intensity) || !Number.isFinite(speed)) return null;
+  const raw = mv[2](Number(t) * mv[1] * clamp(speed, 0.1, 4)), ids = new Set(bones.filter(b => b && typeof b.id === 'string').map(b => b.id)), out = {}; let n = 0;
+  for (const id in raw) if (ids.has(id)) { if (Number.isFinite(raw[id])) { out[id] = raw[id] * clamp(intensity, 0, 3); n++; } }
   return n ? out : null;
 }
 // split the viewed frame into the clip and pose the character on every piece (one undo step)
 async function bmApply(rid, o) {
+  o = o && typeof o === 'object' ? o : {};
   const p = ppPart(rid), bones = skBones(p); if (!p || !bones.length) { toast('Layer này chưa có xương'); return false; }
+  const k = BM_MOVES[o.k] ? o.k : 'talk';
+  const d = Number(o.d), fps0 = Number(o.fps), a0 = Number(o.a), sp0 = Number(o.sp);
+  o = { k, d: clamp(Number.isFinite(d) ? d : 2, 0.5, 30), fps: clamp(Number.isFinite(fps0) ? fps0 : 12, 4, 30), a: clamp(Number.isFinite(a0) ? a0 : 1, 0.3, 2), sp: clamp(Number.isFinite(sp0) ? sp0 : 1, 0.4, 2.5) };
   if (!bmAngles(o.k, bones, 0.1, 1, 1)) { toast('Mẫu cần xương đặt bằng 🪄 Tự đặt xương (hông, lưng, đầu, tay, chân)', 4500); return false; }
   const fps = clamp(o.fps || 12, 4, 30), step = Math.round(1000 / fps), n = clamp(Math.round((o.d || 2) * fps), 2, 600), at = S.cur, f0 = curFrame();
   await ensureLoaded(f0);
