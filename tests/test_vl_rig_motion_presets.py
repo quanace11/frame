@@ -30,7 +30,7 @@ class RigMotionPresetTests(unittest.TestCase):
     def test_expanded_character_move_library_is_registered(self):
         for key in ("idle", "laugh", "point", "shrug", "clap", "sneak", "stumble", "sit", "stretch", "sneakpeek", "recoil", "salute", "celebrate"):
             with self.subTest(key=key):
-                self.assertRegex(self.moves, rf"(?m)^\\s*{key}: \\[" )
+                self.assertRegex(self.moves, rf"(?m)^\s*{key}: \[" )
 
     def test_fight_templates_are_registered(self):
         for key in ("evade", "kickbox", "staff", "duel"):
