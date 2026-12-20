@@ -36,8 +36,8 @@ const gaitWrap = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.P
 SETTINGS_KEYS.push('walkView'); S.walkView = S.walkView || 'auto';
 const gaitViewC = new WeakMap();
 let gaitFlip = false;   // set by ppWalk while it writes poses of a mirrored (fl) character
-function gaitFacing() {
-  const hd = ppByRole('head'); if (!hd || !hd.c) return 0;
+function gaitFacing(hd = ppByRole('head')) {
+  if (!hd || !hd.c) return 0;
   const k = hd.c.width + ':' + hd.c.height, o = gaitViewC.get(hd); if (o && o.k === k) return o.f;
   const w = hd.c.width, h = hd.c.height, d = hd.c.getContext('2d').getImageData(0, 0, w, h).data;
   // the face skin and the chin sit towards the side the head turns to (the ear and the back of the hair go the other way)
