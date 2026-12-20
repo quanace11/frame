@@ -120,14 +120,12 @@ function jlEnd(a) {
   ppSyncBar(); requestRender();
 }
 // guess a range from the drawing: an elbow / knee bends only one way (the way it is drawn bent, or bent on the frames),
-// the head turns a little; upper arms / thighs stay free
+// the head turns a little; the shoulder stays free (arms go over the head: 180° from hanging down), a thigh gets a wide
+// symmetric range (high wuxia kicks ~120° still pass, the leg cannot spin round behind the back). Symmetric because a
+// character may be mirrored; the bend side of elbows / knees comes from the drawing below.
 function jlGuess(p) {
-  // Presets for joints that rotate directly at the torso/hip. Keep them symmetric:
-  // left/right characters may be mirrored, while the rest-pose geometry determines
-  // the bend direction for elbows and knees below.
   if (p.role === 'head') return [-35, 35];
-  if (p.role === 'armL' || p.role === 'armR') return [-135, 135];
-  if (p.role === 'legL' || p.role === 'legR') return [-100, 100];
+  if (p.role === 'legL' || p.role === 'legR') return [-130, 130];
   if (!JL_PIN_ROLES[p.role]) return null;
   const up = ppPart(p.parent); let s = 0;
   if (up && up.tip) {
