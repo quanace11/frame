@@ -42,12 +42,19 @@ function stgMatOf(st, rid, M, pose) {
 // cuối ppMats: mọi mảnh của nhân vật đứng trên sân khấu nhân thêm ma trận đó (pose = tư thế đã gắn tag)
 function stgApply(M, tag, pose) {
   if (!tag || !S.pp) return;
-  const done = new Map();
+  const done = new Map(), gs = new Map();
   for (const rid in tag.on) {
     const r = ppPart(rid); if (!r || r.parent) continue;
     const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
     for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) M[p.id] = mMul(g.G, M[p.id]);
+    gs.set(rid, g.G);
     done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: tag });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
+  }
+  // 🥢 đạo cụ / layer đang 🔗 gắn vào người đứng trên sàn (q.tgh hoặc p.tg) đi theo cùng phép chiếu của người đó
+  if (done.size) for (const r of S.pp.parts) {
+    if (r.parent || done.has(r.id) || typeof tgOf !== 'function' || !tgOn(r, pose)) continue;
+    const tg = tgOf(r, pose), tp = ppPart(tg.id), cid = tp && (ppCharOf(tp) || tp.id), g = cid && gs.get(cid); if (!g) continue;
+    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === r.id && M[p.id]) M[p.id] = mMul(g, M[p.id]);
   }
   if (done.size) STG_ON.set(M, done);
 }

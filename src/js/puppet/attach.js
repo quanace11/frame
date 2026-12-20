@@ -10,7 +10,9 @@
    Set from Thuộc tính: 🎯 Gắn vào… → tap the thing to follow on the frame (tgPick, taken first in ppStart). ===== */
 var tgPick = null;   // id of the piece waiting for its target
 const TG_KINDS = [['pos', '📍 Đi theo'], ['aim', '👀 Xoay hướng về'], ['both', '🔗 Gắn chặt (đi + xoay theo)']];
-function tgOn(p, pose) { return !!(p.tg && p.tg.id && p.tg.id !== p.id && !(pose && pose[p.id] && pose[p.id].tgo) && S.pp.parts.some(x => x.id === p.tg.id)); }
+// 🥢 người cầm theo frame (qinggong.js): q.tgh = {id, rel, bk?} trên tư thế thay cho p.tg, kiểu 🔗 Gắn chặt
+const tgOf = (p, pose) => { const h = pose && pose[p.id] && pose[p.id].tgh; return h && h.id && h.rel ? { id: h.id, k: 'both', rel: h.rel } : p.tg; };
+function tgOn(p, pose) { const tg = tgOf(p, pose); return !!(tg && tg.id && tg.id !== p.id && !(pose && pose[p.id] && pose[p.id].tgo) && S.pp.parts.some(x => x.id === tg.id)); }
 function tgCenter(t) { return t.c ? { x: t.ox + t.c.width / 2, y: t.oy + t.c.height / 2 } : { x: t.px, y: t.py }; }
 function tgUnder(id, anc) {   // is part `id` the same as or hung (at any depth) on part `anc`?
   let p = S.pp.parts.find(x => x.id === id), g = 0;
@@ -20,29 +22,29 @@ function tgUnder(id, anc) {   // is part `id` the same as or hung (at any depth)
 // end of ppMats: move / turn constrained pieces (targets first; a few passes settle chains, cycles are refused at link time)
 function tgApply(M, pose) {
   const parts = S.pp.parts; let list = null;
-  for (const p of parts) if (p.tg && tgOn(p, pose)) (list = list || []).push(p);
+  for (const p of parts) if (tgOn(p, pose)) (list = list || []).push(p);
   if (!list) return;
   const done = new Set();
   for (let pass = 0; pass < 3 && done.size < list.length; pass++) for (const p of list) {
     if (done.has(p.id)) continue;
-    const tid = pose?.[p.id]?.viewTarget || p.tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
+    const tg = tgOf(p, pose), tid = pose?.[p.id]?.viewTarget || tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
     const Mt = M[tid], Mp = M[p.id]; if (!Mt || !Mp) { done.add(p.id); continue; }
     let A = null;
-    if (p.tg.k === 'both' || p.tg.k === 'pos') {
-      let rel = p.tg.rel;
-      if (tid !== p.tg.id) {
-        const src = ppPart(p.tg.id), dest = ppPart(tid);
+    if (tg.k === 'both' || tg.k === 'pos') {
+      let rel = tg.rel;
+      if (tid !== tg.id) {
+        const src = ppPart(tg.id), dest = ppPart(tid);
         if (src && dest) {
           const a = src.c ? ppTipOf(src) : {x:src.px,y:src.py}, b = dest.c ? ppTipOf(dest) : {x:dest.px,y:dest.py};
           rel = mMul(mT(b.x-a.x,b.y-a.y),rel);
         }
       }
       const want = mMul(Mt, rel);
-      if (p.tg.k === 'both') A = mMul(want, mInv(Mp));
+      if (tg.k === 'both') A = mMul(want, mInv(Mp));
       else { const T = mApply(want, p.px, p.py), W = mApply(Mp, p.px, p.py); A = mT(T.x - W.x, T.y - W.y); }
     } else {
       const t = ppPart(tid), G = mApply(Mt, tgCenter(t).x, tgCenter(t).y), W = mApply(Mp, p.px, p.py), tip = p.tip || ppTipOf(p), E = mApply(Mp, tip.x, tip.y);
-      const d = Math.atan2(G.y - W.y, G.x - W.x) + (p.tg.a0 || 0) - Math.atan2(E.y - W.y, E.x - W.x);
+      const d = Math.atan2(G.y - W.y, G.x - W.x) + (tg.a0 || 0) - Math.atan2(E.y - W.y, E.x - W.x);
       A = mMul(mMul(mT(W.x, W.y), mR(d)), mT(-W.x, -W.y));
     }
     for (const q of parts) if (tgUnder(q.id, p.id) && M[q.id]) M[q.id] = mMul(A, M[q.id]);
