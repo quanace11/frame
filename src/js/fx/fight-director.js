@@ -115,6 +115,6 @@
   }
   window.FrameFightDirector=Object.freeze({windows,draw,planShot,applyShot,impactPreview,addImpact,moveImpact,open});
   window.addEventListener('DOMContentLoaded',()=>{const host=document.querySelector('#moreHold');if(host&&!document.querySelector('#frameFightDirectorBtn')){
-    const b=document.createElement('button');b.type='button';b.id='frameFightDirectorBtn';b.className='chip small';b.textContent='Camera + tiếng';b.title='Đặt cỡ cảnh và đồng bộ mốc va chạm';b.addEventListener('click',open);host.appendChild(b);OPT_ALWAYS.push(b.id);
+    const b=document.createElement('button');b.type='button';b.id='frameFightDirectorBtn';b.className='chip small';b.textContent='Camera + tiếng';b.title='Đặt cỡ cảnh và đồng bộ mốc va chạm';b.addEventListener('click',()=>{closePop();open();});host.appendChild(b);(OPT_MORE.pp ||= []).push(b.id);
   }});
 })();

@@ -18,7 +18,7 @@ async def main():
   assert not bad['ok'],bad
   plan=await pg.evaluate("()=>FrameFightDirector.planShot('talk')")
   assert plan['ok'],plan
-  await pg.click('#moreBtn');await pg.click('#frameFightDirectorBtn')
+  await pg.click('[data-tool="puppet"]');await pg.click('#moreBtn');await pg.click('#frameFightDirectorBtn')
   await pg.wait_for_selector('#frameImpactApply');await pg.keyboard.press('Escape')
   for w,h in [(640,360),(360,640)]:
    result=await pg.evaluate("""async([w,h])=>{
