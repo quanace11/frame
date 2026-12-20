@@ -31,8 +31,9 @@
   }
 
   function projectSummary() {
-    const frames = Array.isArray(window.S && S.frames) ? S.frames : [];
-    const parts = Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
+    const app = typeof S !== 'undefined' ? S : null;
+    const frames = Array.isArray(app && app.frames) ? app.frames : [];
+    const parts = Array.isArray(app && app.pp && app.pp.parts) ? app.pp.parts : [];
     const actorOf = p => {
       try { return typeof window.ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
       catch (_) { return !p.parent ? p.id : null; }
@@ -40,10 +41,10 @@
     const actorIds = [...new Set(parts.map(actorOf).filter(isId))];
     return {
       version: VERSION,
-      sceneId: cleanText(window.S && (S.id || S.projectId || S.name) || 'scene', 96) || 'scene',
-      width: Number(window.W) || null,
-      height: Number(window.H) || null,
-      fps: Number(window.FPS || window.fps) || null,
+      sceneId: cleanText(app && (app.id || app.projectId || app.name) || 'scene', 96) || 'scene',
+      width: typeof W !== 'undefined' ? Number(W) || null : null,
+      height: typeof H !== 'undefined' ? Number(H) || null : null,
+      fps: Number(app && (app.fps || app.xfOpt && app.xfOpt.vfps)) || null,
       frames: frames.map((f, i) => ({
         id: isId(f && f.id) ? f.id : 'frame-' + (i + 1),
         index: i,
