@@ -11,7 +11,11 @@ const FC_SPEEDS = [['fast', 'Nhanh', 60], ['mid', 'Vừa', 80], ['slow', 'Chậm
 const FC_TPL = {
   counter: ['Đánh – đỡ – phản đòn', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'b', atk: 'kick', re: 'dodge' }, { by: 'a', atk: 'punch', re: 'hit' }]],
   sword: ['Đấu kiếm', [{ by: 'a', atk: 'slash', re: 'block' }, { by: 'b', atk: 'slash', re: 'block' }, { by: 'a', atk: 'thrust', re: 'dodge' }, { by: 'b', atk: 'slash', re: 'hit' }]],
-  ko: ['Hạ gục', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'a', atk: 'kick', re: 'hit' }, { by: 'a', atk: 'flykick', re: 'fall' }]]
+  ko: ['Hạ gục', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'a', atk: 'kick', re: 'hit' }, { by: 'a', atk: 'flykick', re: 'fall' }]],
+  evade: ['Né – phản đòn', [{ by: 'a', atk: 'punch', re: 'dodge' }, { by: 'b', atk: 'punch', re: 'dodge' }, { by: 'a', atk: 'kick', re: 'hit' }]],
+  kickbox: ['Đối kháng tay chân', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'b', atk: 'kick', re: 'block' }, { by: 'a', atk: 'kick', re: 'dodge' }, { by: 'b', atk: 'punch', re: 'hit' }]],
+  staff: ['Đối luyện binh khí', [{ by: 'a', atk: 'thrust', re: 'dodge' }, { by: 'b', atk: 'slash', re: 'block' }, { by: 'a', atk: 'slash', re: 'block' }, { by: 'b', atk: 'thrust', re: 'hit' }]],
+  duel: ['Song đấu liên hoàn', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'b', atk: 'punch', re: 'block' }, { by: 'a', atk: 'flykick', re: 'dodge' }, { by: 'b', atk: 'kick', re: 'hit' }, { by: 'a', atk: 'slash', re: 'fall' }]]
 };
 let FC = null;
 function fcLoad() { try { return JSON.parse(localStorage.getItem('fs-fight') || 'null'); } catch (e) { return null; } }

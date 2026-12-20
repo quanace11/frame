@@ -8,7 +8,13 @@ function ppTipOf(p) {
 }
 const LOWER = { foreL: 'armL', foreR: 'armR', shinL: 'legL', shinR: 'legR' };
 function ppIKDrag(part, target, f, flip) {
+  // Pointer coordinates can become non-finite after a cancelled gesture or a stale canvas transform.
+  // Never let one bad sample poison the frame pose with NaN rotations.
+  if (!part || !target || !f || !S.pp || !Array.isArray(S.pp.parts) ||
+      !Number.isFinite(Number(target.x)) || !Number.isFinite(Number(target.y)) ||
+      !Number.isFinite(Number(part.px)) || !Number.isFinite(Number(part.py))) return false;
   const M = ppMats(ppPoseFor(f)), qOf = p => ppQ(f, p.id), wrap = wrapRad;
+  if (!M || !M[part.id]) return false;
   const up = part.parent && ppPart(part.parent);
   if (LOWER[part.role] && up && up.role === LOWER[part.role]) {
     const S0 = mApply(M[up.id], up.px, up.py), E0 = mApply(M[part.id], part.px, part.py), tip = ppTipOf(part), H0 = mApply(M[part.id], tip.x, tip.y);
@@ -25,6 +31,7 @@ function ppIKDrag(part, target, f, flip) {
     qOf(part).r = (qOf(part).r || 0) + dd / DEG;
   }
   jlFixIK(part, target, f);   // 📐 stop at the joint's limits (joint-limits.js)
+  return true;
 }
 
 // ⇄ Đổi hướng gập: the elbow / knee of the selected arm or leg bends to the other side, the hand / foot stays where it is

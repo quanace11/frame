@@ -415,6 +415,62 @@ async function rsDraftLoad() {
   rsN = RS.pcs.length; if (Array.isArray(d.smart)) RS.smart = d.smart.filter(s => rsPc(s.ctl));
   if (RS.pcs.length) toast(`Mở tiếp ${RS.pcs.length} mảnh đang ghép dở. 🗑 Bỏ hết để làm nhân vật khác`, 3500);
 }
+/* --- F1: validate the editable cut-out skeleton without silently changing it --- */
+function rsValidateRig() {
+  const pcs = RS ? RS.pcs : [], byId = new Map(pcs.map(p => [p.id, p]));
+  const errors = [], warnings = [], info = [];
+  const add = (list, code, msg, part) => list.push({ code, msg, part: part && part.name || '' });
+  if (!pcs.length) add(errors, 'EMPTY', 'Chưa có mảnh nhân vật để kiểm tra.');
+  const roots = pcs.filter(p => !p.parent);
+  if (pcs.length && roots.length !== 1) add(errors, 'ROOTS', `Cần đúng 1 mảnh gốc; hiện có ${roots.length}.`);
+  for (const p of pcs) {
+    if (!p.id) add(errors, 'ID', 'Mảnh không có mã định danh.', p);
+    if (p.parent && !byId.has(p.parent)) add(errors, 'PARENT', 'Mảnh đang gắn vào cha không tồn tại.', p);
+    if (p.parent === p.id) add(errors, 'SELF', 'Mảnh không thể tự làm cha của chính nó.', p);
+    if (p.jx != null || p.jy != null) {
+      const x = +p.jx, y = +p.jy;
+      if (!Number.isFinite(x) || !Number.isFinite(y)) add(errors, 'JOINT_NAN', 'Tâm khớp không phải tọa độ hợp lệ.', p);
+      else if (p.c && (x < -p.c.width * 0.25 || x > p.c.width * 1.25 || y < -p.c.height * 0.25 || y > p.c.height * 1.25))
+        add(warnings, 'JOINT_FAR', 'Tâm khớp nằm xa hình mảnh; hãy kiểm tra lại bằng mắt.', p);
+    }
+    let cur = p, seen = new Set();
+    while (cur && cur.parent) {
+      if (seen.has(cur.id)) { add(errors, 'CYCLE', 'Chuỗi cha-con tạo thành vòng lặp.', p); break; }
+      seen.add(cur.id); cur = byId.get(cur.parent);
+    }
+  }
+  const roles = new Map();
+  for (const p of pcs) if (p.role) {
+    if (!roles.has(p.role)) roles.set(p.role, []);
+    roles.get(p.role).push(p);
+  }
+  for (const [role, group] of roles) if (group.length > 1 && role !== 'other')
+    group.slice(1).forEach(p => add(warnings, 'DUP_ROLE', `Vai trò “${PP_ROLES[role] || role}” bị gán cho nhiều mảnh.`, p));
+  const have = role => (roles.get(role) || []).length > 0;
+  if (!have('torso')) add(warnings, 'NO_TORSO', 'Chưa gán vai trò Thân.');
+  if (!have('head')) add(warnings, 'NO_HEAD', 'Chưa gán vai trò Đầu.');
+  for (const [up, lo, label] of [['armL','foreL','tay trái'],['armR','foreR','tay phải'],['legL','shinL','chân trái'],['legR','shinR','chân phải']]) {
+    if (have(up) !== have(lo)) add(warnings, 'LIMB_HALF', `Thiếu một đoạn của ${label} (đoạn trên và đoạn dưới).`);
+    if (have(up) && have(lo)) {
+      const lower = roles.get(lo)[0], upper = roles.get(up)[0];
+      if (lower.parent !== upper.id) add(warnings, 'LIMB_LINK', `Mảnh ${PP_ROLES[lo]} chưa gắn trực tiếp vào ${PP_ROLES[up]}.`, lower);
+    }
+  }
+  info.push(`Mảnh: ${pcs.length}`, `Mảnh gốc: ${roots.length}`, `Vai trò đã gán: ${roles.size}`);
+  return { errors, warnings, info };
+}
+async function rsValidate() {
+  const r = rsValidateRig(), lines = [
+    '<p><b>Không tự sửa dữ liệu.</b> Đây là báo cáo kiểm tra bộ xương hiện tại.</p>',
+    `<p>${r.info.map(escHtml).join(' · ')}</p>`,
+    ...[['Lỗi cần sửa',r.errors],['Cảnh báo cần xem lại',r.warnings]].map(([title,items]) =>
+      `<h3>${title} (${items.length})</h3>` + (items.length
+        ? '<ul>' + items.map(q => `<li><b>${escHtml(q.part ? q.part + ': ' : '')}</b>${escHtml(q.msg)}</li>`).join('') + '</ul>'
+        : '<p>Không có.</p>'))
+  ];
+  await modal({ title: '🔎 Kiểm tra bộ xương', html: lines.join(''), buttons: [{ label: 'Đóng', value: 1, primary: true }] });
+  return r;
+}
 /* --- screen --- */
 const RS_MODES = [['arrange', '✋ Ghép'], ['bone', '🦴 Xương'], ['paint', '✎ Vẽ'], ['pose', '🤸 Thử'], ['smart', '🧠 Thông minh']];
 function rsBuild() {
@@ -724,7 +780,7 @@ function rsSync() {
   el.querySelector('#rsHint').textContent = RS.cut ? 'Khoanh quanh phần cần tách khỏi mảnh đang chọn (vd. cẳng tay khỏi cánh tay). Esc = thôi.' : RS_HINT[RS.mode];
   const t = el.querySelector('#rsTools'), M = RS.mode;
   let h = '';
-  if (M === 'arrange') h = `${RS.edit ? '' : '<button class="chip on" data-rsa="build" title="Mảnh vẽ rời (đầu, thân, tay trên, cẳng tay, đùi, ống chân) tự ghép thành người đứng, có khớp vai, khuỷu, hông, gối; hình mẫu nhỏ bị bỏ, thiếu tay/chân bên kia thì nhân đôi">🧍 Tự ghép thành người</button>'}<button class="chip" data-rsa="qjoin" title="Mảnh đã đặt tên (🏷 Tên nhanh) tự khớp vào thân: đầu ở cổ, tay ở vai, chân ở hông, cẳng tay ở khuỷu, bàn tay ở cổ tay, ống chân ở gối, bàn chân ở cổ chân">🔗 Khớp nhanh theo tên</button><button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
+  if (M === 'arrange') h = `${RS.edit ? '' : '<button class="chip on" data-rsa="build" title="Mảnh vẽ rời (đầu, thân, tay trên, cẳng tay, đùi, ống chân) tự ghép thành người đứng, có khớp vai, khuỷu, hông, gối; hình mẫu nhỏ bị bỏ, thiếu tay/chân bên kia thì nhân đôi">🧍 Tự ghép thành người</button>'}<button class="chip" data-rsa="validate" title="Kiểm tra mảnh thiếu, khớp sai và liên kết cha-con; chỉ báo lỗi, không tự sửa">🔎 Kiểm tra xương</button><button class="chip" data-rsa="qjoin" title="Mảnh đã đặt tên (🏷 Tên nhanh) tự khớp vào thân: đầu ở cổ, tay ở vai, chân ở hông, cẳng tay ở khuỷu, bàn tay ở cổ tay, ống chân ở gối, bàn chân ở cổ chân">🔗 Khớp nhanh theo tên</button><button class="chip${RS.cut ? ' on' : ''}" data-rsa="cut" title="Khoanh 1 phần của mảnh đang chọn để tách thành mảnh mới">✂ Khoanh tách</button><label class="lbl"><input type="checkbox" id="rsKids" ${RS.kids ? 'checked' : ''}> kéo cả mảnh đã gắn</label>
     <label class="lbl"><input type="checkbox" id="rsWhite" ${RS.white ? 'checked' : ''}> bỏ giấy trắng</label><label class="lbl"><input type="checkbox" id="rsSplit" ${RS.split ? 'checked' : ''}> mỗi khúc rời = 1 mảnh</label>${RS.edit ? '' : '<button class="chip" data-rsa="clear" title="Bỏ hết mảnh trong xưởng (hoàn tác được)">🗑 Bỏ hết</button>'}`;
   else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
   else if (M === 'paint') h = ['brush:🖌 Bút', 'erase:⌫ Tẩy', 'fill:🪣 Đổ màu', 'pick:💧 Hút màu'].map(s => { const [k, l] = s.split(':'); return `<button class="chip${RS.tool === k ? ' on' : ''}" data-rst="${k}">${l}</button>`; }).join('') +
@@ -819,6 +875,7 @@ async function rsBtn(k) {
   if (f) rsEdit(p => { const A0 = rsA(p); f(p); rsCarry(p, A0); });
 }
 function rsAct(k) {
+  if (k === 'validate') { rsValidate(); return; }
   if (k === 'cut') { if (!RS.sel) { toast('Chạm chọn mảnh cần tách trước'); return; } RS.cut = !RS.cut; rsSync(); rsDraw(); return; }
   if (k === 'clear') { if (!RS.pcs.length) return; rsPush(); RS.pcs = []; RS.sel = null; rsChanged(); toast('Đã bỏ hết mảnh (↶ để lấy lại)'); return; }
   if (k === 'auto') { rsPush(); const n = rsAutoBone(); rsChanged(); toast(n ? `Đã gắn ${n} mảnh. Kiểm tra từng khớp, kéo chấm xanh nếu lệch; sai mảnh cha thì kéo lại từ mảnh con sang mảnh đúng` : 'Mọi mảnh đã gắn rồi (đã đoán vai trò cho mảnh chưa có)', 4500); return; }
