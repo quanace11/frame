@@ -78,6 +78,7 @@
     if (typeof raw.strength !== 'number' || !Number.isFinite(raw.strength) || raw.strength < 0 || raw.strength > 1) errors.push({ field: 'strength', message: 'Cường độ phải từ 0 đến 1.' });
     if (!Number.isInteger(raw.seed) || raw.seed < 0 || raw.seed > 2147483647) errors.push({ field: 'seed', message: 'Seed phải là số nguyên không âm.' });
     if (own(raw, 'targetId') && raw.targetId != null && !isId(raw.targetId)) errors.push({ field: 'targetId', message: 'ID mục tiêu không hợp lệ.' });
+    if (raw.targetId && summary.actors.length && !summary.actors.some(a => a.id === raw.targetId)) errors.push({ field: 'targetId', message: 'Vai mục tiêu không tồn tại trong cảnh.' });
     const value = errors.length ? null : {
       version: VERSION, sceneId: raw.sceneId, id: raw.id, frameId: raw.frameId, offsetMs: raw.offsetMs,
       actorId: raw.actorId, partId: raw.partId, anchor: raw.anchor, kind: raw.kind,
