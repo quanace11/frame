@@ -70,6 +70,7 @@ function propsFor(s) {
     if (root) rows.push(...zcRows(s));   // 🔮 chưởng lực (stage-blast.js)
     if (root) rows.push(...blRows(s));   // 🔀 Hoà trộn (blend.js)
     if (root) rows.push(...csRows(s));   // 🎨 Màu nhân vật (char-styles.js)
+    if (root) rows.push(...bpRows(s));   // 🖼 Nền tranh nhiều lớp (stage-paint.js)
     if (root) rows.push(...emRows(s));   // 🍂 Hạt từ hình (emitter.js)
     if (root) rows.push(...wtRows(s));   // ⚔ Vệt gậy / kiếm (weapon-trail.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)
