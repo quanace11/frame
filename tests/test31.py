@@ -26,7 +26,13 @@ async def main():
             r = route.request; reqs.append({'url': r.url, 'method': r.method, 'headers': r.headers, 'body': r.post_data})
             code, body = plan.pop(0) if plan else (200, OKBODY)
             await route.fulfill(status=code, content_type='application/json', body=json.dumps(body), headers={'Access-Control-Allow-Origin': '*'})
-        await pg.route('https://generativelanguage.googleapis.com/**', handle)
+        # Exercise the legacy provider against a same-origin stub. Keep the live host blocked.
+        async def local_provider(route):
+            response = await route.fetch()
+            body = (await response.text()).replace('https://generativelanguage.googleapis.com/v1beta/models/', '/mock/v1beta/models/')
+            await route.fulfill(response=response, body=body)
+        await pg.route('**/index.html', local_provider)
+        await pg.route('**/mock/**', handle)
         await pg.goto('http://localhost:8800/index.html'); await pg.wait_for_timeout(1000)
         await pg.click('text=Bắt đầu vẽ')
         await pg.evaluate("document.getElementById('aiCharBtn').click()"); await pg.wait_for_timeout(300)
