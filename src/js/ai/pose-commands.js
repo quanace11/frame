@@ -61,7 +61,8 @@
     const actorId = selected ? actorOf(selected) : '';
     const partId = selected ? selected.id : '';
     const sample = [{ actorId, partId, frameIndex:Number(window.S && S.cur) || 0, rotationDelta:0, dx:0, dy:-12 }];
-    const html = '<p>Chỉnh tư thế bằng JSON có kiểm tra. Có thể xem trước, hủy hoặc áp dụng; một lần áp dụng tạo đúng một bước hoàn tác.</p>' +
+    const html = '<p>Chỉnh tư thế bằng bảng điều khiển hoặc JSON đã kiểm tra. Có thể xem trước, hủy hoặc áp dụng; một lần áp dụng tạo đúng một bước hoàn tác.</p>' +
+      '<div class="set-row"><label>Góc xoay (°) <input id="framePoseRot" type="number" min="-180" max="180" step="1" value="0"></label><label>Dịch X <input id="framePoseDx" type="number" min="-1000" max="1000" step="1" value="0"></label><label>Dịch Y <input id="framePoseDy" type="number" min="-1000" max="1000" step="1" value="-12"></label><button class="btn" id="framePoseAddControl">Thêm lệnh từ bảng</button></div>' +
       '<textarea id="framePoseCommands" rows="8" spellcheck="false" style="width:100%;box-sizing:border-box;font:12px monospace"></textarea>' +
       '<div class="set-row"><button class="btn" id="framePosePreview">Xem trước</button><button class="btn primary" id="framePoseApply">Áp dụng</button></div>' +
       '<div id="framePoseStatus" role="status" class="lbl" style="white-space:pre-wrap;margin-top:8px"></div>';
@@ -70,6 +71,15 @@
       const q=s=>ov.querySelector(s), input=q('#framePoseCommands'), status=q('#framePoseStatus');
       input.value=JSON.stringify(sample,null,2);
       const read=()=>{try{return JSON.parse(input.value);}catch(e){return {__parseError:e.message};}};
+      q('#framePoseAddControl').addEventListener('click',()=>{
+        const ps=parts(),sel=ps.find(p=>p.id===(window.ppSel||''))||ps.find(p=>p.parent)||ps[0],actor=sel&&actorOf(sel);
+        if(!sel||!actor){status.textContent='Chưa có khớp/vai để điều khiển. Chọn nhân vật ghép trước.';return;}
+        const current=read();if(current&&current.__parseError){status.textContent='JSON hiện tại lỗi; sửa hoặc khôi phục trước khi thêm.';return;}
+        const list=Array.isArray(current)?current:[];
+        list.push({actorId:actor,partId:sel.id,frameIndex:Number(S.cur)||0,
+          rotationDelta:Number(q('#framePoseRot').value)||0,dx:Number(q('#framePoseDx').value)||0,dy:Number(q('#framePoseDy').value)||0});
+        input.value=JSON.stringify(list,null,2);status.textContent='Đã thêm một lệnh từ bảng điều khiển. Bấm Xem trước để kiểm tra.';
+      });
       q('#framePosePreview').addEventListener('click',()=>{
         const raw=read(); if(raw && raw.__parseError){status.textContent='JSON lỗi: '+raw.__parseError;return;}
         const p=preview(raw); status.textContent=p.ok ? 'Hợp lệ · '+p.changes.length+' thay đổi dự kiến. Chưa ghi vào dự án.' :
