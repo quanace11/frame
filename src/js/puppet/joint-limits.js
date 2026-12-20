@@ -10,13 +10,22 @@
    hand/foot stays where it was on screen (jlPinGrab at the first move, jlPinHold after every move). Toggle with the 📌 knob
    beyond the hand/foot in 🦴 Tạo dáng / ↻ Xoay / IK, or the row in Thuộc tính. ===== */
 var JL_PIN_ROLES = { foreL: 1, foreR: 1, shinL: 1, shinR: 1 };
-function jlHas(p) { return !!(p && p.parent && Array.isArray(p.al)); }
+function jlRange(p) {
+  if (!p || !p.parent || !Array.isArray(p.al) || p.al.length !== 2) return null;
+  let a = Number(p.al[0]), b = Number(p.al[1]);
+  if (!Number.isFinite(a) || !Number.isFinite(b)) return null;
+  a = clamp(a, -180, 180); b = clamp(b, -180, 180);
+  if (a > b) [a, b] = [b, a];
+  return [a, b];
+}
+function jlHas(p) { return !!jlRange(p); }
 function jlWrap(d) { return ((d % 360) + 540) % 360 - 180; }
-// r clamped into p.al
+// r clamped into a validated, ordered degree interval.
 function jlClampR(p, r) {
-  if (!jlHas(p)) return r;
-  const [a, b] = p.al, c = (a + b) / 2;
-  return clamp(c + jlWrap(r - c), a, b);   // the piece cannot go round, so its turn is always written inside the range
+  const range = jlRange(p);
+  if (!range || !Number.isFinite(Number(r))) return Number.isFinite(Number(r)) ? Number(r) : 0;
+  const [a, b] = range, c = (a + b) / 2;
+  return clamp(c + jlWrap(Number(r) - c), a, b);
 }
 function jlBuzz(a) { if (a && a.jlHit) return; if (a) a.jlHit = 1; try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* not supported */ } }
 // called right after a drag set q.r of a piece: stop at the limit
@@ -29,7 +38,7 @@ function jlClampQ(p, q, a) {
 }
 // end of ppIKDrag: clamp the lower piece, turn the upper piece so the tip still points at the target, clamp the upper piece
 let jlBusy = false;
-function jlInside(p, r) { if (!jlHas(p)) return true; const c = (p.al[0] + p.al[1]) / 2, rr = c + jlWrap(r - c); return rr >= p.al[0] - 1e-6 && rr <= p.al[1] + 1e-6; }
+function jlInside(p, r) { const range = jlRange(p); if (!range) return true; if (!Number.isFinite(Number(r))) return false; const [a, b] = range, c = (a + b) / 2, rr = c + jlWrap(Number(r) - c); return rr >= a - 1e-6 && rr <= b + 1e-6; }
 function jlFixIK(part, target, f) {
   if (jlBusy) return;
   const up = part.parent && ppPart(part.parent), qp = ppQ(f, part.id), two = up && LOWER[part.role] && up.role === LOWER[part.role];
@@ -98,7 +107,7 @@ function jlMove(a, pt) {
   const p = a.part, f = curFrame(); if (!ppPart(p.id)) return;
   const A = jlAxis(f, p); let d = jlWrap((Math.atan2(pt.y - A.w.y, pt.x - A.w.x) - A.th0) / DEG * A.sg);
   d = Math.round(d / 5) * 5;   // 5° steps: easy to hit 0 (as drawn) and round numbers
-  let [lo, hi] = p.al;
+  let [lo, hi] = jlRange(p) || [-180, 180];
   if (a.end === 'a') lo = Math.min(d, hi); else hi = Math.max(d, lo);
   if (lo !== p.al[0] || hi !== p.al[1]) p.al = [lo, hi];   // a new array: the automatic undo keeps the old one
   ppPrev[p.id] = a.end === 'a' ? lo : hi;   // see the piece turned to that limit while dragging
