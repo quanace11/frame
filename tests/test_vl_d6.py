@@ -22,6 +22,8 @@ async def main():
   after=await pg.evaluate("()=>({frames:S.frames.length,cur:S.cur})")
   assert not result['ok'] and before==after,(result,before,after)
   await pg.click('#moreBtn');await pg.click('#framePoseCommandsBtn');await pg.wait_for_selector('#framePoseCommands')
+  controls=await pg.evaluate("()=>!!document.querySelector('#framePoseRot')&&!!document.querySelector('#framePoseAddControl')")
+  assert controls, 'numeric pose controls missing'
   print('D6 validation, atomic rejection, no mutation on invalid input and UI: PASS')
   await b.close();print('ERRORS',errs)
   if errs: raise AssertionError('; '.join(errs))
