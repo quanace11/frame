@@ -32,6 +32,12 @@
 
   function projectSummary() {
     const frames = Array.isArray(window.S && S.frames) ? S.frames : [];
+    const parts = Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
+    const actorOf = p => {
+      try { return typeof window.ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
+      catch (_) { return !p.parent ? p.id : null; }
+    };
+    const actorIds = [...new Set(parts.map(actorOf).filter(isId))];
     return {
       version: VERSION,
       sceneId: cleanText(window.S && (S.id || S.projectId || S.name) || 'scene', 96) || 'scene',
@@ -44,10 +50,10 @@
         durationMs: Math.max(1, Math.round((Number(f && f.dur) || 0.1) * 1000)),
         scene: cleanText(f && (f.scene || f.name), 96)
       })),
-      actors: [],
-      joints: [],
+      actors: actorIds.map(id => ({ id, name: cleanText(parts.find(p => actorOf(p) === id && p.name)?.name || id, 96) })),
+      joints: parts.filter(p => isId(p && p.id)).map(p => ({ id: p.id, actorId: actorOf(p), role: cleanText(p.role, 48), parentId: isId(p.parent) ? p.parent : null })),
       cameraAngles: ['wide', 'medium', 'close'],
-      props: [],
+      props: parts.filter(p => /prop|weapon|staff|sword/i.test(String(p.role || ''))).map(p => ({ id: p.id, actorId: actorOf(p), role: cleanText(p.role, 48) })),
       effects: ['swing', 'hit', 'block', 'dodge', 'launch', 'land', 'break']
     };
   }
@@ -64,6 +70,8 @@
     for (const k of ['id', 'frameId', 'actorId', 'partId']) if (own(raw, k) && !isId(raw[k])) errors.push({ field: k, message: 'ID không hợp lệ.' });
     const frame = summary.frames.find(f => f.id === raw.frameId);
     if (own(raw, 'frameId') && !frame) errors.push({ field: 'frameId', message: 'Frame không tồn tại trong cảnh.' });
+    if (summary.actors.length && !summary.actors.some(a => a.id === raw.actorId)) errors.push({ field: 'actorId', message: 'Vai không tồn tại trong cảnh.' });
+    if (summary.joints.length && !summary.joints.some(j => j.id === raw.partId && (!j.actorId || j.actorId === raw.actorId))) errors.push({ field: 'partId', message: 'Khớp không thuộc vai đã chọn hoặc không tồn tại.' });
     if (!Number.isInteger(raw.offsetMs) || raw.offsetMs < 0 || (frame && raw.offsetMs > frame.durationMs)) errors.push({ field: 'offsetMs', message: 'Mốc thời gian phải nằm trong frame.' });
     if (!ALLOWED_ANCHORS.has(raw.anchor)) errors.push({ field: 'anchor', message: 'Điểm neo không được hỗ trợ.' });
     if (!ALLOWED_KINDS.has(raw.kind)) errors.push({ field: 'kind', message: 'Loại sự kiện không được hỗ trợ.' });
