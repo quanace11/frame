@@ -73,16 +73,104 @@ async function fscPack(root, name) {
   const j = { fschar: 1, name, w: W, h: H, t: Date.now(), from: mboxKind(), root: root.id, pose, flat: { x: x0, y: y0 },
     parts: parts.map(q => ({ ...ppPartMeta(q), vw: null, name: charBaseName(q.name), parent: ids.has(q.parent) ? q.parent : null, png: b64(q.png),
       alts: (q.alts || []).map(al => ({ png: b64(al.png), ...ppAltMeta(al) })) })) };
+  return { u8: await fscWrap(j, flat), flat, n: parts.length };
+}
+// the picture + the private chunk with the character's data → bytes of a .fschar.png
+async function fscWrap(j, flat) {
   const body = strU8(JSON.stringify(j)), z = await fscZip(body, false);
   const data = new Uint8Array(4 + (z || body).length); data.set(strU8(z ? 'FSC1' : 'FSC0')); data.set(z || body, 4);
   const png = new Uint8Array(await (await toBlob(flat)).arrayBuffer());
-  return { u8: pngAddChunk(png, FSC_TYPE, data), flat, n: parts.length };
+  return pngAddChunk(png, FSC_TYPE, data);
 }
-async function fscShareFile(u8, filename) {   // Android / iPad: share sheet (Quick Share, Zalo, Drive…); otherwise download
-  const file = new File([u8], filename, { type: 'image/png' });
+async function fscShareFile(u8, filename, type = 'image/png') {   // Android / iPad: share sheet (Quick Share, Zalo, Drive…); otherwise download
+  const file = new File([u8], filename, { type });
   try { if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) { await navigator.share({ files: [file], title: filename }); return true; } }
   catch (e) { if (e && e.name === 'AbortError') return false; }
-  return deliverFile(new Blob([u8], { type: 'image/png' }), filename);
+  return deliverFile(new Blob([u8], { type }), filename);
+}
+
+/* ---- 📤 Xuất nhân vật từ 🧍 Kho: không cần mở dự án có nhân vật đó. 1 nhân vật = 1 file .fschar.png (cùng kiểu file
+   với 📤 Gửi), nhiều nhân vật = 1 file ZIP chứa các file đó (máy kia 📥 Nhập file / kéo thả = lưu hết vào 🧍 Kho),
+   📮 Hộp thư = mỗi nhân vật 1 thư. Hình của file = các mảnh ở dáng gốc (như ảnh trong kho). ---- */
+async function fscPackRec(e, rec) {
+  if (!rec || !rec.parts || !rec.parts.length) return null;
+  const parts = [...rec.parts].sort((a, b) => a.z - b.z), cv = [];
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of parts) {
+    try { const b = await decodePng(q.png); cv.push([q, b]); x0 = Math.min(x0, q.ox); y0 = Math.min(y0, q.oy); x1 = Math.max(x1, q.ox + b.width); y1 = Math.max(y1, q.oy + b.height); }
+    catch (err) { softFail('mailbox:fscPackRec', err); }
+  }
+  if (!cv.length) return null;
+  x0 = Math.floor(x0); y0 = Math.floor(y0);
+  const flat = makeCanvas(Math.max(1, Math.ceil(x1 - x0)), Math.max(1, Math.ceil(y1 - y0))), fx = flat.getContext('2d');
+  for (const [q, b] of cv) { if (!q.h) fx.drawImage(b, q.ox - x0, q.oy - y0); b.close && b.close(); }
+  const b64 = v => u8b64(asU8(v)), root = parts.find(q => !q.parent) || parts[0];
+  // t = time of this kho version: sending the same version twice is kept once on the other device (fscRxKey)
+  const j = { fschar: 1, name: e.name, w: rec.w || W, h: rec.h || H, t: e.t || Date.now(), from: mboxKind(), root: root.id, pose: rec.pose || {},
+    flat: { x: x0, y: y0 }, ...(e.views ? { views: e.views } : {}),
+    parts: rec.parts.map(q => ({ ...q, png: b64(q.png), alts: (q.alts || []).map(al => ({ ...ppAltMeta(al), png: b64(al.png) })) })) };
+  const u8 = await fscWrap(j, flat); flat.width = 0;
+  return u8;
+}
+const fscIsZip = u8 => u8.length > 4 && u8[0] === 0x50 && u8[1] === 0x4b && u8[2] === 3 && u8[3] === 4;
+async function fscExportKho(ids, how) {
+  const L = await charLib(), packs = [], used = new Set();
+  const pm = progress('Đang đóng gói nhân vật…');
+  try {
+    for (const id of ids) {
+      const e = L.find(x => x.id === id); if (!e) continue;
+      const u8 = await fscPackRec(e, await charRecOf(id)); if (!u8) continue;
+      let fn = mboxSlug(e.name), k = 2; while (used.has(fn)) fn = mboxSlug(e.name) + '-' + k++;
+      used.add(fn); packs.push({ name: fn + '.fschar.png', u8, title: e.name });
+    }
+  } finally { pm.close(); }
+  if (!packs.length) { toast('Không đọc được nhân vật nào trong kho', 3000); return false; }
+  if (how === 'mbox') {
+    const pg = progress(`Đang gửi ${packs.length} nhân vật vào 📮 Hộp thư…`);
+    try { for (const p of packs) await mboxSend(p.u8, p.name); pg.close(); toast(`📮 Đã gửi ${packs.length === 1 ? `"${packs[0].title}"` : packs.length + ' nhân vật'} — máy kia sẽ thấy sau vài giây`, 3500); return true; }
+    catch (err) { pg.close(); toast('Chưa gửi được: ' + err.message, 4500); return false; }
+  }
+  if (packs.length === 1) return fscShareFile(packs[0].u8, packs[0].name);
+  const zip = new Uint8Array(await makeZip(packs.map(p => ({ name: p.name, data: p.u8 }))).arrayBuffer());
+  return fscShareFile(zip, `nhan-vat-${packs.length}.fschar.zip`, 'application/zip');
+}
+async function fscExportDialog(pre) {
+  if (HC || ppSetup) { toast('Đang cắt nhân vật — bấm ✓ Xong cắt trước rồi xuất'); return; }
+  const L = await charLib(), cur = fscCharRoot(), cfg = syncCfg(), urls = [];
+  const pick = new Set((pre || []).filter(id => L.some(e => e.id === id)));
+  if (!L.length && !cur) { toast('Chưa có nhân vật nào. Cắt một nhân vật ghép rồi 💾 Lưu vào 🧍 Kho nhân vật trước', 4000); return; }
+  const cards = L.map(e => {
+    const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
+    return `<button class="btn fscx${pick.has(e.id) ? ' on' : ''}" data-fx="${escHtml(e.id)}" title="Chạm để chọn / bỏ chọn" style="display:flex;flex-direction:column;align-items:center;gap:4px;width:118px;padding:6px">
+      <img alt="" src="${u}" style="width:100%;height:96px;object-fit:contain;background:#fff;border-radius:8px"><span style="font-size:13px;word-break:break-word">${escHtml(e.name)}</span><span class="fscxTick">${pick.has(e.id) ? '☑' : '☐'}</span></button>`;
+  }).join('');
+  let how = null;
+  const v = await modal({ title: '📤 Xuất nhân vật sang máy khác',
+    html: `<p style="margin-top:0">File giữ đủ hình, mảnh, xương, khớp và dáng. Máy kia mở app → <b>Menu → Tệp → Nhập file nhân vật</b> (hoặc kéo thả file vào cửa sổ, hoặc 📮 Hộp thư): nhân vật vào 🧍 Kho nhân vật, thêm vào dự án nào cũng được.</p>
+      ${cur ? '<div class="mrow"><button class="btn" id="fscxCur" title="Nhân vật đang chọn trong dự án này, theo dáng ở frame này">📤 Nhân vật đang chọn ở frame này…</button></div>' : ''}
+      ${L.length ? `<div class="mrow" style="align-items:center;gap:8px"><b>🧍 Trong Kho nhân vật</b> <span class="lbl" id="fscxN"></span><button class="btn" id="fscxAll">Chọn hết</button></div>
+      <div id="fscxList" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">${cards}</div>
+      <p class="lbl" style="margin-bottom:0">Chọn nhiều nhân vật thì thành 1 file ZIP.${cfg ? '' : ' 📮 Hộp thư cần nối ☁ (Menu → ☁ Làm tiếp trên máy khác) trên cả 2 máy.'}</p>` : '<p class="lbl">🧍 Kho nhân vật đang trống: 💾 Lưu nhân vật vào kho để xuất nhiều nhân vật cùng lúc.</p>'}`,
+    buttons: [{ label: 'Huỷ', value: null }, ...(L.length ? [{ label: '📤 Chia sẻ / lưu file', value: 'file', primary: !cfg, action: () => { how = 'file'; } },
+      ...(cfg ? [{ label: '📮 Gửi vào Hộp thư', value: 'mbox', primary: true, action: () => { how = 'mbox'; } }] : [])] : [])],
+    onOpen: (ov, close) => {
+      ov.querySelector('.dlg').classList.add('wide');
+      const q = s => ov.querySelector(s);
+      const sync = () => {
+        ov.querySelectorAll('[data-fx]').forEach(b => { const on = pick.has(b.dataset.fx); b.classList.toggle('on', on); b.style.outline = on ? '3px solid var(--accent)' : ''; b.querySelector('.fscxTick').textContent = on ? '☑' : '☐'; });
+        if (q('#fscxN')) q('#fscxN').textContent = pick.size ? `đã chọn ${pick.size}` : 'chạm để chọn';
+        if (q('#fscxAll')) q('#fscxAll').textContent = pick.size === L.length ? 'Bỏ chọn hết' : 'Chọn hết';
+      };
+      ov.querySelectorAll('[data-fx]').forEach(b => b.addEventListener('click', () => { const id = b.dataset.fx; if (pick.has(id)) pick.delete(id); else pick.add(id); sync(); }));
+      q('#fscxAll') && q('#fscxAll').addEventListener('click', () => { if (pick.size === L.length) pick.clear(); else L.forEach(e => pick.add(e.id)); sync(); });
+      q('#fscxCur') && q('#fscxCur').addEventListener('click', () => { close('cur'); });
+      sync();
+    } });
+  urls.forEach(u => URL.revokeObjectURL(u));
+  if (v === 'cur') { await fscSendDialog(); return; }
+  if (!v) return;
+  if (!pick.size) { toast('Chạm chọn ít nhất 1 nhân vật trong kho', 3000); fscExportDialog(); return; }
+  await fscExportKho(L.filter(e => pick.has(e.id)).map(e => e.id), how || v);
 }
 async function fscSendDialog() {
   if (HC || ppSetup) { toast('Đang cắt nhân vật — bấm ✓ Xong cắt trước rồi gửi'); return; }
@@ -115,6 +203,7 @@ async function fscSendDialog() {
 async function fscReceive(u8, name, opt = {}) {
   if (HC || ppSetup) { toast('Đang cắt nhân vật — xong bước cắt rồi mở'); return false; }
   if (playing) stopPlay();
+  if (fscIsZip(u8)) return fscReceiveZip(u8);
   const j = await fscRead(u8);
   if (j) return fscCharDialog(j, u8, opt);
   let bmp; try { bmp = await createImageBitmap(new Blob([u8])); } catch (e) { toast('Không đọc được file này (chỉ nhận ảnh hoặc file nhân vật .fschar.png)', 3500); return false; }
@@ -129,7 +218,7 @@ const fscRxKey = j => [j.t || 0, j.from || '', j.name || '', j.parts.length].joi
 async function fscCharDialog(j, u8, opt) {
   const name = j.name || 'Nhân vật';
   const rec = { w: j.w, h: j.h, pose: j.pose || null, parts: j.parts.map(q => ({ ...q, png: b64u8(q.png), alts: (q.alts || []).map(a => ({ png: b64u8(a.png), ...ppAltMeta(a) })) })) };
-  const kho = await fscToKho(rec, name, u8, fscRxKey(j));
+  const kho = await fscToKho(rec, name, u8, fscRxKey(j), false, j.views);
   const url = URL.createObjectURL(new Blob([u8], { type: 'image/png' }));
   const sel = 'padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px';
   let at = S.cur, show = 'from', lyr = 'char';
@@ -152,7 +241,7 @@ async function fscCharDialog(j, u8, opt) {
     if (kho) toast(`🧍 "${name}" nằm trong Kho nhân vật — mở 🧩 Ghép → 🧍 Kho nhân vật để thêm vào frame`, 4500);
     return !!kho && !opt.mailbox;
   }
-  if (v === 'kho') return !!(await fscToKho(rec, name, u8, fscRxKey(j), true));
+  if (v === 'kho') return !!(await fscToKho(rec, name, u8, fscRxKey(j), true, j.views));
   if (at !== S.cur) await selectFrame(at);
   if (v === 'img') {
     let bmp; try { bmp = await createImageBitmap(new Blob([u8], { type: 'image/png' })); } catch (e) { toast('Không đọc được hình nhân vật'); return false; }
@@ -179,18 +268,41 @@ async function fscCharDialog(j, u8, opt) {
   return true;
 }
 // → 🧍 Kho nhân vật. rx = key of a received file: the same file received twice is kept once. Returns {id, had} or null.
-async function fscToKho(rec, name, u8, rx, say) {
+async function fscToKho(rec, name, u8, rx, say, views) {
   try {
     const L = await charLib(), old = rx && L.find(e => e.rx === rx);
     if (old) { if (say) toast(`💾 "${name}" đã có trong 🧍 Kho nhân vật`, 3000); return { id: old.id, had: true }; }
     const id = 'ch' + Date.now().toString(36);
     await idbPut('char:' + id, rec);
-    L.unshift({ id, name, t: Date.now(), n: rec.parts.length, thumb: new Blob([u8], { type: 'image/png' }), ...(rx ? { rx } : {}) });
+    L.unshift({ id, name, t: Date.now(), n: rec.parts.length, thumb: new Blob([u8], { type: 'image/png' }), ...(rx ? { rx } : {}), ...(views ? { views } : {}) });
     for (const o of L.splice(CHAR_LIB_MAX)) await charDelRecs(o);
     await idbPut(CHAR_LIB_KEY, L);
     if (say) toast(`💾 Đã lưu "${name}" vào 🧍 Kho nhân vật`, 3000);
     return { id, had: false };
   } catch (e) { toast('Chưa lưu được vào kho (bộ nhớ máy đầy?)'); return null; }
+}
+// the .fschar.png files inside a ZIP (📤 Xuất nhiều nhân vật), read; null = not such a ZIP
+async function fscZipChars(u8) {
+  let m; try { m = await readZip(new Blob([u8])); } catch (e) { return null; }
+  const out = [];
+  for (const [name, d] of m) { if (!/\.png$/i.test(name)) continue; const j = await fscRead(d); if (j) out.push({ j, u8: d }); }
+  return out.length ? out : null;
+}
+// many characters at once: all go into 🧍 Kho nhân vật, then the kho opens to pick which to add
+async function fscKhoMany(list) {
+  let n = 0, had = 0;
+  for (const { j, u8 } of list) {
+    const rec = { w: j.w, h: j.h, pose: j.pose || null, parts: j.parts.map(q => ({ ...q, png: b64u8(q.png), alts: (q.alts || []).map(a => ({ ...ppAltMeta(a), png: b64u8(a.png) })) })) };
+    const r = await fscToKho(rec, j.name || 'Nhân vật', u8, fscRxKey(j), false, j.views); if (r) { if (r.had) had++; else n++; }
+  }
+  toast(`🧍 Đã lưu ${n} nhân vật vào Kho nhân vật${had ? ` (${had} đã có sẵn)` : ''} — chạm 1 nhân vật để thêm vào dự án`, 4500);
+  if (n + had) charLibDialog();
+  return n + had > 0;
+}
+async function fscReceiveZip(u8) {
+  const list = await fscZipChars(u8);
+  if (!list) { toast('File ZIP này không có nhân vật (.fschar.png). Dự án ZIP thì mở bằng Menu → Tệp → Mở từ ZIP', 4500); return false; }
+  return fscKhoMany(list);
 }
 async function charLibRemove(id) {
   try { const L = await charLib(), e = L.find(x => x.id === id); await idbPut(CHAR_LIB_KEY, L.filter(x => x.id !== id)); if (e) await charDelRecs(e); } catch (e) { softFail('mailbox:196', e); }
@@ -219,7 +331,7 @@ async function fscImageDialog(bmp, name, opt) {
   return true;
 }
 function fscPickFiles() {
-  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.png,.fschar'; inp.multiple = true;
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,.png,.fschar,.zip,application/zip'; inp.multiple = true;
   inp.onchange = async () => { for (const file of inp.files || []) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name); };
   inp.click();
 }
@@ -228,6 +340,17 @@ window.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTrans
 window.addEventListener('drop', async e => {
   const files = e.dataTransfer && [...e.dataTransfer.files]; if (!files || !files.length) return;
   e.preventDefault();
+  // 📤 file nhân vật (.fschar.png, hoặc ZIP nhiều nhân vật) đi thẳng vào 🧍 Kho, trước các bộ thả khác (nhiều ảnh = nhiều lớp…)
+  const chars = [], rest = []; let zipped = false;
+  for (const file of files) {
+    const u8 = /\.(png|zip)$/i.test(file.name) || /png|zip/.test(file.type || '') ? new Uint8Array(await file.arrayBuffer()) : null;
+    const j = u8 && !fscIsZip(u8) ? await fscRead(u8) : null, z = u8 && fscIsZip(u8) ? await fscZipChars(u8) : null;
+    if (j) chars.push({ j, u8 }); else if (z) { chars.push(...z); zipped = true; } else rest.push(file);
+  }
+  if (chars.length === 1 && !rest.length && !zipped) { await fscCharDialog(chars[0].j, chars[0].u8, { drop: 1 }); return; }
+  if (chars.length) { if (playing) stopPlay(); await fscKhoMany(chars); }
+  if (!rest.length) return;
+  files.length = 0; files.push(...rest);
   if (await dkDrop(files)) return;    // 🖱 âm thanh / video / ZIP dự án (desktop.js)
   if (await mlRoute(files)) return;   // 📥 nhiều lớp / ZIP / SVG (layer-import.js)
   for (const file of files) await fscReceive(new Uint8Array(await file.arrayBuffer()), file.name, { drop: 1 });
@@ -330,7 +453,7 @@ async function mboxDialog() {
   modal({ title: '📮 Hộp thư: gửi / nhận nhân vật, ảnh',
     html: `${cfg ? '' : '<p>📮 Hộp thư dùng chung repo GitHub của ☁. Nối ☁ trên cả 2 máy trước (dán cùng mã phiên <code>FS1-…</code>). Chưa nối thì vẫn gửi được bằng file: 📤 Chia sẻ / lưu file → máy kia 📥 Nhập file (hoặc kéo thả vào cửa sổ).</p><div class="mrow"><button class="btn" id="mbSync">☁ Nối máy này</button></div>'}
       <div id="mbList" style="display:flex;flex-direction:column;gap:6px;margin:8px 0">${cfg ? (mboxItems.length ? mboxItems.map(row).join('') : '<span class="lbl">Hộp thư trống.</span>') : ''}</div>
-      <div class="mrow" style="flex-wrap:wrap;gap:6px"><button class="btn primary" id="mbSendChar">📤 Gửi nhân vật đang chọn</button>${cfg ? '<button class="btn" id="mbSendImg">🖼 Gửi ảnh sang máy kia</button>' : ''}<button class="btn" id="mbImport">📥 Nhập file từ máy này</button><button class="btn" id="mbKho" title="Nhân vật đã nhận (cả hình + xương) nằm ở đây">🧍 Kho nhân vật</button></div>
+      <div class="mrow" style="flex-wrap:wrap;gap:6px"><button class="btn primary" id="mbSendChar" title="Nhân vật đang chọn hoặc nhân vật trong 🧍 Kho (chọn được nhiều)">📤 Gửi nhân vật…</button>${cfg ? '<button class="btn" id="mbSendImg">🖼 Gửi ảnh sang máy kia</button>' : ''}<button class="btn" id="mbImport">📥 Nhập file từ máy này</button><button class="btn" id="mbKho" title="Nhân vật đã nhận (cả hình + xương) nằm ở đây">🧍 Kho nhân vật</button></div>
       ${cfg ? `<label class="set-row"><span>Nhận thư trên máy này</span><input type="checkbox" id="mbOn" ${mboxOn() ? 'checked' : ''}></label>
       <label class="set-row"><span title="Máy chỉ dùng để cắt nhân vật thì tắt cho nhanh: chỉ gửi/nhận qua Hộp thư, không gửi cả dự án">☁ Tự đồng bộ cả dự án trên máy này</span><input type="checkbox" id="mbAuto" ${syncAuto() ? 'checked' : ''}></label>` : ''}`,
     buttons: [{ label: 'Đóng', value: null }],
@@ -338,7 +461,7 @@ async function mboxDialog() {
       const q = s => ov.querySelector(s);
       ov.querySelectorAll('[data-mo]').forEach(b => b.addEventListener('click', () => { const it = mboxItems.find(x => x.path === b.dataset.mo); close(null); if (it) mboxOpen(it); }));
       ov.querySelectorAll('[data-md]').forEach(b => b.addEventListener('click', async () => { const it = mboxItems.find(x => x.path === b.dataset.md); if (!it) return; b.closest('.mrow').remove(); await mboxDelete(it); }));
-      q('#mbSendChar').addEventListener('click', () => { close(null); fscSendDialog(); });
+      q('#mbSendChar').addEventListener('click', () => { close(null); fscExportDialog(); });
       q('#mbImport').addEventListener('click', () => { close(null); fscPickFiles(); });
       q('#mbKho').addEventListener('click', () => { close(null); charLibDialog(); });
       q('#mbSendImg') && q('#mbSendImg').addEventListener('click', () => { close(null); mboxSendImages(); });
