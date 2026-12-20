@@ -18,8 +18,7 @@
     if(typeof SFX==='undefined'||!SFX[kind])return {ok:false,message:'Loại tiếng động không hỗ trợ.'};
     if(!Number.isInteger(offsetMs)||offsetMs<0||offsetMs>30000)return {ok:false,message:'Mốc tiếng phải từ 0 đến 30000 ms.'};
     if(!finite(strength)||strength<0||strength>1)return {ok:false,message:'Cường độ phải từ 0 đến 1.'};
-    const f=S.frames[S.cur],duration=Math.max(1,Math.round((Number(f.dur)||0.1)*1000));
-    if(offsetMs>duration)return {ok:false,message:'Mốc tiếng nằm ngoài thời lượng frame.'};
+    const f=S.frames[S.cur];
     return {ok:true,frameId:f.id,offsetMs,strength,kind};
   }
   async function addImpact(kind,offsetMs=200,strength=0.65) {
@@ -39,8 +38,7 @@
   async function moveImpact(eventId,offsetMs) {
     const sfx=(S.audio&&S.audio.sfx||[]).find(x=>x.id===eventId),f=sfx&&S.frames.find(x=>x.id===sfx.frameId);
     if(!sfx||!f)return {ok:false,message:'Không tìm thấy mốc va chạm.'};
-    const duration=Math.max(1,Math.round((Number(f.dur)||0.1)*1000));
-    if(!Number.isInteger(offsetMs)||offsetMs<0||offsetMs>duration)return {ok:false,message:'Mốc mới nằm ngoài frame.'};
+    if(!Number.isInteger(offsetMs)||offsetMs<0||offsetMs>30000)return {ok:false,message:'Mốc mới phải trong 0–30000 ms tính từ đầu frame.'};
     await ppSnapStep(async()=>{
       const sec=Math.max(0.05,offsetMs/1000);sfx.dt=sec;
       if(f.cam){f.cam={...f.cam,d:sec};}
