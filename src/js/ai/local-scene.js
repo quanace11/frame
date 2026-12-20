@@ -35,7 +35,7 @@
     const frames = Array.isArray(app && app.frames) ? app.frames : [];
     const parts = Array.isArray(app && app.pp && app.pp.parts) ? app.pp.parts : [];
     const actorOf = p => {
-      try { return typeof window.ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
+      try { return typeof ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
       catch (_) { return !p.parent ? p.id : null; }
     };
     const actorIds = [...new Set(parts.map(actorOf).filter(isId))];
