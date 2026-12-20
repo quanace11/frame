@@ -40,7 +40,7 @@
   async function apply(commands) {
     const v = validate(commands);
     if (!v.ok) return { ok:false, errors:v.errors };
-    if (typeof window.ppSnapStep !== 'function' || typeof window.ppPoseFor !== 'function' || typeof window.ppSetCharPose !== 'function') {
+    if (typeof window.ppSnapStep !== 'function' || typeof ppPoseFor !== 'function' || typeof window.ppSetCharPose !== 'function') {
       return { ok:false, errors:[{ field:'$', message:'Bộ máy nhân vật ghép chưa sẵn sàng.' }] };
     }
     await ppSnapStep(async () => {
