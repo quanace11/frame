@@ -57,7 +57,7 @@
     return { ok:true, applied:v.commands.length };
   }
   function open() {
-    const ps = parts(), selected = ps.find(p => p.id === (window.ppSel || '')) || ps.find(p => p.parent) || ps[0];
+    const ps = parts(), selected = ps.find(p => p.id === (typeof ppSel !== 'undefined' ? ppSel : '')) || ps.find(p => p.parent) || ps[0];
     const actorId = selected ? actorOf(selected) : '';
     const partId = selected ? selected.id : '';
     const sample = [{ actorId, partId, frameIndex:typeof S !== 'undefined' ? Number(S.cur) || 0 : 0, rotationDelta:0, dx:0, dy:-12 }];
