@@ -51,6 +51,13 @@ class RigMotionPresetTests(unittest.TestCase):
         self.assertIn("Number.isFinite(Number(target.y))", ik)
         self.assertIn("if (!M || !M[part.id]) return false", ik)
 
+    def test_secondary_motion_guards_invalid_timeline_samples(self):
+        secondary = source("src/js/puppet/secondary.js")
+        self.assertIn("!Number.isInteger(w.i)", secondary)
+        self.assertIn("if (!Number.isFinite(tIn)) return null", secondary)
+        self.assertIn("const rev = S.frames.map", secondary)
+        self.assertIn("if (!Number.isFinite(acc)) acc = 0", secondary)
+
     def test_rig_validation_is_non_mutating_and_exposed(self):
         self.assertIn("function rsValidateRig()", self.rig)
         self.assertIn("function rsValidate()", self.rig)
