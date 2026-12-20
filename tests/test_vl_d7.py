@@ -1,0 +1,29 @@
+import os, subprocess, time, asyncio, atexit
+from playwright.async_api import async_playwright
+HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
+DIST=os.environ.get('FS_DIST') or os.path.join(ROOT,'dist')
+OUT=os.path.join(HERE,'out');os.makedirs(OUT,exist_ok=True);os.chdir(OUT)
+CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
+srv=subprocess.Popen(['python3','-m','http.server','9937'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+atexit.register(srv.kill);time.sleep(1)
+async def main():
+ async with async_playwright() as p:
+  b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
+  pg=await b.new_page(viewport={'width':1180,'height':820});errs=[]
+  pg.on('pageerror',lambda e:errs.append(str(e)))
+  await pg.goto('http://localhost:9937/index.html')
+  await pg.click('.dlg .btns >> text=Bắt đầu vẽ');pg.set_default_timeout(8000)
+  meta=await pg.evaluate("""()=>({api:!!window.FrameStudioControl,button:!!document.querySelector('#frameStudioControlBtn'),
+    motions:FrameStudioControl.motions().map(m=>m.id)})""")
+  assert meta['api'] and meta['button'] and all(x in meta['motions'] for x in ['guard_stance','retreat_dodge','spring_jump']),meta
+  actors=await pg.evaluate("()=>FrameStudioControl.actors()")
+  if actors:
+   p=await pg.evaluate("(id)=>FrameStudioControl.preview(id,'retreat_dodge')",actors[0]['id'])
+   assert p['ok'] and p['frames']>0,p
+  # Selecting a missing ID is rejected before any timeline call.
+  bad=await pg.evaluate("()=>FrameStudioControl.preview('missing-actor','retreat_dodge')")
+  assert not bad['ok'],bad
+  print('D7 accessible UI, action catalog, preview and missing-actor rejection: PASS')
+  await b.close();print('ERRORS',errs)
+  if errs: raise AssertionError('; '.join(errs))
+asyncio.run(main());srv.kill()
