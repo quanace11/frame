@@ -4,7 +4,7 @@
   const actorList = () => {
     const ps = Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
     return ps.filter(p => !p.parent && p.c && p.id).map((p, i) => ({
-      id:p.id, name:String(p.name || p.label || p.role || ('Nhân vật '+(i+1))).slice(0,80)
+      id:p.id, name:String(p.name || p.label || p.lname || (typeof window.lyrName==='function' ? lyrName(p) : '') || p.role || ('Nhân vật '+(i+1))).slice(0,80)
     }));
   };
   const motionList = () => {
