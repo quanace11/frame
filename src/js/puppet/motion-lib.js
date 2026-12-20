@@ -89,7 +89,7 @@ function mxSearch(q) {
 
 /* --- preview: replay the keyframes on a stick figure (same in-between as ppGesture) --- */
 const MX_REST = { armL: 100, foreL: 95, armR: 80, foreR: 85, legL: 95, shinL: 92, legR: 85, shinR: 88 };
-function mxStates(id, mir) {
+function mxStates(id, mir, gesture) {
   const [k, v] = [id.slice(0, 1), id.slice(2)], rest = { a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} };
   if (k === 'm') { const m = myMoLoad().find(x => x.id === v); return m ? m.frames.map(fr => ({ a: { ...MX_REST, ...(fr.a || {}) }, head: fr.head || 0, torso: fr.torso || 0, dy: fr.dy || 0, dx: 0, sy: {} })) : [rest]; }
   if (k === 'p') {   // a cheap look-alike of the preset (the real one is made by ppPresetPose on the character)
@@ -105,7 +105,7 @@ function mxStates(id, mir) {
     }
     return out;
   }
-  const G = k === 'g' && GESTURES[v]; if (!G) return [rest];
+  const G = k === 'g' && (gesture || GESTURES[v]); if (!G) return [rest];
   const mapRole = r => mir ? r.replace(/L$/, '#').replace(/R$/, 'L').replace(/#$/, 'R') : r, mapAng = a => mir ? 180 - a : a;
   const out = [rest]; let prev = rest, tick = 0;
   for (const kf of G[1]) {
