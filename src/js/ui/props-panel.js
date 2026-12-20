@@ -67,6 +67,7 @@ function propsFor(s) {
     if (root) rows.push(...stgRows(s));   // 🏟 Sân khấu (stage.js)
     if (root) rows.push(...bfRows(s));   // 🎋 vật thể + vùng va chạm (stage-forest.js)
     if (root) rows.push(...bkRows(s));   // 💥 trúc gãy (stage-break.js)
+    if (root) rows.push(...zcRows(s));   // 🔮 chưởng lực (stage-blast.js)
     if (root) rows.push(...blRows(s));   // 🔀 Hoà trộn (blend.js)
     if (root) rows.push(...csRows(s));   // 🎨 Màu nhân vật (char-styles.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)
