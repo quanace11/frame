@@ -18,10 +18,10 @@ function fcLoad() { try { return JSON.parse(localStorage.getItem('fs-fight') || 
 function fcState() {
   if (FC) return FC;
   const o = fcLoad() || {};
-  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), hitMs: clamp(+o.hitMs || 0,0,1000), lock: !!o.lock, sp: o.sp || 'mid', fx: o.fx !== false };
+  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), hitMs: clamp(+o.hitMs || 0,0,1000), lock: !!o.lock, duo: !!o.duo, multi: !!o.multi, sp: o.sp || 'mid', fx: o.fx !== false };
   return FC;
 }
-function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, lock:FC.lock, hitMs:FC.hitMs, sp: FC.sp, fx: FC.fx })); } catch (e) { softFail('fight-choreo:24', e); } }
+function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, lock:FC.lock, duo:FC.duo, multi:FC.multi, hitMs:FC.hitMs, sp: FC.sp, fx: FC.fx })); } catch (e) { softFail('fight-choreo:24', e); } }
 const fcName = (rid, i) => { const p = ppPart(rid); return (p && p.lname) || 'Nhân vật ' + (i + 1); };
 // screen x of a character's middle at frame f
 function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return mApply(b.M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).x; }
@@ -29,21 +29,68 @@ function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return m
 function fcKeyAt(g, k) { const ks = []; g.isKey.forEach((v, i) => { if (v) ks.push(i); }); return ks.length ? ks[Math.min(k, ks.length - 1)] : g.poses.length - 1; }
 function fcPut(f, rid, P) { for (const p of lyrParts(rid)) if (P[p.id]) f.pp[p.id] = { ...P[p.id] }; }
 
+// The built-in punch has two extensions. Count authored poses, excluding duplicated holds.
+function fcStrikes(bt, ga, first, multi) {
+  if (!multi || bt.atk !== 'punch') return [first];
+  const keys = GESTURES.punch[1];
+  if (!keys[3]?.n) return [first];
+  const second = keys.slice(0, 3).reduce((n,k) => n + (k.n || 0) + (k.hold || 0), 0) + keys[3].n - 1;
+  return second > first && second < ga.poses.length ? [first, second] : [first];
+}
+
+// Fit both puppets including attached props. Plan only from the newly inserted poses.
+function fcBounds(f, parts) {
+  const P = ppPoseFor0(f), M = ppMats(P);
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+  for (const p of parts) {
+    if (!p.c || !M[p.id] || P[p.id]?.h) continue;
+    const {x,y,c} = ppImg(p,P[p.id]);
+    for (const u of [x,x+c.width]) for (const v of [y,y+c.height]) {
+      const q = mApply(M[p.id],u,v);
+      l=Math.min(l,q.x); r=Math.max(r,q.x); t=Math.min(t,q.y); b=Math.max(b,q.y);
+    }
+  }
+  return isFinite(l) ? {l,r,t,b} : {l:0,r:W,t:0,b:H};
+}
+function fcCamera(frames, a, b, impacts, restore) {
+  const parts = [...lyrParts(a), ...lyrParts(b)];
+  const boxes = frames.map(f => fcBounds(f,parts));
+  const plan = boxes.map((_,i) => {
+    // A shared envelope keeps both ends of each camera move clear of the fighters.
+    const near = boxes.slice(Math.max(0,i-2),i+3);
+    const l=Math.min(...near.map(q=>q.l)), r=Math.max(...near.map(q=>q.r));
+    const t=Math.min(...near.map(q=>q.t)), bottom=Math.max(...near.map(q=>q.b));
+    const punch = impacts.has(i);
+    const z = Math.min(punch ? 2.35 : 1.8, (punch ? 0.91 : 0.81)*Math.min(W/(r-l), H/(bottom-t)));
+    // Legacy layer parallax applies an additional transform. Prefer a wide shot there.
+    const wide = [a,b].some(id => ppPart(id)?.zd && !stgHas(frames[i],id));
+    return camClamp({x:(l+r)/2,y:(t+bottom)/2,z:wide ? 1 : z});
+  });
+  frames.forEach((f,i) => {
+    const prev = plan[i-1], now = plan[i];
+    f.cam = i && !impacts.has(i)
+      ? {...now,tr:'smooth',s:prev,d:f.dur/1000,e:'linear',k:'follow'}
+      : {...now,tr:'cut',k:'follow'};
+  });
+  if (restore && frames.length) frames[frames.length-1].cam = {...restore,tr:'cut'};
+}
+
 // Use an explicit weapon / hand tip when provided. Ease into the contact and out again.
-function fcContact(block, hit, att, def, beat, mir, parts) {
+function fcContact(block, hit, att, def, beat, mir, parts, lo, hi) {
   const tip = (id,roles) => {
     const group=lyrParts(id), manual=group.find(p=>p.id===parts?.[id]);
     const p=manual || roles.map(k=>group.find(q=>q.role===k)).find(Boolean);
     if (!p?.c) return null;
     const pos=p.role==='torso' && !manual ? tgCenter(p) : ppTipOf(p);
-    return mApply(ppMats(vwPose(block[hit]))[p.id],pos.x,pos.y);
+    return mApply(ppMats(ppPoseFor0(block[hit]))[p.id],pos.x,pos.y);
   };
   const side=mir[att]?'L':'R', guard=mir[def]?'R':'L';
   const a=tip(att,/kick/.test(beat.atk)?['shin'+side,'leg'+side]:['fore'+side,'arm'+side]);
   const b=tip(def,beat.re==='block'?['fore'+guard,'arm'+guard,'torso']:['torso','head']);
   if (!a || !b) return;
   block.forEach((f,i)=>{
-    const k=i<=hit?(i+1)/(hit+1):(block.length-i-1)/Math.max(1,block.length-hit-1);
+    if (i<=lo || i>=hi) return;
+    const k=i<=hit?(i-lo)/(hit-lo):(hi-i)/(hi-hit);
     const q=ppQ(f,att);
     q.dx=(q.dx||0)+(b.x-a.x)*k; q.dy=(q.dy||0)+(b.y-a.y)*k;
   });
@@ -53,10 +100,11 @@ async function fcApply(o) {
   const beats = (o.beats || []).filter(b => FC_ATK[b.atk] && FC_RE[b.re]); if (!beats.length) { toast('Thêm ít nhất 1 lượt đánh'); return 0; }
   const i0 = S.cur, dur = o.dur || 80, f00 = S.frames[i0];
   const mirA = fcX(f00, A) > fcX(f00, B), mir = { [A]: mirA, [B]: !mirA };   // moves are written facing right
+  const restore = o.duo && S.frames[i0+1] ? camAt(i0+1) : null;
   const hits = []; let total = 0;
   await ppSnapStep(async () => {
     const addedFrames = [];
-    await ensurePng(f00);
+    await ensurePng(f00,true);
     let at = i0;
     for (const bt of beats) {
       const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R = FC_RE[bt.re];
@@ -64,24 +112,39 @@ async function fcApply(o) {
       const gd = await ppGesture(R[1], { raw: 1, ch: def, f0, mir: mir[def], dur: dur / 1000 });
       if (!ga || !gd || !ga.poses.length || !gd.poses.length) continue;
       const ca = fcKeyAt(ga, FC_ATK[bt.atk][1]), cd = fcKeyAt(gd, R[2]), offA = Math.max(0, cd - ca), offD = Math.max(0, ca - cd);
-      const L = Math.max(offA + ga.poses.length, offD + gd.poses.length);
+      const strikes = fcStrikes(bt,ga,ca,o.multi).map(k=>k+offA);
+      const last = strikes[strikes.length-1];
+      // Keep the defender upright until the final knockdown.
+      const stagger = strikes.length > 1 && bt.re === 'fall'
+        ? await ppGesture('startle', {raw:1,ch:def,f0,mir:mir[def],dur:dur/1000}) : null;
+      const L = Math.max(offA + ga.poses.length, last - cd + gd.poses.length);
       const block = Array.from({length:L},()=>prodHold(f00));
       S.frames.splice(at+1,0,...block); addedFrames.push(...block);
       const startA = f0.pp, pick = (g, off, j) => (j < off ? startA : g.poses[Math.min(g.poses.length - 1, j - off)]);
       for (let j = 0; j < L; j++) {
         const f = S.frames[at + 1 + j]; f.pp = { ...(f.pp || {}) }; f.dur = dur;
-        fcPut(f, att, pick(ga, offA, j)); fcPut(f, def, pick(gd, offD, j));
+        fcPut(f, att, pick(ga, offA, j));
+        const finalReaction = j >= last - cd;
+        const reaction = !finalReaction && stagger ? stagger : gd;
+        const reactionStart = finalReaction ? last - cd : stagger ? strikes[0] : offD;
+        fcPut(f, def, pick(reaction, reactionStart, j));
         ppLayerSetKey(f, att, true); ppLayerSetKey(f, def, true); f.ver = (f.ver || 0) + 1;
       }
-      const hit = offA + ca;
-      if (bt.re !== 'dodge') {
-        block[hit].dur += clamp(+o.hitMs || 0,0,1000);
-        if (o.lock) fcContact(block,hit,att,def,bt,mir,o.parts);
-      }
-      hits.push({ i: at + 1 + offA + ca, re: bt.re, blade: FC_ATK[bt.atk][2] });
+      strikes.forEach((hit,k) => {
+        if (bt.re !== 'dodge') {
+          block[hit].dur += clamp(+o.hitMs || 0,0,1000);
+          if (o.lock) {
+            const lo = k ? Math.floor((hit+strikes[k-1])/2) : -1;
+            const hi = k+1 < strikes.length ? Math.floor((hit+strikes[k+1])/2) : L-1;
+            fcContact(block,hit,att,def,bt,mir,o.parts,lo,hi);
+          }
+        }
+        hits.push({ i: at + 1 + hit, re: stagger && hit !== last ? 'hit' : bt.re, blade: FC_ATK[bt.atk][2] });
+      });
       at += L; total += L;
     }
     ppLayerSetKey(S.frames[i0], A, true); ppLayerSetKey(S.frames[i0], B, true);
+    if (o.duo) fcCamera(addedFrames,A,B,new Set(hits.filter(h=>h.re!=='dodge').map(h=>h.i-i0-1)),restore);
     if (o.fx) {
       S.audio = S.audio || {}; S.audio.sfx = [...(S.audio.sfx || [])];
       for (const h of hits) {
@@ -119,6 +182,8 @@ function fcDialog() {
       <div class="fcTpl"><button class="chip small" id="fcAdd">＋ Thêm lượt</button>
         ${FC_SPEEDS.map(([k, l]) => `<button class="chip small${st.sp === k ? ' on' : ''}" data-fcsp="${k}">${l}</button>`).join('')}
         <label class="chip small"><input type="checkbox" id="fcFx"${st.fx ? ' checked' : ''}> Rung + tiếng lúc trúng</label></div>
+      <div class="fcTpl"><label><input id="fcDuo" type="checkbox"${st.duo?' checked':''}> Camera bám đôi, zoom khi trúng</label>
+        <label><input id="fcMulti" type="checkbox"${st.multi?' checked':''}> Tính cả hai cú đấm</label></div>
       <div class="fcTpl"><label><input id="fcLock" type="checkbox"${st.lock?' checked':''}> Căn điểm chạm</label>
       <label>A <select id="fcPointA"></select></label><label>B <select id="fcPointB"></select></label>
       <label>Dừng khi trúng (ms) <input id="fcHold" type="number" min="0" max="1000" style="width:75px" value="${st.hitMs}"></label></div>
@@ -128,6 +193,7 @@ function fcDialog() {
       a=$('#fcA').value; b=$('#fcB').value;
       if (a===b || !st.beats.length) { toast('Chọn hai người khác nhau và ít nhất một lượt'); return false; }
       parts={[a]:$('#fcPointA').value,[b]:$('#fcPointB').value};
+      st.duo=$('#fcDuo').checked; st.multi=$('#fcMulti').checked;
       st.hitMs=clamp(+$('#fcHold').value,0,1000); st.lock=$('#fcLock').checked; fcStore();
     } }],
     onOpen: ov => {
@@ -161,7 +227,7 @@ function fcDialog() {
 async function fcRun(a, b, parts) {
   const st = fcState(), i0 = S.cur, sp = FC_SPEEDS.find(x => x[0] === st.sp) || FC_SPEEDS[1];
   if (a === b) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
-  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, lock:st.lock, hitMs:st.hitMs, parts });
+  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, duo:st.duo, multi:st.multi, lock:st.lock, hitMs:st.hitMs, parts });
   if (n) { toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame. Sửa dáng ở từng frame được, bấm Phát để xem lại.`, 4500); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
   return n;
 }
