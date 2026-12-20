@@ -18,10 +18,34 @@ async def main():
   assert not bad['ok'],bad
   plan=await pg.evaluate("()=>FrameFightDirector.planShot('talk')")
   assert plan['ok'],plan
-  applied=await pg.evaluate("async()=>FrameFightDirector.addImpact('bonk',200,0.65)")
-  assert applied['ok'],applied
-  state=await pg.evaluate("""()=>{const f=S.frames[S.cur],s=(S.audio.sfx||[]).at(-1);return {dt:s&&s.dt,d:f.cam&&f.cam.d,hit:f.cam&&f.cam.hit,kind:s&&s.kind,frameId:s&&s.frameId===f.id}}""")
-  assert state['dt']==0.2 and state['d']==0.2 and state['hit']==0.65 and state['kind']=='bonk' and state['frameId'],state
+  await pg.click('#moreBtn');await pg.click('#frameFightDirectorBtn')
+  await pg.wait_for_selector('#frameImpactApply');await pg.keyboard.press('Escape')
+  for w,h in [(640,360),(360,640)]:
+   result=await pg.evaluate("""async([w,h])=>{
+     await createProject(w,h,'D8');
+     const f=curFrame();f.dur=100;f.cam={z:1.4,x:W/2,y:H/2,tr:'cut'};
+     const mid=prodHold(f),next=prodHold(f);mid.dur=600;next.scene='next';
+     S.frames.push(mid,next);histRebase();
+     const camera=()=>JSON.stringify(S.frames.map(g=>g.cam)),old=camera(),D=FrameFightDirector;
+     const a=await D.addImpact('bonk',200,.65);
+     if(!a.ok || S.audio.sfx.at(-1).dt!==.2 || !camFx(1,.1).sh || !camFx(1,.1).spark || camFx(1,.05).sh)return 'initial';
+     const r=await D.moveImpact(a.id,400);
+     if(!r.ok || clipStart(S.audio.sfx.at(-1),'sfx',frameStartTimes())!==.4 || camFx(1,.1).sh || !camFx(1,.3).spark || !camFx(1,.3).sh)return 'move';
+     if((await D.moveImpact(a.id,700)).ok||camFx(2,0).sh||camera()!==old)return 'scope';
+     await undo();if(!camFx(1,.1).sh)return 'undo';
+     await redo();if(!camFx(1,.3).sh)return 'redo';
+     await D.addImpact('whoosh',0,1);
+     return !camFx(0,0).sh && !camFx(0,0).spark && S.audio.sfx.length===2;
+   }""",[w,h])
+   assert result is True,result
+  assert await pg.evaluate('''async()=>{
+   await createProject(640,360,'duel');await kitAdd();await kitAdd();
+   const f=curFrame(),next=prodHold(f);next.scene='KEEP';next.cam={x:320,y:180,z:1.2,tr:'cut'};
+   S.frames.push(prodHold(f),prodHold(f),prodHold(f),next);histRebase();
+   const old=JSON.stringify(next.cam);
+   const result=await FrameFightDirector.applyShot('duel');
+   return result.ok && f.cam.k==='follow' && S.frames[2].cam.k==='dr' && S.frames[3].cam.z===1 && JSON.stringify(next.cam)===old;
+  }''')
   print('D8 shot preset planning and synchronized 200ms SFX/camera impact: PASS')
   await b.close();print('ERRORS',errs)
   if errs:raise AssertionError('; '.join(errs))

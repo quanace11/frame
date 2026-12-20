@@ -118,6 +118,12 @@ const CAM_EASE_LABEL = { inout: 'Mượt (chậm–nhanh–chậm)', linear: 'Đ
 function camFx(i, tIn = 0) {
   const n = S.frames.length, out = { sh: 0, ox: 0, oy: 0 }; if (!n) return out;
   i = clamp(i, 0, n - 1); const T = frameStartTimes(), tau = T[i] + Math.max(0, tIn);
+  for(const e of FrameFightDirector.windows(T)){
+    if(tau+1e-8<e.t0||tau>=e.t1)continue;
+    const power=e.power*Math.max(0,1-(tau-e.t0)/.25);
+    out.sh+=power*14;
+    out.spark=Math.max(out.spark||0,Math.min(1,power));
+  }
   let hh = null;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c || T[k] > tau) return;
@@ -129,7 +135,7 @@ function camFx(i, tIn = 0) {
 }
 // the moments a GIF must split a frame into small steps so camera moves show (pushes, crash zooms, shakes, handheld)
 function camWins(T) {
-  const out = [], n = S.frames.length;
+  const out = FrameFightDirector.windows(T), n = S.frames.length;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c) return;
     let e = k + 1; while (e < n && !S.frames[e].cam) e++;

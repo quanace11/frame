@@ -2,6 +2,5 @@
 
 - Nút **Camera + tiếng** nằm trong nhóm **Thêm…**.
 - Cỡ cảnh dùng lại các mẫu của Đạo diễn: mở màn, hé lộ, đẩy vào mặt, đối đáp và một phần ba. Các mẫu tự tính theo khung hình hiện tại, nên dùng được cả ngang/dọc.
-- Va chạm tạo tiếng động trong `S.audio.sfx` và key camera rung trong cùng một bước `ppSnapStep`. Cùng `dt`/`d` mili giây quy đổi từ đầu frame; offset có thể vượt qua ranh giới frame (tối đa 30 giây), nên giữ được mốc 200 ms ở 24 fps.
-- Dời mốc bằng `FrameFightDirector.moveImpact(eventId, offsetMs)` sẽ dời tiếng và thời điểm rung cùng nhau.
-- Test riêng: `python3 tests/test_vl_d8.py`. Cần thêm test xuất video và kiểm tra lệch tiếng-hình bằng phép đo file thực tế; chưa tuyên bố đạt toàn bộ D8.
+- Tiếng, rung và tia lửa giữa khung cùng dùng mốc của clip âm thanh. Chọn mốc rồi bấm Dời mốc để thay đổi thời gian tính từ đầu frame gốc trong cùng cảnh. Góc máy giữ nguyên. Tiếng lướt không tạo rung hoặc tia lửa.
+- Kiểm thử hai tỷ lệ, dời thêm 200 ms, hoàn tác, làm lại và giới hạn cảnh. Phần gắn tia lửa vào tọa độ va chạm của B4 cần kiểm tra khi ghép.
