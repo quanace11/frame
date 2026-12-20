@@ -15,7 +15,7 @@
   };
   function selectActor(id) {
     if (!actorList().some(a=>a.id===id)) throw new Error('Vai không còn trong cảnh. Hãy chọn lại bằng ID.');
-    ppSel=id;
+    if(typeof ppSel!=='undefined')ppSel=id;else window.ppSel=id;
     if (typeof window.ppSyncBar==='function') ppSyncBar();
     if (typeof window.requestRender==='function') requestRender();
   }
