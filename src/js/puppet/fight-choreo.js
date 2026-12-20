@@ -274,12 +274,13 @@ async function fcApply(o) {
     }
   }
   const hits = [], cues = [], out = { steps: [], events: [], phases: [] }; let total = 0;
-  await ppSnapStep(async () => {
-    const addedFrames = [];
+  await (o.raw ? (fn => fn()) : ppSnapStep)(async () => {   // E8 o.raw: chạy bên trong 1 bước undo của người gọi
+    const addedFrames = out.added = [];
     await ensurePng(f00,true);
     let at = i0;
     for (const bt of beats) {
-      const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R = FC_RE[bt.re];
+      const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R0 = FC_RE[bt.re];
+      const R = bt.rg && GESTURES[bt.rg] ? [R0[0], bt.rg, bt.rk ?? R0[2], ...R0.slice(3)] : R0;   // E8: phản ứng riêng của 1 chiêu (vd. 🦘 bật né = né bằng cú nhảy)
       let ga = await ppGesture(bt.atk, { raw: 1, ch: att, f0, mir: mir[att], dur: dur / 1000 });
       const gd = await ppGesture(R[1], { raw: 1, ch: def, f0, mir: mir[def], dur: dur / 1000 });
       if (!ga || !gd || !ga.poses.length || !gd.poses.length) continue;
