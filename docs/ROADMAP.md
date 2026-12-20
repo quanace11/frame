@@ -8,6 +8,8 @@ Xem [tổng quan trong README](../README.md) và [kế hoạch triển khai 2.5D
 
 ## Thứ tự làm hiện tại
 
+**Giai đoạn 2 (sau 14 việc của [2.5d-chia-viec.md](2.5d-chia-viec.md)):** [backlog biên đạo võ thuật](giai-doan-2-vo-thuat.md), Quan ghi 2026-12-20.
+
 **Luật giao diện** (`docs/ui-rules.md`, Quan gửi 2026-12-14) áp dụng cho MỌI tính năng từ nay. Chuyển giao diện hiện có sang 5 vùng = 5 PR theo thứ tự Menu → Thanh công cụ → Thanh tuỳ chọn → Bảng bên → Dòng thời gian (giữ nguyên `id`). Thời điểm làm (Quan chốt 2026-12-14): **ngay sau đợt 1, trước đợt 2**.
   - ✓ 1/5 Menu: PR #159 (`ui/icons.js` bộ icon SVG, `ui/menu.js` 7 nhóm, Cài đặt gập, bảng từ đề xuất trong `docs/ui-rules.md`, `tests/test_menu_nhom.py`).
   - ✓ 2/5 Thanh công cụ: PR #160 (thanh trái chỉ còn 9 công cụ + Thu gọn; Đổ màu + Hút màu chung 1 ô `ui/tool-groups.js`, giữ / chuột phải = chọn; ↶ ↷ đầu thanh trên; Onion, Vừa khung, An toàn, Xoay, Ẩn công cụ thành cột cạnh − 100% +; Menu lên thanh trên; giữ nút chỉ có icon = hiện tên; sửa: Đổ màu ở iPad dọc đẩy cả app sang ngang; `tests/test_thanh_cong_cu.py`). Còn 🗂 Layer trên thanh trái: thành tab ở bước 4/5.
