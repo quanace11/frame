@@ -259,6 +259,8 @@ function ppHit(pt, pose, skipLocked) {
   }
   return null;
 }
+// 🔗 a piece made to follow another in 🦴 Xưởng (p.fw) has no pose of its own: touching it to pose turns the piece it follows
+function ppFwUp(p) { for (let n = 0; p && p.fw && p.parent && n < 40; n++) { const q = ppPart(p.parent); if (!q) break; p = q; } return p; }
 async function encodePart(p) { p.png = await (await toBlob(p.c)).arrayBuffer(); p.alpha = null; }
 async function encodeHolder(h) { h.png = await (await toBlob(h.c)).arrayBuffer(); h.alpha = null; }
 /* --- setup: cut the imported image into parts --- */
@@ -625,7 +627,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -897,7 +899,7 @@ function ppStart(p, base) {
       const q = ppQ(f, lk.root.id);
       action = { ...base, kind: 'pprot', before: ppState(f), part: lk.root, last: p, a0: Math.atan2(p.y - lk.w.y, p.x - lk.w.x), r0: q.r || 0, wp: lk.w }; requestRender(); return;
     }
-    const hit = ppHit(p, ppPoseFor(f), true);
+    const hit = ppFwUp(ppHit(p, ppPoseFor(f), true));
     if (!hit) { ppSel = null; ppSyncBar(); requestRender(); return; }
     if (hit.id !== ppSel) { ppSel = hit.id; ppSyncBar(); }
     const M = ppMats(ppPoseFor(f)), wp = mApply(M[hit.id], hit.px, hit.py), q = ppQ(f, hit.id);
@@ -910,7 +912,7 @@ function ppStart(p, base) {
     const M = ppMats(ppPoseFor(f)), wp = mApply(M[sel.id], sel.px, sel.py);
     if (ppDrag === 'pivot' || Math.hypot(wp.x - p.x, wp.y - p.y) < 16 * DPR / vs && ppDrag === 'pivot') { action = { ...base, kind: 'pppivot', last: p }; return; }
   }
-  const hit = ppHit(p, ppPoseFor(f), true);
+  const hit = ppFwUp(ppHit(p, ppPoseFor(f), true));
   if (!hit) { if (ppDrag !== 'pivot') { ppSel = null; ppSyncBar(); requestRender(); } return; }
   if (hit.id !== ppSel) { ppSel = hit.id; ppSyncBar(); }
   const M = ppMats(ppPoseFor(f)), wp = mApply(M[hit.id], hit.px, hit.py), q = ppQ(f, hit.id);
@@ -1206,7 +1208,7 @@ function ppLeanDraw(c, f, px) {
 function ppDrawBones(c, f, px) {   // 🦴 bones of the selected character (or every character): joint → child joint, the touched piece in pink
   const sel = ppPart(ppSel), rid = sel && (ppCharOf(sel) || sel.id), P = ppPoseFor(f), M = ppMats(P), off = lyrOff('lh');
   // not the bones of a character hidden on this frame (🙈, 📍) or of a hidden layer (👁)
-  const parts = S.pp.parts.filter(p => p.c && (!rid || (ppCharOf(p) || p.id) === rid) && !(P && P[p.id] && P[p.id].h) && !(off && off.has(p.id)));
+  const parts = S.pp.parts.filter(p => p.c && !(p.fw && p.parent) && (!rid || (ppCharOf(p) || p.id) === rid) && !(P && P[p.id] && P[p.id].h) && !(off && off.has(p.id)));
   c.save(); c.lineCap = 'round';
   for (const p of parts) {
     const a = mApply(M[p.id], p.px, p.py), kids = parts.filter(k => k.parent === p.id), ends = kids.length ? kids.map(k => mApply(M[k.id], k.px, k.py)) : p.tip ? [mApply(M[p.id], p.tip.x, p.tip.y)] : [];
