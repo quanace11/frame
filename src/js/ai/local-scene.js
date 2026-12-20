@@ -155,7 +155,7 @@
     if (host && !document.querySelector('#frameLocalSceneBtn')) {
       const b = document.createElement('button'); b.type = 'button'; b.id = 'frameLocalSceneBtn'; b.className = 'chip small';
       b.textContent = 'Điều khiển cục bộ'; b.title = 'Xuất mô tả cảnh hoặc kiểm tra lệnh JSON, không gọi AI ngoài';
-      b.addEventListener('click', showPanel); host.appendChild(b); OPT_ALWAYS.push(b.id);
+      b.addEventListener('click',()=>{closePop();showPanel();}); host.appendChild(b); (OPT_MORE.pp ||= []).push(b.id);
     }
   });
 })();

@@ -48,7 +48,7 @@ async def main():
   # A regular same-origin request is not intercepted by the AI guard.
   ordinary=await pg.evaluate("""async()=>{const r=await fetch('/index.html');return r.ok}""")
   assert ordinary,ordinary
-  await pg.click('#moreBtn');await pg.click('#frameLocalSceneBtn')
+  await pg.click('[data-tool="puppet"]');await pg.click('#moreBtn');await pg.click('#frameLocalSceneBtn')
   await pg.wait_for_selector('#frameSceneJson')
   await pg.fill('#frameSceneJson','{}');await pg.click('#frameScenePaste')
   assert 'actorId' in await pg.inner_text('#frameSceneResult')
