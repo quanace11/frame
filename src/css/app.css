@@ -1090,3 +1090,5 @@ body.light #zoomBox{background:#ffffffd0}
 .asIc{font-size:20px;width:28px;text-align:center}
 .asNm{flex:1;display:flex;flex-direction:column;min-width:0}.asNm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.asNm small{opacity:.75}
 .asOff{color:#e8a33d;font-style:normal}
+.setChip{display:inline-flex;align-items:center;gap:4px}.setChip .setTh{width:28px;height:28px;border-radius:6px;background:var(--panel)}.setImpList{display:flex;flex-direction:column;gap:4px;max-height:40vh;overflow:auto}.setImpList canvas{width:44px;height:44px;border-radius:6px;background:var(--panel)}
+#setImpPc,.setImpList input{min-height:40px;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px}
