@@ -2,20 +2,20 @@
 (() => {
   'use strict';
   const actorList = () => {
-    const ps = Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
+    const ps = typeof S !== 'undefined' && Array.isArray(S.pp && S.pp.parts) ? S.pp.parts : [];
     return ps.filter(p => !p.parent && p.c && p.id).map((p, i) => ({
       id:p.id, name:String(p.name || p.label || p.lname || (typeof window.lyrName==='function' ? lyrName(p) : '') || p.role || ('Nhân vật '+(i+1))).slice(0,80)
     }));
   };
   const motionList = () => {
     const ids = ['guard_stance','retreat_dodge','spring_jump'];
-    return ids.filter(id => window.MX_MOVES && MX_MOVES[id]).map(id => ({id,label:({
+    return ids.filter(id => typeof MX_MOVES !== 'undefined' && MX_MOVES[id]).map(id => ({id,label:({
       guard_stance:'Thủ thế / giơ tay',retreat_dodge:'Lùi né',spring_jump:'Bật nhảy'
     })[id]}));
   };
   function selectActor(id) {
     if (!actorList().some(a=>a.id===id)) throw new Error('Vai không còn trong cảnh. Hãy chọn lại bằng ID.');
-    window.ppSel=id;
+    ppSel=id;
     if (typeof window.ppSyncBar==='function') ppSyncBar();
     if (typeof window.requestRender==='function') requestRender();
   }
