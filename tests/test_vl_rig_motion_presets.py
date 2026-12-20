@@ -44,6 +44,13 @@ class RigMotionPresetTests(unittest.TestCase):
         self.assertIn("if (a > b) [a, b] = [b, a]", self.limits)
         self.assertIn("const range = jlRange(p)", self.limits)
 
+    def test_ik_rejects_non_finite_pointer_samples(self):
+        ik = source("src/js/puppet/ik.js")
+        self.assertIn("function ppIKDrag(part, target, f, flip)", ik)
+        self.assertIn("Number.isFinite(Number(target.x))", ik)
+        self.assertIn("Number.isFinite(Number(target.y))", ik)
+        self.assertIn("if (!M || !M[part.id]) return false", ik)
+
     def test_rig_validation_is_non_mutating_and_exposed(self):
         self.assertIn("function rsValidateRig()", self.rig)
         self.assertIn("function rsValidate()", self.rig)
