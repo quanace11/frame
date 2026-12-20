@@ -63,7 +63,7 @@ const MENU_GROUPS = [
     ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
     ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['struct', 'board', 'Cấu trúc phim'], ['pq', 'film', 'Chất lượng xem thử'], ['xsheet', 'film', 'Bảng thời gian'], ['xnotes', 'film', 'Ghi chú frame'], ['vflip', 'refresh', 'Lật khung nhìn'], ['refs', 'image', 'Ảnh tham khảo'], ['director', 'film', 'Đạo diễn (cỡ cảnh, bố cục)']]],
   ['Chèn', [
-    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
+    ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['forest', 'scenebg', 'Rừng trúc 2.5D'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
@@ -104,6 +104,7 @@ async function menuRun(m) {
   else if (m === 'keys') scDialog();
   else if (m === 'logo') lwOpen();
   else if (m === 'scene') sceneDialog();
+  else if (m === 'forest') bfDialog();
   else if (m === 'vidframes') $('#vidFramesFile').click();
   else if (m === 'video') exportVideoAsk();
   else if (m === 'gif') exportImagesDialog();
