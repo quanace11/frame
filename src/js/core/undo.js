@@ -124,6 +124,7 @@ function histCheck(force) {
   histT = null;
   if (!histBase) { histRebase(); return; }
   if (!force && histBusy()) { histT = setTimeout(histCheck, 400); return; }
+  if (typeof rlPrune === 'function') rlPrune();   // 🎭 Thoại theo vai: câu bị dời/xoá thì frame nhép cũ về ngậm (cùng bước undo)
   const now = histSnap();
   if (histCovered) { histBase = now; histCovered = false; return; }
   const fr = [];
