@@ -26,9 +26,9 @@ const KX_G = {
 };
 const KX_BED_LEN = 6;   // giây của nền tự tổng hợp (lặp liền, LFO tròn chu kỳ)
 Object.assign(SFX, {
-  kxamb: { label: 'Nền rừng', dur: KX_BED_LEN, gag: 1 }, kxwind: { label: 'Gió', dur: KX_BED_LEN, gag: 1 }, kxcloth: { label: 'Áo phất', dur: 0.35, gag: 1 },
-  kxclang: { label: 'Kim loại chạm', dur: 0.9, gag: 1 }, kxcharge: { label: 'Tụ khí', dur: 1.0, gag: 1 }, kxlaunch: { label: 'Phóng chưởng', dur: 0.6, gag: 1 },
-  kxblock: { label: 'Đỡ đòn', dur: 0.3, gag: 1 }, kxcrack: { label: 'Trúc gãy', dur: 0.7, gag: 1 }, kxland: { label: 'Tiếp đất', dur: 0.4, gag: 1 }
+  kxamb: { label: 'Nền rừng', dur: KX_BED_LEN, kx: 1 }, kxwind: { label: 'Gió', dur: KX_BED_LEN, kx: 1 }, kxcloth: { label: 'Áo phất', dur: 0.35, kx: 1 },
+  kxclang: { label: 'Kim loại chạm', dur: 0.9, kx: 1 }, kxcharge: { label: 'Tụ khí', dur: 1.0, kx: 1 }, kxlaunch: { label: 'Phóng chưởng', dur: 0.6, kx: 1 },
+  kxblock: { label: 'Đỡ đòn', dur: 0.3, kx: 1 }, kxcrack: { label: 'Trúc gãy', dur: 0.7, kx: 1 }, kxland: { label: 'Tiếp đất', dur: 0.4, kx: 1 }
 });
 Object.assign(GS_SYN, {
   kxamb: ({ oc, out, d, noise }) => { const n = noise(d), lp = oc.createBiquadFilter(), g = oc.createGain(); lp.type = 'lowpass'; lp.frequency.value = 520; g.gain.value = 0.5; n.connect(lp).connect(g).connect(out); n.start(); },
