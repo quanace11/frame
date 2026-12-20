@@ -34,7 +34,7 @@ async def main():
   await pg.evaluate('id=>{ppPart(id).lk=1}',a)
   assert not (await pg.evaluate('c=>FramePoseCommands.validate([c])',cmd))['ok']
   await pg.evaluate('id=>{ppPart(id).lk=0}',a)
-  await pg.click('#moreBtn');await pg.click('#framePoseCommandsBtn');await pg.wait_for_selector('#framePoseCommands')
+  await pg.click('[data-tool="puppet"]');await pg.click('#moreBtn');await pg.click('#framePoseCommandsBtn');await pg.wait_for_selector('#framePoseCommands')
   controls=await pg.evaluate("()=>!!document.querySelector('#framePoseRot')&&!!document.querySelector('#framePoseAddControl')")
   assert controls, 'numeric pose controls missing'
   await pg.select_option('#posePart',arm)

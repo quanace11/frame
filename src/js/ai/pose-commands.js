@@ -109,7 +109,7 @@
     if(host && !document.querySelector('#framePoseCommandsBtn')){
       const b=document.createElement('button');b.type='button';b.id='framePoseCommandsBtn';b.className='chip small';
       b.textContent='Sửa tư thế bằng lệnh';b.title='Xem trước và áp dụng chỉnh khớp bằng lệnh JSON';
-      b.addEventListener('click',open);host.appendChild(b);OPT_ALWAYS.push(b.id);
+      b.addEventListener('click',()=>{closePop();open();});host.appendChild(b);(OPT_MORE.pp ||= []).push(b.id);
     }
   });
 })();
