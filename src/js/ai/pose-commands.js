@@ -3,7 +3,7 @@
   'use strict';
   const finite = n => typeof n === 'number' && Number.isFinite(n);
   const idOk = v => typeof v === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,95}$/.test(v);
-  const parts = () => Array.isArray(window.S && S.pp && S.pp.parts) ? S.pp.parts : [];
+  const parts = () => typeof S !== 'undefined' && Array.isArray(S.pp && S.pp.parts) ? S.pp.parts : [];
   const actorOf = p => {
     try { return typeof window.ppCharOf === 'function' ? ppCharOf(p) || (!p.parent ? p.id : null) : (!p.parent ? p.id : null); }
     catch (_) { return !p.parent ? p.id : null; }
@@ -12,7 +12,7 @@
     const errors = [], out = [];
     if (!Array.isArray(commands) || !commands.length) return { ok: false, errors: [{ field: '$', message: 'Cần ít nhất một lệnh.' }], commands: [] };
     if (commands.length > 100) return { ok: false, errors: [{ field: '$', message: 'Tối đa 100 lệnh mỗi lần.' }], commands: [] };
-    const ps = parts(), frames = Array.isArray(window.S && S.frames) ? S.frames : [];
+    const ps = parts(), frames = typeof S !== 'undefined' && Array.isArray(S.frames) ? S.frames : [];
     commands.forEach((c, i) => {
       const fail = (field, message) => errors.push({ index: i, field, message });
       if (!c || typeof c !== 'object' || Array.isArray(c)) { fail('$', 'Lệnh phải là object.'); return; }
@@ -60,7 +60,7 @@
     const ps = parts(), selected = ps.find(p => p.id === (window.ppSel || '')) || ps.find(p => p.parent) || ps[0];
     const actorId = selected ? actorOf(selected) : '';
     const partId = selected ? selected.id : '';
-    const sample = [{ actorId, partId, frameIndex:Number(window.S && S.cur) || 0, rotationDelta:0, dx:0, dy:-12 }];
+    const sample = [{ actorId, partId, frameIndex:typeof S !== 'undefined' ? Number(S.cur) || 0 : 0, rotationDelta:0, dx:0, dy:-12 }];
     const html = '<p>Chỉnh tư thế bằng bảng điều khiển hoặc JSON đã kiểm tra. Có thể xem trước, hủy hoặc áp dụng; một lần áp dụng tạo đúng một bước hoàn tác.</p>' +
       '<div class="set-row"><label>Góc xoay (°) <input id="framePoseRot" type="number" min="-180" max="180" step="1" value="0"></label><label>Dịch X <input id="framePoseDx" type="number" min="-1000" max="1000" step="1" value="0"></label><label>Dịch Y <input id="framePoseDy" type="number" min="-1000" max="1000" step="1" value="-12"></label><button class="btn" id="framePoseAddControl">Thêm lệnh từ bảng</button></div>' +
       '<textarea id="framePoseCommands" rows="8" spellcheck="false" style="width:100%;box-sizing:border-box;font:12px monospace"></textarea>' +
@@ -72,7 +72,7 @@
       input.value=JSON.stringify(sample,null,2);
       const read=()=>{try{return JSON.parse(input.value);}catch(e){return {__parseError:e.message};}};
       q('#framePoseAddControl').addEventListener('click',()=>{
-        const ps=parts(),sel=ps.find(p=>p.id===(window.ppSel||''))||ps.find(p=>p.parent)||ps[0],actor=sel&&actorOf(sel);
+        const ps=parts(),sel=ps.find(p=>p.id===(typeof ppSel !== 'undefined' ? ppSel : ''))||ps.find(p=>p.parent)||ps[0],actor=sel&&actorOf(sel);
         if(!sel||!actor){status.textContent='Chưa có khớp/vai để điều khiển. Chọn nhân vật ghép trước.';return;}
         const current=read();if(current&&current.__parseError){status.textContent='JSON hiện tại lỗi; sửa hoặc khôi phục trước khi thêm.';return;}
         const list=Array.isArray(current)?current:[];
