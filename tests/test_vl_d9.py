@@ -76,6 +76,8 @@ async def main():
   await pg.evaluate("""async()=>importZip(new File([window._d9Zip],'d9.zip',{type:'application/zip'}))""")
   after=await pg.evaluate("""()=>({ids:S.frames.map(f=>f.id),dur:S.frames.map(f=>f.dur),cam:S.frames.map(f=>f.cam||null),sfx:S.audio.sfx.map(x=>[x.frameId,x.kind,x.dt,x.vol]),parts:S.pp.parts.map(p=>p.id)})""")
   assert await pg.evaluate('curProjId')!=old and before==after,(before,after)
+  portrait=await pg.evaluate("""async()=>{await createProject(360,640,'Vo lam doc');const shot=camClamp({z:1.25,x:W/2,y:H/2});return {w:W,h:H,shot};}""")
+  assert portrait['w']==360 and portrait['h']==640 and portrait['shot']['z']>=1,portrait
   # Video export is checked when WebCodecs is available; otherwise report explicitly.
   if await pg.evaluate("typeof VideoEncoder==='function'"):
    result=await pg.evaluate("""async()=>{if(!await fastVideoCfg(...vxResSize(...xrOut()),vxFps()))return null;const blob=await exportVideoFast(()=>{},()=>false);if(!blob)throw Error('empty MP4');const v=document.createElement('video');const duration=await new Promise((res,rej)=>{v.onloadedmetadata=()=>res(v.duration);v.onerror=()=>rej(Error('video metadata'));v.src=URL.createObjectURL(blob)});window._d9Mp4=blob;return {duration,size:blob.size,fps:vxFps()}}""")
