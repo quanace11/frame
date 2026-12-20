@@ -32,6 +32,11 @@ class RigMotionPresetTests(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertRegex(self.moves, rf"(?m)^\s*{key}: \[" )
 
+    def test_martial_arts_move_pack_is_registered(self):
+        for key in ("ready", "blockhigh", "blocklow", "parry", "hook", "uppercut", "backfist", "palmstrike", "roundkick", "knee", "sweep", "backstep", "lunge", "spin", "fall"):
+            with self.subTest(key=key):
+                self.assertRegex(self.moves, rf"(?m)^\s*{key}: \[")
+
     def test_fight_templates_are_registered(self):
         for key in ("evade", "kickbox", "staff", "duel"):
             with self.subTest(key=key):
