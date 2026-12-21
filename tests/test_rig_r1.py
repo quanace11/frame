@@ -43,7 +43,7 @@ async def main():
           return {ids:roots.map(r=>r.id),parts:roots.slice(0,3).map(r=>lyrParts(r.id).length),spare:roots[3].id,group:roots[0].vw.g,frameId:S.frames[1].id};
         })()""")
         ok(not setup.get('error'), 'create three independent view roots')
-        ok(len(set(setup['ids'])) == 3, 'each direction has its own stable root ID')
+        ok(len(set(setup['ids'])) == 4, 'each direction has its own stable root ID')
         ok(all(n > 0 for n in setup['parts']), 'each independent view has its own part tree')
         api = await page.evaluate("""(()=>{
           const api=window.FrameStudioViews;
