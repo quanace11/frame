@@ -667,7 +667,7 @@ Thời lượng 10 giây, 24 fps, 240 hình.
 
 **Chưa vượt qua K1 thì chưa ưu tiên mở rộng phong cảnh và hiệu ứng mới.**
 
-### K2. Bài kiểm tra chiến đấu có vũ khí ✓ (xem [vl-k2.md](vl-k2.md))
+### K2. Bài kiểm tra chiến đấu có vũ khí ✓ (PR #343, xem [vl-k2.md](vl-k2.md))
 
 Thời lượng 15 giây.
 
