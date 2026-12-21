@@ -395,7 +395,7 @@ Ví dụ một cú đấm ở 24 fps, đây là nhịp mẫu có thể chỉnh s
 - [x] Có thể chuyển thẳng từ dư lực sang chiêu tiếp theo.
 - [x] Tắt hết hiệu ứng vẫn nhìn rõ nhân vật đang thực hiện chiêu gì.
 
-### H2. Hệ thống tương tác giữa hai nhân vật
+### H2. Hệ thống tương tác giữa hai nhân vật ✓ (PR #334, xem [vl-h.md](vl-h.md#h2--tương-tác-giữa-hai-nhân-vật))
 
 **Mong muốn**
 
@@ -416,14 +416,14 @@ B có thể
 ```
 
 **Điều kiện hoàn thành**
-- [ ] Đòn đánh nhằm đúng bộ phận được chọn.
-- [ ] Cú đỡ tiếp xúc đúng tay hoặc vũ khí.
-- [ ] Không đánh vào khoảng không mà đối thủ vẫn bị thương.
-- [ ] Không phản ứng trúng đòn trước khi tiếp xúc.
-- [ ] Đối thủ có thể chủ động né trước khi đòn tới.
-- [ ] Khi thay đổi vị trí đối thủ, có thể tính lại đòn đánh.
-- [ ] AI có thể lựa chọn kết quả mong muốn của từng lượt.
-- [ ] Nếu kết quả không khả thi về tầm đánh, phải báo và đề xuất điều chỉnh.
+- [x] Đòn đánh nhằm đúng bộ phận được chọn.
+- [x] Cú đỡ tiếp xúc đúng tay hoặc vũ khí.
+- [x] Không đánh vào khoảng không mà đối thủ vẫn bị thương.
+- [x] Không phản ứng trúng đòn trước khi tiếp xúc.
+- [x] Đối thủ có thể chủ động né trước khi đòn tới.
+- [x] Khi thay đổi vị trí đối thủ, có thể tính lại đòn đánh.
+- [x] AI có thể lựa chọn kết quả mong muốn của từng lượt.
+- [x] Nếu kết quả không khả thi về tầm đánh, phải báo và đề xuất điều chỉnh.
 
 ### H3. Phản ứng trúng đòn theo vị trí và hướng lực
 
