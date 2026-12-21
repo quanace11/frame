@@ -141,6 +141,6 @@ Sau phản hồi review commit `513ce1b`:
 - Đã bỏ biến `VW_ANGLE_BY_KIND` (commit 91f0963) theo lỗi lint `no-unused-vars`.
 - Mở rộng hộp quản lý thành bảng 8 phương vị có thumbnail theo layer được chọn, số mảnh, trường tên nhóm logic và nút mở Kho nhân vật để thêm góc mới; giữ nguyên dữ liệu legacy `rear/high/low` và các chip góc cũ.
 - `vwSetGroup` nhận tên nhóm tùy chọn và lưu đồng nhất trên các root trong một bước undo.
-- Thêm `tests/test_rig_r1.py` để kiểm tra nhóm 3 góc độc lập, API `FrameStudioViews`, skeleton/pivot, góc thiếu, preview, chuyển đúng một frame, undo và ảnh chụp ở viewport 16:9 + 9:16. Test này được `tests/run_all.py` tự động phát hiện theo quy ước `test_*.py`.
+- Thêm `tests/test_rig_r1.py` để kiểm tra hai nhân vật logic độc lập; nhóm 3 góc có số part 15/12/10 và pivot riêng; API `FrameStudioViews`; hướng mirror/góc thiếu; link/unlink; preview; chuyển đúng một frame; undo; ZIP roundtrip và ảnh chụp viewport 16:9 + 9:16. Test này được `tests/run_all.py` tự động phát hiện theo quy ước `test_*.py`.
 
 **Trạng thái:** đây là thay đổi mã và test đã push lên nhánh; chưa có kết quả chạy CI cho tới khi Draft PR kích hoạt GitHub Actions. Không tuyên bố build/lint/Playwright PASS trước khi workflow hoàn tất.
