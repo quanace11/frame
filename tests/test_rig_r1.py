@@ -100,6 +100,15 @@ async def main():
         await page.wait_for_timeout(400)
         restored = await page.evaluate("""(()=>{const [a,b]=ppRoots().slice(0,2),f=S.frames[1];return !ppOffAt(f,a.id)&&!!ppOffAt(f,b.id);})()""")
         ok(restored, 'one undo restores the previous view')
+        await page.evaluate("mselOn=true;msel.clear();msel.add(S.frames[2].id)")
+        from_preview = await page.evaluate("""FrameStudioViews.preview(%s,45,%s,'from')""" % (repr(setup['group']), repr(setup['frameId'])))
+        ok(from_preview.get('ok') and from_preview.get('affectedFrames') == 4, 'from-frame API preview ignores unrelated UI multi-selection')
+        from_switch = await page.evaluate("""FrameStudioViews.switchAt(%s,45,%s,'from')""" % (repr(setup['group']), repr(setup['frameId'])))
+        ok(from_switch.get('ok') and from_switch.get('affectedFrames') == 4, 'from-frame API applies the complete source-view run')
+        from_state = await page.evaluate("""(()=>{const [a,b]=ppRoots().slice(0,2);return S.frames[0].lip?.off?.includes(a.id)!==true && S.frames.slice(1).every(f=>!!ppOffAt(f,a.id)&&!ppOffAt(f,b.id));})()""")
+        ok(from_state, 'from-frame API switches every subsequent source-visible frame, not only selected frames')
+        await page.evaluate("mselOn=false;msel.clear();undo()")
+        await page.wait_for_timeout(300)
         zip_result = await page.evaluate("""(async()=>{
           for(const p of S.pp.parts){if(!p.png)await encodePart(p);for(const a of p.alts||[])if(!a.png)await encodeHolder(a);}
           const blank=new Uint8Array(await (await toBlob(makeCanvas())).arrayBuffer()),files=[];
