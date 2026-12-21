@@ -247,8 +247,8 @@ async def scene(b, w, h, key, vp):
     await pg.evaluate('selectFrame(S.frames.length - 1)')
     await pg.evaluate("sdOpen('kho')"); await pg.click('[data-libtab="asset"]'); await pg.fill('#libQ', 'gay'); await pg.wait_for_timeout(500)
     card = pg.locator('.libCard[data-id="asset:prop:staff"] .libUse').first
-    if await card.count(): await card.click(); await pg.wait_for_timeout(800); how = 'UI'
-    else: await pg.evaluate("void assetToLayer('prop', 'staff')"); await pg.wait_for_timeout(800); how = 'script'
+    if await card.count(): await card.click(); await pg.wait_for_function("ppRoots().some(r => r.prop && r.prop.k === 'staff')", timeout=15000); how = 'UI'
+    else: await pg.evaluate("void assetToLayer('prop', 'staff')"); await pg.wait_for_function("ppRoots().some(r => r.prop && r.prop.k === 'staff')", timeout=15000); how = 'script'
     await esc_all()
     ids['st'] = await pg.evaluate("ppRoots().find(r => r.prop && r.prop.k === 'staff')?.id")
     ok(bool(ids['st']), 'có layer gậy'); step(tag, 'Thêm gậy', how, 'Kho → Hình → tìm "gay" → chạm thẻ 🗡')
@@ -415,6 +415,8 @@ async def scene(b, w, h, key, vp):
       // lá: cùng seed + mốc = cùng chỗ (tua 2 lần), chưởng làm lá dời
       const lp = ppPart(ids.leaf), A1 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)), A2 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)); out.leafSame = A1 === A2;
       out.leafPush = (() => { const e0 = { ...lp.em }; const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const tz of ts) { lp.em = { ...e0, zc: 0 }; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = e0; return m; })();
+      out.leafDbg = (() => { const zp = z && zcPath(ids.a, z), bl = emBlasts().map(b => ({ t0: +b.t0.toFixed(2), n: b.pts.length, a: b.pts[0] && [Math.round(b.pts[0].x), Math.round(b.pts[0].y)], e: b.pts.length && [Math.round(b.pts[b.pts.length - 1].x), Math.round(b.pts[b.pts.length - 1].y), +b.pts[b.pts.length - 1].t.toFixed(2)] })), tz = zp ? zp.t0 + 0.3 * zp.dur : 12.6;
+        return { zp: zp && { t0: +zp.t0.toFixed(2), dur: +zp.dur.toFixed(2) }, em: lp.em, bl, leaves: emParts(lp, tz).map(q => [Math.round(q.x), Math.round(q.y)]) }; })();
       // đoạn 5: cận mặt rồi về toàn cảnh, trúc vẫn gãy, câu chốt
       out.cam20 = camAt(at(20.6), 20.6 - T[at(20.6)]); const iL = S.frames.length - 1; out.camEnd = camAt(iL, S.frames[iL].dur / 1000 - 0.01);
       out.aTalkEnd = mv(ids.ma, 20.95, 22.3).some(talk); out.bQuietEnd = mv(ids.mb, 20.95, 22.3).every(v => !talk(v));
@@ -447,7 +449,7 @@ async def scene(b, w, h, key, vp):
     ok(len(chk['landDust']) >= 1, 'đoạn 4: bụi lúc Bạch đáp (khoảng 15 s)', (chk['landDust'], chk['landFoot']))
     fl = chk['fol']; moving = [abs(s) + abs(g) for _, s, g in fl[:3]]; rest = abs(fl[-1][1]) + abs(fl[-1][2])
     ok(max(moving) > 1 and rest < max(moving) * 0.5, 'đoạn 4: khăn + hồ lô lệch trễ khi đáp rồi về chỗ nghỉ', fl)
-    ok(chk['leafSame'] and chk['leafPush'] > 1, 'đoạn 3–4: lá cùng seed cùng chỗ, chưởng cuốn lá', chk['leafPush'])
+    ok(chk['leafSame'] and chk['leafPush'] > 1, 'đoạn 3–4: lá cùng seed cùng chỗ, chưởng cuốn lá', [chk['leafPush'], chk.get('leafDbg')])
     ok(chk['faceB'][1] == SB['Sửng sốt'] and chk['cam20']['z'] > 1.8, 'đoạn 5: cận mặt Bạch sửng sốt', (chk['faceB'], chk['cam20']))
     ok(chk['aTalkEnd'] and chk['bQuietEnd'], 'đoạn 5: Lão nói câu chốt, Bạch im')
     ok(abs(chk['camEnd']['z'] - 1) < 0.02, 'đoạn 5: máy về toàn cảnh', chk['camEnd'])
@@ -522,7 +524,8 @@ async def scene(b, w, h, key, vp):
     sheet.save(os.path.join(EV, f'vl-e9-{tag}-truoc-sau.png'))
     diff = [sum(abs(a - b) for a, b in zip(Image.open(__import__('io').BytesIO(base64.b64decode(pre[k].split(',')[1]))).convert('L').resize((64, 64)).getdata(), Image.open(__import__('io').BytesIO(base64.b64decode(post[k].split(',')[1]))).convert('L').resize((64, 64)).getdata())) / 4096 for k in range(len(MOMENTS))]
     print('trước/sau (độ khác trung bình)', dict(zip([m for m, _ in MOMENTS], [round(d, 2) for d in diff])))
-    ok(diff[4] > 0.3, 'ảnh trước/sau: lúc cận mặt khác (biểu cảm mới)', diff)
+    hv = await pg.evaluate(f"(() => {{ const T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= 21) i++; const P = ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'); return [i, P['{ids['b']}'] && P['{ids['b']}'].fs, P[h.id] && P[h.id].v, (h.alts || []).map(a => !!(a.c && a.c.width))]; }})()")
+    ok(diff[4] > 0.3, 'ảnh trước/sau: lúc cận mặt khác (biểu cảm mới)', [diff, hv])
 
     # ======== xuất MP4 720p 24 fps, đo thời gian vẽ từng hình (bật / tắt hiệu ứng)
     out = {'app_ready_ms': round(ready), 'zip_open_s': round(t_open, 2), 'first_render_ms': round(first, 1), 'diff_before_after': diff}
