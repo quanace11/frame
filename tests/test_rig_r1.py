@@ -1,0 +1,82 @@
+import os, sys, subprocess, time, asyncio, atexit
+from playwright.async_api import async_playwright
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DIST = os.environ.get('FS_DIST') or os.path.join(ROOT, 'dist')
+OUT = os.path.join(HERE, 'out')
+os.makedirs(OUT, exist_ok=True)
+os.chdir(OUT)
+PORT = 9937
+CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
+srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+atexit.register(srv.kill)
+time.sleep(1)
+
+def ok(condition, message):
+    print(('OK  ' if condition else 'FAIL ') + message)
+    if not condition:
+        raise SystemExit(1)
+
+async def main():
+    async with async_playwright() as p:
+        browser = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
+        page = await browser.new_page(viewport={'width': 1280, 'height': 720})
+        errors = []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        await page.add_init_script("new MutationObserver(()=>document.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide'))).observe(document,{subtree:true,attributes:true,childList:true,attributeFilter:['class']})")
+        await page.goto(f'http://localhost:{PORT}/index.html')
+        await page.wait_for_timeout(800)
+        await page.click('text=Bắt đầu vẽ')
+        await page.evaluate("""(async()=>{
+          for(let i=0;i<3;i++){const f=newFrameObj(S.bgs[0].id);S.frames.push(f);loaded.push(f);}
+          buildStrip();updateFrameUI();setTool('puppet');selectFrame(0);
+          await kitAdd();await kitAdd({...kitOpt,body:'#2850c8'});await kitAdd({...kitOpt,body:'#b04030'});
+        })()""")
+        await page.wait_for_timeout(1200)
+        setup = await page.evaluate("""(async()=>{
+          const roots=ppRoots().slice(0,3);
+          if(roots.length!==3) return {error:'expected three roots',count:roots.length};
+          const mapping={front:roots[0].id,q34R:roots[1].id,back:roots[2].id};
+          await vwSetGroup(roots[0].id,mapping,'R1 QA character');
+          ppSel=roots[0].id;ppSyncBar();
+          return {ids:roots.map(r=>r.id),parts:roots.map(r=>lyrParts(r.id).length),group:roots[0].vw.g,frameId:S.frames[1].id};
+        })()""")
+        ok(not setup.get('error'), 'create three independent view roots')
+        ok(len(set(setup['ids'])) == 3, 'each direction has its own stable root ID')
+        ok(all(n > 0 for n in setup['parts']), 'each independent view has its own part tree')
+        api = await page.evaluate("""(()=>{
+          const api=window.FrameStudioViews;
+          if(!api) return {error:'missing FrameStudioViews'};
+          const g=api.get(%s);
+          const a=[api.skeleton(%s,0),api.skeleton(%s,45),api.skeleton(%s,180)];
+          return {version:api.version,name:g.name,angles:g.availableAngles,missing:g.missingAngles,roots:a.map(x=>x.rootId),counts:a.map(x=>x.parts.length),valid:a.every(x=>x.ok&&x.parts.every(p=>Number.isFinite(p.pivot.x)&&Number.isFinite(p.pivot.y)))};
+        })()""" % (repr(setup['group']), repr(setup['group']), repr(setup['group']), repr(setup['group'])))
+        ok(api.get('version') == 1 and api.get('name') == 'R1 QA character', 'public API exposes versioned logical group and name')
+        ok(set(api.get('angles', [])) == {0,45,180}, 'API reports exact available azimuths')
+        ok(90 in api.get('missing', []) and 270 in api.get('missing', []), 'API reports missing independent directions')
+        ok(len(set(api.get('roots', []))) == 3 and api.get('valid'), 'API returns separate skeleton trees with finite pivots')
+        preview = await page.evaluate("""(()=>FrameStudioViews.preview(%s,45,%s,'frame'))()""" % (repr(setup['group']), repr(setup['frameId'])))
+        ok(preview.get('ok') and preview.get('affectedFrames') == 1, 'preview is non-mutating and targets one timeline frame')
+        switched = await page.evaluate("""FrameStudioViews.switchAt(%s,45,%s,'frame')""" % (repr(setup['group']), repr(setup['frameId'])))
+        ok(switched.get('ok'), 'AI/API frame-scoped angle switch succeeds')
+        state = await page.evaluate("""(()=>{
+          const [a,b]=ppRoots().slice(0,2),f=S.frames[1];
+          return {sourceHidden:!!ppOffAt(f,a.id),targetVisible:!ppOffAt(f,b.id),otherFrames:S.frames.filter((x,i)=>i!==1).every(x=>!ppOffAt(x,a.id)&&!!ppOffAt(x,b.id))};
+        })()""")
+        ok(state['sourceHidden'] and state['targetVisible'] and state['otherFrames'], 'single-frame switch leaves all other timeline frames unchanged')
+        await page.evaluate("undo()")
+        await page.wait_for_timeout(400)
+        restored = await page.evaluate("""(()=>{const [a,b]=ppRoots().slice(0,2),f=S.frames[1];return !ppOffAt(f,a.id)&&!!ppOffAt(f,b.id);})()""")
+        ok(restored, 'one undo restores the previous view')
+        renamed = await page.evaluate("""FrameStudioViews.rename(%s,'Hero R1')""" % repr(setup['group']))
+        ok(renamed.get('ok') and (await page.evaluate("FrameStudioViews.get(%s).name" % repr(setup['group']))) == 'Hero R1', 'API rename updates the logical group')
+        await page.screenshot(path='rig_r1_16x9.png', full_page=True)
+        await page.set_viewport_size({'width':720,'height':1280})
+        await page.wait_for_timeout(300)
+        await page.screenshot(path='rig_r1_9x16.png', full_page=True)
+        ok(not errors, 'no uncaught browser errors: ' + repr(errors))
+        await browser.close()
+        print('ERR', errors)
+
+asyncio.run(main())
