@@ -117,3 +117,18 @@ Mã khảo sát hiện chưa đủ để kết luận mọi đường nhân bả
 - Đã đọc các bài test hiện có `test_goc_nhin.py`, `test_kho_goc_nhin.py`, `test_zip_am_thanh.py`.
 - Đây là kiểm tra mã nguồn từ GitHub; môi trường hiện tại chưa có checkout làm việc để chạy `tools/build.py`, lint, Playwright/Chrome hoặc chụp PNG từ app. Vì vậy **chưa chạy build/lint/test và không có kết quả PASS**.
 - Chưa kiểm tra thực nghiệm việc giữ tư thế, biểu cảm, đạo cụ qua mọi đường chuyển góc, clone và ZIP; các nội dung đó được ghi là việc cần kiểm chứng, không coi là đã đạt.
+
+
+## 8. Tiến độ triển khai tiếp sau khảo sát (chưa phải hoàn tất R1)
+
+Các thay đổi đã được đẩy lên nhánh `feat/rig-r1-multi-view` sau commit khảo sát:
+
+- Mở rộng danh mục góc bằng `rearR` và `rearL` để có đủ 8 hướng phương vị chuẩn, đồng thời giữ nguyên key cũ `rear`, `high`, `low` và các key `front/q34L/q34R/sideL/sideR/back`.
+- Bổ sung `VW_ANGLES`: 0° = front, 45° = q34R, 90° = sideR, 135° = rearR, 180° = back, 225° = rearL, 270° = sideL, 315° = q34L.
+- Quy ước hiển thị: nhìn từ trên xuống; 0° hướng về camera; góc tăng theo chiều kim đồng hồ; 90° là sườn phải nhân vật, 270° là sườn trái.
+- Bổ sung API `window.FrameStudioViews` phiên bản 1: `list()`, `get(groupId)`, `skeleton(groupId, angle)`, `preview(groupId, angle, frameId, scope)`, `switchAt(groupId, angle, frameId, scope)`, `link(groupId, angle, rootId)`, `unlink(groupId, angle)`, `rename(groupId, name)`. API dùng ID nhóm/root/frame; trả lỗi có mã; không thực thi chuỗi code.
+- `vwSwitch` nhận tùy chọn phạm vi frame; API có thể đổi đúng một frame hoặc từ frame chỉ định về sau. Đường thao tác UI cũ vẫn giữ mặc định từ frame hiện tại tới khi góc cũ ngừng hiện.
+- Bổ sung mục Menu → Nhân vật → Góc nhân vật; nút `#vwSetBtn` cũ vẫn được giữ.
+- Tên nhóm được ghi trên metadata `vw` của các root và vẫn nằm trong cơ chế `ppPartMeta` hiện có.
+
+**Chưa xác nhận bằng runtime:** syntax/build, lint, API trong trình duyệt, undo/redo của từng API, hình ảnh thumbnail, lưu/load/ZIP/clone và test Playwright. Các thay đổi trên mới là triển khai mã nguồn ban đầu; chưa được coi là PASS. Bảng góc với thumbnail, thêm góc trực tiếp từ Kho, thay thế/gỡ góc qua UI, lựa chọn lật chủ động theo từng hướng và kiểm thử đủ bộ R1 vẫn còn phải hoàn thiện.
