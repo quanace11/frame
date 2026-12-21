@@ -547,7 +547,7 @@ Mục tiêu ban đầu là khoảng 100 động tác chất lượng, xây dựn
 
 Đã làm: `src/js/puppet/move-bank.js` (`KD_MOVES` 55 động tác mới + `KD_GROUPS` 10 nhóm đúng số lượng trên, nhóm 😀 Cảm xúc ngoài 100), trong 🎬 Thư viện chuyển động: tab theo 10 nhóm, tìm không dấu, Tốc độ / Biên độ / Lực / ↔ Đổi hướng là tuỳ chọn khi dùng (`mxVariantG`), 💾 Lưu phiên bản vào ⭐ Của tôi (localStorage `fs-mxv`). Test `tests/test_vl_i1.py`.
 
-### I2. Xưởng tạo chiêu thức
+### I2. Xưởng tạo chiêu thức ✓ (PR #350)
 
 Người dùng có thể tự tạo chiêu mà không cần sửa code.
 
@@ -568,12 +568,14 @@ Camera: Đẩy gần → Toàn cảnh
 ```
 
 **Điều kiện hoàn thành**
-- [ ] Tạo, sửa, nhân bản, xóa và lưu chiêu.
-- [ ] Gắn nhiều hiệu ứng vào cùng một chiêu.
-- [ ] Thử trên hai nhân vật.
-- [ ] Xuất và nhập chiêu giữa các dự án.
-- [ ] Thay nhân vật vẫn giữ được cấu trúc chiêu.
-- [ ] AI có thể đọc danh sách và lựa chọn chiêu phù hợp.
+- [x] Tạo, sửa, nhân bản, xóa và lưu chiêu.
+- [x] Gắn nhiều hiệu ứng vào cùng một chiêu.
+- [x] Thử trên hai nhân vật.
+- [x] Xuất và nhập chiêu giữa các dự án.
+- [x] Thay nhân vật vẫn giữ được cấu trúc chiêu.
+- [x] AI có thể đọc danh sách và lựa chọn chiêu phù hợp.
+
+**Đã làm** (📜 Thư viện chiêu → 📚 Mẫu chiêu, `move-lib.js`, `tests/test_vl_i2.py`): ＋ Chiêu mới, tên, 👥 2 người / 🧍 1 người (động tác nền chọn trong 📚 Kho động tác), 💾 Lưu (ghi đè mẫu của tôi) / ⧉ Nhân bản / 🗑 Xoá (chạm 2 lần). Mỗi mẫu có thêm ⏳ Tích lực (giây), ⚡ Phát lực (%), 📏 Tầm đánh (px: A lướt tới / lùi cho đúng khoảng cách, frame sau dời theo, gỡ lần dùng thì trả lại), 🎨 Màu hiệu ứng (tia tập trung, 💨 đường tốc độ, tàn ảnh), 💪 Cường độ, 🔊 Tiếng, 🎥 Camera (Đẩy gần lúc chạm / Đẩy gần → Toàn cảnh, hết chiêu trả camera cũ). Ví dụ "🌬 Thanh Phong Chưởng" có sẵn đúng các thông số trên. Xem thử hình que 2 vai ngay trong hộp. 📤 Xuất mẫu / 📥 Nhập mẫu = file `.fschieu.json` (id mới, trùng tên thêm "(nhập)"). 📋 Danh sách cho AI = `cqCatalog()` (JSON: id, kiểu, lượt, vai trò xương cần, vũ khí, hiệu ứng) + `cqPick("mô tả")` chọn mẫu hợp nhất (ô 🔎 Chọn chiêu hợp). Mẫu tính theo vai trò xương nên dùng cho cặp nhân vật khác vẫn ra cùng cấu trúc (số hình, chỗ tích lực / chạm, thời lượng, hiệu ứng).
 
 ---
 
