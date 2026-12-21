@@ -143,7 +143,7 @@ async function vwSetGroup(rid, ok, requestedName) {
   const g = (r.vw && r.vw.g) || newId(), groupName = (typeof requestedName === 'string' && requestedName.trim()) || (r.vw && r.vw.name) || lyrName(r), used = new Set(Object.values(ok).filter(Boolean));
   const was = new Set(vwGroup(r.id).filter(q => q.vw).map(q => q.id));
   await ppSnapStep(() => {
-    for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) q.vw = null;
+    for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) { q.vw = null; for (const f of S.frames) ppOffSet(f, q.id, 0); }
     for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k, name: groupName }; if (q.lh) q.lh = null; } }
     const mem = ppRoots().filter(q => q.vw && q.vw.g === g), keep = mem.find(q => was.has(q.id)) || ppPart(ok.front) || mem[0];
     for (const f of S.frames) {
@@ -298,7 +298,7 @@ const FrameStudioViews = Object.freeze({
     if (!group.some(r => r.vw.k === kind)) return vwApiFail('VIEW_MISSING', 'Góc này chưa được liên kết độc lập.');
     const mapping = Object.fromEntries(group.filter(r => r.vw.k !== kind).map(r => [r.vw.k, r.id]));
     if (Object.keys(mapping).length >= 2) await vwSetGroup(group[0].id, mapping);
-    else await ppSnapStep(() => group.forEach(r => { r.vw = null; }));
+    else await ppSnapStep(() => group.forEach(r => { r.vw = null; for (const f of S.frames) ppOffSet(f, r.id, 0); }));
     return { ok: true, groupId, unlinkedAngle: Number(angle), remainingViews: Object.keys(mapping).length };
   }
 });
