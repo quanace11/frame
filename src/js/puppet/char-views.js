@@ -266,13 +266,13 @@ const FrameStudioViews = Object.freeze({
     const source = vwShown(S.frames[i], group), target = vwAvail(group)[kind];
     if (!source) return vwApiFail('NO_VISIBLE_VIEW', 'Frame được chọn không có góc nào của nhân vật đang hiển thị.');
     if (!target) return vwApiFail('VIEW_MISSING', 'Nhóm chưa có góc đích.');
-    const affected = scope === 'frame' ? [i] : vwRun(source, i);
+    const affected = scope === 'frame' ? [i] : S.frames.map((f, j) => j >= i && vwOn(f, source) ? j : -1).filter(j => j >= 0);
     return { ok: true, groupId, frameId, scope, fromRootId: source.id, toRootId: target.rid, angle: Number(angle), mirrored: !!target.fl, affectedFrameIds: affected.map(j => S.frames[j].id), affectedFrames: affected.length, targetPartCount: lyrParts(target.rid).length, sourcePartCount: lyrParts(source.id).length, warning: target.fl ? 'Góc đích dùng hình lật ngang từ góc đối diện; hãy kiểm tra các chi tiết bất đối xứng.' : null };
   },
   async switchAt(groupId, angle, frameId, scope = 'frame') {
     const plan = this.preview(groupId, angle, frameId, scope); if (!plan.ok) return plan;
     const i = S.frames.findIndex(f => f.id === frameId), kind = vwKindForAngle(angle);
-    const ok = await vwSwitch(kind, plan.fromRootId, { frameIndex: i, scope, frameIds: scope === 'frame' ? [frameId] : undefined });
+    const ok = await vwSwitch(kind, plan.fromRootId, { frameIndex: i, scope, frameIds: plan.affectedFrameIds });
     return ok ? { ok: true, ...plan } : vwApiFail('SWITCH_FAILED', 'Không thể đổi góc; dữ liệu frame hoặc góc nhìn đã thay đổi.');
   },
   async rename(groupId, name) {
