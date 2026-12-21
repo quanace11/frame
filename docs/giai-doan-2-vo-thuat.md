@@ -265,7 +265,7 @@ Người dựng có thể tạo một tư thế đẹp, lưu lại và dùng là
 - [ ] Có ảnh xem trước từng tư thế.
 - [ ] Không bắt buộc người dùng chỉnh lại toàn bộ xương.
 
-### G2. Nội suy chuyển động thông minh ✓ (PR #G2PR, xem [vl-g.md](vl-g.md#g2--nội-suy-thông-minh))
+### G2. Nội suy chuyển động thông minh ✓ (PR #348, xem [vl-g.md](vl-g.md#g2--nội-suy-thông-minh))
 
 Mức ưu tiên: **Cực kỳ cao.**
 
