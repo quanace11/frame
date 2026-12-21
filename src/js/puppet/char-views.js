@@ -204,7 +204,7 @@ async function vwLibSave(rid, name) {
 function vwAfterAdd(parts) {
   const roots = parts.filter(q => !q.parent && q.vw && q.vw.k);
   if (roots.length < 2) { for (const q of roots) q.vw = null; return null; }
-  const g = newId(); for (const q of roots) q.vw = { g, k: q.vw.k };
+  const g = newId(), name = roots[0].vw.name || lyrName(roots[0]); for (const q of roots) q.vw = { g, k: q.vw.k, name };
   const show = roots.find(q => q.vw.k === 'front') || roots[0];
   for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
   return show;
@@ -226,7 +226,7 @@ function vwApiDescribe(group) {
     const a = av[kind], root = a && ppPart(a.rid);
     views.push({ angle: Number(angle), kind, rootId: root ? root.id : null, name: root ? lyrName(root) : null, mirrored: !!(a && a.fl), parts: root ? lyrParts(root.id).length : 0 });
   }
-  return { id: group[0].vw.g, name: lyrName(group[0]), views, missingAngles: views.filter(v => !v.rootId).map(v => v.angle) };
+  return { id: group[0].vw.g, name: group[0].vw.name || lyrName(group[0]), views, missingAngles: views.filter(v => !v.rootId).map(v => v.angle) };
 }
 const FrameStudioViews = Object.freeze({
   version: 1,
