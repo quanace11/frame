@@ -414,7 +414,7 @@ async def scene(b, w, h, key, vp):
       out.fol = [15.05, 15.25, 15.5, 16, 17, 19.5].map(t => [t, +off(ids.scarf, t).toFixed(2), +off(ids.gourd, t).toFixed(2)]);
       // lá: cùng seed + mốc = cùng chỗ (tua 2 lần), chưởng làm lá dời
       const lp = ppPart(ids.leaf), A1 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)), A2 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)); out.leafSame = A1 === A2;
-      out.leafPush = (() => { const e0 = { ...lp.em }; lp.em = { ...e0, zc: 0 }; const tz = z ? zcPath(ids.a, z).t0 + 0.2 : 12.6; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); let m = 0; for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); return m; })();
+      out.leafPush = (() => { const e0 = { ...lp.em }; const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const tz of ts) { lp.em = { ...e0, zc: 0 }; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = e0; return m; })();
       // đoạn 5: cận mặt rồi về toàn cảnh, trúc vẫn gãy, câu chốt
       out.cam20 = camAt(at(20.6), 20.6 - T[at(20.6)]); const iL = S.frames.length - 1; out.camEnd = camAt(iL, S.frames[iL].dur / 1000 - 0.01);
       out.aTalkEnd = mv(ids.ma, 20.95, 22.3).some(talk); out.bQuietEnd = mv(ids.mb, 20.95, 22.3).every(v => !talk(v));

@@ -134,9 +134,9 @@ async function faApply(ids, cfgs, scope, roles, axes) {
 let faLast = null;   // A/B chosen last time (this session)
 function faDialog() {
   if (playing) stopPlay();
-  const roots = lyrOrder().filter(p => !p.pinr);   // mặc định chọn 2 NGƯỜI (bỏ trúc 🎋, đạo cụ 🗡, hạt 🍂, nền tranh 🖼)
+  const roots = lyrOrder().filter(p => !p.pinr);   // mặc định chọn 2 NGƯỜI = layer nhiều mảnh (bỏ trời / sàn / trúc 🎋, đạo cụ 🗡, hạt 🍂, nền tranh 🖼)
   if (roots.length < 2) { toast('Cần ít nhất 2 nhân vật ghép (🧍 Kho nhân vật, 🦴 Xưởng…)', 4000); return Promise.resolve(null); }
-  const f = curFrame(), ppl = roots.filter(r => !r.ob && !r.prop && !r.em && !r.bp), byX = [...(ppl.length >= 2 ? ppl : roots)].sort((p, q) => fcX(f, p.id) - fcX(f, q.id)), name = id => fcName(id, roots.findIndex(r => r.id === id));
+  const f = curFrame(), ppl = roots.filter(r => !r.ob && !r.prop && !r.em && !r.bp && lyrParts(r.id).length > 1), byX = [...(ppl.length >= 2 ? ppl : roots)].sort((p, q) => fcX(f, p.id) - fcX(f, q.id)), name = id => fcName(id, roots.findIndex(r => r.id === id));
   let ids = faLast && faLast.every(id => roots.some(r => r.id === id)) && faLast[0] !== faLast[1] ? [...faLast] : [byX[0].id, byX[1].id];
   const cfgs = ids.map(faCfg), roles = {}, axes = {};
   let scope = typeof msel !== 'undefined' && msel.size > 1 ? 'sel' : 'scene';
