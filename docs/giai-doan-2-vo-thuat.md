@@ -110,7 +110,7 @@ AI cần thực hiện được những yêu cầu cụ thể như:
 
 ## NHÓM F — HỆ THỐNG XƯƠNG VÀ KHỚP
 
-### F1. Kiểm tra và chuẩn hóa bộ xương ✓ (PR F1, xem [vl-f1.md](vl-f1.md))
+### F1. Kiểm tra và chuẩn hóa bộ xương ✓ (PR #324, xem [vl-f1.md](vl-f1.md))
 
 **Mong muốn**
 
