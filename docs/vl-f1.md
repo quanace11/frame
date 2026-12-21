@@ -44,3 +44,16 @@ Mở bằng Menu → Nhân vật → 🩺 Kiểm tra bộ xương, nút 🩺 Ki�
 - Kéo tay về gần: thân trở lại dáng lúc bắt đầu kéo. Cả lần kéo = 1 bước hoàn tác. Xương không bao giờ dài ra.
 - Tắt 🧍 Cả thân với = như cũ (chỉ tay với).
 - Test `tests/test_vl_f3.py` (cổng 9836): kéo chuột thật; nghiêng thân 0 px hụt, xương giữ độ dài, 1 bước hoàn tác, về gần thì thẳng lại, quá xa báo Ngoài tầm, 📌 chân đứng yên khi hông dịch, tắt công tắc, đường kéo qua vai không lật phía, nhân vật to 1,6× vẫn đúng.
+
+## F4 · 🧪 Thử 4 dáng khó (che khớp, chống lộ mảnh)
+
+Mở bằng nút 🧪 Thử dáng khó trên thanh 🔧 Sửa khớp, nút 🧪 trong 🩺 Kiểm tra bộ xương, Menu → Nhân vật → Thử 4 dáng khó, hoặc 🔎 "hở khớp". Code: `src/js/puppet/joint-gaps.js`.
+
+- Đặt nhân vật (chỉ trên hình xem trước, không đổi phim) ở 💪 Gập tay, 🧎 Ngồi xổm, 🦵 Đá cao, 🙌 Giơ tay qua đầu. Dáng đi qua `ppMats` nên 📐 giới hạn khớp và 〰 uốn mềm khớp áp y như trên timeline (gối bị khoá thì không gập, không báo).
+- Ở mỗi khớp có gập trong dáng đó, đo một vòng tròn quanh khớp (¾ nửa bề ngang tay chân) so với dáng gốc lúc cắt:
+  - 🕳 **Hở**: chỗ nhìn xuyên qua người tăng ≥ 10% vòng (đầu tay áo vuông mở ra một khe). Chỗ hở tự nhiên ở nách khi giơ tay (khoảng 6%) không bị báo.
+  - ⬜ **Viền trắng**: giấy trắng tăng ≥ 10% vòng (giấy còn sót ở đầu mảnh bị che lúc nghỉ, lộ ra khi xoay). Tên mảnh là mảnh thật sự còn giấy trắng.
+- Mỗi chỗ nói rõ khớp, dáng và **mảnh cần vẽ thêm** (đầu tròn của mảnh phía trước, hoặc phần cuối của mảnh nằm dưới nó). 4 ảnh nhỏ có vòng đỏ ở chỗ hở.
+- Sửa bằng công cụ có sẵn: ◯ Bo tròn khớp (miếng tròn cùng màu áo dưới mảnh sau + đầu tròn cho mảnh trước; "Bo tròn mọi khớp hở" = 1 bước hoàn tác), ✎ Vẽ ở dáng này / 🧽 Tẩy ở dáng này (✎ Vẽ lại mảnh với tay chân gập thử như dáng khó qua `ppPrev`, không đổi tư thế frame). Áo màu tối giờ cũng bo tròn được (`ppJECols` dùng màu tối khi không có màu sáng).
+- Không làm nhoè cả nhân vật: chỉ sửa đúng mảnh ở chỗ khớp.
+- Test `tests/test_vl_f4.py` (cổng 9837): võ sĩ mẫu không hở; nhân vật tay chân hình chữ nhật báo đúng khuỷu / gối / hông và đúng mảnh, cẳng tay còn giấy trắng báo viền trắng; kiểm tra không đổi dữ liệu; 📐 khoá gối thì không báo gối đó; ◯ Bo tròn mọi khớp hở = hết hở, 1 bước hoàn tác / làm lại; ✎ và 🧽 mở đúng mảnh với dáng gập thử.

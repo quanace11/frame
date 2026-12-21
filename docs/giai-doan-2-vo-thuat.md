@@ -184,7 +184,7 @@ Ví dụ, nhân vật muốn đấm vào mặt đối thủ đang đứng xa:
 - [ ] Cho phép chỉnh thủ công kết quả IK.
 - [ ] Hoạt động trên nhiều nhân vật khác tỷ lệ.
 
-### F4. Che khớp và chống lộ mảnh
+### F4. Che khớp và chống lộ mảnh ✓ (PR #327, xem [vl-f1.md](vl-f1.md#f4--thử-4-dáng-khó-che-khớp-chống-lộ-mảnh))
 
 **Mong muốn**
 
