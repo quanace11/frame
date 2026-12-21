@@ -499,7 +499,7 @@ Nhân vật có thể thực hiện các động tác đặc trưng phim võ hi�
 - [ ] Hạ người lấy đà và khuỵu gối khi đáp.
 - [ ] Camera theo được chuyển động mà không cắt đầu hoặc chân ngoài chủ ý.
 
-### H6. Biên đạo nhiều nhân vật ✓ (xem [vl-h6.md](vl-h6.md))
+### H6. Biên đạo nhiều nhân vật ✓ (PR #340, xem [vl-h6.md](vl-h6.md))
 
 **Mong muốn**
 
