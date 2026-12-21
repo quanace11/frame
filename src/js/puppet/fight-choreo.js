@@ -227,12 +227,25 @@ function fcPoints(block, hit, att, def, beat, mir, parts) {
   const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p);
   let ptB = (B.p.role === 'torso' || (tg && B.p.role !== 'head')) && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
   if (tg && B.p.role === 'head' && !B.manual) ptB = tgCenter(B.p);
+  // K1: đánh vào mặt ngoài của mảnh đích (phía người đánh), không vào tâm hình: nắm tay / bàn chân dừng ở mép, không lút vào người
+  const ptS = !wd && beat.re !== 'block' && !B.manual ? fcSurface(block[hit], B.p, ptB, fcX(block[hit], att)) : null;
   if (wd) {   // chỗ trên lưỡi / thân vũ khí gần đầu tay / chân người đánh nhất (không lấy phần đã chĩa ra sau lưng người đánh)
     const a = fcWorld(block[hit], A.p, ptA), G = fcWorld(block[hit], wd.p, wd.grip), T = fcWorld(block[hit], wd.p, wd.pt), dx = T.x - G.x, dy = T.y - G.y;
     const t = clamp(((a.x - G.x) * dx + (a.y - G.y) * dy) / Math.max(1e-6, dx * dx + dy * dy), 0.25, 0.95);
     B = { p: wd.p }; ptB = { x: wd.grip.x + (wd.pt.x - wd.grip.x) * t, y: wd.grip.y + (wd.pt.y - wd.grip.y) * t };
   }
-  return { pa: A.p, ptA, pb: B.p, ptB, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p), wd: !!wd };
+  return { pa: A.p, ptA, pb: B.p, ptB, ptS: ptS && !wd ? ptS : null, bs: ptS && !wd ? fcWorld(block[hit], B.p, ptS) : null, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p), wd: !!wd };
+}
+// điểm (toạ độ mảnh p) trên mép hình p, đi ngang từ pt về phía x (FC_SURF_IN px vào trong hình); không có hình thì giữ pt
+const FC_SURF_IN = 6;
+function fcSurface(f, p, pt, x) {
+  const M = ppMats(ppPoseFor0(f))[p.id], q = (f.pp || {})[p.id]; if (!M || !p.c) return pt;
+  const im = ppImg(p, q), A = ppAlphaH(im.holder), w = im.c.width, h = im.c.height, Mi = mInv(M);
+  const inside = w0 => { const l = mApply(Mi, w0.x, w0.y), u = Math.floor(l.x - im.x), v = Math.floor(l.y - im.y); return u >= 0 && v >= 0 && u < w && v < h && A[v * w + u] > 30; };
+  const b = mApply(M, pt.x, pt.y), dir = Math.sign(x - b.x) || 1; if (!inside(b)) return pt;
+  let k = 0; while (k < 2000 && inside({ x: b.x + dir * (k + 2), y: b.y })) k += 2;
+  const e = { x: b.x + dir * Math.max(0, k - Math.min(FC_SURF_IN, k / 2)), y: b.y };   // hơi vào trong mép: IK lệch 1–2 px vẫn chạm
+  return mApply(Mi, e.x, e.y);
 }
 // 🗡 đạo cụ (gậy, kiếm) đang cầm trong tay ra đòn ở frame f: điểm chạm nằm trên vũ khí, từ mũi (⚔ p.wt.b, thiếu thì đoán như
 // vệt) về phía chỗ cầm (p.prop.g)
@@ -268,6 +281,24 @@ function fcReachTip(block, hit, P, lo, hi, face) {
   } finally { if (had) P.pa.tip = keep; else delete P.pa.tip; }
   P.wpAt = best.s;
   return fcWorld(f, P.pa, best.loc);
+}
+// đầu tay / chân của rid lọt vào thân / đầu của other ở frame block[a…b−1] thì kéo về mép hình (phía rid), từng frame;
+// mảnh skip (tay / chân ra đòn) chỉ xét sau frame upTo (lúc chạm)
+function fcUnpierce(block, a, b, rid, other, face, skip, upTo) {
+  for (let i = Math.max(0, a); i < Math.min(block.length, b); i++) {
+    const f = block[i];
+    for (const role of ['foreL', 'foreR', 'shinL', 'shinR']) {
+      const p = fcRole(rid, role); if (!p || (p.id === skip && i <= upTo)) continue;   // tay / chân ra đòn: chỉ sau lúc chạm
+      for (let k = 0; k < 3; k++) {
+        const tp = fcWorld(f, p, ppTipOf(p)), z = fcZone(f, other, tp, null, 0); if (!z || !/^(torso|head)$/.test(z.role || 'torso')) break;
+        const M = ppMats(ppPoseFor0(f))[z.id]; if (!M) break;
+        const e = mApply(M, ...(q => [q.x, q.y])(fcSurface(f, z, mApply(mInv(M), tp.x, tp.y), fcX(f, rid)))), d = Math.sign(fcX(f, rid) - tp.x) || 1, T = { x: e.x + d * 2, y: tp.y };
+        if (Math.abs(T.x - tp.x) < 1) break;
+        const up = p.parent && ppPart(p.parent);
+        if (up && up.role === LOWER[p.role]) fcIK(f, p, T, face); else for (let n = 0; n < 3; n++) ppIKDrag(p, T, f);
+      }
+    }
+  }
 }
 // tay (hoặc chân) với tới chỗ trúng, dịu vào / dịu ra; gốc và hai bàn chân không đổi
 function fcReach(block, hit, P, lo, hi, face) {
@@ -393,7 +424,11 @@ async function fcApply(o) {
       // chân đá (không có điểm chạm, vd. khi người kia né / hụt: lấy theo đòn) không phải chân trụ
       const kick = P0 ? (/^(shin|leg)[LR]$/.test(P0.pa.role) ? P0.pa.role.slice(-1) : null) : /kick/.test(bt.atk) ? (mir[att] ? 'L' : 'R') : null;
       if (P0) {
-        const need = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b); needX = need;
+        // đỡ: tay đỡ sẽ đưa ra đón, nên bước tới theo chỗ đòn nhắm (mép đầu / thân phía người đánh), không theo tay đỡ đang buông
+        const Pn = bt.re === 'block' ? fcPoints(block, strikes[0], att, def, { ...bt, re: 'hit' }, mir, o.parts) || P0 : P0;
+        // (đứng sát sẵn, hoặc đỡ cú đá: như cũ, bước theo tay đỡ — chân đá không với ngược về được)
+        const n0 = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b), nb = bt.re === 'block' && Pn.bs && /^(fore|arm)/.test(P0.pa.role) ? fcNeed(block[strikes[0]], Pn.pa, Pn.a, Pn.bs) : 0;
+        const need = Math.abs(nb) > 0.5 && Math.sign(nb) === Math.sign(n0) && Math.abs(nb) < Math.abs(n0) ? nb : n0; needX = need;
         if (Math.abs(need) > 0.5 && o.reach === 'miss') miss = 'reach';
         else if (Math.abs(need) > 0.5) {
           const tplIn = prodHold(f00); tplIn.pp = { ...(f0.pp || {}) }; fcPut(tplIn, att, f0.pp); fcPut(tplIn, def, f0.pp);
@@ -420,6 +455,12 @@ async function fcApply(o) {
         const hi = k+1 < strikes.length ? Math.floor((hit+strikes[k+1])/2) : L-1;
         const P = fcPoints(block, hit, att, def, bt, mir, o.parts); if (!P) continue;
         fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA); P.zone = fcZone(block[hit], def, P.a, P.pb);
+        // K1: chạm rồi thì rút về mép hình phía người đánh (nắm tay / bàn chân không lút tới giữa đầu, thân); không được thì giữ như cũ
+        if (P.zone && P.ptS && !P.wp) {
+          const sv = block.map(g => ppClone(g.pp)), Q = { ...P, ptB: P.ptS, b: fcWorld(block[hit], P.pb, P.ptS) };
+          fcReach(block, hit, Q, lo, hi, face); const a2 = fcWorld(block[hit], P.pa, P.ptA), z2 = fcZone(block[hit], def, a2, P.pb);
+          if (z2 && Math.hypot(a2.x - Q.b.x, a2.y - Q.b.y) < 3) { P.a = a2; P.zone = z2; P.ptB = P.ptS; P.b = Q.b; } else block.forEach((g, i) => { g.pp = sv[i]; });
+        }
         // đỡ mà tay / chân chưa tới tay đỡ (chân đá không với cao được): tay đỡ của người kia đưa ra đón đúng chỗ chạm
         // (2 bên đưa ra đón nhau vài lần: chỗ gặp nằm giữa tầm chân / tay của cả hai)
         for (let k = 0; k < 4 && bt.re === 'block' && P.zone !== P.pb && /^(fore|arm)[LR]$/.test(P.pb.role); k++) {
@@ -440,6 +481,8 @@ async function fcApply(o) {
       }
       out.steps.push(...dSt);
       { const re = frChain(block, offA, rt, att, kick); if (re && re.length && o.lock) fcPlant(re, att, 0, face, 'attack', kick, pre.length ? pre[pre.length - 1] : f0); }   // E3: hông → vai → tay trên dáng đã căn điểm chạm, chân trụ khoá lại
+      // K1: sau lúc chạm, đầu tay / chân không lút vào thân / đầu người kia (tay đỡ đã rút về mà đòn còn duỗi): dừng ở mép hình
+      if (o.lock && !miss && strikes.length) { fcUnpierce(block, 0, L, att, def, face, P0 && P0.pa.id, strikes[strikes.length - 1]); if (!(hrN && out.reacts.length && out.reacts[out.reacts.length - 1].frameId === block[last].id)) fcUnpierce(block, strikes[0] + 1, L, def, att, mir[def] ? -1 : 1); }   // người trúng đang 💢 phản ứng: giữ nguyên dáng phản ứng
       if (stepOut) stepOut();
       const base = at + 1 + pre.length;
       out.events.push({ version: 1, id: newId(), frameId: block[Math.max(0, offA)].id, offsetMs: 0, actorId: att, partId: P0?.pa.id || null, anchor: 'tip', kind: 'swing', targetId: def, strength: 0.5, seed: 0 });

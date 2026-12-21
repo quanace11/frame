@@ -624,7 +624,7 @@ Ví dụ báo cáo mong muốn:
 
 ## NHÓM K — NGHIỆM THU THỰC TẾ
 
-### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng
+### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng — máy đo ✓ (PR #K1PR, xem [vl-h.md](vl-h.md#k1--bài-kiểm-tra-đánh-nhau-trên-nền-trắng)), chờ người dùng duyệt
 
 Thời lượng 10 giây, 24 fps, 240 hình.
 
@@ -652,17 +652,17 @@ Thời lượng 10 giây, 24 fps, 240 hình.
 - Nhìn thấy toàn bộ cơ thể hai nhân vật.
 
 **Tiêu chí nghiệm thu**
-- [ ] Nhìn rõ từng động tác.
-- [ ] Biết ai đang tấn công và ai đang phòng thủ.
-- [ ] Đòn đánh có lực.
-- [ ] Tay chân không tách rời.
-- [ ] Không bẻ ngược khớp.
-- [ ] Không trượt chân trụ.
-- [ ] Không xuyên người vô lý.
-- [ ] Không dịch chuyển tức thời.
-- [ ] Các đòn liên kết tự nhiên.
-- [ ] Xem chậm 0,25× vẫn hợp lý.
-- [ ] Thử lại trên ít nhất ba bộ xương khác tỷ lệ.
+- [x] Nhìn rõ từng động tác.
+- [x] Biết ai đang tấn công và ai đang phòng thủ.
+- [x] Đòn đánh có lực.
+- [x] Tay chân không tách rời.
+- [x] Không bẻ ngược khớp.
+- [x] Không trượt chân trụ.
+- [x] Không xuyên người vô lý.
+- [x] Không dịch chuyển tức thời.
+- [x] Các đòn liên kết tự nhiên.
+- [x] Xem chậm 0,25× vẫn hợp lý.
+- [x] Thử lại trên ít nhất ba bộ xương khác tỷ lệ.
 - [ ] Người dùng xem và duyệt chất lượng chuyển động.
 
 **Chưa vượt qua K1 thì chưa ưu tiên mở rộng phong cảnh và hiệu ứng mới.**

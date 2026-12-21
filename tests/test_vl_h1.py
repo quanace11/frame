@@ -78,6 +78,7 @@ async def main():
         ok(await pg.locator('.fcBeat select[data-fck="f"]').count() >= 1 and await pg.locator('.fcBeat select[data-fck="nx"]').count() >= 1, 'hộp thoại có ô Lực + Nối')
         await pg.select_option('.fcBeat select[data-fck="f"] >> nth=0', 'heavy')
         await pg.screenshot(path='vl_h1_dialog.png')
+        await pg.evaluate('FC_OUT = { steps: [], events: [] }')   # FC_OUT cũ (3 lượt ở phần 3) không được tính là xong
         await pg.click('.dlg .btns >> text=✓ Tạo trận đánh')
         await pg.wait_for_function('FC_OUT && FC_OUT.phases && FC_OUT.phases.length === 3', timeout=30000)
         sv = await pg.evaluate("JSON.parse(localStorage.getItem('fs-fight')).beats[0].f")

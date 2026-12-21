@@ -77,8 +77,8 @@ function hrApply(block, hit, def, att, P, bt, mir) {
   const Z = HR_ZONES[zk], lv = hrLvOf(bt), LV = HR_LV[lv], amp = LV[1], hold = LV[2], rec = LV[3], out = hrOutOf(bt, lv), comic = lv === 'comic';
   const pk = { h: Z.lead === 'h' ? 1 : 2, t: Z.lead === 'h' ? 2 : 1 }, air = out === 'fly' ? 2 : 0, end = Math.max(pk.h, pk.t) + hold + air;
   const env = (j, p) => (j <= p ? hrSm(j / p) : j <= p + hold + air ? 1 : 1 - hrSm((j - p - hold - air) / rec));
-  // bị đẩy: lùi lại / bay ra đi xa hơn; quãng đẩy xong ở hết pha giữ, rồi đứng ở chỗ mới
-  const push = s * hh * amp * (Z.push + (out === 'back' ? 0.1 : out === 'fly' ? 0.28 : 0)), pushAt = j => push * hrSm(j / Math.max(1, end));
+  // bị đẩy: lùi lại / bay ra đi xa hơn; quãng đẩy xong giữa pha hồi, rồi đứng ở chỗ mới
+  const push = s * hh * amp * (Z.push + (out === 'back' ? 0.1 : out === 'fly' ? 0.28 : 0)), tp = Math.max(1, end + Math.ceil(rec / 2)), pushAt = j => push * hrSm(j / tp);   // đẩy kéo dài qua nửa pha hồi: không dời chỗ tức thời (K1)
   const hitSide = P && P.zone && /[LR]$/.test(P.zone.role || '') ? P.zone.role.slice(-1) : null;
   const tor = fcRole(def, 'torso') || root, head = fcRole(def, 'head'), feet0 = fcFeet(f0, def);
   const n = Math.min(block.length - hit, 1 + end + rec), info = { frameId: block[hit].id, actorId: def, by: att, zone: zk, lv, out, s, dir, amp, frames: [] };

@@ -65,7 +65,7 @@ const MENU_GROUPS = [
   ['Chèn', [
     ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['emit', 'image', 'Hạt từ hình (lá, bụi)'], ['paintbg', 'image', 'Nền tranh nhiều lớp'], ['sndkit', 'play', 'Kho tiếng'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['forest', 'scenebg', 'Rừng trúc 2.5D'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
-    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Bài kiểm tra K1 (đánh nhau nền trắng)'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
     ['video', 'play', 'Video MP4', '', 'p'], ['gif', 'gif', 'GIF / ảnh PNG'], ['cover', 'camera', 'Ảnh bìa Shorts'], ['loop', 'refresh', 'Vòng lặp hoàn hảo'], ['brand', 'logo', 'Kênh của tôi'], ['tlapse', 'play', 'Video quá trình vẽ'], ['xscenes', 'film', 'Xuất từng cảnh'], ['srt', 'board', 'Phụ đề SRT'], ['fscout2', 'mail', 'Nhân vật (gửi máy khác)']]],
@@ -148,6 +148,7 @@ async function menuRun(m) {
   else if (m === 'balance') { setTool('puppet'); bnDialog(); }
   else if (m === 'poselib') { setTool('puppet'); pbDialog(); }
   else if (m === 'mpath') qdToggle(true);
+  else if (m === 'k1test') k1Dialog();
   else if (m === 'faceto') { setTool('puppet'); faDialog(); }
   else if (m === 'qinggong') { setTool('puppet'); kcDialog(); }
   else if (m === 'chieu') { setTool('puppet'); cqDialog(); }
