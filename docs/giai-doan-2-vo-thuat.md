@@ -577,7 +577,7 @@ Camera: Đẩy gần → Toàn cảnh
 
 ## NHÓM J — AI ĐIỀU KHIỂN VÀ TỰ KIỂM TRA
 
-### J1. AI điều khiển đến từng khớp
+### J1. AI điều khiển đến từng khớp ✓ (xem [vl-j1.md](vl-j1.md))
 
 AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - Nâng tay phải thêm 15 độ.
@@ -590,12 +590,12 @@ AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - Giữ tư thế thủ trong nửa giây.
 
 **Điều kiện hoàn thành**
-- [ ] Thao tác được qua giao diện có nhãn rõ ràng.
-- [ ] Có thể nhập thông số chính xác.
-- [ ] Xem trước kết quả.
-- [ ] Hủy hoặc hoàn tác được.
-- [ ] Chỉnh một phần không phá những phần đã khóa.
-- [ ] Không cần API AI trả phí trong Frame.
+- [x] Thao tác được qua giao diện có nhãn rõ ràng.
+- [x] Có thể nhập thông số chính xác.
+- [x] Xem trước kết quả.
+- [x] Hủy hoặc hoàn tác được.
+- [x] Chỉnh một phần không phá những phần đã khóa.
+- [x] Không cần API AI trả phí trong Frame.
 
 ### J2. Tự động kiểm tra lỗi diễn hoạt
 
