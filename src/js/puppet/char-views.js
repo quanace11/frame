@@ -12,7 +12,6 @@ const VW_LONG = { front: 'Chính diện', q34L: 'Chếch trước trái (315°)'
 // Phương vị nhân vật: nhìn từ trên xuống, 0° hướng về camera; góc tăng theo chiều kim đồng hồ.
 // 90° = sườn phải của nhân vật; 270° = sườn trái. Các key cũ vẫn được đọc nguyên trạng.
 const VW_ANGLES = Object.freeze({ 0: 'front', 45: 'q34R', 90: 'sideR', 135: 'rearR', 180: 'back', 225: 'rearL', 270: 'sideL', 315: 'q34L' });
-const VW_ANGLE_BY_KIND = Object.freeze(Object.fromEntries(Object.entries(VW_ANGLES).map(([a, k]) => [k, Number(a)])));
 function vwKindForAngle(angle) { const n = Number(angle); return Number.isInteger(n) && Object.prototype.hasOwnProperty.call(VW_ANGLES, n) ? VW_ANGLES[n] : null; }
 const VW_MIRROR = { q34L: 'q34R', q34R: 'q34L', sideL: 'sideR', sideR: 'sideL', rearL: 'rearR', rearR: 'rearL' };
 const VW_ROLES = ['armL', 'armR', 'legL', 'legR', 'foreL', 'foreR', 'shinL', 'shinR'];
