@@ -69,7 +69,7 @@ async def main():
           if(!api) return {error:'missing FrameStudioViews'};
           const g=api.get(%s);
           const a=[api.skeleton(%s,0),api.skeleton(%s,45),api.skeleton(%s,180)];
-          return {version:api.version,name:g.name,angles:g.availableAngles,missing:g.missingAngles,roots:a.map(x=>x.rootId),counts:a.map(x=>x.parts.length),valid:a.every(x=>x.ok&&x.parts.every(p=>Number.isFinite(p.pivot.x)&&Number.isFinite(p.pivot.y)))};
+          return {version:api.version,name:g.name,angles:g.availableAngles,missing:g.missingAngles,roots:a.map(x=>x.rootId),counts:a.map(x=>x.parts.length),pivots:a.map(x=>x.parts[1].pivot),valid:a.every(x=>x.ok&&x.parts.every(p=>Number.isFinite(p.pivot.x)&&Number.isFinite(p.pivot.y)))};
         })()""" % (repr(setup['group']), repr(setup['group']), repr(setup['group']), repr(setup['group'])))
         ok(api.get('version') == 1 and api.get('name') == 'R1 QA character', 'public API exposes versioned logical group and name')
         groups = await page.evaluate("FrameStudioViews.list().map(g=>g.id)")
@@ -77,6 +77,7 @@ async def main():
         ok(set(api.get('angles', [])) == {0,45,180,315}, 'API reports exact available azimuths')
         ok(90 in api.get('missing', []) and 270 in api.get('missing', []), 'API reports missing independent directions')
         ok(len(set(api.get('roots', []))) == 3 and api.get('valid'), 'API returns separate skeleton trees with finite pivots')
+        ok(len({(p['x'],p['y']) for p in api.get('pivots', [])}) == 3, 'each view exposes its own independently editable pivot coordinates')
         mirrored = await page.evaluate("""(()=>{const g=FrameStudioViews.get(%s);const v=g.views.find(x=>x.angle===315);return {root:v.rootId,mirrored:v.mirrored,missing:g.missingAngles.includes(315)};})()""" % repr(setup['group']))
         ok(mirrored['root'] == setup['ids'][1] and mirrored['mirrored'] and mirrored['missing'], 'unassigned opposite direction is explicitly reported as mirrored, not independent')
         linked = await page.evaluate("""FrameStudioViews.link(%s,90,%s)""" % (repr(setup['group']), repr(setup['spare'])))
