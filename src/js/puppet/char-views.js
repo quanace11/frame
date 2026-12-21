@@ -138,15 +138,15 @@ function vwSync() {
   row.querySelector('#vwEdit').addEventListener('click', () => vwSetupDialog(r.id));
 }
 // set the group: kind → layer; ok = {kind: rootId|''}. Newly joined views are hidden wherever another view of the group shows.
-async function vwSetGroup(rid, ok) {
+async function vwSetGroup(rid, ok, requestedName) {
   const r = vwRootOf(rid); if (!r) return false;
-  const g = (r.vw && r.vw.g) || newId(), groupName = (r.vw && r.vw.name) || lyrName(r), used = new Set(Object.values(ok).filter(Boolean));
+  const g = (r.vw && r.vw.g) || newId(), groupName = (typeof requestedName === 'string' && requestedName.trim()) || (r.vw && r.vw.name) || lyrName(r), used = new Set(Object.values(ok).filter(Boolean));
   const was = new Set(vwGroup(r.id).filter(q => q.vw).map(q => q.id));
   await ppSnapStep(() => {
     for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) q.vw = null;
     for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k, name: groupName }; if (q.lh) q.lh = null; } }
     const mem = ppRoots().filter(q => q.vw && q.vw.g === g), keep = mem.find(q => was.has(q.id)) || ppPart(ok.front) || mem[0];
-    for (const f of S.frames) {   // one view per frame: the one already shown there stays
+    for (const f of S.frames) {
       const on = mem.filter(q => vwOn(f, q)); if (on.length < 2) continue;
       const stay = on.includes(keep) ? keep : on[0]; for (const q of on) if (q !== stay) ppOffSet(f, q.id, 1);
     }
@@ -155,23 +155,42 @@ async function vwSetGroup(rid, ok) {
 }
 async function vwSetupDialog(rid) {
   const r = vwRootOf(rid || ppSel); if (!r) { toast('Chạm chọn nhân vật trước'); return; }
-  const group = vwGroup(r.id), roots = ppRoots().filter(q => !q.vw || group.includes(q)), cur = {};
+  const group = vwGroup(r.id), roots = ppRoots().filter(q => !q.vw || group.includes(q)), cur = {}, groupName = (r.vw && r.vw.name) || lyrName(r);
   for (const q of group) if (q.vw) cur[q.vw.k] = q.id;
   if (!Object.values(cur).includes(r.id)) cur.front = cur.front || r.id;
-  const opt = k => `<option value="">—${VW_MIRROR[k] ? ' (lật từ góc bên kia)' : ''}</option>` + roots.map(q => `<option value="${q.id}"${cur[k] === q.id ? ' selected' : ''}>${setEsc(lyrName(q))}</option>`).join('');
+  const thumb = q => { try { return q ? charThumb(charParts(q), 64).toDataURL('image/png') : ''; } catch (e) { return ''; } };
+  const opt = k => '<option value="">—' + (VW_MIRROR[k] ? ' (có thể lật từ góc đối diện)' : '') + '</option>' + roots.map(q => `<option value="${q.id}"${cur[k] === q.id ? ' selected' : ''}>${setEsc(lyrName(q))} · ${lyrParts(q.id).length} mảnh</option>`).join('');
+  const rows = Object.keys(VW_ANGLES).map(a => {
+    const k = VW_ANGLES[a], q = ppPart(cur[k]);
+    return `<div class="vw-manager-row" style="display:grid;grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)">
+      <b>${a}°</b><select data-vk="${k}" style="min-height:42px;width:100%">${opt(k)}</select>
+      <img data-vw-thumb="${k}" alt="Ảnh xem trước ${a} độ" src="${thumb(q)}" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:var(--panel2)">
+    </div>`;
+  }).join('');
   let out = null;
-  await modal({ title: `🔄 Góc nhìn của "${setEsc(lyrName(r))}"`,
-    html: `<p class="lbl" style="margin-top:0">Mỗi góc là một nhân vật ghép riêng, có cây xương, pivot, ảnh và số mảnh độc lập. Góc tăng theo chiều kim đồng hồ khi nhìn từ trên xuống: 0° chính diện; 90° sườn phải nhân vật; 180° sau lưng; 270° sườn trái. Chọn layer cho từng góc. Chỉ lật ngang khi bạn chủ động để trống hướng đối diện. Khi đổi góc, app giữ vị trí và retarget dáng theo vai trò.</p>
-<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center">${Object.keys(VW_KINDS).map(k => `<span>${VW_LONG[k]}</span><select data-vk="${k}" style="min-height:42px">${opt(k)}</select>`).join('')}</div>`,
-    buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Lưu', primary: true, action: () => {
+  const result = await modal({ title: `🔄 Góc nhìn · ${setEsc(lyrName(r))}`,
+    html: `<p class="lbl" style="margin-top:0">Một nhân vật logic có tối đa 8 hướng. Mỗi hướng là một cây xương và bộ phận độc lập; số mảnh, pivot và ảnh không cần giống nhau. Góc tăng theo chiều kim đồng hồ khi nhìn từ trên xuống.</p>
+<label class="lbl">Tên nhân vật logic<input id="vwGroupName" maxlength="60" value="${escHtml(groupName)}" style="width:100%;box-sizing:border-box;min-height:40px;margin:5px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)"></label>
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><b>8 góc phương vị</b><span class="lbl">Ảnh · số mảnh</span></div>
+<div id="vwManagerRows">${rows}</div>
+<p class="lbl" style="margin-bottom:0">Để trống hướng chưa có. Có thể dùng ảnh lật ngang từ hướng đối diện khi thiếu góc; hãy kiểm tra chi tiết bất đối xứng trước khi dùng.</p>`,
+    buttons: [{ label: 'Huỷ', value: null }, { label: '＋ Thêm từ Kho', value: 'library' }, { label: '✓ Lưu nhóm góc', primary: true, action: () => {
       const ov = document.querySelector('.ov:last-child'), o = {}, seen = new Set();
       for (const s of ov.querySelectorAll('[data-vk]')) { if (s.value && seen.has(s.value)) { toast('Mỗi layer chỉ làm 1 góc'); return false; } if (s.value) seen.add(s.value); o[s.dataset.vk] = s.value; }
-      if (seen.size < 2) { toast('Chọn ít nhất 2 layer (vd. Chính diện + 3/4)', 3000); return false; }
-      out = o;
-    } }] });
+      if (seen.size < 2) { toast('Chọn ít nhất 2 góc độc lập'); return false; }
+      out = { mapping: o, name: ov.querySelector('#vwGroupName').value.trim() || lyrName(r) };
+    } }],
+    onOpen: ov => {
+      ov.querySelectorAll('[data-vk]').forEach(s => s.addEventListener('change', () => {
+        const q = s.value && ppPart(s.value), im = ov.querySelector(`[data-vw-thumb="${s.dataset.vk}"]`);
+        if (im) im.src = thumb(q);
+      }));
+    }
+  });
+  if (result === 'library') { await charLibDialog(); return vwSetupDialog(r.id); }
   if (!out) return;
-  await vwSetGroup(r.id, out);
-  toast('🔄 Đã lưu góc nhìn. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
+  await vwSetGroup(r.id, out.mapping, out.name);
+  toast('🔄 Đã lưu nhóm góc. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
 }
 $('#vwSetBtn').addEventListener('click', () => vwSetupDialog());
 
