@@ -36,7 +36,7 @@ async def main():
               for (const x of hits) {
                 const M=ppMats(ppPoseFor0(x));
                 const hand=lyrParts(a).find(p=>p.role==='foreR'),body=lyrParts(b).find(p=>p.role==='torso');
-                const pos=(p,t)=>mApply(M[p.id],t.x,t.y),u=pos(hand,ppTipOf(hand)),v=pos(body,tgCenter(body));
+                const pos=(p,t)=>mApply(M[p.id],t.x,t.y),u=pos(hand,ppTipOf(hand)),v=pos(body,fcSurface(x,body,tgCenter(body),fcX(x,a)));
                 if(Math.hypot(u.x-v.x,u.y-v.y)>1) return false;
               }
               const parts=[...lyrParts(a),...lyrParts(b)];
