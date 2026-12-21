@@ -494,6 +494,10 @@ async def scene(b, w, h, key, vp):
         drawFrameFx(cx, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null); out.push(c.toDataURL('image/jpeg', 0.85)); } return out; }"""
     async def shots(): return await pg.evaluate(SHOT, [t for _, t in MOMENTS])
     pre = await shots()
+    DIAG = f"""(() => {{ const t = 20.3, T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t) i++; const tIn = t - T[i], live = ppSmoothOn();
+      const P = live ? ppPoseAt(i, tIn) : ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'), cam = camAt(i, tIn), M = ppMats(P), hp = M[h.id] ? mApply(M[h.id], h.px, h.py) : null;
+      return {{ i, tIn: Math.round(tIn * 1000), live, v: P[h.id] && P[h.id].v, fs: P['{ids['b']}'] && P['{ids['b']}'].fs, cam: [cam.z, Math.round(cam.x), Math.round(cam.y)], head: hp && [Math.round(hp.x), Math.round(hp.y)], hid: !!(P[h.id] && P[h.id].h), off: !!(S.frames[i].lip && S.frames[i].lip.off && S.frames[i].lip.off['{ids['b']}']) }}; }})()"""
+    print('cận mặt trước', await pg.evaluate(DIAG))
     SIG = """() => ({ face: JSON.stringify(S.frames.map(f => Object.entries(f.pp || {}).filter(([k, q]) => q && q.fs).map(([k, q]) => k + ':' + q.fs))), sound: JSON.stringify((S.audio.kit || {}).g || {}), leaves: (ppRoots().find(r => r.em) || {}).em?.n })"""
     sig0 = await pg.evaluate(SIG)
     # (1) chỉ thay biểu cảm của Bạch lúc cận mặt: Sửng sốt → Hoảng
@@ -514,6 +518,7 @@ async def scene(b, w, h, key, vp):
     ok(sig3['leaves'] == 30 and sig3['face'] == sig2['face'] and sig3['sound'] == sig2['sound'], 'đổi riêng số lá 13 → 30: biểu cảm và tiếng giữ nguyên', sig3['leaves'])
     step(tag, 'Sau khi mở lại: đổi riêng số lá 13 → 30', 'UI', '🍂 Hạt (Thuộc tính → Layer) → Số lượng')
     post = await shots()
+    print('cận mặt sau', await pg.evaluate(DIAG))
     tw = 320 if w > h else 180; th = round(tw * h / w)
     sheet = Image.new('RGB', (len(MOMENTS) * (tw + 6) + 6, 2 * (th + 6) + 26), (30, 30, 30)); dd = ImageDraw.Draw(sheet)
     for k, (name, t) in enumerate(MOMENTS):
