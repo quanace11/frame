@@ -34,7 +34,7 @@ async def main():
         await pg.evaluate("selectFrame(0)"); await pg.wait_for_timeout(200)
         await pg.evaluate("$('#mxBtn').click()"); await pg.wait_for_timeout(300)
         check('🔀 Trộn row with 5 choices', await pg.evaluate("document.querySelectorAll('[data-mxp]').length === 5"))
-        await pg.click('[data-mxg="talk"]'); await pg.click('[data-mxid="g:hello"]'); await pg.click('[data-mxp="arms"]'); await pg.wait_for_timeout(200)
+        await pg.click('[data-mxg="base"]'); await pg.click('[data-mxid="g:hello"]'); await pg.click('[data-mxp="arms"]'); await pg.wait_for_timeout(200)
         await pg.screenshot(path='tron_chuyen_dong.png')
         await pg.click('.dlg .btns >> text=✓ Dùng'); await pg.wait_for_timeout(1500)
         await pg.evaluate("playing && stopPlay()"); await pg.wait_for_timeout(300)
