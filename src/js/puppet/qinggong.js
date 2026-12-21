@@ -84,6 +84,7 @@ async function kcJump(rid, o = {}) {
     const tr = Math.sign(to.x - ft0.x) || dir, slide = Math.max(0, o.slide ?? K.slide ?? 0) * tall, nsl = slide > 0 ? KC_SL : 0;
     const M0 = kcM(f0), feet0 = {}; for (const s of kcShins(rid)) { const t = kcTip(f0, s, M0); feet0[s.id] = { x: t.x - ft0.x, y: t.y - ft0.y }; }
     const legLen = (() => { const s = kcShins(rid)[0]; if (!s) return tall * 0.45; const L = ppPart(s.parent), a = mApply(M0[L.id], L.px, L.py), b = kcTip(f0, s, M0); return Math.hypot(b.x - a.x, b.y - a.y); })();
+    const restore = o.cam && S.frames[i0 + 1] ? camAt(i0 + 1, 0) : null;
     const N = KC.c + n + 1 + nsl + KC.rc, add = await kcInsert(i0, N, o.dur || KC.dur), plan = [];
     const at = (X, Z) => stgProj(st, X, Z, 0), C = at(B.X, B.Z);
     for (let k = 1; k <= KC.c; k++) plan.push({ ph: 'crouch', foot: ft0, d: dep * k / KC.c, gh: 0, arm: k / KC.c });
@@ -122,7 +123,7 @@ async function kcJump(rid, o = {}) {
       kcKey(g, rid);
     });
     S.frames.forEach(f => { f.ver++; f.playKey = ''; });
-    const cam = o.cam ? kcCamFollow(i0, i0 + N, rid) : null;
+    const cam = o.cam ? kcCamFollow(i0, i0 + N, rid, restore) : null;
     return { addedFrames: add, to, land: add[KC.c + n], plan, cam };
   });
   if (res) toast(`🕊 ${(KC_KINDS[o.k] || KC_KINDS.leap)[0]}: ${KC.c} hình nhún, ${n} hình bay, đáp${res.plan.some(p => p.ph === 'slide') ? ' + trượt' : ''} + đứng lên (${res.addedFrames.length} frame)` + (res.cam && res.cam.out ? ' · ⚠ người ra ngoài khung hình' : ''), 2600);
@@ -131,7 +132,7 @@ async function kcJump(rid, o = {}) {
 // 🎥 camera theo: mỗi frame a…b giữ cả người (đầu + chân, lề KC_CAM_M) trong khung; zoom ban đầu giữ nguyên nếu đủ chỗ,
 // không thì lùi ra (tối thiểu 1 = cả khung). Key `smooth` nối tiếp như 🎯 cam-follow, frame sau đoạn = key `cut` giữ chỗ cuối.
 const KC_CAM_M = 0.06;
-function kcCamFollow(a, b, rid) {
+function kcCamFollow(a, b, rid, restore) {
   const parts = kcParts(rid), out = { frames: 0, out: 0 }, plan = [];
   let c = camAt(a, 0);
   for (let i = a; i <= b; i++) {
@@ -144,7 +145,7 @@ function kcCamFollow(a, b, rid) {
     c = camClamp({ z, x, y }); plan.push(c);
   }
   plan.forEach((A, k) => { const f = S.frames[a + k], B = plan[k + 1] || A; f.cam = { ...B, tr: 'smooth', d: Math.max(0.05, (f.dur || 100) / 1000), s: { z: A.z, x: A.x, y: A.y }, e: 'linear', k: 'follow' }; });
-  const nx = S.frames[b + 1]; if (nx && !nx.cam) nx.cam = { ...plan[plan.length - 1], tr: 'cut' };
+  const nx = S.frames[b + 1]; if (nx && !nx.cam) nx.cam = { ...restore, tr: 'cut' };
   out.frames = plan.length; return out;
 }
 
@@ -183,6 +184,30 @@ function kcBackWorld(p, T, M, s) {
 }
 const kcScaleOf = Mx => Math.hypot(Mx[0], Mx[1]) || 1;
 const kcTorso = cid => kcRole(cid, 'torso') || ppPart(cid);
+// K2: 2 đầu thân đạo cụ (toạ độ mảnh): điểm có hình xa nhất về 2 phía theo trục đi qua chỗ cầm. {g: chỗ cầm, b: mũi, e: đuôi}
+const KC_SHAFT = new WeakMap();
+function kcShaft(p) {
+  const c = p.c; if (KC_SHAFT.has(c)) return KC_SHAFT.get(c);
+  const m = prOf(p) || { g: { x: 0.5, y: 0.5 }, a: -90 }, ax = (m.a ?? -90) * DEG, ux = Math.cos(ax), uy = Math.sin(ax), wd = c.width, ht = c.height;
+  const g = { x: m.g.x * wd, y: m.g.y * ht }, D = c.getContext('2d').getImageData(0, 0, wd, ht).data;
+  let lo = 0, hi = 0;
+  for (let y = 0; y < ht; y += 2) for (let x = 0; x < wd; x += 2) { if (D[(y * wd + x) * 4 + 3] < 40) continue; const t = (x - g.x) * ux + (y - g.y) * uy; if (t < lo) lo = t; if (t > hi) hi = t; }
+  const L = t => ({ x: p.ox + g.x + ux * t, y: p.oy + g.y + uy * t }), r = { g: L(0), b: L(hi), e: L(lo) };
+  KC_SHAFT.set(c, r); return r;
+}
+// K2: chỗ trên thân đạo cụ gần điểm w (màn hình) nhất, bỏ 12% mỗi đầu (toạ độ mảnh)
+function kcShaftNear(p, M, w) {
+  const s = kcShaft(p), l = mApply(mInv(M), w.x, w.y), dx = s.b.x - s.e.x, dy = s.b.y - s.e.y;
+  const t = clamp(((l.x - s.e.x) * dx + (l.y - s.e.y) * dy) / Math.max(1e-9, dx * dx + dy * dy), 0.12, 0.88);
+  return { x: s.e.x + dx * t, y: s.e.y + dy * t };
+}
+// K2: tay trượt dọc thân đạo cụ từ chỗ nắm L tới chỗ cầm chuẩn G (toạ độ mảnh): góc + cỡ trôi như kcRelLerp, còn điểm của thân nằm
+// trong tay (L → G) đi thẳng từ chỗ của nó lúc nắm (A·L) tới chỗ cầm chuẩn trong tay (B·G), nên thân đạo cụ luôn đi qua bàn tay
+function kcRelSlide(A, B, u, L, G) {
+  const R = kcRelLerp(A, B, u), Q = { x: L.x + (G.x - L.x) * u, y: L.y + (G.y - L.y) * u };
+  const a = mApply(A, L.x, L.y), b = mApply(B, G.x, G.y), h = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }, q = mApply(R, Q.x, Q.y);
+  return [R[0], R[1], R[2], R[3], R[4] + h.x - q.x, R[5] + h.y - q.y];
+}
 // rel giữa 2 ma trận: dời + xoay + cỡ trôi dần (u 0..1)
 function kcRelLerp(A, B, u) {
   const d = M => ({ x: M[4], y: M[5], a: Math.atan2(M[1], M[0]), s: Math.hypot(M[0], M[1]), k: (M[0] * M[3] - M[1] * M[2]) / Math.max(1e-9, M[0] * M[0] + M[1] * M[1]) });
@@ -213,13 +238,15 @@ async function kcPass(rid, kind, hid) {
     kcBake(rid);
     const i0 = S.cur, sig0 = kcSig(kcHolder(f0, rid)), N = KC.r + KC.m, add = await kcInsert(i0, N);
     const s = kcScaleOf(kcM(f0)[rid]), hold0 = kcHolder(f0, rid);
-    let relGrab = null, relGoal = null, tGoal = null, tipStart = null;
+    let relGrab = null, relGoal = null, tGoal = null, tipStart = null, grabL = null;
     const M0 = kcM(f0); tipStart = kcTip(f0, reach, M0);
     for (let k = 1; k <= N; k++) {
       const g = add[k - 1], q = ppQ(g, rid); delete q.tgo;
       if (k <= KC.r) {
         if (hold0) q.tgh = hold0;   // vẫn ở chỗ cũ trong lúc tay với
-        const M = kcM(g), G = kcGripLocal(p), Pw = mApply(M[rid], G.x, G.y);
+        const M = kcM(g), G = kcGripLocal(p);
+        if (kind === 'draw' && k === 1) grabL = kcShaftNear(p, M[rid], tipStart);   // K2: nắm chỗ trên thân gần tay nhất, rồi trượt về chỗ cầm
+        const Gk = kind === 'draw' ? grabL : G, Pw = mApply(M[rid], Gk.x, Gk.y);
         let P = Pw;
         if (kind === 'swap') { const ax = kcAxis(p), L = Math.max(p.c.width, p.c.height) * 0.2; P = mApply(M[rid], G.x + Math.cos(ax) * L, G.y + Math.sin(ax) * L); }
         if (kind === 'stow') { const Mb = kcBackWorld(p, T, M, s); P = mApply(Mb, G.x, G.y); }
@@ -236,7 +263,7 @@ async function kcPass(rid, kind, hid) {
         const u = kcEase((k - KC.r) / KC.m), last = add[KC.r - 1], ru = up ? last.pp[up.id]?.r || 0 : 0, rl = last.pp[reach.id]?.r || 0;
         if (up) ppQ(g, up.id).r = ru + wrapRad((A0.u - ru) * DEG) / DEG * u;
         ppQ(g, reach.id).r = rl + wrapRad((A0.l - rl) * DEG) / DEG * u;
-        q.tgh = { id: tGoal.id, rel: kcRelLerp(relGrab, relGoal, u), ...(tGoal.bk ? { bk: 1 } : {}) };
+        q.tgh = { id: tGoal.id, rel: kcRelSlide(relGrab, relGoal, u, grabL || kcGripLocal(p), kcGripLocal(p)), ...(tGoal.bk ? { bk: 1 } : {}) };
       }
       kcKey(g, rid); kcKey(g, cid);
     }

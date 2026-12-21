@@ -84,6 +84,12 @@ async def main():
         print('cam off', [round(v) for v in no['cam']], 'on', [round(v) for v in yes['cam']])
         ok(max(no['cam']) > 5, 'không bật camera theo: đầu ra ngoài khung (để so sánh)')
         ok(max(yes['cam']) <= 1, '🎥 camera theo: cả người trong khung mọi frame')
+        restored = await pg.evaluate("""async () => {
+          const f = frameCopyOf(S.frames[0], true); delete f.cam; f.scene = "Next"; S.frames.splice(1, 0, f); loaded.push(f); histRebase();
+          const prior = camAt(1, 0); await kcJump(ppRoots()[0].id, {k: "up", h: 0.8, cam: true});
+          const after = camAt(S.frames.indexOf(f), 0); await undo(); return ["x","y","z"].every(k => Math.abs(prior[k] - after[k]) < 0.01);
+        }""")
+        ok(restored, "camera cảnh sau giữ nguyên khi bật theo người")
         # hộp thoại
         await pg.evaluate("(() => { setTool('puppet'); kcDialog(); return 0; })()"); await pg.wait_for_timeout(300)
         ok(await pg.locator('#kcK option').count() == len(kinds) and await pg.locator('#kcCam').count() == 1, 'hộp thoại 🕊 có kiểu bay + camera theo')
