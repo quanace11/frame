@@ -308,7 +308,7 @@ Ví dụ khi vung gậy, có thể nhìn thấy đường cong mà đầu gậy 
 - [x] Sau khi chỉnh quỹ đạo, các khớp liên quan tự điều chỉnh.
 - [x] Đường hỗ trợ không xuất hiện trong video.
 
-### G4. Ghép và chuyển tiếp động tác
+### G4. Ghép và chuyển tiếp động tác ✓ (PR #332, xem [vl-g.md](vl-g.md#g4--chuỗi-động-tác))
 
 **Mong muốn**
 
@@ -329,12 +329,12 @@ Có thể ghép nhiều động tác thành một chuỗi liên tục.
 Nhân vật không được tự trở về tư thế đứng mặc định sau mỗi động tác.
 
 **Điều kiện hoàn thành**
-- [ ] Động tác sau bắt đầu từ kết quả động tác trước.
-- [ ] Có thể chỉnh thời gian chuyển tiếp.
-- [ ] Không dịch chuyển tức thời giữa hai động tác.
-- [ ] Chân trụ được kế thừa khi phù hợp.
-- [ ] Giữ nguyên hướng nhìn, vị trí và đạo cụ.
-- [ ] Có thể thay một động tác giữa chuỗi mà không phải dựng lại cả cảnh.
+- [x] Động tác sau bắt đầu từ kết quả động tác trước.
+- [x] Có thể chỉnh thời gian chuyển tiếp.
+- [x] Không dịch chuyển tức thời giữa hai động tác.
+- [x] Chân trụ được kế thừa khi phù hợp.
+- [x] Giữ nguyên hướng nhìn, vị trí và đạo cụ.
+- [x] Có thể thay một động tác giữa chuỗi mà không phải dựng lại cả cảnh.
 
 ### G5. Chuyển động phụ và độ trễ ✓ (PR #337, xem [vl-g.md](vl-g.md#g5--chuyển-động-phụ-và-độ-trễ))
 
