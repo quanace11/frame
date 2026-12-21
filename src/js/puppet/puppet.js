@@ -165,6 +165,8 @@ function ppPoseAt(i, tIn, wrap) {
   let moved = false; const snap = new Map(), snapOf = id => { const p = ppPart(id), rid = (p && ppCharOf(p)) || id; if (!snap.has(rid)) snap.set(rid, ppSnapChar(i, nx, rid)); return snap.get(rid); };
   for (const id of ids) {
     const q = P.map(pp => pp[id] || {}), b = q[1], c = q[2], o = out[id] = { ...b };
+    // K2: 🥢 đạo cụ trong cùng 1 tay mà chỗ cầm đổi (tay trượt dọc gậy lúc rút / cất): chỗ cầm trôi đều giữa 2 hình
+    if (b.tgh && c.tgh && b.tgh.id === c.tgh.id && !!b.tgh.bk === !!c.tgh.bk && b.tgh.rel && c.tgh.rel && b.tgh.rel.some((v, k) => Math.abs(v - c.tgh.rel[k]) > 1e-6)) o.tgh = { ...b.tgh, rel: kcRelLerp(b.tgh.rel, c.tgh.rel, u) };
     if (snapOf(id)) continue; moved = true;
     { const sb = skCubicB(q, u); if (sb) o.b = sb; }   // 🦴 Xương mềm angles blend too
     { const m = ppSwMix(b.sw, c.sw, u); if (m) o.swm = m; }

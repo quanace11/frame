@@ -206,11 +206,11 @@ function fcPlant(block, rid, from, face, kind, kick, ref) {
 // tầm với dùng khi tính bước tới: chừa phần cho hông hạ khi khoá chân (chân đá với tới tay đỡ ở cao)
 const FC_REACH = 0.85;
 // tầm với của đòn ở frame đánh trúng: cần bước tới bao nhiêu px (theo chiều ngang) để tay với tới đích b
-function fcNeed(f, p, a, b) {
+function fcNeed(f, p, a, b, ext = 0) {   // ext: K2 vũ khí trong tay dài thêm tầm với (px)
   const up = p.parent && ppPart(p.parent);
   if (!(LOWER[p.role] && up && up.role === LOWER[p.role])) return b.x - a.x;   // 1 mảnh (thân, vũ khí cứng): không có IK, bước cả đoạn
   const S0 = fcWorld(f, up, { x: up.px, y: up.py }), E = fcWorld(f, p, { x: p.px, y: p.py });
-  const R = FC_REACH * (Math.hypot(E.x - S0.x, E.y - S0.y) + Math.hypot(a.x - E.x, a.y - E.y)), dx = b.x - S0.x, dy = b.y - S0.y;
+  const R = FC_REACH * (Math.hypot(E.x - S0.x, E.y - S0.y) + Math.hypot(a.x - E.x, a.y - E.y) + ext), dx = b.x - S0.x, dy = b.y - S0.y;
   if (Math.hypot(dx, dy) <= R) return 0;
   return Math.abs(dy) < R ? dx - Math.sign(dx) * Math.sqrt(R * R - dy * dy) : b.x - a.x;
 }
@@ -223,7 +223,7 @@ function fcPoints(block, hit, att, def, beat, mir, parts) {
   let B = pick(def, beat.re === 'block' ? ['fore' + guard, 'arm' + guard, 'torso'] : tg ? tg(guard) : ['torso', 'head']);
   if (!A.p?.c || !B.p?.c) return null;
   // H2: đỡ bằng vũ khí đang cầm (gậy, kiếm) thì chỗ chạm nằm trên thân vũ khí, không phải tay
-  const wd = beat.re === 'block' && !B.manual ? ['fore' + guard, 'fore' + (guard === 'L' ? 'R' : 'L')].map(r => fcRole(def, r)).filter(Boolean).map(p => fcWeapon(block[hit], def, p)).find(Boolean) : null;
+  const wdA = beat.re === 'block' && !B.manual ? ['fore' + guard, 'fore' + (guard === 'L' ? 'R' : 'L')].map(r => fcRole(def, r)).filter(Boolean).map(p => ({ arm: p, w: fcWeapon(block[hit], def, p) })).find(x => x.w) : null, wd = wdA && wdA.w;
   const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p);
   let ptB = (B.p.role === 'torso' || (tg && B.p.role !== 'head')) && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
   if (tg && B.p.role === 'head' && !B.manual) ptB = tgCenter(B.p);
@@ -234,7 +234,7 @@ function fcPoints(block, hit, att, def, beat, mir, parts) {
     const t = clamp(((a.x - G.x) * dx + (a.y - G.y) * dy) / Math.max(1e-6, dx * dx + dy * dy), 0.25, 0.95);
     B = { p: wd.p }; ptB = { x: wd.grip.x + (wd.pt.x - wd.grip.x) * t, y: wd.grip.y + (wd.pt.y - wd.grip.y) * t };
   }
-  return { pa: A.p, ptA, pb: B.p, ptB, ptS: ptS && !wd ? ptS : null, bs: ptS && !wd ? fcWorld(block[hit], B.p, ptS) : null, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p), wd: !!wd };
+  return { pa: A.p, ptA, pb: B.p, ptB, ptS: ptS && !wd ? ptS : null, bs: ptS && !wd ? fcWorld(block[hit], B.p, ptS) : null, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p), wd: !!wd, wdArm: wdA && wdA.arm, wdGrip: wd && wd.grip };
 }
 // điểm (toạ độ mảnh p) trên mép hình p, đi ngang từ pt về phía x (FC_SURF_IN px vào trong hình); không có hình thì giữ pt
 const FC_SURF_IN = 6;
@@ -246,6 +246,39 @@ function fcSurface(f, p, pt, x) {
   let k = 0; while (k < 2000 && inside({ x: b.x + dir * (k + 2), y: b.y })) k += 2;
   const e = { x: b.x + dir * Math.max(0, k - Math.min(FC_SURF_IN, k / 2)), y: b.y };   // hơi vào trong mép: IK lệch 1–2 px vẫn chạm
   return mApply(Mi, e.x, e.y);
+}
+/* ===== K2 · Quỹ đạo vũ khí liền mạch =====
+   Khi một trong hai người cầm 🗡 vũ khí, sau khi dựng xong trận (frame i0+1 … at):
+   hai hình liền nhau mà một khớp của người cầm vũ khí xoay quá FC_WJUMP độ (hoặc mũi vũ khí đi quá FC_WTIP chiều cao người) thì chèn hình giữa (dáng nội suy theo đường ngắn),
+      nên mũi gậy / kiếm không nhảy chỗ, xem chậm không quay ngược. Trả số hình đã chèn. */
+const FC_WJUMP = 45, FC_WTIP = 0.4;   // độ mỗi hình · mũi vũ khí đi tối đa × chiều cao người mỗi hình
+async function fcWeaponSmooth(A, B, i0, at, dur) {
+  const f0 = S.frames[i0]; if (!f0) return 0;
+  const who = [A, B].filter(rid => S.frames.slice(i0, at + 1).some(f => fcHolds(f, rid))); if (!who.length) return 0;
+  // chèn hình giữa chỗ một khớp xoay quá FC_WJUMP độ
+  const parts = [...lyrParts(A), ...lyrParts(B)], wrapD = d => wrapRad(d * DEG) / DEG;
+  let added = 0;
+  for (let i = i0 + 1; i <= at + added && i < S.frames.length; i++) {
+    const fa = S.frames[i - 1], fb = S.frames[i], Pa = fa.pp || {}, Pb = fb.pp || {};
+    let m = 0; for (const p of parts) { const a = Pa[p.id], b = Pb[p.id]; if (a && b && !!a.fl === !!b.fl) m = Math.max(m, Math.abs(wrapD((b.r || 0) - (a.r || 0)))); }
+    let d = 0; for (const rid of who) { const t = q => { const M = ppMats(ppPoseFor0(q)); let o = null; for (const w of S.pp.parts) if (!w.parent && w.prop && w.c && M[w.id] && lyrParts(rid).some(p => p.id === (tgOf(w, ppPoseFor0(q)) || {}).id)) { const e = kcShaft(w).b; o = mApply(M[w.id], e.x, e.y); } return o; };
+      const ta = t(fa), tb = t(fb); if (ta && tb) d = Math.max(d, Math.hypot(tb.x - ta.x, tb.y - ta.y) / Math.max(1, kcTall(f0, rid))); }
+    const n = Math.min(5, Math.max(Math.ceil(m / FC_WJUMP), Math.ceil(d / FC_WTIP)) - 1); if (n < 1) continue;
+    const Pb2 = {}; for (const id in Pb) { const a = Pa[id], b = Pb[id]; Pb2[id] = a && b ? { ...b, r: (a.r || 0) + wrapD((b.r || 0) - (a.r || 0)) } : b; }
+    const ins = []; await ensureLoaded(fa);
+    for (let k = 1; k <= n; k++) {
+      const g = frameCopyOf(fa); g.dur = dur; g.shake = 0; g.flash = false;
+      const L = ppLerpPose(Pa, Pb2, k / (n + 1)); g.pp = { ...g.pp }; for (const p of parts) if (L[p.id]) g.pp[p.id] = L[p.id];
+      ppLayerSetKey(g, A, true); ppLayerSetKey(g, B, true); ins.push(g);
+    }
+    S.frames.splice(i, 0, ...ins); added += n; i += n;
+  }
+  return added;
+}
+// K2: người rid đang cầm 🗡 đạo cụ trong tay ở frame f
+function fcHolds(f, rid) {
+  const P = ppPoseFor0(f), mine = new Set(lyrParts(rid).map(p => p.id));
+  return S.pp.parts.some(w => !w.parent && w.prop && w.c && tgOn(w, P) && mine.has(tgOf(w, P).id));
 }
 // 🗡 đạo cụ (gậy, kiếm) đang cầm trong tay ra đòn ở frame f: điểm chạm nằm trên vũ khí, từ mũi (⚔ p.wt.b, thiếu thì đoán như
 // vệt) về phía chỗ cầm (p.prop.g)
@@ -389,7 +422,7 @@ async function fcApply(o) {
       const gd = await ppGesture(R[1], { raw: 1, ch: def, f0, mir: mir[def], dur: dur / 1000 });
       if (!ga || !gd || !ga.poses.length || !gd.poses.length) continue;
       // E3 🥁 nhịp: chia lại đòn thành chuẩn bị · tích lực · phát lực (hông → vai → tay) · va chạm · dư lực · thu thế (fight-rhythm.js)
-      const rt = o.rh && ga && ga.poses.length && !(o.multi && bt.atk === 'punch') ? frRetime(ga, fcKeyAt(ga, FC_ATK[bt.atk][1]), att, o.rh, f0.pp, bt.re, { f: bt.f, nx: bt.nx && +bt.nx && bt !== beats[beats.length - 1] }) : null;
+      const rt = o.rh && ga && ga.poses.length && !(o.multi && bt.atk === 'punch') ? frRetime(ga, fcKeyAt(ga, FC_ATK[bt.atk][1]), att, o.rh, f0.pp, bt.re, { f: bt.f, nx: bt.nx && +bt.nx && bt !== beats[beats.length - 1], wp: fcHolds(f0, att) }) : null;
       if (rt) ga = rt.g;
       const lead = bt.re === 'dodge' || bt.re === 'block' ? clamp(Math.round(+bt.ld || 0), 0, 3) : 0;   // H2 né / đỡ sớm
       const ca = rt ? rt.s : fcKeyAt(ga, FC_ATK[bt.atk][1]), cd = fcKeyAt(gd, R[2]) + lead, offA = Math.max(0, cd - ca), offD = Math.max(0, ca - cd);
@@ -427,7 +460,8 @@ async function fcApply(o) {
         // đỡ: tay đỡ sẽ đưa ra đón, nên bước tới theo chỗ đòn nhắm (mép đầu / thân phía người đánh), không theo tay đỡ đang buông
         const Pn = bt.re === 'block' ? fcPoints(block, strikes[0], att, def, { ...bt, re: 'hit' }, mir, o.parts) || P0 : P0;
         // (đứng sát sẵn, hoặc đỡ cú đá: như cũ, bước theo tay đỡ — chân đá không với ngược về được)
-        const n0 = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b), nb = bt.re === 'block' && Pn.bs && /^(fore|arm)/.test(P0.pa.role) ? fcNeed(block[strikes[0]], Pn.pa, Pn.a, Pn.bs) : 0;
+        const wx = P0.wp ? (g => { const t = fcWorld(g, P0.wp.p, P0.wp.pt), q = fcWorld(g, P0.wp.p, P0.wp.grip); return Math.hypot(t.x - q.x, t.y - q.y) * 0.85; })(block[strikes[0]]) : 0;   // K2: gậy / kiếm với xa hơn tay không
+        const n0 = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b, wx), nb = bt.re === 'block' && Pn.bs && /^(fore|arm)/.test(P0.pa.role) ? fcNeed(block[strikes[0]], Pn.pa, Pn.a, Pn.bs) : 0;
         const need = Math.abs(nb) > 0.5 && Math.sign(nb) === Math.sign(n0) && Math.abs(nb) < Math.abs(n0) ? nb : n0; needX = need;
         if (Math.abs(need) > 0.5 && o.reach === 'miss') miss = 'reach';
         else if (Math.abs(need) > 0.5) {
@@ -460,6 +494,13 @@ async function fcApply(o) {
           const sv = block.map(g => ppClone(g.pp)), Q = { ...P, ptB: P.ptS, b: fcWorld(block[hit], P.pb, P.ptS) };
           fcReach(block, hit, Q, lo, hi, face); const a2 = fcWorld(block[hit], P.pa, P.ptA), z2 = fcZone(block[hit], def, a2, P.pb);
           if (z2 && Math.hypot(a2.x - Q.b.x, a2.y - Q.b.y) < 3) { P.a = a2; P.zone = z2; P.ptB = P.ptS; P.b = Q.b; } else block.forEach((g, i) => { g.pp = sv[i]; });
+        }
+        // K2: đỡ bằng vũ khí mà đòn chưa chạm thân vũ khí (gậy, kiếm mảnh): tay cầm vũ khí đưa chỗ đỡ trên vũ khí ra đón đúng chỗ chạm
+        for (let k = 0; k < 4 && P.wd && P.wdArm && P.zone !== P.pb; k++) {
+          fcReachTip(block, hit, { pa: P.wdArm, b: P.a, wp: { p: P.pb, pt: P.ptB, grip: P.wdGrip } }, lo, hi, mir[def] ? -1 : 1);
+          P.zone = fcZone(block[hit], def, P.a, P.pb); if (P.zone === P.pb) break;
+          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA);
+          P.zone = fcZone(block[hit], def, P.a, P.pb);
         }
         // đỡ mà tay / chân chưa tới tay đỡ (chân đá không với cao được): tay đỡ của người kia đưa ra đón đúng chỗ chạm
         // (2 bên đưa ra đón nhau vài lần: chỗ gặp nằm giữa tầm chân / tay của cả hai)
@@ -524,6 +565,7 @@ async function fcApply(o) {
         const kind = R[h.blade ? 5 : 4]; if (SFX[kind]) S.audio.sfx.push({ id: newId(), frameId: f.id, kind, vol: 0.9 });
       }
     }
+    at += await fcWeaponSmooth(A, B, i0, at, dur);   // K2: vũ khí không quét nửa vòng trong 1 hình
     if (!o.raw || o.fcId) {   // H2: đánh dấu frame của trận này để 🔄 Tính lại sau khi dời người
       const id = out.id = o.fcId || newId(), d = fcRec(o);
       S.frames.slice(i0 + 1, at + 1).forEach((f, k) => { f.fc = k ? { id } : { id, d }; });

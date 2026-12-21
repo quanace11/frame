@@ -667,13 +667,16 @@ Thời lượng 10 giây, 24 fps, 240 hình.
 
 **Chưa vượt qua K1 thì chưa ưu tiên mở rộng phong cảnh và hiệu ứng mới.**
 
-### K2. Bài kiểm tra chiến đấu có vũ khí
+### K2. Bài kiểm tra chiến đấu có vũ khí ✓ (xem [vl-k2.md](vl-k2.md))
 
 Thời lượng 15 giây.
 
 Lão ăn mày đấu gậy với kiếm khách, có rút vũ khí, quét gậy, chặn kiếm, né, phản công và thu thế.
 
 Ưu tiên kiểm tra điểm nắm, quỹ đạo vũ khí và tiếp xúc giữa hai vũ khí.
+
+- [x] Dựng cảnh 15 giây tự động, đạt mọi tiêu chí tự đo (điểm nắm, quỹ đạo, vũ khí chạm vũ khí).
+- [ ] Người dùng xem và duyệt chất lượng chuyển động.
 
 ### K3. Bài kiểm tra phim hoàn chỉnh
 

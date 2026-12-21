@@ -54,6 +54,14 @@ function frAt(seq, parts, tOf) {
   return out;
 }
 const frSmooth = u => u * u * (3 - 2 * u);
+// K2: người đang cầm vũ khí (gậy dài, kiếm) thì chuẩn bị / thu thế không xoay khớp nào quá FR_DEG độ mỗi hình (mũi vũ khí không
+// quét nửa vòng trong 1 hình): thêm hình theo góc lớn nhất giữa 2 dáng liền nhau
+const FR_DEG = 40;
+function frDegN(seq, parts) {
+  let m = 0;
+  for (let i = 1; i < seq.length; i++) for (const p of parts) { const a = seq[i - 1][p.id], b = seq[i][p.id]; if (a && b) m = Math.max(m, Math.abs((b.r || 0) - (a.r || 0))); }
+  return Math.ceil(m * (seq.length - 1) / FR_DEG);
+}
 const frN = (n0, k) => n0 <= 0 ? 0 : Math.max(1, Math.round(n0 * k));
 // g = {poses, isKey} (ppGesture raw), s = chỉ số dáng trúng, start = tư thế trước lượt, re = phản ứng ('hit'…, 'miss' khi biết trước)
 // → {g: {poses, isKey}, s, ph: {pre: [a, b), wind, rel, hit, fol, rec}} (chỉ số trong g.poses mới)
@@ -70,7 +78,7 @@ function frRetime(g, s, rid, o, start, re, bt) {
   const out = [], ph = {}, mark = (k, f) => { const a = out.length; f(); ph[k] = [a, out.length]; };
   // chuẩn bị: dáng đầu → dáng kéo về (giữ đường đi của chiêu gốc)
   const pre = seq0.slice(0, w + 2);
-  mark('pre', () => { const n = frN(w + 1, R.pre); for (let k = 1; k <= n; k++) out.push(frAt(pre, parts, () => k / n)); });
+  mark('pre', () => { const n = Math.max(frN(w + 1, R.pre), bt && bt.wp ? frDegN(pre, parts) : 0); for (let k = 1; k <= n; k++) out.push(frAt(pre, parts, () => k / n)); });
   mark('wind', () => { const n = frN(wEnd - w + 1, R.wind); for (let k = 0; k < n; k++) out.push(frAt([P[w]], parts, () => 0)); });
   // phát lực: gốc trước, ngọn sau, tới dáng trúng cùng lúc
   const rel = P.slice(wEnd, s + 1);
@@ -84,7 +92,7 @@ function frRetime(g, s, rid, o, start, re, bt) {
   mark('fol', () => { for (let k = 1; k <= nf; k++) out.push(frAt([P[s], over], parts, () => Math.sin(Math.PI / 2 * k / nf))); });
   // thu thế: từ chỗ dư lực về dáng cuối của chiêu
   const tail = [over, ...P.slice(s + 1)];
-  mark('rec', () => { const n = bt && bt.nx ? 0 : frN(tail.length - 1, R.rec);   // H1 ↪ nối thẳng: bỏ thu thế, lượt sau bắt đầu từ dư lực
+  mark('rec', () => { const n = bt && bt.nx ? 0 : Math.max(frN(tail.length - 1, R.rec), bt && bt.wp ? frDegN(tail, parts) : 0);   // H1 ↪ nối thẳng: bỏ thu thế, lượt sau bắt đầu từ dư lực
     for (let k = 1; k <= n; k++) out.push(frAt(tail, parts, () => k / n)); });
   // khoá: frame phân pha là keyframe (fcApply đặt mọi frame thành keyframe của 2 layer, isKey chỉ để căn lượt)
   const isKey = out.map((_, i) => i === ph.pre[1] - 1 || i === sNew || i === out.length - 1);

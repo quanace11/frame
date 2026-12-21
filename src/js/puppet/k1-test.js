@@ -64,11 +64,11 @@ async function k1Build(o = {}) {
 }
 // đo tiêu chí trên dự án K1 đang mở (2 nhân vật đầu tiên). slow = số mẫu mỗi hình khi xem chậm (4 = 0,25×)
 function k1Check(o = {}) {
-  const [a, b] = ppRoots().map(p => p.id), fr = S.frames, slow = o.slow || 4, ev = (window.K1_OUT || FC_OUT || {}).events || [];
+  const [a, b] = o.ids || ppRoots().map(p => p.id), OUT = o.out || window.K1_OUT || FC_OUT || {}, fr = S.frames, slow = o.slow || 4, ev = OUT.events || [];
   const ix = id => fr.findIndex(g => g.id === id), contact = new Set();
   for (const e of ev) if (/^(hit|block)$/.test(e.kind)) { const i = ix(e.frameId); for (let k = -3; k <= 3; k++) contact.add(i + k); }
   // pha dư lực (đòn còn ép vào người / tay đỡ sau lúc chạm) cũng là lúc chạm
-  for (const x of ((window.K1_OUT || FC_OUT || {}).phases || [])) if (x.re === 'hit' || x.re === 'block') for (const id of (x.ph && x.ph.fol) || []) contact.add(ix(id));
+  for (const x of (OUT.phases || [])) if (x.re === 'hit' || x.re === 'block') for (const id of (x.ph && x.ph.fol) || []) contact.add(ix(id));
   const tall = rid => { const bx = ppBoxOf(fr[0], rid); return bx ? Math.abs(mApply(bx.M, 0, bx.y1).y - mApply(bx.M, 0, bx.y0).y) : H * 0.5; };
   const hh = { [a]: tall(a), [b]: tall(b) }, cx = (f, rid) => fcX(f, rid);
   const r = { frames: fr.length, secs: +(fr.reduce((s, f) => s + f.dur, 0) / 1000).toFixed(2), gap: 0, slowGap: 0, knee: 0, kneeAt: [], slip: 0, slipAt: [], pierce: 0, pierceAt: [], jump: 0, jumpAt: [], slowJump: 0, out: 0, turn: 0 };
@@ -121,10 +121,10 @@ function k1Check(o = {}) {
     }
     prev = roots; prevFeet = feet;
   }
-  const ph = (window.K1_OUT || FC_OUT || {}).phases || [];
+  const ph = OUT.phases || [];
   r.reads = ph.map(x => x.read ? x.read.swing : 0); r.who = ph.map(x => (x.actorId === a ? 'A' : 'B') + '→' + (x.targetId === a ? 'A' : 'B'));
   r.hits = ev.filter(e => /^(hit|block)$/.test(e.kind)).map(e => +(e.strength || 0).toFixed(2)); r.miss = ev.filter(e => e.kind === 'miss').length;
-  r.reacts = ((window.K1_OUT || FC_OUT || {}).reacts || []).map(x => x.zone + '/' + x.out);
+  r.reacts = (OUT.reacts || []).map(x => x.zone + '/' + x.out);
   r.clean = { cam: fr.every(f => !f.cam), fx: fr.every(f => !f.shake && !f.flash && !f.ghost && !f.sl && !f.flt && !f.gl && !f.fire), sound: !((S.audio && S.audio.sfx) || []).length && !(S.audio && (S.audio.music || S.audio.voice)), scene: fr.filter(f => f.scene).length <= 1, bg: fr.every(f => { const g = bgOf(f); return !g || (!g.png && !g.canvas) || g.blank !== false; }) };
   for (const k of ['gap', 'slowGap', 'slip', 'jump', 'slowJump']) r[k] = +r[k].toFixed(3);
   // tiêu chí (true = đạt) — K1 trong docs/giai-doan-2-vo-thuat.md
