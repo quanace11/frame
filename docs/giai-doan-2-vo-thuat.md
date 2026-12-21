@@ -205,7 +205,7 @@ Khi nhân vật gập tay, đá cao hoặc xoay người, các mảnh vẫn nố
 - [ ] Không làm nhòe toàn bộ hình nhân vật.
 - [ ] Nếu thiếu hình bổ sung, phải cho biết chính xác mảnh nào cần vẽ thêm.
 
-### F5. Trọng tâm và cân bằng cơ thể
+### F5. Trọng tâm và cân bằng cơ thể ✓ (PR #328, xem [vl-f1.md](vl-f1.md#f5--trọng-tâm-và-cân-bằng))
 
 **Mong muốn**
 

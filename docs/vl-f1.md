@@ -57,3 +57,16 @@ Mở bằng nút 🧪 Thử dáng khó trên thanh 🔧 Sửa khớp, nút 🧪 
 - Sửa bằng công cụ có sẵn: ◯ Bo tròn khớp (miếng tròn cùng màu áo dưới mảnh sau + đầu tròn cho mảnh trước; "Bo tròn mọi khớp hở" = 1 bước hoàn tác), ✎ Vẽ ở dáng này / 🧽 Tẩy ở dáng này (✎ Vẽ lại mảnh với tay chân gập thử như dáng khó qua `ppPrev`, không đổi tư thế frame). Áo màu tối giờ cũng bo tròn được (`ppJECols` dùng màu tối khi không có màu sáng).
 - Không làm nhoè cả nhân vật: chỉ sửa đúng mảnh ở chỗ khớp.
 - Test `tests/test_vl_f4.py` (cổng 9837): võ sĩ mẫu không hở; nhân vật tay chân hình chữ nhật báo đúng khuỷu / gối / hông và đúng mảnh, cẳng tay còn giấy trắng báo viền trắng; kiểm tra không đổi dữ liệu; 📐 khoá gối thì không báo gối đó; ◯ Bo tròn mọi khớp hở = hết hở, 1 bước hoàn tác / làm lại; ✎ và 🧽 mở đúng mảnh với dáng gập thử.
+
+## F5 · ⚖ Trọng tâm và cân bằng
+
+Mở bằng nút ⚖ Cân bằng (bảng Ghép → tab Tạo frame), Menu → Nhân vật → Trọng tâm và cân bằng, hoặc 🔎 "cân bằng". Áp cho nhân vật đang chọn, ở các frame ☑ hoặc cả phim. Code: `src/js/puppet/balance.js`.
+
+- **Trọng tâm** = giữa mọi điểm hình của các mảnh đang hiện (mảnh to nặng hơn).
+- 🦵 **Đứng 1 chân** (đá, co chân): hông dời để trọng tâm về trên chân trụ, chân trụ đứng đúng chỗ (IK 2 xương; chân thẳng thì hông hạ vừa đủ cho chân với tới). Đá chân phải thì chân trái giữ, và ngược lại.
+- 🛬 **Tiếp đất**: frame đầu tiên chạm đất sau khi ở trên không + 2 frame sau hạ hông dần (1 → 0,55 → 0,2), hai bàn chân giữ chỗ nên gối gập, không đứng thẳng đơ.
+- 🏃 **Chạy rồi dừng**: frame thân dừng lại + frame sau nghiêng người theo hướng đang chạy (8° → 3° ở mức Vừa), bàn chân giữ chỗ.
+- 🦶 **Mất cân bằng**: đứng 1 chân mà trọng tâm lệch quá 22% chiều cao thì frame sau đặt chân kia xuống đất, dưới trọng tâm (bước đỡ).
+- **Mức cường điệu**: Tắt / Nhẹ / Vừa / Mạnh nhân mọi lượng. Tắt = trả đúng dáng cũ. Mỗi frame đã sửa giữ giá trị cũ ở `f.pp[gốc].bn` (dữ liệu tư thế nên hoàn tác, lưu, ZIP tự mang), chạy lại thì trả về trước rồi mới tính, nên không cộng dồn. Cả lần chạy = 1 bước hoàn tác; frame đã sửa thành keyframe của layer. Lựa chọn nhớ ở localStorage `fs-bal`.
+- Đã có từ trước, không làm lại: 🥋 Đánh nhau giữ chân trụ (`fcPlant`), 🥁 Nhịp chiến đấu xoay vai + hông khi đấm, né (`FC_RE`), 🕊 nhún trước khi nhảy, trúng đòn bật theo hướng lực.
+- Test `tests/test_vl_f5.py` (cổng 9838), dự án 1280×720: chân trụ lệch 0,00 px (yêu cầu ≤ 2 px) khi đá, tiếp đất, dừng lại; trọng tâm 29 → 8 px so với chân trụ; bước đỡ đặt chân xuống đúng mặt đất; chạy lại không đổi; Tắt = dáng cũ; Mạnh > Nhẹ; hoàn tác.
