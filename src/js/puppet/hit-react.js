@@ -4,13 +4,13 @@
      người, thân trước đầu sau), vai (xoay thân, tay bên trúng văng), chân (khuỵu), lưng (chúi về trước). Tự chọn = đoán từ mảnh
      trúng + chỗ chạm trên mảnh + hướng đòn (đánh từ sau lưng = lưng);
    - lực (HR_LV): nhẹ / vừa / mạnh / cực mạnh / hài (bẹp người, giữ lâu): biên độ, độ dài giữ, độ dài hồi;
-   - kết quả (HR_OUT): đứng lại / lùi trượt (2 bàn chân trượt trên sàn theo lực) / bay ra (rời đất theo đường cong rồi đáp).
+   - kết quả (HR_OUT): đứng lại / lùi lại (bước lùi từng chân, chân trụ không trượt) / bay ra (rời đất theo đường cong rồi đáp).
    Mọi phản ứng chạy theo hướng lực s = từ người đánh sang người trúng và kết thúc ở dáng thủ ban đầu (tư thế hồi phục), chỗ đứng
    mới = chỗ bị đẩy tới. Dáng gốc của mỗi frame = dáng người trúng ngay trước lúc chạm (không phản ứng trước lúc chạm). Bàn chân
-   khoá lại theo chỗ trượt (hrPlant: IK như fcPlant, hông hạ khi chân không với tới); lúc bay thì để nguyên.
+   bước theo (hrFeetAt) rồi khoá lại (hrPlant: IK như fcPlant, hông hạ khi chân không với tới); lúc bay thì để nguyên.
    fcApply gọi (o.hr, chỉ với Trúng đòn): hrLen trước khi dựng đoạn (đủ frame cho phản ứng), hrApply sau khi có điểm chạm. */
 const HR_LV = { light: ['🪶 Nhẹ', 0.5, 0, 3], mid: ['✊ Vừa', 1, 0, 4], heavy: ['💥 Mạnh', 1.6, 1, 5], extreme: ['🌋 Cực mạnh', 2.2, 2, 6], comic: ['🤪 Hài', 2.6, 3, 6] };   // [tên, biên độ, hình giữ, hình hồi]
-const HR_OUT = { auto: ['Tự chọn'], stay: ['🧍 Đứng lại'], back: ['↩ Lùi trượt'], fly: ['🕊 Bay ra'] };
+const HR_OUT = { auto: ['Tự chọn'], stay: ['🧍 Đứng lại'], back: ['↩ Lùi lại'], fly: ['🕊 Bay ra'] };
 // góc (độ, ở biên độ 1, dương = đầu mảnh đi theo hướng lực), up = hông lên (−) / xuống (+) theo chiều cao, push = bị đẩy theo
 // chiều cao, lead = mảnh tới đỉnh trước ('h' đầu trước, 't' thân trước), arm = tay nào văng ('hit' = tay bên trúng, 'both')
 const HR_ZONES = {
@@ -54,6 +54,15 @@ function hrPlant(f, rid, T, face) {
     for (let k = 0; k < 2; k++) for (const q of legs) fcIK(f, q.lo, pre[q.sd], face);
   });
 }
+// bị đẩy thì BƯỚC lùi, không trượt: chân sau (phía hướng lực) nhấc lên đi trước, chân trước theo sau; mỗi lúc chỉ 1 bàn chân
+// rời sàn, chân kia đứng yên (chân trụ không trượt). Đẩy ≤ 2 px thì đứng nguyên chỗ (hông tự bù). Bay ra: đáp cả 2 chân ở chỗ mới.
+function hrFeetAt(feet0, j, s, push, end, rec, hh, fly) {
+  const ks = Object.keys(feet0); if (Math.abs(push) <= 2 || !ks.length) return feet0;
+  if (fly) return Object.fromEntries(ks.map(sd => [sd, { x: feet0[sd].x + push, y: feet0[sd].y }]));
+  const rear = ks.reduce((a, b) => (feet0[b].x * s > feet0[a].x * s ? b : a)), m1 = Math.max(2, Math.ceil((end + rec) / 3)), m2 = Math.max(2, Math.ceil((end + rec) / 3));
+  const lift = Math.min(0.06 * hh, Math.abs(push) * 0.5), at = (sd, u) => ({ x: feet0[sd].x + push * hrSm(u), y: feet0[sd].y - lift * Math.sin(Math.PI * clamp(u, 0, 1)) });
+  return Object.fromEntries(ks.map(sd => [sd, sd === rear ? at(sd, j / m1) : at(sd, (j - m1) / m2)]));
+}
 // dựng phản ứng: block = frame của lượt, hit = chỉ số frame chạm trong block, def / att = gốc 2 người, P = điểm chạm (fcPoints,
 // có zone), bt = lượt, mir. Ghi tư thế người trúng từ frame chạm tới hết đoạn. Trả mô tả phản ứng (cho FC_OUT.reacts / D).
 function hrApply(block, hit, def, att, P, bt, mir) {
@@ -68,7 +77,7 @@ function hrApply(block, hit, def, att, P, bt, mir) {
   const Z = HR_ZONES[zk], lv = hrLvOf(bt), LV = HR_LV[lv], amp = LV[1], hold = LV[2], rec = LV[3], out = hrOutOf(bt, lv), comic = lv === 'comic';
   const pk = { h: Z.lead === 'h' ? 1 : 2, t: Z.lead === 'h' ? 2 : 1 }, air = out === 'fly' ? 2 : 0, end = Math.max(pk.h, pk.t) + hold + air;
   const env = (j, p) => (j <= p ? hrSm(j / p) : j <= p + hold + air ? 1 : 1 - hrSm((j - p - hold - air) / rec));
-  // bị đẩy: lùi trượt / bay ra đi xa hơn; quãng đẩy xong ở hết pha giữ, rồi đứng ở chỗ mới
+  // bị đẩy: lùi lại / bay ra đi xa hơn; quãng đẩy xong ở hết pha giữ, rồi đứng ở chỗ mới
   const push = s * hh * amp * (Z.push + (out === 'back' ? 0.1 : out === 'fly' ? 0.28 : 0)), pushAt = j => push * hrSm(j / Math.max(1, end));
   const hitSide = P && P.zone && /[LR]$/.test(P.zone.role || '') ? P.zone.role.slice(-1) : null;
   const tor = fcRole(def, 'torso') || root, head = fcRole(def, 'head'), feet0 = fcFeet(f0, def);
@@ -87,9 +96,8 @@ function hrApply(block, hit, def, att, P, bt, mir) {
     if (st && upv < 0) { fcShift(f, def, pushAt(j), 0); const v = stgXZH(f, def), k = stgInv(st, v.ft.x, v.ft.y).s || 1; q(def).gh = -upv / k; }
     else fcShift(f, def, pushAt(j), upv);
     if (comic) { const r = q(def), k = j <= 1 ? hrSm(j) : Math.max(0, 1 - (j - 1) / (hold + 2)), w = j <= hold + 1 ? 1 : -0.4; r.sx = (r.sx ?? 1) * (1 + 0.16 * k * w); r.sy = (r.sy ?? 1) * (1 - 0.2 * k * w); }
-    // bàn chân: trượt theo quãng đẩy; bị hất lên / đang bay (hông nhấc cao) thì để chân rời đất
-    if (upv > -0.02 * hh) hrPlant(   // hất lên (dưới cằm) / bay: bàn chân rời đất theo người
-      f, def, Object.fromEntries(Object.entries(feet0).map(([sd, v]) => [sd, { x: v.x + pushAt(j), y: v.y }])), face);
+    // bàn chân: bước theo quãng đẩy; bị hất lên / đang bay (hông nhấc cao) thì để chân rời đất
+    if (upv > -0.02 * hh) hrPlant(f, def, hrFeetAt(feet0, j, s, push, end, rec, hh, out === 'fly'), face);   // hất lên / đang bay: bàn chân rời đất theo người
     ppLayerSetKey(f, def, true); f.ver = (f.ver || 0) + 1;
     info.frames.push(f.id);
   }

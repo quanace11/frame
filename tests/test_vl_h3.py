@@ -43,7 +43,11 @@ MEASURE = r"""(n) => {
   r.recoverRoot = Math.abs(d((fr[last].pp[b] || {}).r || 0, (fr[base].pp[b] || {}).r || 0));
   // khớp không hở
   let gap = 0; for (let i = base; i <= last; i++) { const M = ppMats(ppPoseFor0(fr[i])); for (const p of lyrParts(b)) if (p.parent && M[p.id] && M[p.parent]) { const u = mApply(M[p.id], p.px, p.py), v = mApply(M[p.parent], p.px, p.py); gap = Math.max(gap, Math.hypot(u.x - v.x, u.y - v.y)); } }
-  r.gap = +gap.toFixed(3); r.undo = (histFlush(), undoStack.length - window._u0);
+  r.gap = +gap.toFixed(3);
+  // chân trụ không trượt: bàn chân chạm sàn ở 2 frame liền nhau thì không dời ngang
+  r.slip = 0; const F0 = feet(base);
+  for (let i = base + 1; i <= last; i++) { const A = feet(i - 1), B = feet(i); for (const sd in B) if (A[sd] && Math.abs(A[sd].y - F0[sd].y) < 1 && Math.abs(B[sd].y - F0[sd].y) < 1) r.slip = Math.max(r.slip, Math.abs(B[sd].x - A[sd].x)); }
+  r.slip = +r.slip.toFixed(2); r.undo = (histFlush(), undoStack.length - window._u0);
   return r;
 }"""
 def ok(c, m):
@@ -86,7 +90,8 @@ async def main():
         ok(abs(pk(Hv, 't')['t']) > 1.5 * abs(pk(L, 't')['t']) and abs(Hv['frames'][-1]['hx']) > abs(L['frames'][-1]['hx']) and Hv['rx']['nf'] > L['rx']['nf'], f'mạnh > nhẹ: góc {pk(L, "t")["t"]} → {pk(Hv, "t")["t"]}, bị đẩy {L["frames"][-1]["hx"]} → {Hv["frames"][-1]["hx"]}')
         # lùi trượt / bay ra
         St, Bk, Fl = await run({'hz': 'chest', 'lv': 'heavy', 'out': 'stay'}), await run({'hz': 'chest', 'lv': 'heavy', 'out': 'back'}), await run({'hz': 'chest', 'lv': 'heavy', 'out': 'fly'})
-        ok(Bk['frames'][-1]['hx'] * s > St['frames'][-1]['hx'] * s + 0.05 * Bk['hh'] and max(q['fy'] for q in Bk['frames']) < 3, f'lùi trượt: lùi xa hơn ({St["frames"][-1]["hx"]} → {Bk["frames"][-1]["hx"]}), chân vẫn trên sàn')
+        ok(Bk['frames'][-1]['hx'] * s > St['frames'][-1]['hx'] * s + 0.05 * Bk['hh'] and Bk['frames'][-1]['fy'] < 3, f'lùi lại: lùi xa hơn ({St["frames"][-1]["hx"]} → {Bk["frames"][-1]["hx"]}), đứng lại trên sàn')
+        ok(Bk['slip'] < 1.5, f'lùi lại: bước từng chân, chân đang chạm sàn không trượt ({Bk["slip"]} px)')
         ok(min(q['hy'] for q in Fl['frames']) < -0.08 * Fl['hh'] and Fl['frames'][-1]['hx'] * s > Bk['frames'][-1]['hx'] * s and Fl['frames'][-1]['fy'] < 3, f'bay ra: rời đất (hông {min(q["hy"] for q in Fl["frames"])}), bay xa hơn, đáp xuống sàn')
         ok(Fl['gap'] < 0.5 and Fl['recover'] < 2, 'bay ra: khớp không hở, về thế thủ')
         # hài: bẹp người
@@ -98,7 +103,7 @@ async def main():
             r = await run({'atk': 'kick' if tg == 'legs' else 'punch', 'tg': tg})
             ok(r['rx']['zone'] in want, f'tự chọn: nhắm {tg} → {r["rx"]["zone"]}')
         # mặc định theo lực của đòn (H1)
-        r = await run({'tg': 'torso', 'f': 'heavy'}); ok(r['rx']['lv'] == 'heavy' and r['rx']['out'] == 'back', f'đòn 💥 Mạnh: phản ứng mạnh, lùi trượt ({r["rx"]})')
+        r = await run({'tg': 'torso', 'f': 'heavy'}); ok(r['rx']['lv'] == 'heavy' and r['rx']['out'] == 'back', f'đòn 💥 Mạnh: phản ứng mạnh, lùi lại ({r["rx"]})')
         # tắt 💢 = dáng giật mình cũ
         r = await run({'tg': 'torso'}, hr=False); ok(r['rx'] is None, 'tắt 💢: không dựng phản ứng mới')
         # hộp thoại
