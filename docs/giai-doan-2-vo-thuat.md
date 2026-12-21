@@ -265,7 +265,7 @@ Người dựng có thể tạo một tư thế đẹp, lưu lại và dùng là
 - [ ] Có ảnh xem trước từng tư thế.
 - [ ] Không bắt buộc người dùng chỉnh lại toàn bộ xương.
 
-### G2. Nội suy chuyển động thông minh
+### G2. Nội suy chuyển động thông minh ✓ (PR #348, xem [vl-g.md](vl-g.md#g2--nội-suy-thông-minh))
 
 Mức ưu tiên: **Cực kỳ cao.**
 
@@ -285,12 +285,12 @@ Ví dụ từ đứng bình thường sang tung quyền, nhân vật cần thu t
 - Cho phép giữ tư thế trong một khoảng thời gian.
 
 **Điều kiện hoàn thành**
-- [ ] Không có hiện tượng tay quay một vòng bất thường.
-- [ ] Không chuyển động đều đều như robot.
-- [ ] Không giật khi đi qua keyframe.
-- [ ] Đầu, vai, thân và tay có thể chuyển động lệch nhịp.
-- [ ] Tua chậm 0,25× vẫn giữ khớp hợp lý.
-- [ ] Có thể can thiệp vào đường đi của bàn tay và bàn chân.
+- [x] Không có hiện tượng tay quay một vòng bất thường.
+- [x] Không chuyển động đều đều như robot.
+- [x] Không giật khi đi qua keyframe.
+- [x] Đầu, vai, thân và tay có thể chuyển động lệch nhịp.
+- [x] Tua chậm 0,25× vẫn giữ khớp hợp lý.
+- [x] Có thể can thiệp vào đường đi của bàn tay và bàn chân.
 
 ### G3. Quỹ đạo chuyển động ✓ (PR #330, xem [vl-g.md](vl-g.md#g3--quỹ-đạo-chuyển-động))
 
