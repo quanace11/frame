@@ -159,7 +159,7 @@ Mỗi khớp có giới hạn riêng.
 - [ ] Cho phép người dựng chỉnh giới hạn riêng.
 - [ ] Có chế độ bỏ giới hạn có chủ đích cho động tác hài.
 
-### F3. IK toàn thân — Tự động điều chỉnh tư thế
+### F3. IK toàn thân — Tự động điều chỉnh tư thế ✓ (PR #326, xem [vl-f1.md](vl-f1.md#f3--cả-thân-với-theo-khi-kéo-tay-quá-tầm))
 
 Mức ưu tiên: **Cực kỳ cao.**
 

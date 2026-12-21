@@ -944,7 +944,7 @@ function ppMove(p) {
   if (a.kind === 'swring') { swMove(a, p); return; }
   if (a.pins === undefined) a.pins = jlPinGrab(a, f);   // 📌 hands / feet that stay put (joint-limits.js)
   if (a.kind === 'ppbox') { ppBoxMove(p, f); return; }
-  if (a.kind === 'ppik') { ppIKDrag(a.part, p, f); }
+  if (a.kind === 'ppik') { wbReach(a, a.part, p, f); ppIKDrag(a.part, p, f); }   // 🧍 quá tầm: thân nghiêng, hông dịch (body-reach.js)
   else if (a.kind === 'ppd3') ldDrag(a.part, p, f);
   else if (a.kind === 'pprot') { const q = ppQ(f, a.part.id), ang = Math.atan2(p.y - a.wp.y, p.x - a.wp.x); let dr = (ang - a.a0) / DEG; q.r = a.r0 + dr; jlClampQ(a.part, q, a); }
   else if (a.kind === 'ppmove') {

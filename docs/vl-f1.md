@@ -35,3 +35,12 @@ Mở bằng Menu → Nhân vật → 🩺 Kiểm tra bộ xương, nút 🩺 Ki�
 - 📐 Đặt cả người: tay / chân thẳng chưa đoán được phía gập thì theo hướng mặt (`gaitFacing`): gối = bàn chân ra sau, khuỷu = bàn tay ra trước.
 - Còn thiếu: cổ tay / cổ chân (bàn tay đang vẽ chung với cẳng tay, chưa có vai trò riêng); nhân vật nhìn thẳng thì vẫn cần kéo cung 📐 để chọn phía gập.
 - Test `tests/test_vl_f2.py` (cổng 9835).
+
+## F3 · 🧍 Cả thân với theo khi kéo tay quá tầm
+
+- Bảng Ghép → hàng Kéo để → 🧍 Cả thân với (mặc định bật, nhớ ở localStorage `fs-wbik`). Code: `src/js/puppet/body-reach.js`, gọi từ `ppMove` trước `ppIKDrag`.
+- Kéo cẳng tay (IK) xa hơn tầm tay: thân nghiêng về phía đó (tối đa ±35°, theo 📐 giới hạn của Thân), còn thiếu thì hông dịch ngang (tối đa 18% chiều cao), cuối cùng mới báo "Ngoài tầm".
+- Chân treo dưới mảnh nghiêng được xoay ngược lại nên bàn chân không bay theo; chân có 📌 thì hông hạ xuống cho bàn chân vẫn chạm đúng chỗ.
+- Kéo tay về gần: thân trở lại dáng lúc bắt đầu kéo. Cả lần kéo = 1 bước hoàn tác. Xương không bao giờ dài ra.
+- Tắt 🧍 Cả thân với = như cũ (chỉ tay với).
+- Test `tests/test_vl_f3.py` (cổng 9836): kéo chuột thật; nghiêng thân 0 px hụt, xương giữ độ dài, 1 bước hoàn tác, về gần thì thẳng lại, quá xa báo Ngoài tầm, 📌 chân đứng yên khi hông dịch, tắt công tắc, đường kéo qua vai không lật phía, nhân vật to 1,6× vẫn đúng.
