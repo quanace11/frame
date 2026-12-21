@@ -12,7 +12,7 @@ const ppJEAmp = p => !p.parent || p.role === 'mouth' || p.role === 'eyes' ? 0 : 
 // rest pose for every piece but the roots (they keep their pose on this frame, so the character stays where it is)
 function ppJEPose(P) {
   const out = {}, a = ppJE && ppJE.wig && !action ? Math.sin(ppJE.ph) : 0;
-  for (const p of S.pp.parts) { const q = (P && P[p.id]) || {}; out[p.id] = !p.parent ? q : { r: jlClampR(p, ppJEAmp(p) * a), ...(q.h ? { h: 1 } : {}) }; }
+  for (const p of S.pp.parts) { const q = (P && P[p.id]) || {}; out[p.id] = !p.parent ? q : { r: jlClampR(p, (ppJE && ppJE.only && ppJE.only !== p.id ? 0 : ppJEAmp(p)) * a), ...(q.h ? { h: 1 } : {}) }; }
   return out;
 }
 function ppJETick() { if (!ppJE || !ppJE.wig) return; ppJE.ph = (performance.now() - ppJE.t0) / 1000 * 3; if (ppJEOn()) requestRender(); requestAnimationFrame(ppJETick); }
@@ -166,7 +166,7 @@ function ppJEDraw(c, f, px) {
 }
 $('#ppJointBtn').addEventListener('click', ppJEGo);
 $('#ppJointBtn2').addEventListener('click', ppJEGo);
-$('#ppJEWig').addEventListener('click', () => { if (!ppJE) return; ppJE.wig = !ppJE.wig; ppJE.t0 = performance.now(); ppJE.ph = 0; ppJESync(); requestRender(); if (ppJE.wig) requestAnimationFrame(ppJETick); });
+$('#ppJEWig').addEventListener('click', () => { if (!ppJE) return; ppJE.wig = !ppJE.wig; ppJE.only = null; ppJE.t0 = performance.now(); ppJE.ph = 0; ppJESync(); requestRender(); if (ppJE.wig) requestAnimationFrame(ppJETick); });
 $('#ppJERound').addEventListener('click', ppJERoundSel);
 $('#ppJERoundAll').addEventListener('click', ppJERoundAll);
 $('#ppJEPaint').addEventListener('click', () => { if (ppPaint && ppPaint !== 'erase') { ppPaint = null; ppSyncBar(); requestRender(); return; } ppPaintGo('brush'); });
