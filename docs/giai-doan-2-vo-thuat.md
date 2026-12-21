@@ -363,7 +363,7 @@ Nhân vật sống động hơn ngay cả lúc đứng yên.
 
 Đây là nhóm quyết định chất lượng phim võ lâm.
 
-### H1. Cấu trúc hoàn chỉnh cho một đòn đánh
+### H1. Cấu trúc hoàn chỉnh cho một đòn đánh ✓ (PR #333, xem [vl-h.md](vl-h.md#h1--cấu-trúc-hoàn-chỉnh-của-một-đòn))
 
 Mỗi chiêu thức cần có các giai đoạn riêng.
 
@@ -389,11 +389,11 @@ Ví dụ một cú đấm ở 24 fps, đây là nhịp mẫu có thể chỉnh s
 | 17–22 | Thu tay |
 
 **Điều kiện hoàn thành**
-- [ ] Chỉnh riêng được từng giai đoạn.
-- [ ] Đòn mạnh và đòn nhẹ có nhịp khác nhau.
-- [ ] Thay tốc độ không làm sai điểm tiếp xúc.
-- [ ] Có thể chuyển thẳng từ dư lực sang chiêu tiếp theo.
-- [ ] Tắt hết hiệu ứng vẫn nhìn rõ nhân vật đang thực hiện chiêu gì.
+- [x] Chỉnh riêng được từng giai đoạn.
+- [x] Đòn mạnh và đòn nhẹ có nhịp khác nhau.
+- [x] Thay tốc độ không làm sai điểm tiếp xúc.
+- [x] Có thể chuyển thẳng từ dư lực sang chiêu tiếp theo.
+- [x] Tắt hết hiệu ứng vẫn nhìn rõ nhân vật đang thực hiện chiêu gì.
 
 ### H2. Hệ thống tương tác giữa hai nhân vật
 
