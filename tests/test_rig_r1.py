@@ -45,6 +45,11 @@ async def main():
         ok(not setup.get('error'), 'create three independent view roots')
         ok(len(set(setup['ids'])) == 4, 'each direction has its own stable root ID')
         ok(all(n > 0 for n in setup['parts']), 'each independent view has its own part tree')
+        await page.click('#vwSetBtn')
+        await page.wait_for_selector('.ov:last-child #vwManagerRows')
+        manager = await page.evaluate("""(()=>({angles:document.querySelectorAll('.ov:last-child [data-vk]').length,thumbs:document.querySelectorAll('.ov:last-child [data-vw-thumb]').length,name:document.querySelector('.ov:last-child #vwGroupName')?.value}))()""")
+        ok(manager['angles'] == 8 and manager['thumbs'] == 8 and manager['name'] == 'R1 QA character', 'manager shows eight angle slots, per-view thumbnails and group name')
+        await page.locator('.ov:last-child button').filter(has_text='Huỷ').click()
         api = await page.evaluate("""(()=>{
           const api=window.FrameStudioViews;
           if(!api) return {error:'missing FrameStudioViews'};
@@ -62,6 +67,8 @@ async def main():
         ok(linked.get('ok') and 90 in await page.evaluate("FrameStudioViews.get(%s).availableAngles" % repr(setup['group'])), 'API links an independent root into an empty azimuth')
         unlinked = await page.evaluate("""FrameStudioViews.unlink(%s,90)""" % repr(setup['group']))
         ok(unlinked.get('ok') and 90 in await page.evaluate("FrameStudioViews.get(%s).missingAngles" % repr(setup['group'])), 'API unlinks an angle without deleting its source character')
+        detached = await page.evaluate("""(()=>{const r=ppPart(%s);return !!r&&!r.vw&&!ppOffAt(S.frames[1],r.id);})()""" % repr(setup['spare']))
+        ok(detached, 'detached view remains in the project and becomes visible')
         preview = await page.evaluate("""(()=>FrameStudioViews.preview(%s,45,%s,'frame'))()""" % (repr(setup['group']), repr(setup['frameId'])))
         ok(preview.get('ok') and preview.get('affectedFrames') == 1, 'preview is non-mutating and targets one timeline frame')
         switched = await page.evaluate("""FrameStudioViews.switchAt(%s,45,%s,'frame')""" % (repr(setup['group']), repr(setup['frameId'])))
