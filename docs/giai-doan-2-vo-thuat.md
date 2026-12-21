@@ -451,7 +451,7 @@ Có các cấp độ lực:
 - [x] Chuyển tiếp được sang tư thế hồi phục.
 - [x] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
 
-### H4. Biên đạo cận chiến
+### H4. Biên đạo cận chiến ✓ (PR #338, xem [vl-h4.md](vl-h4.md))
 
 Cần hỗ trợ những tương tác phức tạp hơn đấm và đá.
 - Nắm cổ tay.
@@ -466,12 +466,12 @@ Cần hỗ trợ những tương tác phức tạp hơn đấm và đá.
 - Hai vũ khí va chạm và giằng co.
 
 **Điều kiện hoàn thành**
-- [ ] Có thể khóa hai điểm tiếp xúc thuộc hai nhân vật khác nhau.
-- [ ] Khi người này di chuyển, người kia có thể bị kéo theo.
-- [ ] Tay đang nắm không tự rời mục tiêu.
-- [ ] Sai lệch điểm nắm tối đa 3 px ở 720p.
-- [ ] Có thể đặt thời điểm buông tay.
-- [ ] Sau khi buông, hai nhân vật chuyển động độc lập bình thường.
+- [x] Có thể khóa hai điểm tiếp xúc thuộc hai nhân vật khác nhau.
+- [x] Khi người này di chuyển, người kia có thể bị kéo theo.
+- [x] Tay đang nắm không tự rời mục tiêu.
+- [x] Sai lệch điểm nắm tối đa 3 px ở 720p.
+- [x] Có thể đặt thời điểm buông tay.
+- [x] Sau khi buông, hai nhân vật chuyển động độc lập bình thường.
 
 ### H5. Khinh công và chiến đấu trên không
 

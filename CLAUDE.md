@@ -154,6 +154,7 @@ git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, 
   - Mắt, miệng, biểu cảm, tay, hiệu ứng.
   - Hiệu ứng động (`ANIM_CATS`: 💫 Choáng, 🥊 Đánh nhau, 💥 Chữ âm thanh): mỗi hình là vòng lặp nhiều frame, hàm vẽ nhận `o.t`, số frame + âm thanh ở `items[k][2]` = `{n, sfx}`. `assetToFrameAnim` đặt frame 0, bấm ✓ thì `assetStampAnim` vẽ tiếp lên các frame sau (thiếu thì thêm frame), gắn SFX và ghi undo.
   - Gắn vào mảnh thì tạo mảnh con có `alts` (hình thay thế theo frame). Bộ nhép miệng = 3 hình, dùng với `fxLipSync`.
+- `grapple` (🤝 Nắm / túm / kéo, Frame VL H4: Menu → Nhân vật `grab` / 🔎 → `grDialog` (A + tay, ☑ bằng vũ khí đang cầm `grWeaponOf`, B + chỗ `GR_SPOTS` cổ tay/cánh tay/cổ áo/thân/đầu/vũ khí, kiểu `GR_KINDS`, Buông sau N frame; nhớ localStorage `fs-grab`); `grApply(o)` = 1 `ppSnapStep`: điểm trên B đo trong toạ độ mảnh ở frame đầu (`grSpot`), frame trước đoạn + mọi frame trong đoạn = keyframe của cả 2 layer; ✊ `hold` = IK tay A (`fcIK`) tới điểm, xa quá tầm thì `fcShift` B phần còn thiếu; 🫳 `drag` = `fcShift` B cho điểm trùng tay A, sau frame buông mọi keyframe sau của B dời cùng đoạn bị kéo (không giật); `GR_OUT = {err, errs, from, to, dragged}` (≤ `GR_TOL` 3 px); `docs/vl-h4.md`, `tests/test_vl_h4.py`)
 - **Cử chỉ** (`GESTURES`, `ppGesture`)
   - Keyframe theo vai trò và góc tuyệt đối của tay (`ppApplyAbs`), nên áp được cho mọi nhân vật đã gán vai trò.
   - Trong `BUILTIN_POSES`/`GESTURES`, góc tính theo độ trên màn hình: 0 = sang phải, 90 = xuống dưới.
