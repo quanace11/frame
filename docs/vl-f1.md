@@ -24,3 +24,14 @@ Mở bằng Menu → Nhân vật → 🩺 Kiểm tra bộ xương, nút 🩺 Ki�
 **Tự báo khi thêm nhân vật** (mọi đường đi qua `ppPushChar`): 0,7 giây sau, có vấn đề thì chỉ hiện toast, không mở hộp chặn màn hình.
 
 **Test** `tests/test_vl_f1.py` (cổng 9834): võ sĩ mẫu không có lỗi; nhân vật hỏng có chủ đích báo đúng 3 loại và đúng mảnh; kiểm tra / mở hộp không đổi dữ liệu; toast khi thêm nhân vật hỏng; 👁, 🔄 (chỉ 1 khớp lắc), Huỷ không đổi, ✓ Sửa = 1 bước hoàn tác / làm lại, Bỏ qua; dời điểm xoay cả người không đổi hình ở các frame có xoay / co / lật; ZIP mở lại giữ khớp, vai trò, mục Bỏ qua.
+
+## F2 · 📐 Giới hạn khớp cho mọi chuyển động
+
+- `ppMats` vẽ góc đã kẹp (`jlLive`) cho mọi dáng, cả dáng do cử chỉ, mẫu, 🥋 Đánh nhau, AI hay JSON ghi thẳng vào. Số đã ghi **không bị ghi đè**, bỏ giới hạn là hình trở lại đúng như cũ.
+- Frame tự chuyển giữa 2 keyframe (`ppLerpPose`) và 🌊 phát mượt (`ppPoseAt`) đi qua phía cho phép (`jlFold`), không quay đường ngắn qua gối gập ngược.
+- Giới hạn tính theo góc của chính mảnh, nên lật nhân vật thì gối vẫn gập đúng phía cơ thể.
+- Kéo tay / chân quá tầm (IK) thì báo "Ngoài tầm: thiếu N px", xương không bao giờ dài ra.
+- 🤪 Bỏ giới hạn ở frame này (Thuộc tính → Layer → 📐 Giới hạn khớp; frame ☑ thì cả các frame đó): `f.pp[gốc].jx = 1`, giữ tới keyframe sau như 📌, 1 bước hoàn tác, đi theo ZIP.
+- 📐 Đặt cả người: tay / chân thẳng chưa đoán được phía gập thì theo hướng mặt (`gaitFacing`): gối = bàn chân ra sau, khuỷu = bàn tay ra trước.
+- Còn thiếu: cổ tay / cổ chân (bàn tay đang vẽ chung với cẳng tay, chưa có vai trò riêng); nhân vật nhìn thẳng thì vẫn cần kéo cung 📐 để chọn phía gập.
+- Test `tests/test_vl_f2.py` (cổng 9835).

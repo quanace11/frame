@@ -14,16 +14,17 @@ function ppMats(pose) {
   const get = (p, guard = 0) => {
     if (M[p.id]) return M[p.id];
     const q = (pose && pose[p.id]) || {}, [qsx, qsy] = ppPgS(p, q);   // 🛡 protected pieces never stretch past their limit
+    const qr = p.al ? jlLive(p, q, pose0 || pose) : (q.r || 0);   // 📐 F2: limits hold for every pose (gestures, fights, AI), 🤪 jx = off on this frame
     const fx = q.fl && p.fax ? p.fax : 0;   // 👀 Đối mặt: trục lật đã sửa (px theo ảnh mảnh, tính từ khớp)
     const ax = !fx && q.fl && p.hard && p.parent && ppFlipAxis(p);   // hand-cut pieces flip across their own bone (a raised arm turns its palm, it does not swing to the other side)
-    const L = fx ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)), [-1, 0, 0, 1, 2 * (p.px + fx), 0])
-      : ax ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS(qsx, qsy)), ax), mT(-p.px, -p.py))
-      : mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS((qsx) * (q.fl ? -1 : 1), qsy)), mT(-p.px, -p.py));
+    const L = fx ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)), [-1, 0, 0, 1, 2 * (p.px + fx), 0])
+      : ax ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS(qsx, qsy)), ax), mT(-p.px, -p.py))
+      : mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS((qsx) * (q.fl ? -1 : 1), qsy)), mT(-p.px, -p.py));
     const par = p.parent && guard < 20 && parts.find(x => x.id === p.parent), jo = par && p.role && ppAltJoint(par, pose, p.role);
     if (par && q.ws) {   // 🚶 turn + stretch measured against the character root, not the parent (a shortened thigh must not squash the shin)
       let rt = par, g = 0; while (rt.parent && g++ < 20) { const u = parts.find(x => x.id === rt.parent); if (!u) break; rt = u; }
       const PM = get(par, guard + 1), RM = get(rt, guard + 1), pv = mApply(PM, p.px + (q.dx || 0) + (jo ? jo.x : 0), p.py + (q.dy || 0) + (jo ? jo.y : 0));
-      M[p.id] = mMul(mMul(mMul(mMul(mT(pv.x, pv.y), [RM[0], RM[1], RM[2], RM[3], 0, 0]), mR((q.r || 0) * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)); if (p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]); return M[p.id];
+      M[p.id] = mMul(mMul(mMul(mMul(mT(pv.x, pv.y), [RM[0], RM[1], RM[2], RM[3], 0, 0]), mR(qr * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)); if (p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]); return M[p.id];
     }
     M[p.id] = par ? mMul(get(par, guard + 1), jo ? mMul(mT(jo.x, jo.y), L) : L) : L;
     if (par && p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]);   // 🛡 a stretched body does not stretch a protected head
@@ -169,7 +170,8 @@ function ppPoseAt(i, tIn, wrap) {
     { const m = ppSwMix(b.sw, c.sw, u); if (m) o.swm = m; }
     { const ce = (b.ce || c.ce) && ceLerp(b.ce, c.ce, u); if (ce) o.ce = ce; }   // 🎨
     // rotations: unwrap so 179° -> -179° goes the short way; a big jump (> 150°) is a deliberate cut, keep it
-    let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
+    const lp = ppPart(id), lim = lp && lp.al && jlRange(lp) && !q.some(x => x.ws);   // 📐 a limited joint moves inside its range
+    let r = q.map(x => (lim ? jlFold(lp, x.r || 0) : x.r || 0)); if (!lim) for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
     o.r = ppCubic(r[0], r[1], r[2], r[3], u);
     for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1], ['pz', 0], ['gh', 0]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
@@ -998,6 +1000,8 @@ function ppLerpPose(A, B, t) {
     if (a.pz || b.pz) out[id].pz = lerp(a.pz || 0, b.pz || 0, t);   // 🧊
     if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
+    if (a.jx || b.jx) out[id].jx = t < 1 ? a.jx : b.jx;   // 🤪 limits off: held until the next keyframe
+    { const lp = ppPart(id); if (lp && lp.al && jlRange(lp) && !(a.ws || b.ws)) out[id].r = lerp(jlFold(lp, a.r || 0), jlFold(lp, b.r || 0), t); }   // 📐 bend through the allowed side, never the long way round
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
