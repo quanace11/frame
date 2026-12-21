@@ -20,6 +20,7 @@ function ppIKDrag(part, target, f, flip) {
     const S0 = mApply(M[up.id], up.px, up.py), E0 = mApply(M[part.id], part.px, part.py), tip = ppTipOf(part), H0 = mApply(M[part.id], tip.x, tip.y);
     const L1 = Math.hypot(E0.x - S0.x, E0.y - S0.y), L2 = Math.hypot(H0.x - E0.x, H0.y - E0.y); if (L1 < 2 || L2 < 2) return;
     const d = clamp(Math.hypot(target.x - S0.x, target.y - S0.y), Math.abs(L1 - L2) + 0.5, L1 + L2 - 0.5);
+    { const far = Math.hypot(target.x - S0.x, target.y - S0.y) - (L1 + L2); if (action && far > 0.08 * (L1 + L2) && !action.farTold) { action.farTold = 1; toast(`Ngoài tầm ${/^fore/.test(part.role) ? 'tay' : 'chân'}: thiếu ${Math.round(far)} px. Dời cả người tới gần hơn (⬚ Cả nhóm) hoặc nghiêng thân`, 2600); } }   // 📐 F2: tell, do not stretch
     const base = Math.atan2(target.y - S0.y, target.x - S0.x), A = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1));
     const cross = (E0.x - S0.x) * (H0.y - E0.y) - (E0.y - S0.y) * (H0.x - E0.x), sgn = (cross >= 0 ? 1 : -1) * (flip ? -1 : 1);
     const th1 = base - sgn * A, E1 = { x: S0.x + L1 * Math.cos(th1), y: S0.y + L1 * Math.sin(th1) }, th2 = Math.atan2(target.y - E1.y, target.x - E1.x);

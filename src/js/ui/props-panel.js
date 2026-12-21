@@ -61,6 +61,7 @@ function propsFor(s) {
     if (root) rows.push(...nbRows(s));   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
     if (root) rows.push(...rkRows(s));   // 🩺 Kiểm tra bộ xương (rig-check.js)
+    if (root) rows.push(...jlLayerRows(s));   // 🤪 bỏ giới hạn khớp ở frame này (joint-limits.js)
     if (root) rows.push(...prRows(s));   // 🤲 Cầm đạo cụ (props.js)
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
