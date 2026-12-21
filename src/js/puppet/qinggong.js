@@ -40,38 +40,112 @@ function kcPutFoot(f, rid, want) {
 function kcFeet(f, rid, T) { fcNoStg(f, () => { for (const s of kcShins(rid)) if (T[s.id]) fcIK(f, s, T[s.id], 1); }); }
 function kcTall(f, rid) { const b = ppBoxOf(f, rid); return b ? (b.y1 - b.y0) * Math.hypot(b.M[0], b.M[1]) : H * 0.5; }
 const kcEase = u => u * u * (3 - 2 * u);
-// o: {x, y} = chỗ đáp (bàn chân trên sàn, toạ độ khung), h = cao (× chiều cao người), n = số hình bay
+/* 🕊 Kiểu bay (Frame VL H5). dist = quãng ngang mặc định (× W, theo hướng mặt `dir`, âm = lùi), h = cao (× người),
+   lean = nghiêng người khi bay (độ, + = ngả về phía mặt), flip = lộn (độ, quanh giữa người), kick = tung cước ở đỉnh,
+   slide = trượt tiếp sau khi đáp (× người, theo hướng bay), arms = tay theo pha (vung ra sau lúc nhún, giang lên lúc bay,
+   đưa ra trước lúc đáp). Thêm kiểu = 1 dòng. */
+const KC_KINDS = {
+  leap: ['🕊 Bay tới', { dist: 0.25, h: 0.35 }],
+  up: ['⬆ Nhảy thẳng lên', { dist: 0, h: 0.55 }],
+  back: ['↩ Nhảy lùi', { dist: -0.2, h: 0.3, lean: -10 }],
+  dash: ['💨 Lướt ngang', { dist: 0.3, h: 0.07, lean: 14, n: 4 }],
+  lunge: ['➡ Lao tới', { dist: 0.32, h: 0.16, lean: 28, n: 4, slide: 0.12 }],
+  flip: ['🤸 Lộn người', { dist: 0.15, h: 0.6, flip: 360, n: 8 }],
+  kick: ['🦶 Tung cước trên không', { dist: 0.2, h: 0.45, kick: 1, n: 7 }],
+  knock: ['💥 Bị đánh bay', { dist: -0.3, h: 0.22, lean: -32, slide: 0.2, n: 5 }],
+};
+const KC_SL = 3;   // số hình trượt sau khi đáp
+// giữa người rid (thế giới chưa chiếu) = trung bình tâm hình các mảnh
+function kcMid(f, rid) { const M = kcM(f); let x = 0, y = 0, n = 0; for (const p of kcParts(rid)) { if (!p.c || !M[p.id]) continue; const c = mApply(M[p.id], ...(t => [t.x, t.y])(tgCenter(p))); x += c.x; y += c.y; n++; } return n ? { x: x / n, y: y / n } : null; }
+// xoay cả người quanh giữa người (giữa người đứng yên)
+function kcSpin(f, rid, deg) { if (!deg) return; const c0 = kcMid(f, rid), q = ppQ(f, rid); q.r = (q.r || 0) + deg; const c1 = kcMid(f, rid); if (c0 && c1) { q.dx = (q.dx || 0) + c0.x - c1.x; q.dy = (q.dy || 0) + c0.y - c1.y; } }
+// tay: đầu cẳng tay tới hướng `ang` (độ màn hình, 0 = phải, 90 = xuống) từ vai, trộn với chỗ cũ theo w
+function kcArm(f, rid, fore, ang, w, face) {
+  const up = ppPart(fore.parent); if (!up || !/^arm[LR]$/.test(up.role) || w <= 0) return;
+  const M = kcM(f), sh = mApply(M[up.id], up.px, up.py), t0 = kcTip(f, fore, M), L = Math.hypot(t0.x - sh.x, t0.y - sh.y) || 1;
+  const el = mApply(M[fore.id], fore.px, fore.py), full = Math.hypot(el.x - sh.x, el.y - sh.y) + Math.hypot(t0.x - el.x, t0.y - el.y), R = Math.max(L, full * 0.88), a = ang * Math.PI / 180;
+  const T = { x: t0.x + (sh.x + Math.cos(a) * R - t0.x) * w, y: t0.y + (sh.y + Math.sin(a) * R - t0.y) * w };
+  fcNoStg(f, () => fcIK(f, fore, T, face));
+}
+// o: {x, y} = chỗ đáp (bàn chân trên sàn, toạ độ khung; thiếu thì theo kiểu + hướng), k ∈ KC_KINDS, dir = hướng mặt ±1,
+//    h = cao (× chiều cao người), n = số hình bay, slide (× người), cam = camera theo (không cắt đầu / chân)
 async function kcJump(rid, o = {}) {
   const r = ppPart(rid); if (!r || r.parent) return null;
-  const i0 = S.cur, f0 = S.frames[i0], n = clamp(Math.round(o.n || KC.n), 2, 40), hh = clamp(o.h ?? KC.h, 0.05, 2);
+  const K = (KC_KINDS[o.k] || KC_KINDS.leap)[1], dir = o.dir < 0 ? -1 : 1;
+  const i0 = S.cur, f0 = S.frames[i0], n = clamp(Math.round(o.n || K.n || KC.n), 2, 40), hh = clamp(o.h ?? K.h ?? KC.h, 0.02, 2);
   const ft0 = kcFoot(f0, rid); if (!ft0) { toast('Không tìm thấy bàn chân của người nhảy', 2500); return null; }
   const res = await ppSnapStep(async () => {
     // 🏟 chưa có sân khấu / người này chưa đứng trên sàn → bật cho cảnh, đường chuẩn ở chân người nhảy
     let st = stgOf(f0);
     if (!st || !stgOk(st)) { const s1 = { hy: Math.round(Math.min(H * 0.42, ft0.y - H * 0.12)), ry: Math.round(ft0.y), on: { [rid]: 1 } }; stgPut(stgScene(), () => ({ ...s1, on: { ...s1.on } })); st = stgOf(f0); }
     else if (!st.on[rid]) { stgPut(stgScene(), s => (s ? { ...s, on: { ...s.on, [rid]: 1 } } : s)); st = stgOf(f0); }
-    const to = { x: o.x ?? ft0.x + W * 0.25, y: o.y ?? ft0.y };
+    const to = { x: o.x ?? clamp(ft0.x + dir * W * (K.dist ?? 0.25), W * 0.04, W * 0.96), y: o.y ?? ft0.y };
     const A = stgInv(st, ft0.x, ft0.y), B = stgInv(st, to.x, to.y), tall = kcTall(f0, rid), dep = 0.07 * tall, Hup = hh * tall;
+    const tr = Math.sign(to.x - ft0.x) || dir, slide = Math.max(0, o.slide ?? K.slide ?? 0) * tall, nsl = slide > 0 ? KC_SL : 0;
     const M0 = kcM(f0), feet0 = {}; for (const s of kcShins(rid)) { const t = kcTip(f0, s, M0); feet0[s.id] = { x: t.x - ft0.x, y: t.y - ft0.y }; }
     const legLen = (() => { const s = kcShins(rid)[0]; if (!s) return tall * 0.45; const L = ppPart(s.parent), a = mApply(M0[L.id], L.px, L.py), b = kcTip(f0, s, M0); return Math.hypot(b.x - a.x, b.y - a.y); })();
-    const N = KC.c + n + 1 + KC.rc, add = await kcInsert(i0, N, o.dur || KC.dur), plan = [];
-    const at = (X, Z) => stgProj(st, X, Z, 0);
-    for (let k = 1; k <= KC.c; k++) plan.push({ ph: 'crouch', foot: ft0, d: dep * k / KC.c, gh: 0 });
-    for (let k = 1; k <= n; k++) { const u = k / (n + 1), e = kcEase(u); plan.push({ ph: 'air', foot: at(A.X + (B.X - A.X) * e, A.Z + (B.Z - A.Z) * e), d: 0, gh: Math.max(2.5, 4 * Hup * u * (1 - u)), tk: Math.sin(Math.PI * u) }); }
-    plan.push({ ph: 'land', foot: at(B.X, B.Z), d: dep, gh: 0 });
-    for (let k = 1; k <= KC.rc; k++) plan.push({ ph: 'rise', foot: at(B.X, B.Z), d: dep * (1 - k / KC.rc), gh: 0 });
+    const N = KC.c + n + 1 + nsl + KC.rc, add = await kcInsert(i0, N, o.dur || KC.dur), plan = [];
+    const at = (X, Z) => stgProj(st, X, Z, 0), C = at(B.X, B.Z);
+    for (let k = 1; k <= KC.c; k++) plan.push({ ph: 'crouch', foot: ft0, d: dep * k / KC.c, gh: 0, arm: k / KC.c });
+    for (let k = 1; k <= n; k++) { const u = k / (n + 1), e = kcEase(u); plan.push({ ph: 'air', u, foot: at(A.X + (B.X - A.X) * e, A.Z + (B.Z - A.Z) * e), d: 0, gh: Math.max(2.5, 4 * Hup * u * (1 - u)), tk: Math.sin(Math.PI * u) }); }
+    plan.push({ ph: 'land', foot: C, d: dep * (slide ? 1.3 : 1), gh: 0 });
+    for (let k = 1; k <= nsl; k++) { const e = 1 - (1 - k / nsl) ** 2; plan.push({ ph: 'slide', foot: { x: C.x + tr * slide * e, y: C.y }, d: dep * 1.3, gh: 0, lean: -tr * dir * 6 * (1 - k / nsl) }); }
+    const E = plan[plan.length - 1].foot;
+    for (let k = 1; k <= KC.rc; k++) plan.push({ ph: 'rise', foot: E, d: dep * (slide ? 1.3 : 1) * (1 - k / KC.rc), gh: 0 });
     plan.forEach((pl, k) => {
       const g = add[k]; kcCopyChar(g, f0, rid); const q = ppQ(g, rid);
       if (pl.gh > 0) q.gh = pl.gh; else delete q.gh;
       q.dx = (q.dx || 0) + (pl.foot.x - ft0.x); q.dy = (q.dy || 0) + (pl.foot.y - ft0.y) + pl.d;   // hông hạ khi nhún
       const T = {}; for (const id in feet0) T[id] = { x: pl.foot.x + feet0[id].x, y: pl.foot.y + feet0[id].y - (pl.tk || 0) * KC.tuck * legLen };
-      kcFeet(g, rid, T); kcPutFoot(g, rid, pl.foot); kcKey(g, rid);
+      kcFeet(g, rid, T);
+      // 🦶 tung cước: chân phía trước duỗi ra trước ở giữa lúc bay
+      if (K.kick && pl.ph === 'air' && pl.u > 0.3 && pl.u < 0.78) {
+        const Mk = kcM(g), sh = kcShins(rid).map(s => ({ s, t: kcTip(g, s, Mk) })).sort((p1, p2) => dir * (p2.t.x - p1.t.x))[0];
+        if (sh) { const L = ppPart(sh.s.parent), hip = mApply(Mk[L.id], L.px, L.py), w = Math.sin(Math.PI * (pl.u - 0.3) / 0.48);
+          fcNoStg(g, () => fcIK(g, sh.s, { x: sh.t.x + (hip.x + dir * legLen * 0.97 - sh.t.x) * w, y: sh.t.y + (hip.y - legLen * 0.12 - sh.t.y) * w }, dir)); }
+      }
+      kcPutFoot(g, rid, pl.foot);
+      // ✋ tay theo pha (tay phía mặt / phía lưng)
+      const fores = kcParts(rid).filter(p => /^fore[LR]$/.test(p.role));
+      if (o.arms !== false && fores.length) {
+        const Ma = kcM(g), fr = fores.map(p => ({ p, x: kcTip(g, p, Ma).x })).sort((p1, p2) => dir * (p2.x - p1.x));
+        fr.forEach(({ p }, j) => {
+          const front = j === 0;
+          if (pl.ph === 'crouch') kcArm(g, rid, p, 90 - dir * (front ? 40 : 55), 0.7 * pl.arm, dir);
+          else if (pl.ph === 'air') kcArm(g, rid, p, K.lean < 0 ? -90 + dir * (front ? 35 : -10) : -90 + dir * (front ? 45 : -60), 0.85 * Math.min(1, pl.tk * 1.6), dir);
+          else if (pl.ph === 'land' || pl.ph === 'slide') kcArm(g, rid, p, 90 - dir * (front ? 60 : 35), 0.6, dir);
+        });
+      }
+      // nghiêng / lộn quanh giữa người (sau khi đặt chân: lúc bay không có chân trụ)
+      if (pl.ph === 'air') kcSpin(g, rid, (K.lean || 0) * dir * pl.tk + (K.flip || 0) * dir * kcEase(pl.u));
+      else if (pl.lean) kcSpin(g, rid, pl.lean);
+      kcKey(g, rid);
     });
     S.frames.forEach(f => { f.ver++; f.playKey = ''; });
-    return { addedFrames: add, to, land: add[KC.c + n], plan };
+    const cam = o.cam ? kcCamFollow(i0, i0 + N, rid) : null;
+    return { addedFrames: add, to, land: add[KC.c + n], plan, cam };
   });
-  if (res) toast(`🕊 Khinh công: ${KC.c} hình nhún, ${n} hình bay, đáp + đứng lên (${res.addedFrames.length} frame)`, 2600);
+  if (res) toast(`🕊 ${(KC_KINDS[o.k] || KC_KINDS.leap)[0]}: ${KC.c} hình nhún, ${n} hình bay, đáp${res.plan.some(p => p.ph === 'slide') ? ' + trượt' : ''} + đứng lên (${res.addedFrames.length} frame)` + (res.cam && res.cam.out ? ' · ⚠ người ra ngoài khung hình' : ''), 2600);
   return res;
+}
+// 🎥 camera theo: mỗi frame a…b giữ cả người (đầu + chân, lề KC_CAM_M) trong khung; zoom ban đầu giữ nguyên nếu đủ chỗ,
+// không thì lùi ra (tối thiểu 1 = cả khung). Key `smooth` nối tiếp như 🎯 cam-follow, frame sau đoạn = key `cut` giữ chỗ cuối.
+const KC_CAM_M = 0.06;
+function kcCamFollow(a, b, rid) {
+  const parts = kcParts(rid), out = { frames: 0, out: 0 }, plan = [];
+  let c = camAt(a, 0);
+  for (let i = a; i <= b; i++) {
+    const q = fcBounds(S.frames[i], parts), m = Math.max(q.r - q.l, q.b - q.t) * KC_CAM_M;
+    const l = q.l - m, r = q.r + m, t = q.t - m, bt = q.b + m;
+    if (l < 0 || r > W || t < 0 || bt > H) out.out++;
+    let z = c.z || 1; z = Math.max(1, Math.min(z, W / Math.max(1, r - l), H / Math.max(1, bt - t)));
+    const hw = W / (2 * z), hh2 = H / (2 * z); let x = c.x, y = c.y;
+    if (l < x - hw) x = l + hw; if (r > x + hw) x = r - hw; if (t < y - hh2) y = t + hh2; if (bt > y + hh2) y = bt - hh2;
+    c = camClamp({ z, x, y }); plan.push(c);
+  }
+  plan.forEach((A, k) => { const f = S.frames[a + k], B = plan[k + 1] || A; f.cam = { ...B, tr: 'smooth', d: Math.max(0.05, (f.dur || 100) / 1000), s: { z: A.z, x: A.x, y: A.y }, e: 'linear', k: 'follow' }; });
+  const nx = S.frames[b + 1]; if (nx && !nx.cam) nx.cam = { ...plan[plan.length - 1], tr: 'cut' };
+  out.frames = plan.length; return out;
 }
 
 /* ---------------- 🥢 đạo cụ theo mốc ---------------- */
@@ -194,7 +268,7 @@ const kcPeople = () => (S.pp ? ppRoots().filter(r => kcShins(r.id).length || kcP
 async function kcDialog(rid0) {
   const people = kcPeople(); if (!people.length) { toast('Cần một nhân vật có chân (ống chân) hoặc tay để dùng Khinh công / đạo cụ', 3000); return; }
   const sel = ppSel && ppPart(ppSel), selC = sel && (ppCharOf(sel) || sel.id), f = curFrame(); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
-  const D = { rid: rid0 || (people.some(r => r.id === selC) ? selC : people[0].id), to: null, n: KC.n, h: KC.h, prop: (kcProps()[0] || {}).id || '' };
+  const D = { rid: rid0 || (people.some(r => r.id === selC) ? selC : people[0].id), to: null, n: KC.n, h: KC.h, prop: (kcProps()[0] || {}).id || '', k: 'leap', dir: 1, cam: true, sl: false };
   const ft = () => kcFoot(f, D.rid);
   const base = makeCanvas(); drawFrameBase(base.getContext('2d'), f, bg, true);
   const pw = W >= H ? 420 : Math.round(420 * W / H), ph = Math.round(pw * H / W);
@@ -202,7 +276,9 @@ async function kcDialog(rid0) {
   const hands = cid => kcParts(cid).filter(p => /^fore[LR]$/.test(p.role)).map(p => [p.id, p.role === 'foreL' ? 'Tay trái' : 'Tay phải']);
   const v = await modal({ title: '🕊 Khinh công + đạo cụ',
     html: `<div class="lbl">Người: <select id="kcWho">${opt(people.map(r => [r.id, lyrName(r)]), D.rid)}</select></div>
-<div class="lbl" style="margin:8px 0 4px"><b>🕊 Khinh công</b> — chạm trên hình để chọn <b style="color:#e53935">chỗ đáp</b> (chân chạm sàn ở đó).</div>
+<div class="lbl" style="margin:8px 0 4px"><b>🕊 Khinh công</b> — chạm trên hình để chọn <b style="color:#e53935">chỗ đáp</b> (không chạm = theo kiểu bay).</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><select id="kcK">${opt(Object.entries(KC_KINDS).map(([k, v]) => [k, v[0]]), D.k)}</select><select id="kcDir">${opt([['1', 'Mặt hướng →'], ['-1', 'Mặt hướng ←']], '1')}</select>
+<label class="chip small"><input type="checkbox" id="kcSl"> Đáp rồi trượt</label><label class="chip small"><input type="checkbox" id="kcCam" checked> 🎥 Camera theo</label></div>
 <canvas id="kcPrev" width="${pw * 2}" height="${ph * 2}" style="width:${pw}px;height:${ph}px;max-width:100%;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><label class="lbl">Cao <input id="kcH" type="number" min="0.05" max="2" step="0.05" value="${D.h}" style="width:70px"> × người</label>
 <label class="lbl">Số hình bay <input id="kcN" type="number" min="2" max="40" value="${D.n}" style="width:60px"></label></div>
@@ -227,22 +303,25 @@ async function kcDialog(rid0) {
       cv.addEventListener('pointerdown', e => { const b = cv.getBoundingClientRect(); D.to = { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H }; draw(); });
       ov.querySelector('#kcWho').addEventListener('change', e => { D.rid = e.target.value; draw(); props(); });
       ov.querySelector('#kcH').addEventListener('input', e => { D.h = +e.target.value || KC.h; draw(); });
-      ov.querySelector('#kcN').addEventListener('input', e => { D.n = +e.target.value || KC.n; });
+      ov.querySelector('#kcN').addEventListener('input', e => { D.n = +e.target.value || KC.n; D.nSet = 1; });
+      ov.querySelector('#kcK').addEventListener('change', e => { D.k = e.target.value; const K = KC_KINDS[D.k][1]; D.h = K.h; ov.querySelector('#kcH').value = K.h; if (!D.nSet) { D.n = K.n || KC.n; ov.querySelector('#kcN').value = D.n; } ov.querySelector('#kcSl').checked = !!K.slide; D.sl = !!K.slide; draw(); });
+      ov.querySelector('#kcDir').addEventListener('change', e => { D.dir = +e.target.value; });
+      ov.querySelector('#kcSl').addEventListener('change', e => { D.sl = e.target.checked; });
+      ov.querySelector('#kcCam').addEventListener('change', e => { D.cam = e.target.checked; });
       const pr = ov.querySelector('#kcProp'); if (pr) pr.addEventListener('change', props);
       ov.querySelector('#kcPropBtns').addEventListener('click', e => {
         const b = e.target.closest('[data-kca]'); if (!b) return;
         close({ k: b.dataset.kca, pid: ov.querySelector('#kcProp').value, h: b.dataset.kch });
       });
     },
-    buttons: [{ label: 'Đóng', value: null }, { label: '🕊 Nhảy tới chỗ đáp', value: 'jump', primary: true }] });
+    buttons: [{ label: 'Đóng', value: null }, { label: '🕊 Nhảy', value: 'jump', primary: true }] });
   if (v && v.k) {
     const r = v.k === 'back' ? await kcBack(v.pid, D.rid) : await kcPass(v.pid, v.k, v.h);
     if (r && r.grab != null) { playRangeOnce = [Math.max(0, r.grab - KC.r), Math.min(S.frames.length - 1, r.grab + KC.m)]; startPlay(); }
     return;
   }
   if (v !== 'jump') return;
-  if (!D.to) { toast('Chưa chọn chỗ đáp: chạm lên hình xem trước', 2500); return; }
-  await kcJump(D.rid, { x: D.to.x, y: D.to.y, h: D.h, n: D.n });
-  playRangeOnce = [S.cur, Math.min(S.frames.length - 1, S.cur + KC.c + D.n + 1 + KC.rc)]; startPlay();
+  const K = KC_KINDS[D.k][1], r = await kcJump(D.rid, { k: D.k, dir: D.dir, ...(D.to ? { x: D.to.x, y: D.to.y } : {}), h: D.h, n: D.n, slide: D.sl ? (K.slide || 0.15) : 0, cam: D.cam });
+  if (r) { playRangeOnce = [S.cur, Math.min(S.frames.length - 1, S.cur + r.addedFrames.length)]; startPlay(); }
 }
 { const fa = $('#faBtn'); if (fa) { const b = document.createElement('button'); b.className = 'chip small'; b.id = 'kcBtn'; b.textContent = '🕊 Khinh công…'; b.title = 'Bật nhảy tới chỗ đáp, rút / đổi tay / cất gậy'; b.addEventListener('click', () => { setTool('puppet'); kcDialog(); }); fa.after(b); } }
