@@ -219,7 +219,42 @@ function fcPoints(block, hit, att, def, beat, mir, parts) {
   const B = pick(def, beat.re === 'block' ? ['fore' + guard, 'arm' + guard, 'torso'] : ['torso', 'head']);
   if (!A.p?.c || !B.p?.c) return null;
   const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p), ptB = B.p.role === 'torso' && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
-  return { pa: A.p, ptA, pb: B.p, ptB, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB) };
+  return { pa: A.p, ptA, pb: B.p, ptB, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p) };
+}
+// 🗡 đạo cụ (gậy, kiếm) đang cầm trong tay ra đòn ở frame f: điểm chạm nằm trên vũ khí, từ mũi (⚔ p.wt.b, thiếu thì đoán như
+// vệt) về phía chỗ cầm (p.prop.g)
+function fcWeapon(f, att, arm) {
+  const P = ppPoseFor0(f);
+  for (const w of S.pp.parts) {
+    if (w.parent || !w.prop || !w.c || !tgOn(w, P)) continue;
+    const h = tgOf(w, P).id; if (!lyrParts(att).some(p => p.id === h)) continue;
+    if (!(tgUnder(h, arm.id) || tgUnder(arm.id, h))) continue;
+    const m = prOf(w);
+    return { p: w, pt: wtLocal(w, (w.wt && w.wt.b) || wtGuess(w).b), grip: wtLocal(w, m ? [m.g.x, m.g.y] : [0.5, 0.9]) };
+  }
+  return null;
+}
+const FC_SHAFT = [1, 0.85, 0.7, 0.55];   // chỗ chạm thử dần trên vũ khí: mũi trước, rồi lùi về phía tay (gậy dài không chĩa mũi vào sát người mình được)
+// tay cầm vũ khí: IK cả cánh tay cho một điểm trên vũ khí (mũi nếu với tới) tới chỗ trúng. Vũ khí gắn chặt vào tay nên điểm đó
+// đứng yên trong toạ độ cẳng tay: tạm coi nó là đầu mút của cẳng tay (p.tip) trong lúc với tới. Trả điểm chạm trên hình.
+function fcReachTip(block, hit, P, lo, hi, face) {
+  const f = block[hit], wp = P.wp, M = ppMats(ppPoseFor0(f)); if (!M[P.pa.id]) return fcWorld(f, wp.p, wp.pt);
+  const inv = mInv(M[P.pa.id]), W = q => { const w = fcWorld(f, wp.p, q); return mApply(inv, w.x, w.y); }, T0 = W(wp.pt), G0 = W(wp.grip);
+  const had = Object.prototype.hasOwnProperty.call(P.pa, 'tip'), keep = P.pa.tip, save = block.map(g => ppClone(g.pp));
+  let best = null;
+  try {
+    for (const s of FC_SHAFT) {
+      if (best) block.forEach((g, i) => { g.pp = ppClone(save[i]); });
+      const loc = { x: G0.x + (T0.x - G0.x) * s, y: G0.y + (T0.y - G0.y) * s }; P.pa.tip = loc;
+      let e = Infinity;
+      for (let k = 0; k < 3; k++) { fcReach(block, hit, { ...P, ptA: loc }, lo, hi, face); const t = fcWorld(f, P.pa, loc); e = Math.hypot(P.b.x - t.x, P.b.y - t.y); if (e < 0.5) break; }
+      if (!best || e < best.e - 1) best = { e, s, loc, st: block.map(g => ppClone(g.pp)) };
+      if (e < 2) break;
+    }
+    block.forEach((g, i) => { g.pp = best.st[i]; });
+  } finally { if (had) P.pa.tip = keep; else delete P.pa.tip; }
+  P.wpAt = best.s;
+  return fcWorld(f, P.pa, best.loc);
 }
 // tay (hoặc chân) với tới chỗ trúng, dịu vào / dịu ra; gốc và hai bàn chân không đổi
 function fcReach(block, hit, P, lo, hi, face) {
@@ -341,13 +376,13 @@ async function fcApply(o) {
         const lo = k ? Math.floor((hit+strikes[k-1])/2) : -1;
         const hi = k+1 < strikes.length ? Math.floor((hit+strikes[k+1])/2) : L-1;
         const P = fcPoints(block, hit, att, def, bt, mir, o.parts); if (!P) continue;
-        fcReach(block, hit, P, lo, hi, face); P.a = fcWorld(block[hit], P.pa, P.ptA); P.zone = fcZone(block[hit], def, P.a, P.pb);
+        fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA); P.zone = fcZone(block[hit], def, P.a, P.pb);
         // đỡ mà tay / chân chưa tới tay đỡ (chân đá không với cao được): tay đỡ của người kia đưa ra đón đúng chỗ chạm
         // (2 bên đưa ra đón nhau vài lần: chỗ gặp nằm giữa tầm chân / tay của cả hai)
         for (let k = 0; k < 4 && bt.re === 'block' && P.zone !== P.pb && /^(fore|arm)[LR]$/.test(P.pb.role); k++) {
           fcReach(block, hit, { pa: P.pb, ptA: P.ptB, b: P.a }, lo, hi, mir[def] ? -1 : 1);
           P.zone = fcZone(block[hit], def, P.a, P.pb); if (P.zone === P.pb) break;
-          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = fcWorld(block[hit], P.pa, P.ptA);
+          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA);
           P.zone = fcZone(block[hit], def, P.a, P.pb);
         }
         contact[k] = P;
