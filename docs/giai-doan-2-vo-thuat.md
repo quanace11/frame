@@ -132,7 +132,7 @@ Nhân vật sau khi nhập vào Frame có thể được kiểm tra tự động
 - [ ] Lưu và nhập lại vẫn giữ cấu hình.
 - [ ] Không tự ý sửa khi chưa được xác nhận.
 
-### F2. Giới hạn chuyển động của khớp ✓ (PR F2, xem [vl-f1.md](vl-f1.md#f2--giới-hạn-khớp-cho-mọi-chuyển-động))
+### F2. Giới hạn chuyển động của khớp ✓ (PR #325, xem [vl-f1.md](vl-f1.md#f2--giới-hạn-khớp-cho-mọi-chuyển-động))
 
 **Mong muốn**
 
