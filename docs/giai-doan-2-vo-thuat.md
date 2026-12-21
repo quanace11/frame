@@ -336,7 +336,7 @@ Nhân vật không được tự trở về tư thế đứng mặc định sau 
 - [ ] Giữ nguyên hướng nhìn, vị trí và đạo cụ.
 - [ ] Có thể thay một động tác giữa chuỗi mà không phải dựng lại cả cảnh.
 
-### G5. Chuyển động phụ và độ trễ
+### G5. Chuyển động phụ và độ trễ ✓ (PR #337, xem [vl-g.md](vl-g.md#g5--chuyển-động-phụ-và-độ-trễ))
 
 **Mong muốn**
 
@@ -350,12 +350,12 @@ Nhân vật sống động hơn ngay cả lúc đứng yên.
 - Vũ khí trên lưng rung nhẹ.
 
 **Điều kiện hoàn thành**
-- [ ] Khi cơ thể dừng, phụ kiện tiếp tục chuyển động rồi ổn định.
-- [ ] Điều chỉnh được độ cứng, độ trễ và biên độ.
-- [ ] Không tích lũy sai lệch khi phát lặp.
-- [ ] Tua tới cùng một frame luôn cho cùng kết quả.
-- [ ] Có thể tắt riêng từng hiệu ứng.
-- [ ] Chỉ áp dụng cho mảnh có dữ liệu phù hợp.
+- [x] Khi cơ thể dừng, phụ kiện tiếp tục chuyển động rồi ổn định.
+- [x] Điều chỉnh được độ cứng, độ trễ và biên độ.
+- [x] Không tích lũy sai lệch khi phát lặp.
+- [x] Tua tới cùng một frame luôn cho cùng kết quả.
+- [x] Có thể tắt riêng từng hiệu ứng.
+- [x] Chỉ áp dụng cho mảnh có dữ liệu phù hợp.
 
 ---
 

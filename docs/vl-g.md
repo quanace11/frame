@@ -32,3 +32,23 @@ Nút **〰 Quỹ đạo** (bảng Ghép → Tạo dáng, hàng Kéo để; Menu 
 - Điểm nhớ theo `ver` của các frame (`QD.memo`), nên phát/sửa không tính lại khi không cần.
 
 Test: `tests/test_vl_g3.py`.
+
+## G5 · ⚖ Chuyển động phụ và độ trễ
+
+Phần lớn G5 đã có sẵn, G5 thêm phần còn thiếu và kiểm tra chung:
+- 😌 **Tự sống động** (`auto-alive.js`, `p.alive`): 😉 chớp mắt, 🫁 thở, 🍃 đung đưa, **mới ⚖ Dồn trọng lượng** (`ws`): hông dời
+  qua lại chậm (chu kỳ 6,4 s, 1,1% chiều cao × mức), mỗi đùi xoay bù (`alShift`, thử 2 chiều lấy chiều ít lệch) nên bàn chân đứng
+  yên; chỉ khi nhân vật có đùi + ống chân 2 bên (`alLegs`), layer khác bỏ qua.
+- **Sửa thở trượt chân**: thân là mảnh gốc thì thở làm cả người co giãn quanh hông, bàn chân nhích lên xuống 3 px; nay 🫁 / ⚖ dời gốc
+  cho bàn chân về đúng sàn.
+- 🎐 **Chuyển động phụ** (E7, `secondary.js`, `p.fol`): tóc, râu, tà áo, dây, hồ lô với độ cứng (loại + mức), độ trễ `d`, quán tính `m`,
+  giới hạn `lo/hi`; dừng người thì vật còn đung đưa rồi về chỗ nghỉ; `p.fol = {off: 1}` ở mảnh gốc tắt cả layer.
+- Cả hai tính theo **thời gian phim**, không lưu kết quả: tua tới cùng thời điểm luôn cùng dáng, phát lặp không cộng dồn; khung đang
+  sửa đứng yên đúng dáng (chỉ chạy khi ▶ Phát mượt / xuất).
+
+Chưa có: vũ khí đeo lưng rung nhẹ khi là layer riêng (🥢 `tgh` `bk`). Cách làm hiện tại: cắt vũ khí thành mảnh con của thân rồi đặt
+🎐 kiểu 🍐 Hồ lô / 🪢 Dây.
+
+Test: `tests/test_vl_g5.py` (⚖ hông qua lại 2 phía, bàn chân lệch < 1,5 px, khớp không hở, mức Ít < Nhiều; thở + ⚖ bàn chân vẫn trên
+sàn; tua đi tua lại cùng dáng, phát lặp 3 lần không cộng dồn; tắt riêng từng mục; layer không có chân bỏ qua; khung sửa đứng yên;
+hộp thoại có ô ⚖, 1 lần hoàn tác). Cùng với `test_vl_e7`, `test_chuyen_dong_phu`, `test_tu_song_dong`.
