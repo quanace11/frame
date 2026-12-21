@@ -50,6 +50,7 @@ async def main():
               const copy={...leaf,id:newId(),parent:r.id,name:'R1 QA extra',role:'other',z:Math.max(...ps.map(p=>p.z||0))+1};
               S.pp.parts.push(copy);ps=lyrParts(r.id);children=new Set(S.pp.parts.filter(p=>p.parent).map(p=>p.parent));
             }
+            const anchor=lyrParts(r.id)[1];anchor.px+=i*4;anchor.py+=i*3;
           }
           await vwSetGroup(roots[0].id,{front:roots[0].id,q34R:roots[1].id,back:roots[2].id},'R1 QA character');
           await vwSetGroup(roots[3].id,{front:roots[3].id,q34R:roots[4].id},'R1 second character');
