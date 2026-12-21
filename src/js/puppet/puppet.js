@@ -1186,7 +1186,7 @@ function renderPP(c, f, px) {
   }
   if (S.tool !== 'puppet' || !S.pp) return;
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
-  tgDraw(c, f, px);
+  tgDraw(c, f, px); mcDraw(c, f, px);   // 🔎 vòng đỏ ở chỗ lỗi (motion-check.js)
   if (QD.on) qdDraw(c, f, px);   // 〰 Quỹ đạo (edit screen only)   // 🎯 dotted line piece → what it follows
   if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (CW.pick) { cwPickDraw(c, px); return; }   // 🏟 Đám đông
