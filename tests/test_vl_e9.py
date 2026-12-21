@@ -185,7 +185,9 @@ async def scene(b, w, h, key, vp):
     for rid, files in ((ids['a'], FACES_A), (ids['b'], FACES_B)):
         await pg.evaluate(f"void setImportDialog('{rid}')"); await pg.wait_for_selector('#setImpPick')
         await choose('#setImpPick', files); await pg.wait_for_selector('#setImpList [data-sin="3"]')
-        await pg.click('.dlg .btns >> text=✓ Nhập'); await pg.wait_for_timeout(700); await settle()
+        await pg.click('.dlg .btns >> text=✓ Nhập')
+        # chờ đủ 4 bộ biểu cảm (máy CI chậm: chờ cố định 0,7 s có lúc chưa xong → thiếu tên)
+        await pg.wait_for_function(f"(ppPart('{rid}').sets || []).filter(s => s.k === 'face').length >= 4", timeout=20000); await settle()
     sets = await pg.evaluate(f"(() => {{ const n = rid => (ppPart(rid).sets || []).filter(s => s.k === 'face').map(s => [s.name, s.id]); return {{ a: n('{ids['a']}'), b: n('{ids['b']}') }}; }})()")
     SA, SB = dict(sets['a']), dict(sets['b'])
     ok({'Bình thản', 'Đắc ý', 'Cáu', 'Sửng sốt'} <= set(SA) and {'Bình thản', 'Nghi ngờ', 'Hoảng', 'Sửng sốt'} <= set(SB), 'mỗi vai 4 biểu cảm riêng, đặt tên theo tệp', sets)
@@ -226,7 +228,8 @@ async def scene(b, w, h, key, vp):
         await pg.evaluate(f"""(() => {{ const T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= {t}) i++; selectFrame(i); setTool('puppet'); ppSel = '{rid}'; ppSyncBar(); }})()""")
         if await pg.evaluate("getComputedStyle(document.getElementById('ppbar')).display === 'none' && !document.getElementById('lyrPanel').hidden"):
             await pg.click('#lyrBtn'); await pg.wait_for_timeout(300)   # màn dọc: bảng bên (Kho/Thuộc tính) che bảng Ghép → đóng như người dùng
-        await pg.click(f'#setRow [data-set="{sid}"]'); await pg.wait_for_timeout(400); await settle()
+        await pg.click(f'#setRow [data-set="{sid}"]')
+        await pg.wait_for_function(f"(curFrame().pp || {{}})['{rid}']?.fs === '{sid}'", timeout=15000); await settle(400)
     await face(ids['a'], SA['Bình thản'], 0.05); await face(ids['b'], SB['Nghi ngờ'], 0.05)
     await face(ids['a'], SA['Đắc ý'], 1.25)
     step(tag, 'Lão bắt đầu Bình thản, đổi sang Đắc ý giữa câu (1,25 s); Bạch Nghi ngờ', 'UI', 'hàng 😀 ở tab Tạo dáng: chạm tên biểu cảm')
@@ -414,7 +417,7 @@ async def scene(b, w, h, key, vp):
       out.fol = [15.05, 15.25, 15.5, 16, 17, 19.5].map(t => [t, +off(ids.scarf, t).toFixed(2), +off(ids.gourd, t).toFixed(2)]);
       // lá: cùng seed + mốc = cùng chỗ (tua 2 lần), chưởng làm lá dời
       const lp = ppPart(ids.leaf), A1 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)), A2 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)); out.leafSame = A1 === A2;
-      out.leafPush = (() => { const eo = lp.em, e0 = { ...eo, n: Math.max(eo.n || 0, 80) };   /* many leaves: the random seed must not decide whether one is near the blast */ const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const tz of ts) { lp.em = { ...e0, zc: 0 }; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = eo; return m; })();
+      out.leafPush = (() => { const eo = lp.em, e0 = { ...eo, n: Math.max(eo.n || 0, 80) };   /* many leaves + several seeds: the random seed must not decide whether one is near the blast */ const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const sd of [eo.seed, 11, 222, 3333, 4444]) for (const tz of ts) { const e1 = { ...e0, seed: sd }; lp.em = { ...e1, zc: 0 }; const a = emParts(lp, tz); lp.em = e1; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = eo; return m; })();
       out.leafDbg = (() => { const zp = z && zcPath(ids.a, z), bl = emBlasts().map(b => ({ t0: +b.t0.toFixed(2), n: b.pts.length, a: b.pts[0] && [Math.round(b.pts[0].x), Math.round(b.pts[0].y)], e: b.pts.length && [Math.round(b.pts[b.pts.length - 1].x), Math.round(b.pts[b.pts.length - 1].y), +b.pts[b.pts.length - 1].t.toFixed(2)] })), tz = zp ? zp.t0 + 0.3 * zp.dur : 12.6;
         return { zp: zp && { t0: +zp.t0.toFixed(2), dur: +zp.dur.toFixed(2) }, em: lp.em, bl, leaves: emParts(lp, tz).map(q => [Math.round(q.x), Math.round(q.y)]) }; })();
       // đoạn 5: cận mặt rồi về toàn cảnh, trúc vẫn gãy, câu chốt

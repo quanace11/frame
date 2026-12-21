@@ -31,6 +31,22 @@ async def main():
             return [k,fin,Math.round(span)];});}''', NEW_MOVES)
         check('G1: 8 new bone moves give finite angles and move', all(x[1] and x[2] >= 2 for x in r), r)
 
+        # I1 + I2: every move of the library (old + new) is finite and moves over its cycle
+        r = await pg.evaluate('''(()=>{const bones=['hip','spine','head','armL','armR','foreL','foreR','legL','legR','shinL','shinR'].map(id=>({id}));
+          return Object.keys(BM_MOVES).filter(k=>{const s=[0,0.13,0.25,0.38,0.5,0.63,0.75,0.88].map(t=>bmAngles(k,bones,t,1,1)); if(s.some(x=>!x)) return true;
+            if(!s.every(o=>Object.values(o).every(Number.isFinite))) return true; let span=0;
+            for(const id in s[0]) span=Math.max(span,...s.map(o=>Math.abs((o[id]||0)-(s[0][id]||0)))); return span<2;});})()''')
+        n = await pg.evaluate('Object.keys(BM_MOVES).length')
+        check('I1/I2: library has the new moves, all finite and moving', n >= 42 and r == [], [n, r])
+        r = await pg.evaluate("['idle','laugh','salute','celebrate','ready','parry','uppercut','roundkick','knee','lunge','fall'].filter(k=>!BM_MOVES[k])")
+        check('I1/I2: named moves exist', r == [], r)
+
+        # I3: bad input gives null instead of NaN angles
+        r = await pg.evaluate('''(()=>{const b=[{id:'armR'},{id:'spine'}];
+          return [bmAngles('nope',b,0.2,1,1), bmAngles('punch',null,0.2,1,1), bmAngles('punch',b,NaN,1,1), bmAngles('punch',b,0.2,'x',1),
+            bmAngles('punch',b,0.2,1,Infinity), Object.values(bmAngles('punch',[null,{id:'armR'}],0.2,99,99)).every(Number.isFinite)];})()''')
+        check('I3: bmAngles rejects bad input', r == [None, None, None, None, None, True], r)
+
         # H: new fight templates use only attacks / reactions that exist
         r = await pg.evaluate('''(ks)=>ks.map(k=>{const t=FC_TPL[k]; return [k, !!t && t[1].length>=3 && t[1].every(s=>(s.by==='a'||s.by==='b') && FC_ATK[s.atk] && FC_RE[s.re])];})''', NEW_TPL)
         check('H: 4 new fight templates are valid', all(x[1] for x in r), r)
@@ -53,6 +69,11 @@ async def main():
           const good=ppIKDrag(p,{x:t.x+60,y:t.y+60},f), fin=[ppQ(f,p.id).r,ppQ(f,up.id).r].every(v=>Number.isFinite(v||0));
           return [bad,same,good,fin];})()''')
         check('F4: NaN target rejected, pose unchanged, real target applied', r == [False, True, True, True], r)
+
+        # G2: secondary motion returns null for a broken playback cursor, never throws
+        r = await pg.evaluate('''(()=>{const p=S.pp.parts.find(q=>q.role==='foreR'); p.fol=2; const out=[]; for(const w of [null,{},{i:-1,tIn:0},{i:0.5,tIn:0},{i:0,tIn:NaN},{i:0,tIn:'x'},{i:999,tIn:0}]){
+            try{ out.push(folOffsets(w)); }catch(e){ out.push('throw '+e.message); } } p.fol=0; return [out, Number.isFinite(folTimes({i:0,tIn:0}).T)];})()''')
+        check('G2: folOffsets ignores broken cursors', r == [[None] * 7, True], r)
 
         # F1: 🔎 Kiểm tra xương only reports, never changes the pieces
         r = await pg.evaluate('''(()=>{const c=makeCanvas(40,60), old=RS;
