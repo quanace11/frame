@@ -519,7 +519,7 @@ Hỗ trợ các cảnh một cao thủ đánh nhiều người.
 
 ## NHÓM I — THƯ VIỆN VÕ THUẬT
 
-### I1. Kho động tác dùng chung ✓ (PR #I1PR)
+### I1. Kho động tác dùng chung ✓ (PR #349)
 
 Mục tiêu ban đầu là khoảng 100 động tác chất lượng, xây dựng từng đợt và duyệt chất lượng trước khi tăng số lượng.
 
