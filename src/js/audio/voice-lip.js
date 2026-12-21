@@ -94,8 +94,10 @@ function vlFrames(A, sh, T, st, off, len) {
     // lips shut for ≥ 40% of the frame (pause, m/b/p) win; otherwise the loudest shape
     out[i] = shut >= cnt * 0.4 || !Object.keys(wgt).length ? 'closed' : Object.entries(wgt).sort((p, q) => q[1] - p[1])[0][0]; en[i] = tot;
   }
-  // no one-frame flicker: a lone shape between two equal neighbours joins them (but a lone closed stays: m/b/p)
-  for (let i = 1; i < n - 1; i++) if (out[i] && out[i] !== 'closed' && out[i - 1] && out[i - 1] === out[i + 1] && out[i] !== out[i - 1]) out[i] = out[i - 1];
+  // no one-frame flicker: a lone open shape between two equal OPEN neighbours joins them. A lone closed stays (m/b/p),
+  // and a lone open between two closed stays too: that is a short syllable, merging it shut the mouth for whole lines
+  const was = out.slice();
+  for (let i = 1; i < n - 1; i++) if (was[i] && was[i] !== 'closed' && was[i - 1] && was[i - 1] !== 'closed' && was[i - 1] === was[i + 1] && was[i] !== was[i - 1]) out[i] = was[i - 1];
   return { out, en };
 }
 const VL_NUM = { closed: 0, half: 0.5, open: 1 };
