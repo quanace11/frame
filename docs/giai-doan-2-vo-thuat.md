@@ -577,7 +577,7 @@ Camera: Đẩy gần → Toàn cảnh
 
 ## NHÓM J — AI ĐIỀU KHIỂN VÀ TỰ KIỂM TRA
 
-### J1. AI điều khiển đến từng khớp ✓ (xem [vl-j1.md](vl-j1.md))
+### J1. AI điều khiển đến từng khớp ✓ (PR #341, xem [vl-j1.md](vl-j1.md))
 
 AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - Nâng tay phải thêm 15 độ.
