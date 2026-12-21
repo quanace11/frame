@@ -233,7 +233,7 @@ Nhân vật có cảm giác đang đứng trên mặt đất, có sức nặng v
 
 ## NHÓM G — CHẤT LƯỢNG DIỄN HOẠ
 
-### G1. Hệ thống tạo dáng chuyên sâu
+### G1. Hệ thống tạo dáng chuyên sâu ✓ (PR #329, xem [vl-g.md](vl-g.md#g1--thư-viện-tư-thế))
 
 **Mong muốn**
 
