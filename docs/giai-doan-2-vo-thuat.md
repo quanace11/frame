@@ -425,7 +425,7 @@ B có thể
 - [x] AI có thể lựa chọn kết quả mong muốn của từng lượt.
 - [x] Nếu kết quả không khả thi về tầm đánh, phải báo và đề xuất điều chỉnh.
 
-### H3. Phản ứng trúng đòn theo vị trí và hướng lực
+### H3. Phản ứng trúng đòn theo vị trí và hướng lực ✓ (PR #335, xem [vl-h.md](vl-h.md#h3--phản-ứng-trúng-đòn-theo-chỗ-trúng-và-hướng-lực))
 
 | Vị trí trúng | Phản ứng |
 | --- | --- |
@@ -445,11 +445,11 @@ Có các cấp độ lực:
 - Cường điệu hài hước.
 
 **Điều kiện hoàn thành**
-- [ ] Phản ứng phù hợp vị trí và hướng đánh.
-- [ ] Đòn mạnh tạo chuyển động lớn hơn đòn nhẹ.
-- [ ] Có thể lùi, ngã hoặc bay tùy thiết lập.
-- [ ] Chuyển tiếp được sang tư thế hồi phục.
-- [ ] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
+- [x] Phản ứng phù hợp vị trí và hướng đánh.
+- [x] Đòn mạnh tạo chuyển động lớn hơn đòn nhẹ.
+- [x] Có thể lùi, ngã hoặc bay tùy thiết lập.
+- [x] Chuyển tiếp được sang tư thế hồi phục.
+- [x] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
 
 ### H4. Biên đạo cận chiến
 

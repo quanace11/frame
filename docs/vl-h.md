@@ -6,6 +6,7 @@ Backlog: [giai-doan-2-vo-thuat.md](giai-doan-2-vo-thuat.md#nhóm-h--biên-đạo
 | --- | --- | --- |
 | H1 Cấu trúc một đòn | 🥁 Nhịp (E3): 6 pha, hệ số độ dài chung cho mọi lượt, dừng hình 0–3, phát lực hông → vai → tay, điểm chạm giữ nguyên khi chia lại pha. | Lực riêng từng lượt (đòn nhẹ / mạnh nhịp khác nhau), nối thẳng từ dư lực sang chiêu sau, số đo "tắt hiệu ứng vẫn nhận ra chiêu". |
 | H2 Tương tác 2 người | A1/A2: tay / chân với tới điểm chạm, hụt khi lệch độ sâu / xa quá tầm / ngoài hình (không ai bị trúng), đỡ chạm tay đỡ, chọn mảnh điểm chạm chung cho cả trận. | Nhắm từng lượt (Mặt / Thân / Chân), đỡ bằng vũ khí đang cầm, né sớm + né thật sự thoát, 🔄 Tính lại sau khi dời người, lời đề xuất khi đòn không khả thi. |
+| H3 Phản ứng trúng đòn | Trúng đòn = 1 dáng 😱 Giật mình chung cho mọi chỗ, Té ngửa = 1 dáng ngã; lực H1 chỉ đổi rung / tiếng. | Phản ứng theo chỗ trúng (7 chỗ) và hướng lực, 5 mức lực, đứng lại / lùi lại / bay ra, về thế thủ. |
 
 ## H1 · 🥊 Cấu trúc hoàn chỉnh của một đòn
 
@@ -50,3 +51,27 @@ Phản công = lượt sau do người kia ra đòn (mẫu Đánh – đỡ – 
 
 Test: `tests/test_vl_h2.py` (nhắm Mặt / Thân / Chân, đỡ tay không + đỡ bằng kiếm, hụt không ai bị trúng + đề xuất xa tầm / lệch sâu,
 không phản ứng trước lúc chạm, né sớm 2 hình, né thoát, tính lại sau khi dời người + hoàn tác + mở lại dự án, hộp thoại).
+
+## H3 · 💢 Phản ứng trúng đòn theo chỗ trúng và hướng lực
+
+`src/js/puppet/hit-react.js`. Bật bằng ô **💢 Phản ứng theo chỗ trúng** trong 🥋 (`o.hr`, mặc định bật trong hộp thoại; gọi
+`fcApply` không có `hr` = dáng 😱 cũ). Chỉ cho kết quả 💥 Trúng đòn (😵 Té ngửa giữ dáng ngã). Lượt Trúng đòn có thêm 3 ô:
+
+- **Chỗ trúng** `bt.hz` ∈ `HR_ZONES`: 😵 Mặt (đầu bật theo hướng lực TRƯỚC, thân theo sau 1 hình) · 🙃 Dưới cằm (ngửa đầu, bị hất lên:
+  bàn chân rời đất) · 🫁 Ngực (bật thân ra sau, bị đẩy xa nhất) · 🤢 Bụng (gập người về phía người đánh, tay co, hông chùng) · 🤕 Vai
+  (xoay thân, tay bên trúng văng) · 🦵 Chân (hông hạ, khuỵu gối) · 🔙 Lưng (chúi về trước). Tự chọn = `hrGuess`: mảnh trúng + chỗ chạm
+  (đầu: dưới tâm + đòn đi lên = cằm; thân: trên 55% trục hông → cổ = ngực) + người trúng quay lưng = lưng.
+- **Lực phản ứng** `bt.lv` ∈ `HR_LV` (Nhẹ / Vừa / Mạnh / Cực mạnh / 🤪 Hài: bẹp rồi giãn người), thiếu = theo Lực của đòn (H1).
+- **Kết quả** `bt.out` ∈ `HR_OUT`: Đứng lại / ↩ Lùi lại (bước lùi từng chân: chân sau nhấc đi trước, chân trước theo sau, chân đang chạm sàn không trượt) / 🕊 Bay ra (rời đất theo đường
+  cong; trên 🏟 sân khấu ghi độ cao `q.gh` nên không bị co nhỏ, chạm đất có bụi 🦶 của B5). Tự chọn: nhẹ / vừa đứng lại, mạnh lùi lại,
+  cực mạnh / hài bay.
+
+`hrApply` (gọi trong `fcApply` sau khi có điểm chạm thật): dáng gốc = dáng ngay trước lúc chạm (không phản ứng trước khi chạm), hướng
+lực s = từ người đánh sang người trúng (đường đi của đầu tay / chân 2 hình cuối cho cằm), mỗi mảnh có đường bao riêng (tới đỉnh, giữ
+`HR_LV[2]` hình, hồi `HR_LV[3]` hình) rồi về đúng thế thủ ban đầu ở chỗ bị đẩy tới (tư thế hồi phục). Bàn chân bước theo (`hrFeetAt`) và khoá lại
+(`hrPlant`), khớp không hở. `fcApply` cấp đủ hình cho phản ứng (`hrLen`). Kết quả ghi `FC_OUT.reacts = [{frameId, actorId, by, zone,
+lv, out, s, dir, push, frames}]` cho D / kiểm tra.
+
+Test: `tests/test_vl_h3.py` (7 chỗ trúng: đúng phản ứng, khác nhau từng đôi, không phản ứng trước lúc chạm, khớp không hở, về thế
+thủ, 1 bước hoàn tác; mạnh > nhẹ; lùi lại bằng bước chân, chân chạm sàn không trượt; bay ra rời đất rồi đáp; hài bẹp người; tự chọn theo chỗ nhắm; mặc định
+theo lực H1; tắt 💢; hộp thoại).
