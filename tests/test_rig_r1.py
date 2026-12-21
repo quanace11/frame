@@ -35,8 +35,8 @@ async def main():
         })()""")
         await page.wait_for_timeout(1200)
         setup = await page.evaluate("""(async()=>{
-          const roots=ppRoots().slice(0,3);
-          if(roots.length!==3) return {error:'expected three roots',count:roots.length};
+          const roots=ppRoots().slice(0,4);
+          if(roots.length!==4) return {error:'expected four roots',count:roots.length};
           const mapping={front:roots[0].id,q34R:roots[1].id,back:roots[2].id};
           await vwSetGroup(roots[0].id,mapping,'R1 QA character');
           ppSel=roots[0].id;ppSyncBar();
