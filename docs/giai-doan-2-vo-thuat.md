@@ -473,7 +473,7 @@ Cần hỗ trợ những tương tác phức tạp hơn đấm và đá.
 - [x] Có thể đặt thời điểm buông tay.
 - [x] Sau khi buông, hai nhân vật chuyển động độc lập bình thường.
 
-### H5. Khinh công và chiến đấu trên không
+### H5. Khinh công và chiến đấu trên không ✓ (PR #339, xem [vl-h5.md](vl-h5.md))
 
 **Mong muốn**
 
@@ -491,13 +491,13 @@ Nhân vật có thể thực hiện các động tác đặc trưng phim võ hi�
 - Tiếp đất rồi trượt lùi.
 
 **Điều kiện hoàn thành**
-- [ ] Có điểm xuất phát, điểm cao nhất và điểm đáp.
-- [ ] Chỉnh được độ cao và thời gian bay.
-- [ ] Bóng vẫn nằm trên mặt đất.
-- [ ] Tay chân có tư thế phù hợp trong từng pha.
-- [ ] Không có hiện tượng cả nhân vật đứng thẳng rồi trôi lên như thang máy.
-- [ ] Hạ người lấy đà và khuỵu gối khi đáp.
-- [ ] Camera theo được chuyển động mà không cắt đầu hoặc chân ngoài chủ ý.
+- [x] Có điểm xuất phát, điểm cao nhất và điểm đáp.
+- [x] Chỉnh được độ cao và thời gian bay.
+- [x] Bóng vẫn nằm trên mặt đất.
+- [x] Tay chân có tư thế phù hợp trong từng pha.
+- [x] Không có hiện tượng cả nhân vật đứng thẳng rồi trôi lên như thang máy.
+- [x] Hạ người lấy đà và khuỵu gối khi đáp.
+- [x] Camera theo được chuyển động mà không cắt đầu hoặc chân ngoài chủ ý.
 
 ### H6. Biên đạo nhiều nhân vật ✓ (PR #340, xem [vl-h6.md](vl-h6.md))
 
