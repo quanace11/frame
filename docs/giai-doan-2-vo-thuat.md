@@ -292,7 +292,7 @@ Ví dụ từ đứng bình thường sang tung quyền, nhân vật cần thu t
 - [ ] Tua chậm 0,25× vẫn giữ khớp hợp lý.
 - [ ] Có thể can thiệp vào đường đi của bàn tay và bàn chân.
 
-### G3. Quỹ đạo chuyển động
+### G3. Quỹ đạo chuyển động ✓ (PR #330, xem [vl-g.md](vl-g.md#g3--quỹ-đạo-chuyển-động))
 
 **Mong muốn**
 
@@ -301,12 +301,12 @@ Người dựng nhìn thấy đường di chuyển của từng bộ phận tron
 Ví dụ khi vung gậy, có thể nhìn thấy đường cong mà đầu gậy sẽ đi qua.
 
 **Điều kiện hoàn thành**
-- [ ] Hiển thị đường đi của tay, chân, đầu và vũ khí.
-- [ ] Có thể kéo điểm trên đường để chỉnh quỹ đạo.
-- [ ] Hiển thị vị trí từng frame.
-- [ ] Phân biệt đoạn nhanh và đoạn chậm.
-- [ ] Sau khi chỉnh quỹ đạo, các khớp liên quan tự điều chỉnh.
-- [ ] Đường hỗ trợ không xuất hiện trong video.
+- [x] Hiển thị đường đi của tay, chân, đầu và vũ khí.
+- [x] Có thể kéo điểm trên đường để chỉnh quỹ đạo.
+- [x] Hiển thị vị trí từng frame.
+- [x] Phân biệt đoạn nhanh và đoạn chậm.
+- [x] Sau khi chỉnh quỹ đạo, các khớp liên quan tự điều chỉnh.
+- [x] Đường hỗ trợ không xuất hiện trong video.
 
 ### G4. Ghép và chuyển tiếp động tác
 
