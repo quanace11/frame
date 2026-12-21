@@ -46,28 +46,59 @@ const MX_MOVES = {
   flykick: ['🦶 Phi cước', [{ dy: 0.04, n: 2 }, { dy: -0.2, dx: 0.05, a: { legR: -15, shinR: -15, legL: 120, shinL: 60, armL: 200, foreL: 210, armR: -20, foreR: -10 }, torso: -15, n: 2, sfx: 'whoosh' },
     { dx: 0.12, n: 2, hold: 1 }, { dy: 0, dx: 0.15, torso: 0, a: { legR: 85, shinR: 88, legL: 95, shinL: 92, armL: 100, foreL: 95, armR: 80, foreR: 85 }, n: 3, shake: 5 }, { hold: 2 }]]
 };
-Object.assign(GESTURES, MX_MOVES);
+Object.assign(GESTURES, MX_MOVES, KD_MOVES);   // KD_MOVES = 📚 Kho động tác I1 (move-bank.js)
 // p: = Mẫu nhanh (PP_PRESETS), g: = GESTURES / MX_MOVES
-const MX_GROUPS = [
-  ['base', '🚶 Cơ bản', ['p:walk', 'p:run', 'p:jump', 'p:breathe', 'p:nod', 'p:shake', 'g:lookaround', 'g:bow']],
-  ['talk', '🗣 Hội thoại', ['g:explain', 'g:point', 'g:shrug', 'g:think', 'g:nodyes', 'g:nope', 'g:cross', 'g:hips', 'g:hello', 'p:talk']],
-  ['fun', '🤪 Hài', ['g:scratch', 'g:facepalm', 'g:flail', 'g:dance', 'g:slip', 'g:beg', 'g:kowtow']],
-  ['martial', '🥋 Võ thuật', ['g:stance', 'g:guard_stance', 'g:punch', 'g:kick', 'g:palm', 'g:block', 'g:dodge', 'g:retreat_dodge', 'g:combo', 'g:fall', 'g:startle', 'g:tremble']],
-  ['sword', '⚔ Kiếm', ['g:draw', 'g:slash', 'g:thrust', 'g:spin']],
-  ['qing', '🕊 Khinh công', ['g:leap', 'g:spring_jump', 'g:land', 'g:glide', 'g:flykick']],
-  ['emo', '😀 Cảm xúc', ['g:cheer', 'g:clap', 'g:thumbs', 'g:startle', 'g:cry', 'g:shout', 'g:rage', 'g:tremble']],
-  ['mine', '⭐ Của tôi', null],
-  ['char', '🎭 Của nhân vật', null]
-];
+// I1: 10 nhóm của 📚 Kho động tác (KD_GROUPS, move-bank.js) + ⭐ Của tôi (m: các frame đã lưu, v: phiên bản tuỳ chỉnh) + 🎭 Của nhân vật
+const MX_GROUPS = [...KD_GROUPS, ['mine', '⭐ Của tôi', null], ['char', '🎭 Của nhân vật', null]];
 const MX_KW = { palm: 'chuong luc day tay', kick: 'da cuoc', block: 'do chan', dodge: 'ne tranh', stance: 'the thu', combo: 'lien hoan dam da', fall: 'te nga', tremble: 'run so',
   guard_stance: 'the thu phong thu giu the', retreat_dodge: 'lui ve sau ne tranh don', spring_jump: 'bat nhay tung nguoi len khong trung',
   draw: 'rut kiem', slash: 'chem kiem', thrust: 'dam kiem', spin: 'xoay chem', leap: 'nhay khinh cong', land: 'dap dat', glide: 'bay luot', flykick: 'phi cuoc da bay',
   punch: 'dam', startle: 'giat minh', cry: 'khoc', explain: 'giai thich noi', flail: 'quo tay', dance: 'nhay mua', slip: 'truot nga chuoi', lookaround: 'nhin quanh' };
+Object.assign(MX_KW, KD_KW);
 const MX_SPEEDS = [['fast', 'Nhanh', 0.06], ['mid', 'Vừa', 0.08], ['slow', 'Chậm', 0.12]];
-const MX = { g: 'base', sel: null, sp: 'mid', part: 'all' };
+const MX_AMPS = [[0.6, 'Nhỏ'], [1, 'Vừa'], [1.4, 'Lớn']], MX_STRS = [[0.6, 'Nhẹ'], [1, 'Vừa'], [1.5, 'Mạnh']];
+const MX = { g: 'base', sel: null, sp: 'mid', part: 'all', amp: 1, str: 1 };
 try { Object.assign(MX, JSON.parse(localStorage.getItem('fs-mlib') || '{}')); } catch (e) { /* keep defaults */ }
-function mxKeep() { try { localStorage.setItem('fs-mlib', JSON.stringify({ g: MX.g, sp: MX.sp, part: MX.part })); } catch (e) { /* full */ } }
-function mxDur() { const s = MX_SPEEDS.find(x => x[0] === MX.sp) || MX_SPEEDS[1]; return s[2]; }
+function mxKeep() { try { localStorage.setItem('fs-mlib', JSON.stringify({ g: MX.g, sp: MX.sp, part: MX.part, amp: MX.amp, str: MX.str })); } catch (e) { /* full */ } }
+function mxDur(sp = MX.sp) { const s = MX_SPEEDS.find(x => x[0] === sp) || MX_SPEEDS[1]; return s[2]; }
+
+/* --- I1: biên độ + lực = biến thể của 1 động tác (không phải động tác mới). Biên độ co / giãn mọi góc quanh dáng đứng MX_REST
+   và đầu, thân, dời, nhún; lực làm khung có tiếng (cú ra đòn) nhanh hơn / chậm hơn và rung camera mạnh / nhẹ hơn. --- */
+function mxVariantG(G, amp = 1, str = 1) {
+  if (!G || (amp === 1 && str === 1)) return G;
+  const A = a => { const r = {}; for (const [k, v] of Object.entries(a)) r[k] = MX_REST[k] == null ? v : MX_REST[k] + wrapRad((v - MX_REST[k]) * DEG) / DEG * amp; return r; };
+  const keys = G[1].map(k => {
+    if (k.back) return { ...k };
+    const o = { ...k };
+    if (k.a) o.a = A(k.a);
+    for (const f of ['head', 'torso', 'dx', 'dy', 'sh']) if (k[f] != null) o[f] = k[f] * amp;
+    if (k.sy) o.sy = Object.fromEntries(Object.entries(k.sy).map(([r, v]) => [r, Math.max(0.05, 1 + (v - 1) * amp)]));
+    if (k.shiv) o.shiv = k.shiv * amp;
+    if (k.sfx && k.n) o.n = Math.max(1, Math.round(k.n / str));
+    if (k.shake) o.shake = Math.round(k.shake * str);
+    return o;
+  });
+  return [G[0], keys];
+}
+// 💾 phiên bản tuỳ chỉnh: {id, base: 'g:<id>', name, sp, amp, str, mir} ở localStorage fs-mxv (dùng chung mọi dự án)
+function mxVers() { try { const v = JSON.parse(localStorage.getItem('fs-mxv') || '[]'); return Array.isArray(v) ? v.filter(x => x && x.id && x.base) : []; } catch (e) { softFail('motion-lib:vers', e); return []; } }
+function mxVersSet(list) { try { localStorage.setItem('fs-mxv', JSON.stringify(list)); } catch (e) { softFail('motion-lib:vers-set', e); } }
+const mxVer = id => mxVers().find(x => x.id === id) || null;
+function mxVerSave(base) {
+  if (!base || !base.startsWith('g:')) return null;
+  const it = mxItem(base); if (!it) return null;
+  const lab = (L, v) => (L.find(x => x[0] === v) || [0, ''])[1];
+  const bits = [MX.amp !== 1 && 'biên độ ' + lab(MX_AMPS, MX.amp).toLowerCase(), MX.str !== 1 && 'lực ' + lab(MX_STRS, MX.str).toLowerCase(),
+    MX.sp !== 'mid' && (MX_SPEEDS.find(x => x[0] === MX.sp) || [0, ''])[1].toLowerCase(), MX.mir && 'đổi hướng'].filter(Boolean);
+  const v = { id: 'v' + Date.now().toString(36), base, name: it.name + (bits.length ? ' (' + bits.join(', ') + ')' : ' (của tôi)'), sp: MX.sp, amp: MX.amp, str: MX.str, mir: !!MX.mir };
+  mxVersSet([...mxVers(), v]); return v;
+}
+function mxVerDel(id) { mxVersSet(mxVers().filter(x => x.id !== id)); }
+// động tác GESTURES đã áp biến thể (cho xem thử và khi dùng)
+function mxGOf(id) {
+  if (id.startsWith('v:')) { const v = mxVer(id.slice(2)); return v ? mxVariantG(GESTURES[v.base.slice(2)], v.amp, v.str) : null; }
+  return id.startsWith('g:') ? mxVariantG(GESTURES[id.slice(2)], MX.amp, MX.str) : null;
+}
 
 // one card: {id, e, name, sub, kw}
 function mxItem(id) {
@@ -76,12 +107,13 @@ function mxItem(id) {
   if (k === 'p') { const P = PP_PRESETS[v]; if (!P) return null; return { id, e: { walk: '🚶', run: '🏃', jump: '⤴', breathe: '🫁', nod: '🙂', shake: '🙃', talk: '💬' }[v] || '🎬', name: P[0], kw: v }; }
   if (k === 'm') { const m = myMoLoad().find(x => x.id === v); return m ? { id, e: '⭐', name: m.name, sub: m.frames.length + ' frame' } : null; }
   if (k === 'a') { const p = actRoot(), a = p && (p.acts || []).find(x => x.id === v); return a ? { id, e: '🎭', name: a.name, sub: a.n + ' frame' } : null; }
+  if (k === 'v') { const x = mxVer(v), b = x && mxItem(x.base); return b ? { id, e: '⭐', name: x.name, sub: 'phiên bản', kw: b.kw, ver: 1 } : null; }
   return null;
 }
 function mxGroupIds(g) {
-  if (g === 'mine') return myMoLoad().map(m => 'm:' + m.id);
+  if (g === 'mine') return [...mxVers().map(x => 'v:' + x.id), ...myMoLoad().map(m => 'm:' + m.id)];
   if (g === 'char') { const p = actRoot(); return p ? (p.acts || []).map(a => 'a:' + a.id) : []; }
-  const G = MX_GROUPS.find(x => x[0] === g); return G ? G[2] : [];
+  const G = MX_GROUPS.find(x => x[0] === g) || MX_GROUPS[0]; return G[2] || [];
 }
 function mxSearch(q) {
   const n = libNorm(q).trim(); if (!n) return mxGroupIds(MX.g);
@@ -92,6 +124,7 @@ function mxSearch(q) {
 /* --- preview: replay the keyframes on a stick figure (same in-between as ppGesture) --- */
 const MX_REST = { armL: 100, foreL: 95, armR: 80, foreR: 85, legL: 95, shinL: 92, legR: 85, shinR: 88 };
 function mxStates(id, mir, gesture) {
+  if (id.startsWith('v:')) { const x = mxVer(id.slice(2)); return x ? mxStates(x.base, x.mir, mxGOf(id)) : [{ a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} }]; }
   const [k, v] = [id.slice(0, 1), id.slice(2)], rest = { a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} };
   if (k === 'm') { const m = myMoLoad().find(x => x.id === v); return m ? m.frames.map(fr => ({ a: { ...MX_REST, ...(fr.a || {}) }, head: fr.head || 0, torso: fr.torso || 0, dy: fr.dy || 0, dx: 0, sy: {} })) : [rest]; }
   if (k === 'p') {   // a cheap look-alike of the preset (the real one is made by ppPresetPose on the character)
@@ -102,6 +135,7 @@ function mxStates(id, mir, gesture) {
       else if (v === 'jump') { st.dy = -Math.max(0, s) * 0.25; }
       else if (v === 'breathe') st.dy = s * 0.008;
       else if (v === 'nod') st.head = 8 * s;
+      else if (v === 'talk') { st.head = 4 * s; st.a.armR = 60 - 25 * Math.max(0, s); st.a.foreR = st.a.armR - 60 * Math.max(0, s); }
       else if (v === 'shake') st.head = 12 * s;
       out.push(st);
     }
@@ -190,8 +224,12 @@ const MX_REQUIRED_ROLES = {
 async function mxUse(id) {
   if (!S.pp || !S.pp.parts.length) { toast('Cần nhân vật ghép trước: Nhập ảnh → Nhân vật ghép, hoặc 🧍 Kho nhân vật'); return 0; }
   if (playing) stopPlay();
+  const ver = id.startsWith('v:') && mxVer(id.slice(2));   // ⭐ phiên bản: động tác gốc + tốc độ / biên độ / lực / hướng đã lưu
+  if (id.startsWith('v:') && !ver) return 0;
+  const G = mxGOf(id), mir = ver ? ver.mir : !!MX.mir, dur = mxDur(ver ? ver.sp : MX.sp);
+  if (ver) id = ver.base;
   const [k, v] = [id.slice(0, 1), id.slice(2)], i0 = S.cur, n0 = S.frames.length;
-  gestMirror = !!MX.mir; { const c = $('#gestMir'); if (c) c.checked = gestMirror; }
+  if (!ver) { gestMirror = !!MX.mir; const c = $('#gestMir'); if (c) c.checked = gestMirror; }
   let c = 0;
   if (k === 'g' && MX_REQUIRED_ROLES[v]) {
     const ch = ppSelChar(), roles = new Set(S.pp.parts.filter(p => ppCharOf(p) === ch).map(p => p.role));
@@ -202,7 +240,7 @@ async function mxUse(id) {
       return 0;
     }
   }
-  if (k === 'g') c = await ppGesture(v, { dur: mxDur(), part: MX.part && MX.part !== 'all' ? MX.part : null });
+  if (k === 'g') c = await ppGesture(v, { g: G, mir, dur, part: MX.part && MX.part !== 'all' ? MX.part : null });
   else if (k === 'p') { ppPreset = v; $('#ppPN').value = PP_PRESETS[v][1]; $('#ppPDur').value = MX.sp === 'mid' ? PP_PRESETS[v][2] : mxDur(); await ppMakePreset(); }
   else if (k === 'm') { myMoSync(); $('#myMoSel').value = v; await myMoApply(); }
   else if (k === 'a') { const p = actRoot(); if (!p) { toast('Chạm chọn nhân vật trước'); return 0; } await actPlay(p.id, v); }
@@ -217,9 +255,12 @@ function mxDialog() {
   return modal({ title: '🎬 Thư viện chuyển động', html: `<input id="mxQ" class="mxQ" placeholder="🔎 Tìm: đá, chém, khóc, nhảy…" autocomplete="off">
     <div class="mxTabs">${MX_GROUPS.map(([g, n]) => `<button class="chip small" data-mxg="${g}">${n}</button>`).join('')}</div>
     <div class="mxMain"><canvas id="mxPrev" class="mxPrev" width="220" height="260"></canvas><div class="mxGrid" id="mxGrid"></div></div>
-    <div class="btnrow mxOpts"><label class="lbl"><input type="checkbox" id="mxMir"> ↔ Tay kia</label>
+    <div class="btnrow mxOpts"><label class="lbl"><input type="checkbox" id="mxMir"> ↔ Đổi hướng</label>
       <span class="lbl">Tốc độ</span>${MX_SPEEDS.map(([k, n]) => `<button class="chip small" data-mxs="${k}">${n}</button>`).join('')}
       <label class="lbl" title="Tiếng vút/đấm/cốp và rung camera của chiêu"><input type="checkbox" id="mxFx"> 🔊 Tiếng + rung</label></div>
+    <div class="btnrow mxOpts"><span class="lbl">Biên độ</span>${MX_AMPS.map(([k, n]) => `<button class="chip small" data-mxa="${k}">${n}</button>`).join('')}
+      <span class="lbl">Lực</span>${MX_STRS.map(([k, n]) => `<button class="chip small" data-mxf="${k}">${n}</button>`).join('')}
+      <button class="chip small" id="mxSaveV" title="Lưu động tác đang chọn với tốc độ, biên độ, lực, hướng này vào ⭐ Của tôi">💾 Lưu phiên bản</button></div>
     <div class="btnrow mxOpts" title="Chồng chuyển động lên các frame đang có: chỉ phần cơ thể này đổi, phần khác (vd. chân đang đi) giữ nguyên"><span class="lbl">🔀 Trộn:</span>${MX_PARTS.map(([k, n]) => `<button class="chip small" data-mxp="${k}">${n}</button>`).join('')}</div>
     <p class="hint">Chạm 1 thẻ = xem thử, chạm 2 lần hoặc ✓ Dùng = tạo frame từ dáng ở frame này cho nhân vật đang chọn (1 bước hoàn tác).</p>`,
     buttons: [{ label: 'Đóng', value: null }, { label: '✓ Dùng', value: 'go', primary: true }],
@@ -229,18 +270,23 @@ function mxDialog() {
       const sync = () => {
         ov.querySelectorAll('[data-mxg]').forEach(b => b.classList.toggle('on', !q && b.dataset.mxg === MX.g));
         ov.querySelectorAll('[data-mxs]').forEach(b => b.classList.toggle('on', b.dataset.mxs === MX.sp));
-        ov.querySelectorAll('[data-mxp]').forEach(b => { b.classList.toggle('on', b.dataset.mxp === (MX.part || 'all')); b.disabled = !!MX.sel && !MX.sel.startsWith('g:'); });
+        ov.querySelectorAll('[data-mxa]').forEach(b => b.classList.toggle('on', +b.dataset.mxa === MX.amp));
+        ov.querySelectorAll('[data-mxf]').forEach(b => b.classList.toggle('on', +b.dataset.mxf === MX.str));
+        { const sv = ov.querySelector('#mxSaveV'); if (sv) sv.disabled = !MX.sel || !MX.sel.startsWith('g:'); }
+        ov.querySelectorAll('[data-mxp]').forEach(b => { b.classList.toggle('on', b.dataset.mxp === (MX.part || 'all')); b.disabled = !!MX.sel && !/^[gv]:/.test(MX.sel); });
         const ids = mxSearch(q), items = ids.map(mxItem).filter(Boolean);
         let extra = '';
         if (!q && MX.g === 'mine') extra = `<button class="mxCard mxAdd" data-mxadd="mine"><b>＋</b><span>Lưu các frame từ frame này</span></button>`;
         if (!q && MX.g === 'char') extra = actRoot() ? `<button class="mxCard mxAdd" data-mxadd="char"><b>＋</b><span>Lưu hành động cho nhân vật này</span></button>` : '<p class="hint">Chạm chọn 1 nhân vật trước.</p>';
-        grid.innerHTML = items.map(it => `<button class="mxCard${it.id === MX.sel ? ' on' : ''}" data-mxid="${esc(it.id)}"><b>${esc(it.e)}</b><span>${esc(it.name)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}</button>`).join('')
+        grid.innerHTML = items.map(it => `<button class="mxCard${it.id === MX.sel ? ' on' : ''}" data-mxid="${esc(it.id)}"><b>${esc(it.e)}</b><span>${esc(it.name)}</span>${it.sub ? `<small>${esc(it.sub)}</small>` : ''}${it.ver ? `<i class="mxDel" data-mxdel="${esc(it.id)}" title="Xoá phiên bản này">✕</i>` : ''}</button>`).join('')
           + (items.length || extra ? '' : '<p class="hint">Không có chuyển động nào.</p>') + extra;
         if (go) go.disabled = !MX.sel;
       };
       grid.addEventListener('click', e => {
         const add = e.target.closest('[data-mxadd]');
         if (add) { ov.querySelector('.btns button').click(); if (add.dataset.mxadd === 'mine') myMoSave(); else { const p = actRoot(); if (p) actSaveDialog(p.id); } return; }
+        const del = e.target.closest('[data-mxdel]');
+        if (del) { mxVerDel(del.dataset.mxdel.slice(2)); if (MX.sel === del.dataset.mxdel) MX.sel = null; sync(); toast('Đã xoá phiên bản'); return; }
         const b = e.target.closest('[data-mxid]'); if (!b) return;
         const id = b.dataset.mxid, now = performance.now();
         if (lastTap.id === id && now - lastTap.t < 450) { MX.sel = id; go && go.click(); return; }
@@ -248,6 +294,9 @@ function mxDialog() {
       });
       ov.querySelectorAll('[data-mxg]').forEach(b => b.addEventListener('click', () => { MX.g = b.dataset.mxg; q = ''; ov.querySelector('#mxQ').value = ''; mxKeep(); sync(); }));
       ov.querySelectorAll('[data-mxs]').forEach(b => b.addEventListener('click', () => { MX.sp = b.dataset.mxs; mxKeep(); sync(); }));
+      ov.querySelectorAll('[data-mxa]').forEach(b => b.addEventListener('click', () => { MX.amp = +b.dataset.mxa; mxKeep(); sync(); }));
+      ov.querySelectorAll('[data-mxf]').forEach(b => b.addEventListener('click', () => { MX.str = +b.dataset.mxf; mxKeep(); sync(); }));
+      ov.querySelector('#mxSaveV').addEventListener('click', () => { const v = mxVerSave(MX.sel); if (v) { toast('💾 Đã lưu "' + v.name + '" vào ⭐ Của tôi', 3500); sync(); } });
       ov.querySelectorAll('[data-mxp]').forEach(b => b.addEventListener('click', () => { MX.part = b.dataset.mxp; mxKeep(); sync(); }));
       ov.querySelector('#mxQ').addEventListener('input', e => { q = e.target.value; sync(); });
       const mi = ov.querySelector('#mxMir'); mi.checked = !!MX.mir; mi.addEventListener('change', () => { MX.mir = mi.checked; });
@@ -257,7 +306,7 @@ function mxDialog() {
         if (!cv.isConnected) return;
         g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#20232b'; g.fillRect(0, 0, cv.width, cv.height);
         g.strokeStyle = 'rgba(255,255,255,.15)'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, cv.height * 0.86); g.lineTo(cv.width - 10, cv.height * 0.86); g.stroke();
-        const L = MX.sel ? mxStates(MX.sel, MX.mir) : [{ a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} }];
+        const L = MX.sel ? mxStates(MX.sel, MX.mir, MX.sel.startsWith('g:') ? mxGOf(MX.sel) : null) : [{ a: { ...MX_REST }, head: 0, torso: 0, dy: 0, dx: 0, sy: {} }];
         const per = mxDur() * 1000, i = Math.floor((performance.now() - (MX.t0 || 0)) / per) % (L.length + 6);   // a short rest at the end of each loop
         mxDrawFig(g, L[Math.min(i, L.length - 1)], cv.width / 2, cv.height * 0.86 - cv.height * 0.4, cv.height * 0.55);
         raf = requestAnimationFrame(tick);
