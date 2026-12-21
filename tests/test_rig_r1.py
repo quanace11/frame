@@ -100,6 +100,29 @@ async def main():
         await page.wait_for_timeout(400)
         restored = await page.evaluate("""(()=>{const [a,b]=ppRoots().slice(0,2),f=S.frames[1];return !ppOffAt(f,a.id)&&!!ppOffAt(f,b.id);})()""")
         ok(restored, 'one undo restores the previous view')
+        zip_result = await page.evaluate("""(async()=>{
+          for(const p of S.pp.parts){if(!p.png)await encodePart(p);for(const a of p.alts||[])if(!a.png)await encodeHolder(a);}
+          const blank=new Uint8Array(await (await toBlob(makeCanvas())).arrayBuffer()),files=[];
+          const frames=S.frames.map((f,i)=>{
+            const n=String(i+1).padStart(3,'0'),char='layers/char_'+n+'.png',frame='frames/frame_'+n+'.png';
+            files.push({name:char,data:blank},{name:frame,data:blank});
+            return {index:i+1,id:f.id,file:frame,char_layer:char,bg_layer:'layers/bg_01.png',duration_ms:f.dur,pp:f.pp||{},ppKey:f.ppKey,ppK:f.ppK||null,ppE:f.ppE||null,ppEase:f.ppEase,texts:[],vector:[]};
+          });
+          files.push({name:'layers/bg_01.png',data:blank});
+          const parts=[];
+          for(const p of S.pp.parts){
+            const file='puppet/part_'+p.id+'.png';files.push({name:file,data:new Uint8Array(p.png)});
+            const alts=(p.alts||[]).map((a,i)=>{const af=file.replace('.png','_v'+(i+1)+'.png');files.push({name:af,data:new Uint8Array(a.png)});return {file:af,...ppAltMeta(a)};});
+            parts.push({...ppPartMeta(p),file,alts});
+          }
+          const timing={app:'frame-studio',projectName:'R1 ZIP roundtrip',version:1,width:W,height:H,total_ms:frames.reduce((n,f)=>n+f.duration_ms,0),frames,backgrounds:['layers/bg_01.png'],puppet:{parts},panos:[],refs:null,ser:null,media:null,fonts:null,marks:[]};
+          files.unshift({name:'timing.json',data:new TextEncoder().encode(JSON.stringify(timing))});
+          const blob=makeZip(files);window.saveBeforeLeaving=async()=>true;
+          await importZip(new File([blob],'r1-roundtrip.zip',{type:'application/zip'}));
+          const groups=FrameStudioViews.list();
+          return {groups:groups.length,n:S.pp.parts.length,first:FrameStudioViews.get(%s).name,second:FrameStudioViews.get(%s).name};
+        })()""" % (repr(setup['group']), repr(setup['secondGroup'])))
+        ok(zip_result['groups'] == 2 and zip_result['n'] >= 37 and zip_result['first'] == 'R1 QA character' and zip_result['second'] == 'R1 second character', 'ZIP roundtrip preserves both view groups and independent part trees')
         renamed = await page.evaluate("""FrameStudioViews.rename(%s,'Hero R1')""" % repr(setup['group']))
         ok(renamed.get('ok') and (await page.evaluate("FrameStudioViews.get(%s).name" % repr(setup['group']))) == 'Hero R1', 'API rename updates the logical group')
         await page.screenshot(path='rig_r1_16x9.png', full_page=True)
