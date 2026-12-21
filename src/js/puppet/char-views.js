@@ -226,7 +226,8 @@ function vwApiDescribe(group) {
     const a = av[kind], root = a && ppPart(a.rid);
     views.push({ angle: Number(angle), kind, rootId: root ? root.id : null, name: root ? lyrName(root) : null, mirrored: !!(a && a.fl), parts: root ? lyrParts(root.id).length : 0 });
   }
-  return { id: group[0].vw.g, name: group[0].vw.name || lyrName(group[0]), views, missingAngles: views.filter(v => !v.rootId).map(v => v.angle) };
+  const independent = new Set(group.map(r => r.vw.k));
+  return { id: group[0].vw.g, name: group[0].vw.name || lyrName(group[0]), views, availableAngles: views.filter(v => v.rootId).map(v => v.angle), missingAngles: views.filter(v => !independent.has(v.kind)).map(v => v.angle), mirroredAngles: views.filter(v => v.mirrored).map(v => v.angle) };
 }
 const FrameStudioViews = Object.freeze({
   version: 1,
