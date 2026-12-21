@@ -336,7 +336,7 @@ Nhân vật không được tự trở về tư thế đứng mặc định sau 
 - [ ] Giữ nguyên hướng nhìn, vị trí và đạo cụ.
 - [ ] Có thể thay một động tác giữa chuỗi mà không phải dựng lại cả cảnh.
 
-### G5. Chuyển động phụ và độ trễ ✓ (PR #G5PR, xem [vl-g.md](vl-g.md#g5--chuyển-động-phụ-và-độ-trễ))
+### G5. Chuyển động phụ và độ trễ ✓ (PR #337, xem [vl-g.md](vl-g.md#g5--chuyển-động-phụ-và-độ-trễ))
 
 **Mong muốn**
 
