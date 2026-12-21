@@ -75,3 +75,42 @@ lv, out, s, dir, push, frames}]` cho D / kiểm tra.
 Test: `tests/test_vl_h3.py` (7 chỗ trúng: đúng phản ứng, khác nhau từng đôi, không phản ứng trước lúc chạm, khớp không hở, về thế
 thủ, 1 bước hoàn tác; mạnh > nhẹ; lùi lại bằng bước chân, chân chạm sàn không trượt; bay ra rời đất rồi đáp; hài bẹp người; tự chọn theo chỗ nhắm; mặc định
 theo lực H1; tắt 💢; hộp thoại).
+
+## K1 · 🧪 Bài kiểm tra đánh nhau trên nền trắng
+
+Menu → Nhân vật → 🧪 Bài kiểm tra K1 (hoặc 🔎 "kiểm tra k1") → chọn 1 trong 3 bộ xương (`K1_RIGS`: Chuẩn · A nhỏ tay dài, B to ·
+Chân dài, thân ngắn). `k1Build({rig})` (`src/js/puppet/k1-test.js`) dựng cảnh trong **một dự án mới** (dự án đang mở không đổi):
+1280×720, 24 hình/giây, 2 võ sĩ ⚽ mẫu đứng trên cùng mặt sàn, người cao nhất ≤ 70% khung, 1 giây vào thế, rồi 5 lượt `K1_BEATS` qua
+đúng 🥋 `fcApply` người dùng có (Căn điểm chạm A1/A2, 🥁 Nhịp E3 + Lực H1, 🎯 Nhắm H2, 💢 Phản ứng H3):
+A quyền → B gạt · B phản đòn → A né · A đá ngang (mạnh) → B đỡ · B lao tới đấm thân → A chặn · A chưởng ngực (mạnh) → B bật lùi rồi
+lấy lại thế. Còn lại giữ thế thủ tới đủ 240 hình; dừng hình lúc trúng được bù ở các hình giữ cuối nên cả cảnh đúng 10,00 giây. Nền
+trắng, không camera / rung / chớp / tàn ảnh / tiếng, 1 cảnh.
+
+`k1Check()` đo trên dự án đang mở và trả `pass` theo `K1_CRIT` (bảng `k1Report`):
+| Tiêu chí | Cách đo |
+| --- | --- |
+| Nhìn rõ | mỗi chiêu đổi ≥ `FR_READ_MIN` (30°) giữa dáng thủ và dáng ra đòn (`FC_OUT.phases[].read`) |
+| Ai đánh / ai đỡ | 5 lượt, mỗi lượt có người đánh + người nhận |
+| Có lực | ≥ 4 mốc trúng / đỡ, sức ≥ 0,5, không đòn hụt |
+| Không tách khớp | khớp con – khớp cha lệch < 0,5 px ở mọi hình |
+| Không bẻ ngược gối | tích chéo hông→gối × gối→bàn chân cùng dấu hướng mặt (cả lúc đá chéo lên), lệch ≤ 2% chiều cao |
+| Không trượt chân trụ | bàn chân chạm sàn ở 2 hình liền nhau dời ≤ 1,5 px |
+| Không xuyên người | ngoài lúc chạm (±3 hình + pha dư lực), đầu tay / chân không lút vào thân / đầu người kia quá `K1_PIERCE` (5% chiều cao) |
+| Không nhảy chỗ | gốc người dời ≤ 12% chiều cao mỗi hình, 2 người không đổi bên |
+| Liền mạch, xem chậm 0,25× | lấy 4 mẫu mỗi hình bằng 🌊 `ppPoseAt`: khớp không hở, gốc dời ≤ 6% chiều cao mỗi mẫu |
+| Thấy toàn thân | khung của 2 người nằm trong khung hình |
+| Sạch | camera / hiệu ứng / tiếng / cảnh / nền trắng, đúng 240 hình |
+
+Ô "người dùng xem và duyệt" không tự đo được: xem video trong PR hoặc bấm ▶ Phát / tua chậm sau khi dựng. Giới hạn còn thấy
+bằng mắt: võ sĩ mẫu vẽ chính diện, nên lúc đỡ / đá hai người vẫn đứng sát, hình chồng lên nhau (máy đo chỉ bắt lỗi lút sâu > 5%).
+
+Sửa trong 🥋 do K1 tìm ra (dùng cho mọi trận, không riêng K1):
+- **Chạm ở mép, không lút vào tâm** (`fcSurface`, `FC_SURF_IN`): với tới tâm đầu / thân như trước (để A2 tính trúng / hụt y như cũ),
+  chạm rồi thì rút nắm tay / bàn chân về mép hình phía người đánh; IK không tới được mép thì giữ chỗ cũ.
+- **Đỡ quyền thì bước tới theo chỗ đòn nhắm** (mép đầu / thân), không theo tay đỡ đang buông (tay đỡ đưa ra đón sau), chỉ khi nhờ
+  vậy bước ngắn hơn: trước đây hai người đứng chồng lên nhau. Đỡ cú đá giữ như cũ (chân đá không với ngược về được).
+- **Không lút vào người** (`fcUnpierce`): đầu tay / chân nằm trong thân / đầu người kia (tay đỡ đã rút về, tay người đá khi bước sát)
+  thì IK kéo về mép hình, gối giữ phía gập; tay / chân ra đòn chỉ xét sau lúc chạm; người đang 💢 phản ứng giữ nguyên dáng.
+- 💢 **Bị đẩy kéo dài qua nửa pha hồi** (`hrApply`): bật lùi mạnh không còn dời 15% chiều cao trong 1 hình.
+
+Test: `tests/test_vl_k1.py` (3 bộ xương đều đạt mọi tiêu chí tự đo, dự án ban đầu còn nguyên, hộp thoại mở được).
