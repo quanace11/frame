@@ -82,6 +82,20 @@ async def main():
         ok(jump < 1, f"buông: B ở lại chỗ bị kéo tới, không giật ({jump:.2f} px)")
         ok(abs(st[23]['br'][0] - (before[23]['br'][0] + dx)) < 0.5, 'sau khi buông B chuyển động như cũ, dời đúng đoạn bị kéo')
         ok(abs(st[23]['h'][0] - before[23]['h'][0]) < 0.5, 'A sau khi buông không đổi')
+        a, b = await pg.evaluate(SETUP, [{'at': 2, 'aMove': -140}])
+        ok(await pg.evaluate("""async ([a,b]) => {
+          S.frames[18].scene = 'next'; histRebase();
+          const w = ppPart(b), old = w.prop, h = grHand(a, 'R'); w.prop = true;
+          const f = {pp:{[b]:{tgh:{id:h.id}}}};
+          const held = grWeaponOf(a, f, h) === w; f.pp[b].tgh.bk = 1;
+          const stowed = !grWeaponOf(a, f, h); w.prop = old;
+          return held && stowed && !await grApply({a,b,n:20}) && !await grApply({a,b,n:3,wp:true}) && !await grApply({a,b:a,n:3});
+        }""", [a,b]), 'kiểm tra tay cầm, vũ khí cất, cảnh và hai người khác nhau')
+        before = await pg.evaluate(STATE, [a, b, 'R', 'L', 'wrist'])
+        ok(await pg.evaluate("async ([a,b]) => !!await grApply({a,b,k:'drag',n:12})", [a,b]), 'kéo trong một cảnh')
+        st = await pg.evaluate(STATE, [a, b, 'R', 'L', 'wrist'])
+        ok(st[18:] == before[18:], 'kéo không dịch người ở cảnh sau')
+
         # ---- 4. hộp thoại
         await pg.evaluate("(() => { setTool('puppet'); grDialog(); return 0; })()"); await pg.wait_for_timeout(300)
         ok(await pg.locator('#grA').count() == 1 and await pg.locator('#grSp option').count() == 6, 'hộp thoại 🤝 có A, B, 6 chỗ nắm')

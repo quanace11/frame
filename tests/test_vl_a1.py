@@ -34,7 +34,7 @@ MEASURE = r"""(n) => {
   const hitEv = FC_OUT.events.find(e => e.kind === 'hit');
   if (hit >= 0) {
     const hand = ppPart(hitEv ? hitEv.partId : lyrParts(a).find(p => /^fore/.test(p.role)).id), body = lyrParts(b).find(p => p.role === 'torso');
-    const u = at(hit, hand, ppTipOf(hand)), v = at(hit, body, tgCenter(body)); r.contact = Math.hypot(u.x - v.x, u.y - v.y);
+    const u = at(hit, hand, ppTipOf(hand)), v = at(hit, body, fcSurface(fr[hit], body, tgCenter(body), fcX(fr[hit], a))); r.contact = Math.hypot(u.x - v.x, u.y - v.y);
     r.evOk = !!hitEv && hitEv.frameId === fr[hit].id && Math.hypot(hitEv.x - v.x, hitEv.y - v.y) < 1.01 && hitEv.version === 1 && hitEv.targetId === b;
   }
   // độ lệch trong từng pha trụ (bỏ các frame thuộc pha bước app đã ghi)

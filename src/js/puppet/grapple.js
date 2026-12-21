@@ -27,7 +27,7 @@ function grSpot(f, rid, spot, sd) {
   const g = GR_SPOTS[spot] || GR_SPOTS.wrist;
   let p = null;
   for (const r of g[1]) {
-    if (r === '@prop') { p = grWeaponOf(rid); if (p) break; continue; }
+    if (r === '@prop') { p = grWeaponOf(rid, f); if (p) break; continue; }
     p = fcRole(rid, r.replace('{s}', sd)); if (p) break;
   }
   if (!p && spot === 'chest' || !p && spot === 'collar') p = ppPart(rid);
@@ -37,9 +37,9 @@ function grSpot(f, rid, spot, sd) {
   return { p, pt };
 }
 // 🗡 đạo cụ đang cầm của người rid (layer gắn vào tay người đó ở frame đang xem)
-function grWeaponOf(rid) {
-  const f = curFrame(), mine = new Set(lyrParts(rid).map(p => p.id));
-  for (const r of ppRoots()) { if (r.id === rid || !r.prop) continue; const t = typeof tgOf === 'function' ? tgOf(r, f) : r.tg; if (t && mine.has(t.id)) return r; }
+function grWeaponOf(rid, f = curFrame(), hand = null) {
+  const mine = new Set(hand ? [hand.id] : lyrParts(rid).filter(p => /^(fore|arm|hand)[LR]$/.test(p.role)).map(p => p.id));
+  for (const r of ppRoots()) { if (r.id === rid || !r.prop) continue; const t = kcHolder(f, r.id); if (t && !t.bk && mine.has(t.id)) return r; }
   return null;
 }
 const grW = (f, p, pt) => mApply(ppMats(ppPoseFor0(f))[p.id], pt.x, pt.y);
@@ -48,16 +48,28 @@ function grTipPt(f, hand, wp) { return wp ? grW(f, wp, ppTipOf(wp)) : grW(f, han
 // o = {a, b, sd (tay A), bs (bên trên B), spot, k: hold|drag, n: số frame giữ (gồm frame đầu), wp: A dùng vũ khí đang cầm}
 async function grApply(o) {
   const a = o.a, b = o.b, i0 = S.cur, hand = grHand(a, o.sd || 'R');
-  if (!hand || !ppPart(b)) { toast('🤝 Người A cần cẳng tay (vai trò Cẳng tay), người B phải là layer khác'); return null; }
+  if (a === b || !hand || !ppPart(b)) { toast('🤝 Người A cần cẳng tay (vai trò Cẳng tay), người B phải là layer khác'); return null; }
   const sp = grSpot(S.frames[i0], b, o.spot || 'wrist', o.bs || 'L'); if (!sp) { toast('🤝 Người B không có mảnh ở chỗ nắm này'); return null; }
-  const wp = o.wp ? grWeaponOf(a) : null, n = Math.max(1, o.n | 0), k = o.k === 'drag' ? 'drag' : 'hold';
+  const wp = o.wp ? grWeaponOf(a, S.frames[i0], hand) : null, n = clamp(o.n | 0, 1, 240), k = o.k === 'drag' ? 'drag' : 'hold';
+  const end = S.frames.findIndex((f, i) => i > i0 && f.scene);
+  if (end >= 0 && i0 + n > end) { toast('🤝 Đoạn nắm vượt qua cảnh kế tiếp'); return null; }
+  if (o.wp && !wp) { toast('🤝 Tay đã chọn không cầm vũ khí'); return null; }
+  for (const f of S.frames.slice(i0, i0 + n)) {
+    if ((wp && grWeaponOf(a, f, hand) !== wp) || (o.spot === 'weapon' && grWeaponOf(b, f) !== sp.p)) { toast('🤝 Vũ khí đổi tay giữa đoạn nắm'); return null; }
+  }
   const face = Math.sign(fcX(S.frames[i0], b) - fcX(S.frames[i0], a)) || 1;
   const res = { k, a, b, hand: hand.id, part: sp.p.id, from: S.frames[i0].id, to: null, err: 0, errs: [], dragged: { x: 0, y: 0 } };
   await ppSnapStep(async () => {
     const added = [];
     while (S.frames.length < i0 + n) { await ensureLoaded(S.frames[S.frames.length - 1]); const g = frameCopyOf(S.frames[S.frames.length - 1], true); S.frames.push(g); added.push(g); }
+    // ppRetween nội suy xuyên cảnh. Giữ các dáng tới key gần nhất ngoài đoạn bị ảnh hưởng.
+    for (const rid of [a, b]) {
+      if (end >= 0) for (let i = end; i < S.frames.length && !ppLayerKey(S.frames[i], rid); i++) ppLayerSetKey(S.frames[i], rid, true);
+      if (end > i0 + n) ppLayerSetKey(S.frames[end - 1], rid, true);
+      if (S.frames[i0].scene) for (let i = i0 - 1; i >= 0 && !ppLayerKey(S.frames[i], rid); i--) ppLayerSetKey(S.frames[i], rid, true);
+    }
     // frame ngay trước đoạn nắm thành keyframe (giữ đúng dáng đang thấy) để chuyển động trước lúc nắm không bị đổi theo
-    for (let i = Math.max(0, i0 - 1); i < i0 + n; i++) { const f = S.frames[i]; f.pp = ppClone(f.pp || {}); ppLayerSetKey(f, a, true); ppLayerSetKey(f, b, true); }
+    for (let i = S.frames[i0].scene ? i0 : Math.max(0, i0 - 1); i < i0 + n; i++) { const f = S.frames[i]; f.pp = ppClone(f.pp || {}); ppLayerSetKey(f, a, true); ppLayerSetKey(f, b, true); }
     let drag = { x: 0, y: 0 };
     for (let i = i0; i < i0 + n; i++) {
       const f = S.frames[i];
@@ -78,7 +90,7 @@ async function grApply(o) {
       res.errs.push(+e.toFixed(2)); res.err = Math.max(res.err, e);
     }
     // sau khi buông: B ở lại chỗ bị kéo tới, các keyframe sau của B dời theo (rồi tự chuyển động như cũ)
-    if (k === 'drag' && (Math.abs(drag.x) + Math.abs(drag.y) > 0.01)) for (let i = i0 + n; i < S.frames.length; i++) { const f = S.frames[i]; if (ppLayerKey(f, b)) { f.pp = ppClone(f.pp || {}); fcShift(f, b, drag.x, drag.y); } }
+    if (k === 'drag' && (Math.abs(drag.x) + Math.abs(drag.y) > 0.01)) for (let i = i0 + n; i < (end < 0 ? S.frames.length : end); i++) { const f = S.frames[i]; if (ppLayerKey(f, b)) { f.pp = ppClone(f.pp || {}); fcShift(f, b, drag.x, drag.y); } }
     res.dragged = drag; res.to = S.frames[i0 + n - 1].id;
     return { addedFrames: added };
   });
@@ -90,7 +102,7 @@ async function grDialog() {
   const rs = ppRoots().filter(r => lyrParts(r.id).some(p => /^fore[LR]$/.test(p.role)));
   if (rs.length < 2) { toast('🤝 Cần 2 nhân vật có tay (vai trò Cẳng tay)'); return; }
   const sel = ppSel ? ppCharOf(ppPart(ppSel)) || ppSel : null, A0 = rs.find(r => r.id === sel) || rs[0], B0 = rs.find(r => r !== A0);
-  const opt = (v, l, on) => `<option value="${v}"${on ? ' selected' : ''}>${l}</option>`, nm = r => lyrName(r);
+  const opt = (v, l, on) => `<option value="${escHtml(v)}"${on ? ' selected' : ''}>${escHtml(l)}</option>`, nm = r => lyrName(r);
   const st = { ...(() => { try { return JSON.parse(localStorage.getItem('fs-grab') || '{}'); } catch (e) { softFail('grapple:dlg', e); return {}; } })() };
   const sty = 'min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px;padding:6px';
   let out = null;
@@ -102,8 +114,8 @@ async function grDialog() {
 <div class="mrow" style="gap:6px;flex-wrap:wrap">B: <select id="grB" style="${sty}">${rs.map(r => opt(r.id, nm(r), r === B0)).join('')}</select>
  chỗ <select id="grSp" style="${sty}">${Object.entries(GR_SPOTS).map(([v, g]) => opt(v, g[0], (st.spot || 'wrist') === v)).join('')}</select>
  bên <select id="grBs" style="${sty}">${opt('L', 'trái màn hình', st.bs !== 'R')}${opt('R', 'phải màn hình', st.bs === 'R')}</select></div>
-<div class="mrow" style="gap:6px;flex-wrap:wrap">${Object.entries(GR_KINDS).map(([v, l]) => `<label class="chip small"><input type="radio" name="grK" value="${v}"${(st.k || 'hold') === v ? ' checked' : ''}> ${l}</label>`).join('')}</div>
-<div class="mrow" style="gap:6px">Buông sau <input id="grN" type="number" min="1" max="240" value="${st.n || 12}" style="${sty};width:90px"> frame (tính cả frame này)</div>`,
+<div class="mrow" style="gap:6px;flex-wrap:wrap">${Object.entries(GR_KINDS).map(([v, l]) => `<label class="chip small"><input type="radio" name="grK" value="${escHtml(v)}"${(st.k || 'hold') === v ? ' checked' : ''}> ${l}</label>`).join('')}</div>
+<div class="mrow" style="gap:6px">Buông sau <input id="grN" type="number" min="1" max="240" value="${clamp(st.n | 0 || 12, 1, 240)}" style="${sty};width:90px"> frame (tính cả frame này)</div>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Nắm', primary: true, action: () => {
       const ov = [...document.querySelectorAll('.ov')].pop(), v = id => ov.querySelector(id).value;
       out = { a: v('#grA'), b: v('#grB'), sd: v('#grSd'), bs: v('#grBs'), spot: v('#grSp'), wp: ov.querySelector('#grWp').checked, k: (ov.querySelector('[name=grK]:checked') || {}).value || 'hold', n: clamp(+v('#grN') || 12, 1, 240) };
@@ -111,6 +123,6 @@ async function grDialog() {
   if (!out) return;
   if (out.a === out.b) { toast('🤝 A và B phải là 2 người khác nhau'); return; }
   try { localStorage.setItem('fs-grab', JSON.stringify({ sd: out.sd, bs: out.bs, spot: out.spot, wp: out.wp, k: out.k, n: out.n })); } catch (e) { softFail('grapple:save', e); }
-  await grApply(out);
-  if (GR_OUT && GR_OUT.err <= GR_TOL) toast(`🤝 Đã nắm ${out.n} frame (lệch tối đa ${GR_OUT.err} px)`);
+  const result = await grApply(out);
+  if (result && result === GR_OUT && result.err <= GR_TOL) toast(`🤝 Đã nắm ${out.n} frame (lệch tối đa ${GR_OUT.err} px)`);
 }
