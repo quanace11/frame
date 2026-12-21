@@ -141,11 +141,11 @@ function vwSync() {
 // set the group: kind → layer; ok = {kind: rootId|''}. Newly joined views are hidden wherever another view of the group shows.
 async function vwSetGroup(rid, ok) {
   const r = vwRootOf(rid); if (!r) return false;
-  const g = (r.vw && r.vw.g) || newId(), used = new Set(Object.values(ok).filter(Boolean));
+  const g = (r.vw && r.vw.g) || newId(), groupName = (r.vw && r.vw.name) || lyrName(r), used = new Set(Object.values(ok).filter(Boolean));
   const was = new Set(vwGroup(r.id).filter(q => q.vw).map(q => q.id));
   await ppSnapStep(() => {
     for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) q.vw = null;
-    for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k }; if (q.lh) q.lh = null; } }
+    for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k, name: groupName }; if (q.lh) q.lh = null; } }
     const mem = ppRoots().filter(q => q.vw && q.vw.g === g), keep = mem.find(q => was.has(q.id)) || ppPart(ok.front) || mem[0];
     for (const f of S.frames) {   // one view per frame: the one already shown there stays
       const on = mem.filter(q => vwOn(f, q)); if (on.length < 2) continue;
@@ -162,7 +162,7 @@ async function vwSetupDialog(rid) {
   const opt = k => `<option value="">—${VW_MIRROR[k] ? ' (lật từ góc bên kia)' : ''}</option>` + roots.map(q => `<option value="${q.id}"${cur[k] === q.id ? ' selected' : ''}>${setEsc(lyrName(q))}</option>`).join('');
   let out = null;
   await modal({ title: `🔄 Góc nhìn của "${setEsc(lyrName(r))}"`,
-    html: `<p class="lbl" style="margin-top:0">Mỗi góc nhìn là 1 layer nhân vật riêng (làm ở 🦴 Xưởng hoặc ✂ Cắt), cùng vai trò Đầu, Thân, Tay, Chân. Chọn layer cho từng góc. Góc quay trái/phải chỉ cần 1 bên: bên kia tự lật. Sau đó ở tab Tạo dáng chạm 🔄 Góc để đổi: nhân vật đứng đúng chỗ, cao bằng, tay chân giữ dáng.</p>
+    html: `<p class="lbl" style="margin-top:0">Mỗi góc là một nhân vật ghép riêng, có cây xương, pivot, ảnh và số mảnh độc lập. Góc tăng theo chiều kim đồng hồ khi nhìn từ trên xuống: 0° chính diện; 90° sườn phải nhân vật; 180° sau lưng; 270° sườn trái. Chọn layer cho từng góc. Chỉ lật ngang khi bạn chủ động để trống hướng đối diện. Khi đổi góc, app giữ vị trí và retarget dáng theo vai trò.</p>
 <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center">${Object.keys(VW_KINDS).map(k => `<span>${VW_LONG[k]}</span><select data-vk="${k}" style="min-height:42px">${opt(k)}</select>`).join('')}</div>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Lưu', primary: true, action: () => {
       const ov = document.querySelector('.ov:last-child'), o = {}, seen = new Set();
@@ -255,6 +255,13 @@ const FrameStudioViews = Object.freeze({
     const i = S.frames.findIndex(f => f.id === frameId), kind = vwKindForAngle(angle);
     const ok = await vwSwitch(kind, plan.fromRootId, { frameIndex: i, scope, frameIds: scope === 'frame' ? [frameId] : undefined });
     return ok ? { ok: true, ...plan } : vwApiFail('SWITCH_FAILED', 'Không thể đổi góc; dữ liệu frame hoặc góc nhìn đã thay đổi.');
+  },
+  async rename(groupId, name) {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) return vwApiFail('INVALID_NAME', 'Tên nhóm phải có từ 1 đến 60 ký tự.');
+    const value = name.trim();
+    await ppSnapStep(() => group.forEach(r => { r.vw = { ...r.vw, name: value }; }));
+    return { ok: true, groupId, name: value };
   },
   async link(groupId, angle, rootId) {
     const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
