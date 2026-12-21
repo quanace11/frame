@@ -631,7 +631,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null, wt: p.wt || null, em: p.em || null, bp: p.bp || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null, wt: p.wt || null, em: p.em || null, bp: p.bp || null, rk: p.rk || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -650,6 +650,8 @@ function ppPushChar(parts) {
   const top = S.pp.parts.reduce((m, q) => Math.max(m, q.z), -1) + 1, z0 = Math.min(...parts.map(q => q.z));   // the new character goes in front, its pieces keep their own order
   for (const q of parts) q.z = top + q.z - z0;
   S.pp.parts.push(...parts); ppRenormZ(); ppHideBefore(parts);
+  const ids = new Set(parts.map(q => q.id)), root = parts.find(q => !q.parent || !ids.has(q.parent));
+  if (root && parts.length > 1 && typeof rkSoon === 'function') rkSoon(root.id);   // 🩺 rig-check.js: chỉ báo, không sửa
 }
 // …then show it: puppet on, tab Tư thế, every thumbnail redrawn, saved (undo: automatic snapshot)
 function ppShowAdded() { S.showPP = true; updateToggles(); openTab('pp', 'pose'); ppSyncBar(); S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); scheduleSave(); requestRender(); }
