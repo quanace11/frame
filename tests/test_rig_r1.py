@@ -74,7 +74,7 @@ async def main():
         ok(api.get('version') == 1 and api.get('name') == 'R1 QA character', 'public API exposes versioned logical group and name')
         groups = await page.evaluate("FrameStudioViews.list().map(g=>g.id)")
         ok(len(groups) == 2 and len(set(groups)) == 2 and setup['group'] != setup['secondGroup'], 'two logical characters remain in independent groups')
-        ok(set(api.get('angles', [])) == {0,45,180}, 'API reports exact available azimuths')
+        ok(set(api.get('angles', [])) == {0,45,180,315}, 'API reports exact available azimuths')
         ok(90 in api.get('missing', []) and 270 in api.get('missing', []), 'API reports missing independent directions')
         ok(len(set(api.get('roots', []))) == 3 and api.get('valid'), 'API returns separate skeleton trees with finite pivots')
         mirrored = await page.evaluate("""(()=>{const g=FrameStudioViews.get(%s);const v=g.views.find(x=>x.angle===315);return {root:v.rootId,mirrored:v.mirrored,missing:g.missingAngles.includes(315)};})()""" % repr(setup['group']))
