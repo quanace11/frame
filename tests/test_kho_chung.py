@@ -60,6 +60,7 @@ async def main():
         check('asset tab lists pictures', len(await pg.evaluate(IDS)) > 40)
         check('full Kho hình button (#assetBtn) shown', await pg.is_visible('#assetBtn'))
         await tap(pg, 'asset:fx:heart')
+        await pg.wait_for_function(ROOTS + ' >= 1', timeout=15000)   # slow CI runners: wait for the layer, not a fixed time
         check('tap Tim = new layer', await pg.evaluate(ROOTS) == 1 and await pg.evaluate("lyrRoots()[0].lname") == 'Tim')
         check('stays on the Kho tab', await pg.evaluate("S.sideTab") == 'kho')
         await undo(pg)
