@@ -473,7 +473,7 @@ Cần hỗ trợ những tương tác phức tạp hơn đấm và đá.
 - [ ] Có thể đặt thời điểm buông tay.
 - [ ] Sau khi buông, hai nhân vật chuyển động độc lập bình thường.
 
-### H5. Khinh công và chiến đấu trên không ✓ (PR #?, xem [vl-h5.md](vl-h5.md))
+### H5. Khinh công và chiến đấu trên không ✓ (PR #339, xem [vl-h5.md](vl-h5.md))
 
 **Mong muốn**
 
