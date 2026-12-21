@@ -283,7 +283,7 @@ async def scene(b, w, h, key, vp):
         land = await pg.evaluate(f"(() => {{ const a = kcFoot(curFrame(), '{rid}'); return {{ x: Math.max(W * 0.12, Math.min(W * 0.88, a.x + W * {dx})), y: a.y }}; }})()")
         bb = await pg.locator('#kcPrev').bounding_box()
         await pg.mouse.click(bb['x'] + land['x'] / w * bb['width'], bb['y'] + land['y'] / h * bb['height'])
-        await pg.fill('#kcH', str(H)); await pg.fill('#kcN', str(n)); await pg.click('.dlg .btns >> text=🕊 Nhảy tới chỗ đáp'); await pg.wait_for_timeout(1000); await stop(); await settle()
+        await pg.fill('#kcH', str(H)); await pg.fill('#kcN', str(n)); await pg.click('.dlg .btns >> text=🕊 Nhảy'); await pg.wait_for_timeout(1000); await stop(); await settle()
         return land
     landA = await jump(ids['a'], 0.55 if w > h else 0.4, 0.7, 8)   # màn dọc hẹp: đáp gần hơn để tay phóng chưởng còn ở TRONG cây trúc bên phải
     step(tag, 'Lão nhảy qua đầu Bạch, đáp bên phải (đổi bên)', 'UI', '🕊 Khinh công…: chạm chỗ đáp, Cao 0,7, 8 hình bay')

@@ -232,7 +232,7 @@ async def scene(b, w, h, key, vp):
     land = await pg.evaluate(f"(() => {{ const f = curFrame(), a = kcFoot(f, '{ids['b']}'); return {{ x: Math.min(W * 0.78, a.x + W * 0.1), y: a.y }}; }})()")
     bb = await pg.locator('#kcPrev').bounding_box()
     await pg.mouse.click(bb['x'] + land['x'] / w * bb['width'], bb['y'] + land['y'] / h * bb['height'])
-    await pg.fill('#kcH', '0.45'); await pg.fill('#kcN', '8'); await pg.click('.dlg .btns >> text=🕊 Nhảy tới chỗ đáp'); await pg.wait_for_timeout(1000); await stop(); await settle()
+    await pg.fill('#kcH', '0.45'); await pg.fill('#kcN', '8'); await pg.click('.dlg .btns >> text=🕊 Nhảy'); await pg.wait_for_timeout(1000); await stop(); await settle()
     step(tag, 'Bạch bật nhảy lùi, đáp xuống', 'UI', '🕊 Khinh công…: chạm chỗ đáp trên hình, Cao 0,45, 8 hình bay')
     s3 = await pg.evaluate('S.frames.length')
     # căn 3 đoạn đầu đúng 3 giây (đổi thời lượng từng frame = ô Thời lượng)

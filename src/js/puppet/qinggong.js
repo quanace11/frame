@@ -268,7 +268,7 @@ const kcPeople = () => (S.pp ? ppRoots().filter(r => kcShins(r.id).length || kcP
 async function kcDialog(rid0) {
   const people = kcPeople(); if (!people.length) { toast('Cần một nhân vật có chân (ống chân) hoặc tay để dùng Khinh công / đạo cụ', 3000); return; }
   const sel = ppSel && ppPart(ppSel), selC = sel && (ppCharOf(sel) || sel.id), f = curFrame(); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg);
-  const D = { rid: rid0 || (people.some(r => r.id === selC) ? selC : people[0].id), to: null, n: KC.n, h: KC.h, prop: (kcProps()[0] || {}).id || '', k: 'leap', dir: 1, cam: true, sl: false };
+  const D = { rid: rid0 || (people.some(r => r.id === selC) ? selC : people[0].id), to: null, n: KC.n, h: KC.h, prop: (kcProps()[0] || {}).id || '', k: 'leap', dir: 1, cam: false, sl: false };
   const ft = () => kcFoot(f, D.rid);
   const base = makeCanvas(); drawFrameBase(base.getContext('2d'), f, bg, true);
   const pw = W >= H ? 420 : Math.round(420 * W / H), ph = Math.round(pw * H / W);
@@ -278,7 +278,7 @@ async function kcDialog(rid0) {
     html: `<div class="lbl">Người: <select id="kcWho">${opt(people.map(r => [r.id, lyrName(r)]), D.rid)}</select></div>
 <div class="lbl" style="margin:8px 0 4px"><b>🕊 Khinh công</b> — chạm trên hình để chọn <b style="color:#e53935">chỗ đáp</b> (không chạm = theo kiểu bay).</div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:6px"><select id="kcK">${opt(Object.entries(KC_KINDS).map(([k, v]) => [k, v[0]]), D.k)}</select><select id="kcDir">${opt([['1', 'Mặt hướng →'], ['-1', 'Mặt hướng ←']], '1')}</select>
-<label class="chip small"><input type="checkbox" id="kcSl"> Đáp rồi trượt</label><label class="chip small"><input type="checkbox" id="kcCam" checked> 🎥 Camera theo</label></div>
+<label class="chip small"><input type="checkbox" id="kcSl"> Đáp rồi trượt</label><label class="chip small"><input type="checkbox" id="kcCam"> 🎥 Camera theo</label></div>
 <canvas id="kcPrev" width="${pw * 2}" height="${ph * 2}" style="width:${pw}px;height:${ph}px;max-width:100%;border-radius:10px;background:#fff;touch-action:none;display:block"></canvas>
 <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px"><label class="lbl">Cao <input id="kcH" type="number" min="0.05" max="2" step="0.05" value="${D.h}" style="width:70px"> × người</label>
 <label class="lbl">Số hình bay <input id="kcN" type="number" min="2" max="40" value="${D.n}" style="width:60px"></label></div>

@@ -17,7 +17,7 @@ Mở rộng `kcJump` (`src/js/puppet/qinggong.js`, A3). Mở: nút 🕊 Khinh c�
 - Hướng mặt → / ← trong hộp thoại (`dir`). Chạm lên hình = chỗ đáp riêng (đè quãng mặc định).
 - Pha: nhún (hông hạ, tay vung ra sau) → bay (đường cong, `q.gh` = cao trên sàn nên bóng nằm ở sàn, chân co, tay giang lên) → đáp (khuỵu, tay đưa ra trước) → [trượt `KC_SL` = 3 hình, chậm dần] → đứng lên.
 - ☑ Đáp rồi trượt: trượt tiếp theo hướng bay.
-- ☑ 🎥 Camera theo (`kcCamFollow`): mỗi frame giữ cả người + lề 6% trong khung (dời, lùi zoom nếu cần, không dưới 1×), key `smooth` nối tiếp như 🎯 Camera bám; frame sau đoạn = key `cut` giữ chỗ cuối. Người ra ngoài cả khung hình (zoom 1×) thì báo ⚠.
+- ☑ 🎥 Camera theo (`kcCamFollow`, mặc định tắt để camera có sẵn không bị đổi): mỗi frame giữ cả người + lề 6% trong khung (dời, lùi zoom nếu cần, không dưới 1×), key `smooth` nối tiếp như 🎯 Camera bám; frame sau đoạn = key `cut` giữ chỗ cuối. Người ra ngoài cả khung hình (zoom 1×) thì báo ⚠.
 - Cả cú nhảy = 1 bước hoàn tác.
 
 ## Kiểm tra (`tests/test_vl_h5.py`)
