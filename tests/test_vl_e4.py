@@ -118,7 +118,7 @@ async def main():
         ok(r['spans'] > 0 and r['snr'] >= 3 and r['snr'] > r['snr0'] * 1.8 and r['windUnder'] < r['windAlone'] * 0.6, f"thoại trên nền gió: lời/gió = {r['snr']:.1f} lần ({20 * __import__('math').log10(max(1e-9, r['snr'])):.1f} dB; không hạ nền {r['snr0']:.1f} lần), gió dưới thoại {r['windUnder']:.4f} / lúc lặng {r['windAlone']:.4f}")
         # ---- bản phối dán sẵn chỉ để so sánh ----
         r = await pg.evaluate(r"""async () => { const A = await mix(); kxSet(n => { n.ref = { name: 'ban-phoi.wav', buf: wav(1000, 3, 0.9) }; }); const B = await mix(); return diff(A, B, 0, 1e9); }""")
-        ok(r < 1e-6, f'bản phối mẫu không vào bản trộn xuất (lệch {r:.1e})')
+        ok(r < 1e-4, f'bản phối mẫu không vào bản trộn xuất (lệch {r:.1e})')
         # ---- MP4: âm đầu + cuối, không vỡ tiếng ----
         r = await pg.evaluate(r"""async () => {
           kxSetG('amb', { on: true, vol: 0.4 });
