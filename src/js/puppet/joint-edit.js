@@ -12,7 +12,7 @@ const ppJEAmp = p => !p.parent || p.role === 'mouth' || p.role === 'eyes' ? 0 : 
 // rest pose for every piece but the roots (they keep their pose on this frame, so the character stays where it is)
 function ppJEPose(P) {
   const out = {}, a = ppJE && ppJE.wig && !action ? Math.sin(ppJE.ph) : 0;
-  for (const p of S.pp.parts) { const q = (P && P[p.id]) || {}; out[p.id] = !p.parent ? q : { r: jlClampR(p, ppJEAmp(p) * a), ...(q.h ? { h: 1 } : {}) }; }
+  for (const p of S.pp.parts) { const q = (P && P[p.id]) || {}; out[p.id] = !p.parent ? q : { r: jlClampR(p, (ppJE && ppJE.only && ppJE.only !== p.id ? 0 : ppJEAmp(p)) * a), ...(q.h ? { h: 1 } : {}) }; }
   return out;
 }
 function ppJETick() { if (!ppJE || !ppJE.wig) return; ppJE.ph = (performance.now() - ppJE.t0) / 1000 * 3; if (ppJEOn()) requestRender(); requestAnimationFrame(ppJETick); }
@@ -84,8 +84,8 @@ function ppJECols(p, C, R) {
     const k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4), e = bins.get(k) || [0, 0, 0, 0]; e[0]++; e[1] += r; e[2] += g; e[3] += b; bins.set(k, e);
   }
   let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e;
-  if (!best) return null;
   const rgb = (r, g, b) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+  if (!best) return dk[3] > 8 ? { fill: rgb(dk[0] / dk[3], dk[1] / dk[3], dk[2] / dk[3]), line: '#111' } : null;   // a dark costume: its own colour, a darker line
   return { fill: rgb(best[1] / best[0], best[2] / best[0], best[3] / best[0]), line: dk[3] > 8 ? rgb(dk[0] / dk[3], dk[1] / dk[3], dk[2] / dk[3]) : '#222' };
 }
 // the piece behind: a disc under its picture round the joint
@@ -166,7 +166,7 @@ function ppJEDraw(c, f, px) {
 }
 $('#ppJointBtn').addEventListener('click', ppJEGo);
 $('#ppJointBtn2').addEventListener('click', ppJEGo);
-$('#ppJEWig').addEventListener('click', () => { if (!ppJE) return; ppJE.wig = !ppJE.wig; ppJE.t0 = performance.now(); ppJE.ph = 0; ppJESync(); requestRender(); if (ppJE.wig) requestAnimationFrame(ppJETick); });
+$('#ppJEWig').addEventListener('click', () => { if (!ppJE) return; ppJE.wig = !ppJE.wig; ppJE.only = null; ppJE.t0 = performance.now(); ppJE.ph = 0; ppJESync(); requestRender(); if (ppJE.wig) requestAnimationFrame(ppJETick); });
 $('#ppJERound').addEventListener('click', ppJERoundSel);
 $('#ppJERoundAll').addEventListener('click', ppJERoundAll);
 $('#ppJEPaint').addEventListener('click', () => { if (ppPaint && ppPaint !== 'erase') { ppPaint = null; ppSyncBar(); requestRender(); return; } ppPaintGo('brush'); });

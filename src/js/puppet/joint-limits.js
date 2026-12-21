@@ -3,7 +3,10 @@
    ppPartMeta so it goes with the character to 🧍 Kho / 📋 / ZIP / 📮; never changed in place: a new array → automatic undo).
    Turning it by hand (pprot), IK (ppIKDrag → jlFixIK: the forearm/shin stops at its limit and the upper piece turns so the
    hand/foot still points at the finger) and 🔄 Thử cử động stop at the limit (a light vibration where the device has it).
-   Poses made by presets / gestures / walking are not clamped. Set in 🔧 Sửa khớp: the selected joint shows an arc with 2 round
+   F2: every pose is drawn inside the limits too (ppMats → jlLive: gestures, presets, 🥋, AI, tweens), and tweens bend
+   through the allowed side (jlFold in ppLerpPose / ppPoseAt) instead of the short way round through a reversed knee.
+   🤪 Bỏ giới hạn: `f.pp[rootId].jx = 1` on a frame (held to the next keyframe like 📌) = that layer's limits off there, for
+   cartoon gags; stored poses are never rewritten, so turning limits off brings the drawing back exactly. Set in 🔧 Sửa khớp: the selected joint shows an arc with 2 round
    handles = smallest / largest turn; dragging a handle shows the piece at that angle (ppPrev).
    📌 `f.pp[lowerPiece].pin = 1` (forearm / shin: the hand / foot at its tip) is part of the frame's pose (keyframe, undo `ppose`,
    kept through tweens until the next keyframe): while the body is dragged / turned / resized, IK bends the arm/leg so the
@@ -19,6 +22,24 @@ function jlRange(p) {
   return [a, b];
 }
 function jlHas(p) { return !!jlRange(p); }
+// angle r moved by whole turns next to the middle of the range (so a tween goes through the allowed side)
+function jlFold(p, r) { const g = jlRange(p); if (!g) return r; const c = (g[0] + g[1]) / 2; return c + jlWrap(r - c); }
+function jlRootOf(p) { let g = p, n = 0; while (g && g.parent && n++ < 30) { const u = ppPart(g.parent); if (!u) break; g = u; } return g; }
+function jlFree(p, pose) { const r = jlRootOf(p), q = r && pose && pose[r.id]; return !!(q && q.jx); }
+// the turn ppMats draws: clamped into the limits unless 🤪 off on this frame (a `ws` 🚶 turn is measured from the root: not clamped)
+function jlLive(p, q, pose) {
+  const r = Number(q.r) || 0;
+  if (!p.parent || q.ws || !jlRange(p) || jlFree(p, pose)) return r;
+  return jlClampR(p, r);
+}
+// frames ☑ (or this one): 🤪 limits off / on for the layer, one undo step
+function jlFreeSet(rid, on) {
+  const fs = msel.size ? S.frames.filter(f => msel.has(f.id)) : [curFrame()];
+  const es = [];
+  for (const f of fs) { const before = ppState(f), q = ppQ(f, rid); if (!!q.jx === !!on) continue; if (on) q.jx = 1; else delete q.jx; ppMarkKey(f, rid); es.push(ppEntry(f, before, ppState(f))); f.ver++; }
+  if (!es.length) return 0;
+  pushEntry(es.length === 1 ? es[0] : { multi: es, bytes: 200 * es.length }); ppRetween(); ppSyncBar(); requestRender(); scheduleSave(); return es.length;
+}
 function jlWrap(d) { return ((d % 360) + 540) % 360 - 180; }
 // r clamped into a validated, ordered degree interval.
 function jlClampR(p, r) {
@@ -120,14 +141,12 @@ function jlEnd(a) {
   ppSyncBar(); requestRender();
 }
 // guess a range from the drawing: an elbow / knee bends only one way (the way it is drawn bent, or bent on the frames),
-// the head turns a little; upper arms / thighs stay free
+// the head turns a little; the shoulder stays free (arms go over the head: 180° from hanging down), a thigh gets a wide
+// symmetric range (high wuxia kicks ~120° still pass, the leg cannot spin round behind the back). Symmetric because a
+// character may be mirrored; the bend side of elbows / knees comes from the drawing below.
 function jlGuess(p) {
-  // Presets for joints that rotate directly at the torso/hip. Keep them symmetric:
-  // left/right characters may be mirrored, while the rest-pose geometry determines
-  // the bend direction for elbows and knees below.
   if (p.role === 'head') return [-35, 35];
-  if (p.role === 'armL' || p.role === 'armR') return [-135, 135];
-  if (p.role === 'legL' || p.role === 'legR') return [-100, 100];
+  if (p.role === 'legL' || p.role === 'legR') return [-130, 130];
   if (!JL_PIN_ROLES[p.role]) return null;
   const up = ppPart(p.parent); let s = 0;
   if (up && up.tip) {
@@ -136,6 +155,10 @@ function jlGuess(p) {
     if (L > 0 && Math.abs(cr) > 0.08 * L) s = Math.sign(cr);
   }
   if (!s) { let sum = 0; for (const fr of S.frames) { const q = fr.pp && fr.pp[p.id]; if (q && !q.ws) sum += q.r || 0; } if (Math.abs(sum) > 5) s = Math.sign(sum); }
+  if (!s) {   // F2: still unknown (a straight limb): a side-facing character bends like a person (knee: foot goes back, elbow: hand comes forward)
+    const hd = lyrParts(ppCharOf(p) || p.id).find(q => q.role === 'head'), fc = hd && typeof gaitFacing === 'function' ? gaitFacing(hd) : 0;
+    if (fc) s = /^shin/.test(p.role) ? fc : -fc;
+  }
   return s > 0 ? [-5, 150] : s < 0 ? [-150, 5] : [-150, 150];
 }
 function jlToggle() {
@@ -226,6 +249,12 @@ function jlPinDraw(c, f, px) {
   c.restore();
 }
 // Thuộc tính rows of a piece (props-panel.js)
+// Thuộc tính → Layer: 🤪 limits off on this frame (only shown when some piece of the layer has a limit)
+function jlLayerRows(s) {
+  if (!s || s.kind !== 'layer' || !lyrParts(s.rid).some(p => p.parent && jlHas(p))) return [];
+  const on = () => !!((s.f.pp && s.f.pp[s.rid]) || {}).jx;
+  return [{ k: 'jx', label: '📐 Giới hạn khớp', type: 'btn', get: () => (on() ? 1 : 0), text: () => (on() ? '🤪 Đang bỏ ở frame này (bật lại)' : '✓ Đang giữ (🤪 bỏ ở frame này)'), run: () => jlFreeSet(s.rid, !on()) }];
+}
 function jlRows(s) {
   const p = s.p, f = s.f, rows = [];
   if (!p || !p.parent) return rows;

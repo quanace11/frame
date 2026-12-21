@@ -7,6 +7,9 @@
 const FC_ATK = { punch: ['👊 Đấm', 1, 0], kick: ['🦵 Đá', 1, 0], slash: ['⚔ Chém', 1, 1], thrust: ['🤺 Đâm', 1, 1], flykick: ['🦶 Phi cước', 2, 0], palm: ['🖐 Chưởng', 1, 0] };
 // reaction: [label, gesture, key index = contact, shake, sound (fist), sound (blade)]
 const FC_RE = { block: ['🛡 Đỡ', 'block', 1, 6, 'slap', 'crash'], dodge: ['💨 Né', 'dodge', 0, 0, 'whoosh', 'whoosh'], hit: ['💥 Trúng đòn', 'startle', 0, 16, 'punch', 'punch'], fall: ['😵 Té ngửa', 'fall', 0, 22, 'punch', 'punch'] };
+// H2 🎯 chỗ nhắm của lượt (bt.tg): vai trò mảnh đích của người kia, thử lần lượt (guard = tay / chân phía trước của người kia)
+const FC_TG = { auto: ['🎯 Tự chọn'], head: ['🎯 Mặt', () => ['head', 'torso']], torso: ['🎯 Thân', () => ['torso']], legs: ['🎯 Chân', g => ['leg' + g, 'shin' + g, 'leg' + (g === 'L' ? 'R' : 'L'), 'torso']] };
+const FC_LEAD = [0, 1, 2, 3];   // H2 né / đỡ sớm: người kia tới dáng né / đỡ trước lúc chạm bao nhiêu hình
 const FC_SPEEDS = [['fast', 'Nhanh', 60], ['mid', 'Vừa', 80], ['slow', 'Chậm', 110]];
 const FC_TPL = {
   counter: ['Đánh – đỡ – phản đòn', [{ by: 'a', atk: 'punch', re: 'block' }, { by: 'b', atk: 'kick', re: 'dodge' }, { by: 'a', atk: 'punch', re: 'hit' }]],
@@ -22,10 +25,10 @@ function fcLoad() { try { return JSON.parse(localStorage.getItem('fs-fight') || 
 function fcState() {
   if (FC) return FC;
   const o = fcLoad() || {};
-  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), hitMs: clamp(+o.hitMs || 0,0,1000), lock: !!o.lock, reach: o.reach === 'miss' ? 'miss' : 'step', duo: !!o.duo, multi: !!o.multi, sp: o.sp || 'mid', fx: o.fx !== false, rh: frClean(o.rh) };
+  FC = { beats: Array.isArray(o.beats) && o.beats.length ? o.beats.filter(b => FC_ATK[b.atk] && FC_RE[b.re]) : FC_TPL.counter[1].map(b => ({ ...b })), hitMs: clamp(+o.hitMs || 0,0,1000), lock: !!o.lock, reach: o.reach === 'miss' ? 'miss' : 'step', duo: !!o.duo, multi: !!o.multi, sp: o.sp || 'mid', fx: o.fx !== false, rh: frClean(o.rh), hr: o.hr !== false };
   return FC;
 }
-function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, lock:FC.lock, reach:FC.reach, duo:FC.duo, multi:FC.multi, hitMs:FC.hitMs, sp: FC.sp, fx: FC.fx, rh: FC.rh })); } catch (e) { softFail('fight-choreo:24', e); } }
+function fcStore() { try { localStorage.setItem('fs-fight', JSON.stringify({ beats: FC.beats, lock:FC.lock, reach:FC.reach, duo:FC.duo, multi:FC.multi, hitMs:FC.hitMs, sp: FC.sp, fx: FC.fx, rh: FC.rh, hr: FC.hr })); } catch (e) { softFail('fight-choreo:24', e); } }
 const fcName = (rid, i) => { const p = ppPart(rid); return (p && p.lname) || 'Nhân vật ' + (i + 1); };
 // screen x of a character's middle at frame f
 function fcX(f, rid) { const b = ppBoxOf(f, rid); if (!b) return W / 2; return mApply(b.M, (b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2).x; }
@@ -203,11 +206,11 @@ function fcPlant(block, rid, from, face, kind, kick, ref) {
 // tầm với dùng khi tính bước tới: chừa phần cho hông hạ khi khoá chân (chân đá với tới tay đỡ ở cao)
 const FC_REACH = 0.85;
 // tầm với của đòn ở frame đánh trúng: cần bước tới bao nhiêu px (theo chiều ngang) để tay với tới đích b
-function fcNeed(f, p, a, b) {
+function fcNeed(f, p, a, b, ext = 0) {   // ext: K2 vũ khí trong tay dài thêm tầm với (px)
   const up = p.parent && ppPart(p.parent);
   if (!(LOWER[p.role] && up && up.role === LOWER[p.role])) return b.x - a.x;   // 1 mảnh (thân, vũ khí cứng): không có IK, bước cả đoạn
   const S0 = fcWorld(f, up, { x: up.px, y: up.py }), E = fcWorld(f, p, { x: p.px, y: p.py });
-  const R = FC_REACH * (Math.hypot(E.x - S0.x, E.y - S0.y) + Math.hypot(a.x - E.x, a.y - E.y)), dx = b.x - S0.x, dy = b.y - S0.y;
+  const R = FC_REACH * (Math.hypot(E.x - S0.x, E.y - S0.y) + Math.hypot(a.x - E.x, a.y - E.y) + ext), dx = b.x - S0.x, dy = b.y - S0.y;
   if (Math.hypot(dx, dy) <= R) return 0;
   return Math.abs(dy) < R ? dx - Math.sign(dx) * Math.sqrt(R * R - dy * dy) : b.x - a.x;
 }
@@ -216,10 +219,119 @@ function fcPoints(block, hit, att, def, beat, mir, parts) {
   const pick = (id, roles) => { const group = lyrParts(id), manual = group.find(p => p.id === parts?.[id]); return { p: manual || roles.map(k => group.find(q => q.role === k)).find(Boolean), manual: !!manual }; };
   const side = mir[att] ? 'L' : 'R', guard = mir[def] ? 'R' : 'L';
   const A = pick(att, /kick/.test(beat.atk) ? ['shin' + side, 'leg' + side] : ['fore' + side, 'arm' + side]);
-  const B = pick(def, beat.re === 'block' ? ['fore' + guard, 'arm' + guard, 'torso'] : ['torso', 'head']);
+  const tg = FC_TG[beat.tg] && FC_TG[beat.tg][1];
+  let B = pick(def, beat.re === 'block' ? ['fore' + guard, 'arm' + guard, 'torso'] : tg ? tg(guard) : ['torso', 'head']);
   if (!A.p?.c || !B.p?.c) return null;
-  const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p), ptB = B.p.role === 'torso' && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
-  return { pa: A.p, ptA, pb: B.p, ptB, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB) };
+  // H2: đỡ bằng vũ khí đang cầm (gậy, kiếm) thì chỗ chạm nằm trên thân vũ khí, không phải tay
+  const wdA = beat.re === 'block' && !B.manual ? ['fore' + guard, 'fore' + (guard === 'L' ? 'R' : 'L')].map(r => fcRole(def, r)).filter(Boolean).map(p => ({ arm: p, w: fcWeapon(block[hit], def, p) })).find(x => x.w) : null, wd = wdA && wdA.w;
+  const ptA = A.p.role === 'torso' && !A.manual ? tgCenter(A.p) : ppTipOf(A.p);
+  let ptB = (B.p.role === 'torso' || (tg && B.p.role !== 'head')) && !B.manual ? tgCenter(B.p) : ppTipOf(B.p);
+  if (tg && B.p.role === 'head' && !B.manual) ptB = tgCenter(B.p);
+  // K1: đánh vào mặt ngoài của mảnh đích (phía người đánh), không vào tâm hình: nắm tay / bàn chân dừng ở mép, không lút vào người
+  const ptS = !wd && beat.re !== 'block' && !B.manual ? fcSurface(block[hit], B.p, ptB, fcX(block[hit], att)) : null;
+  if (wd) {   // chỗ trên lưỡi / thân vũ khí gần đầu tay / chân người đánh nhất (không lấy phần đã chĩa ra sau lưng người đánh)
+    const a = fcWorld(block[hit], A.p, ptA), G = fcWorld(block[hit], wd.p, wd.grip), T = fcWorld(block[hit], wd.p, wd.pt), dx = T.x - G.x, dy = T.y - G.y;
+    const t = clamp(((a.x - G.x) * dx + (a.y - G.y) * dy) / Math.max(1e-6, dx * dx + dy * dy), 0.25, 0.95);
+    B = { p: wd.p }; ptB = { x: wd.grip.x + (wd.pt.x - wd.grip.x) * t, y: wd.grip.y + (wd.pt.y - wd.grip.y) * t };
+  }
+  return { pa: A.p, ptA, pb: B.p, ptB, ptS: ptS && !wd ? ptS : null, bs: ptS && !wd ? fcWorld(block[hit], B.p, ptS) : null, a: fcWorld(block[hit], A.p, ptA), b: fcWorld(block[hit], B.p, ptB), wp: fcWeapon(block[hit], att, A.p), wd: !!wd, wdArm: wdA && wdA.arm, wdGrip: wd && wd.grip };
+}
+// điểm (toạ độ mảnh p) trên mép hình p, đi ngang từ pt về phía x (FC_SURF_IN px vào trong hình); không có hình thì giữ pt
+const FC_SURF_IN = 6;
+function fcSurface(f, p, pt, x) {
+  const M = ppMats(ppPoseFor0(f))[p.id], q = (f.pp || {})[p.id]; if (!M || !p.c) return pt;
+  const im = ppImg(p, q), A = ppAlphaH(im.holder), w = im.c.width, h = im.c.height, Mi = mInv(M);
+  const inside = w0 => { const l = mApply(Mi, w0.x, w0.y), u = Math.floor(l.x - im.x), v = Math.floor(l.y - im.y); return u >= 0 && v >= 0 && u < w && v < h && A[v * w + u] > 30; };
+  const b = mApply(M, pt.x, pt.y), dir = Math.sign(x - b.x) || 1; if (!inside(b)) return pt;
+  let k = 0; while (k < 2000 && inside({ x: b.x + dir * (k + 2), y: b.y })) k += 2;
+  const e = { x: b.x + dir * Math.max(0, k - Math.min(FC_SURF_IN, k / 2)), y: b.y };   // hơi vào trong mép: IK lệch 1–2 px vẫn chạm
+  return mApply(Mi, e.x, e.y);
+}
+/* ===== K2 · Quỹ đạo vũ khí liền mạch =====
+   Khi một trong hai người cầm 🗡 vũ khí, sau khi dựng xong trận (frame i0+1 … at):
+   hai hình liền nhau mà một khớp của người cầm vũ khí xoay quá FC_WJUMP độ (hoặc mũi vũ khí đi quá FC_WTIP chiều cao người) thì chèn hình giữa (dáng nội suy theo đường ngắn),
+      nên mũi gậy / kiếm không nhảy chỗ, xem chậm không quay ngược. Trả số hình đã chèn. */
+const FC_WJUMP = 45, FC_WTIP = 0.4;   // độ mỗi hình · mũi vũ khí đi tối đa × chiều cao người mỗi hình
+async function fcWeaponSmooth(A, B, i0, at, dur) {
+  const f0 = S.frames[i0]; if (!f0) return 0;
+  const who = [A, B].filter(rid => S.frames.slice(i0, at + 1).some(f => fcHolds(f, rid))); if (!who.length) return 0;
+  // chèn hình giữa chỗ một khớp xoay quá FC_WJUMP độ
+  const parts = [...lyrParts(A), ...lyrParts(B)], wrapD = d => wrapRad(d * DEG) / DEG;
+  let added = 0;
+  for (let i = i0 + 1; i <= at + added && i < S.frames.length; i++) {
+    const fa = S.frames[i - 1], fb = S.frames[i], Pa = fa.pp || {}, Pb = fb.pp || {};
+    let m = 0; for (const p of parts) { const a = Pa[p.id], b = Pb[p.id]; if (a && b && !!a.fl === !!b.fl) m = Math.max(m, Math.abs(wrapD((b.r || 0) - (a.r || 0)))); }
+    let d = 0; for (const rid of who) { const t = q => { const M = ppMats(ppPoseFor0(q)); let o = null; for (const w of S.pp.parts) if (!w.parent && w.prop && w.c && M[w.id] && lyrParts(rid).some(p => p.id === (tgOf(w, ppPoseFor0(q)) || {}).id)) { const e = kcShaft(w).b; o = mApply(M[w.id], e.x, e.y); } return o; };
+      const ta = t(fa), tb = t(fb); if (ta && tb) d = Math.max(d, Math.hypot(tb.x - ta.x, tb.y - ta.y) / Math.max(1, kcTall(f0, rid))); }
+    const n = Math.min(5, Math.max(Math.ceil(m / FC_WJUMP), Math.ceil(d / FC_WTIP)) - 1); if (n < 1) continue;
+    const Pb2 = {}; for (const id in Pb) { const a = Pa[id], b = Pb[id]; Pb2[id] = a && b ? { ...b, r: (a.r || 0) + wrapD((b.r || 0) - (a.r || 0)) } : b; }
+    const ins = []; await ensureLoaded(fa);
+    for (let k = 1; k <= n; k++) {
+      const g = frameCopyOf(fa); g.dur = dur; g.shake = 0; g.flash = false;
+      const L = ppLerpPose(Pa, Pb2, k / (n + 1)); g.pp = { ...g.pp }; for (const p of parts) if (L[p.id]) g.pp[p.id] = L[p.id];
+      ppLayerSetKey(g, A, true); ppLayerSetKey(g, B, true); ins.push(g);
+    }
+    S.frames.splice(i, 0, ...ins); added += n; i += n;
+  }
+  return added;
+}
+// K2: người rid đang cầm 🗡 đạo cụ trong tay ở frame f
+function fcHolds(f, rid) {
+  const P = ppPoseFor0(f), mine = new Set(lyrParts(rid).map(p => p.id));
+  return S.pp.parts.some(w => !w.parent && w.prop && w.c && tgOn(w, P) && mine.has(tgOf(w, P).id));
+}
+// 🗡 đạo cụ (gậy, kiếm) đang cầm trong tay ra đòn ở frame f: điểm chạm nằm trên vũ khí, từ mũi (⚔ p.wt.b, thiếu thì đoán như
+// vệt) về phía chỗ cầm (p.prop.g)
+function fcWeapon(f, att, arm) {
+  const P = ppPoseFor0(f);
+  for (const w of S.pp.parts) {
+    if (w.parent || !w.prop || !w.c || !tgOn(w, P)) continue;
+    const h = tgOf(w, P).id; if (!lyrParts(att).some(p => p.id === h)) continue;
+    if (!(tgUnder(h, arm.id) || tgUnder(arm.id, h))) continue;
+    const m = prOf(w);
+    return { p: w, pt: wtLocal(w, (w.wt && w.wt.b) || wtGuess(w).b), grip: wtLocal(w, m ? [m.g.x, m.g.y] : [0.5, 0.9]) };
+  }
+  return null;
+}
+const FC_SHAFT = [1, 0.85, 0.7, 0.55];   // chỗ chạm thử dần trên vũ khí: mũi trước, rồi lùi về phía tay (gậy dài không chĩa mũi vào sát người mình được)
+// tay cầm vũ khí: IK cả cánh tay cho một điểm trên vũ khí (mũi nếu với tới) tới chỗ trúng. Vũ khí gắn chặt vào tay nên điểm đó
+// đứng yên trong toạ độ cẳng tay: tạm coi nó là đầu mút của cẳng tay (p.tip) trong lúc với tới. Trả điểm chạm trên hình.
+function fcReachTip(block, hit, P, lo, hi, face) {
+  const f = block[hit], wp = P.wp, M = ppMats(ppPoseFor0(f)); if (!M[P.pa.id]) return fcWorld(f, wp.p, wp.pt);
+  const inv = mInv(M[P.pa.id]), W = q => { const w = fcWorld(f, wp.p, q); return mApply(inv, w.x, w.y); }, T0 = W(wp.pt), G0 = W(wp.grip);
+  const had = Object.prototype.hasOwnProperty.call(P.pa, 'tip'), keep = P.pa.tip, save = block.map(g => ppClone(g.pp));
+  let best = null;
+  try {
+    for (const s of FC_SHAFT) {
+      if (best) block.forEach((g, i) => { g.pp = ppClone(save[i]); });
+      const loc = { x: G0.x + (T0.x - G0.x) * s, y: G0.y + (T0.y - G0.y) * s }; P.pa.tip = loc;
+      let e = Infinity;
+      for (let k = 0; k < 3; k++) { fcReach(block, hit, { ...P, ptA: loc }, lo, hi, face); const t = fcWorld(f, P.pa, loc); e = Math.hypot(P.b.x - t.x, P.b.y - t.y); if (e < 0.5) break; }
+      if (!best || e < best.e - 1) best = { e, s, loc, st: block.map(g => ppClone(g.pp)) };
+      if (e < 2) break;
+    }
+    block.forEach((g, i) => { g.pp = best.st[i]; });
+  } finally { if (had) P.pa.tip = keep; else delete P.pa.tip; }
+  P.wpAt = best.s;
+  return fcWorld(f, P.pa, best.loc);
+}
+// đầu tay / chân của rid lọt vào thân / đầu của other ở frame block[a…b−1] thì kéo về mép hình (phía rid), từng frame;
+// mảnh skip (tay / chân ra đòn) chỉ xét sau frame upTo (lúc chạm)
+function fcUnpierce(block, a, b, rid, other, face, skip, upTo) {
+  for (let i = Math.max(0, a); i < Math.min(block.length, b); i++) {
+    const f = block[i];
+    for (const role of ['foreL', 'foreR', 'shinL', 'shinR']) {
+      const p = fcRole(rid, role); if (!p || (p.id === skip && i <= upTo)) continue;   // tay / chân ra đòn: chỉ sau lúc chạm
+      for (let k = 0; k < 3; k++) {
+        const tp = fcWorld(f, p, ppTipOf(p)), z = fcZone(f, other, tp, null, 0); if (!z || !/^(torso|head)$/.test(z.role || 'torso')) break;
+        const M = ppMats(ppPoseFor0(f))[z.id]; if (!M) break;
+        const e = mApply(M, ...(q => [q.x, q.y])(fcSurface(f, z, mApply(mInv(M), tp.x, tp.y), fcX(f, rid)))), d = Math.sign(fcX(f, rid) - tp.x) || 1, T = { x: e.x + d * 2, y: tp.y };
+        if (Math.abs(T.x - tp.x) < 1) break;
+        const up = p.parent && ppPart(p.parent);
+        if (up && up.role === LOWER[p.role]) fcIK(f, p, T, face); else for (let n = 0; n < 3; n++) ppIKDrag(p, T, f);
+      }
+    }
+  }
 }
 // tay (hoặc chân) với tới chỗ trúng, dịu vào / dịu ra; gốc và hai bàn chân không đổi
 function fcReach(block, hit, P, lo, hi, face) {
@@ -260,6 +372,31 @@ function fcZone(f, def, pt, pref, r = 2) {
   }
   return null;
 }
+// H2: đề xuất khi đòn không chạm được (A2 hụt): người / AI đọc FC_OUT.advice
+function fcAdvice(i, why, v) {
+  const n = `Lượt ${i + 1}: `, px = x => Math.round(Math.abs(x || 0));
+  if (why === 'z') return { beat: i, reason: why, dz: Math.round(v.dz || 0), text: n + `hai người lệch độ sâu ${px(v.dz)} (cho phép ${px(v.tol)}): dời người kia lại gần trên 🏟 sân khấu rồi 🔄 Tính lại, hoặc đổi thành Né.` };
+  if (why === 'reach') return { beat: i, reason: why, dx: Math.round(v.need || 0), text: n + `xa quá tầm ${px(v.need)} px: chọn "Xa quá tầm → Bước tới", dời người kia lại gần, hoặc dùng đòn dài hơn (Đá, Đâm).` };
+  return { beat: i, reason: why, text: n + `điểm chạm không trúng người${v.tg && v.tg !== 'auto' ? ` (${FC_TG[v.tg][0]})` : ''}: chọn chỗ nhắm khác (🎯 Thân) hoặc đổi đòn.` };
+}
+// bản ghi để dựng lại trận (f.fc.d ở frame đầu)
+const fcRec = o => jcopy({ a: o.a, b: o.b, beats: o.beats, dur: o.dur || 80, fx: !!o.fx, duo: !!o.duo, multi: !!o.multi, lock: !!o.lock, reach: o.reach || 'step', hitMs: o.hitMs || 0, rh: o.rh || null, hr: !!o.hr, parts: o.parts || null });
+// 🔄 Tính lại: bỏ frame + tiếng của trận rồi dựng lại từ frame ngay trước (chỗ người dùng vừa dời người), cùng id, 1 bước undo
+const fcAdviceText = () => (FC_OUT && FC_OUT.advice && FC_OUT.advice.length ? ' ⚠ ' + FC_OUT.advice.map(a => a.text).join(' ') : '');
+async function fcRebuild(id) {
+  const idx = S.frames.map((f, i) => (f.fc && f.fc.id === id ? i : -1)).filter(i => i >= 0), d = idx.length && S.frames[idx[0]].fc.d;
+  if (!d) { toast('Không tìm thấy trận đánh này'); return 0; }
+  if (!ppPart(d.a) || !ppPart(d.b)) { toast('Một trong hai nhân vật của trận đã bị xoá'); return 0; }
+  let n = 0;
+  await ppSnapStep(async () => {
+    const gone = new Set(idx.map(i => S.frames[i].id));
+    S.frames = S.frames.filter(f => !gone.has(f.id));
+    if (S.audio && S.audio.sfx) S.audio.sfx = S.audio.sfx.filter(c => !gone.has(c.frameId));
+    S.cur = Math.max(0, idx[0] - 1);
+    n = await fcApply({ ...d, raw: 1, fcId: id });
+  });
+  return n;
+}
 async function fcApply(o) {
   const A = o.a, B = o.b; if (!A || !B || A === B) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
   const beats = (o.beats || []).filter(b => FC_ATK[b.atk] && FC_RE[b.re]); if (!beats.length) { toast('Thêm ít nhất 1 lượt đánh'); return 0; }
@@ -273,26 +410,31 @@ async function fcApply(o) {
       if (miss.length) { const i = [A, B].indexOf(rid); toast(`🦶 Căn điểm chạm cần đủ 2 chân để giữ chân trụ: ${fcName(rid, i)} thiếu ${miss.map(r => PP_ROLES[r] + ' (' + r + ')').join(', ')}. Gán vai trò cho mảnh hoặc tắt Căn điểm chạm.`, 6000); FC_OUT = { steps: [], events: [], missing: { actor: rid, roles: miss } }; return 0; }
     }
   }
-  const hits = [], cues = [], out = { steps: [], events: [], phases: [] }; let total = 0;
-  await ppSnapStep(async () => {
-    const addedFrames = [];
+  const hits = [], cues = [], out = { steps: [], events: [], phases: [], advice: [], reacts: [] }; let total = 0;
+  await (o.raw ? (fn => fn()) : ppSnapStep)(async () => {   // E8 o.raw: chạy bên trong 1 bước undo của người gọi
+    const addedFrames = out.added = [];
     await ensurePng(f00,true);
     let at = i0;
     for (const bt of beats) {
-      const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R = FC_RE[bt.re];
+      const att = bt.by === 'b' ? B : A, def = att === A ? B : A, f0 = S.frames[at], R0 = FC_RE[bt.re];
+      const R = bt.rg && GESTURES[bt.rg] ? [R0[0], bt.rg, bt.rk ?? R0[2], ...R0.slice(3)] : R0;   // E8: phản ứng riêng của 1 chiêu (vd. 🦘 bật né = né bằng cú nhảy)
       let ga = await ppGesture(bt.atk, { raw: 1, ch: att, f0, mir: mir[att], dur: dur / 1000 });
       const gd = await ppGesture(R[1], { raw: 1, ch: def, f0, mir: mir[def], dur: dur / 1000 });
       if (!ga || !gd || !ga.poses.length || !gd.poses.length) continue;
       // E3 🥁 nhịp: chia lại đòn thành chuẩn bị · tích lực · phát lực (hông → vai → tay) · va chạm · dư lực · thu thế (fight-rhythm.js)
-      const rt = o.rh && ga && ga.poses.length && !(o.multi && bt.atk === 'punch') ? frRetime(ga, fcKeyAt(ga, FC_ATK[bt.atk][1]), att, o.rh, f0.pp, bt.re) : null;
+      const rt = o.rh && ga && ga.poses.length && !(o.multi && bt.atk === 'punch') ? frRetime(ga, fcKeyAt(ga, FC_ATK[bt.atk][1]), att, o.rh, f0.pp, bt.re, { f: bt.f, nx: bt.nx && +bt.nx && bt !== beats[beats.length - 1], wp: fcHolds(f0, att) }) : null;
       if (rt) ga = rt.g;
-      const ca = rt ? rt.s : fcKeyAt(ga, FC_ATK[bt.atk][1]), cd = fcKeyAt(gd, R[2]), offA = Math.max(0, cd - ca), offD = Math.max(0, ca - cd);
+      const lead = bt.re === 'dodge' || bt.re === 'block' ? clamp(Math.round(+bt.ld || 0), 0, 3) : 0;   // H2 né / đỡ sớm
+      const ca = rt ? rt.s : fcKeyAt(ga, FC_ATK[bt.atk][1]), cd = fcKeyAt(gd, R[2]) + lead, offA = Math.max(0, cd - ca), offD = Math.max(0, ca - cd);
       const strikes = fcStrikes(bt,ga,ca,o.multi).map(k=>k+offA);
       const last = strikes[strikes.length-1];
       // Keep the defender upright until the final knockdown.
       const stagger = strikes.length > 1 && bt.re === 'fall'
         ? await ppGesture('startle', {raw:1,ch:def,f0,mir:mir[def],dur:dur/1000}) : null;
-      const L = Math.max(offA + ga.poses.length, last - cd + gd.poses.length);
+      // H1 ↪ nối thẳng: không chờ người kia phản ứng xong, lượt sau bắt đầu ngay sau dư lực (người kia nối tiếp từ dáng đang dở)
+      const nxt = rt && bt.nx && +bt.nx && bt !== beats[beats.length - 1];
+      const hrN = o.hr && bt.re === 'hit' && !nxt ? hrLen(bt) : 0;   // H3: phản ứng theo chỗ trúng cần đủ hình sau lúc chạm
+      const L = nxt ? Math.max(offA + ga.poses.length, last + 1) : Math.max(offA + ga.poses.length, last - cd + gd.poses.length, hrN ? last + 1 + hrN : 0);
       const block = Array.from({length:L},()=>prodHold(f00));
       S.frames.splice(at+1,0,...block); addedFrames.push(...block);
       const startA = f0.pp, pick = (g, off, j) => (j < off ? startA : g.poses[Math.min(g.poses.length - 1, j - off)]);
@@ -308,13 +450,19 @@ async function fcApply(o) {
       // A1: xa quá tầm thì bước tới trước khi đánh (cả đoạn đánh đứng ở chỗ mới, chân trụ yên), đánh xong bước về
       // A2: lệch độ sâu = hụt; xa quá tầm mà chọn "Đánh hụt" = hụt (không bước)
       let pre = [], post = [], stepOut = null;
+      let needX = 0;
       const real = o.lock && bt.re !== 'dodge', dep = real ? fcDepth(f0, att, def) : null;
       let miss = dep && dep.miss ? 'z' : null;
       const P0 = real && !miss ? fcPoints(block, strikes[0], att, def, bt, mir, o.parts) : null, face = mir[att] ? -1 : 1;
       // chân đá (không có điểm chạm, vd. khi người kia né / hụt: lấy theo đòn) không phải chân trụ
       const kick = P0 ? (/^(shin|leg)[LR]$/.test(P0.pa.role) ? P0.pa.role.slice(-1) : null) : /kick/.test(bt.atk) ? (mir[att] ? 'L' : 'R') : null;
       if (P0) {
-        const need = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b);
+        // đỡ: tay đỡ sẽ đưa ra đón, nên bước tới theo chỗ đòn nhắm (mép đầu / thân phía người đánh), không theo tay đỡ đang buông
+        const Pn = bt.re === 'block' ? fcPoints(block, strikes[0], att, def, { ...bt, re: 'hit' }, mir, o.parts) || P0 : P0;
+        // (đứng sát sẵn, hoặc đỡ cú đá: như cũ, bước theo tay đỡ — chân đá không với ngược về được)
+        const wx = P0.wp ? (g => { const t = fcWorld(g, P0.wp.p, P0.wp.pt), q = fcWorld(g, P0.wp.p, P0.wp.grip); return Math.hypot(t.x - q.x, t.y - q.y) * 0.85; })(block[strikes[0]]) : 0;   // K2: gậy / kiếm với xa hơn tay không
+        const n0 = fcNeed(block[strikes[0]], P0.pa, P0.a, P0.b, wx), nb = bt.re === 'block' && Pn.bs && /^(fore|arm)/.test(P0.pa.role) ? fcNeed(block[strikes[0]], Pn.pa, Pn.a, Pn.bs) : 0;
+        const need = Math.abs(nb) > 0.5 && Math.sign(nb) === Math.sign(n0) && Math.abs(nb) < Math.abs(n0) ? nb : n0; needX = need;
         if (Math.abs(need) > 0.5 && o.reach === 'miss') miss = 'reach';
         else if (Math.abs(need) > 0.5) {
           const tplIn = prodHold(f00); tplIn.pp = { ...(f0.pp || {}) }; fcPut(tplIn, att, f0.pp); fcPut(tplIn, def, f0.pp);
@@ -340,34 +488,68 @@ async function fcApply(o) {
         const lo = k ? Math.floor((hit+strikes[k-1])/2) : -1;
         const hi = k+1 < strikes.length ? Math.floor((hit+strikes[k+1])/2) : L-1;
         const P = fcPoints(block, hit, att, def, bt, mir, o.parts); if (!P) continue;
-        fcReach(block, hit, P, lo, hi, face); P.a = fcWorld(block[hit], P.pa, P.ptA); P.zone = fcZone(block[hit], def, P.a, P.pb);
+        fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA); P.zone = fcZone(block[hit], def, P.a, P.pb);
+        // K1: chạm rồi thì rút về mép hình phía người đánh (nắm tay / bàn chân không lút tới giữa đầu, thân); không được thì giữ như cũ
+        if (P.zone && P.ptS && !P.wp) {
+          const sv = block.map(g => ppClone(g.pp)), Q = { ...P, ptB: P.ptS, b: fcWorld(block[hit], P.pb, P.ptS) };
+          fcReach(block, hit, Q, lo, hi, face); const a2 = fcWorld(block[hit], P.pa, P.ptA), z2 = fcZone(block[hit], def, a2, P.pb);
+          if (z2 && Math.hypot(a2.x - Q.b.x, a2.y - Q.b.y) < 3) { P.a = a2; P.zone = z2; P.ptB = P.ptS; P.b = Q.b; } else block.forEach((g, i) => { g.pp = sv[i]; });
+        }
+        // K2: đỡ bằng vũ khí mà đòn chưa chạm thân vũ khí (gậy, kiếm mảnh): tay cầm vũ khí đưa chỗ đỡ trên vũ khí ra đón đúng chỗ chạm
+        for (let k = 0; k < 4 && P.wd && P.wdArm && P.zone !== P.pb; k++) {
+          fcReachTip(block, hit, { pa: P.wdArm, b: P.a, wp: { p: P.pb, pt: P.ptB, grip: P.wdGrip } }, lo, hi, mir[def] ? -1 : 1);
+          P.zone = fcZone(block[hit], def, P.a, P.pb); if (P.zone === P.pb) break;
+          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA);
+          P.zone = fcZone(block[hit], def, P.a, P.pb);
+        }
         // đỡ mà tay / chân chưa tới tay đỡ (chân đá không với cao được): tay đỡ của người kia đưa ra đón đúng chỗ chạm
         // (2 bên đưa ra đón nhau vài lần: chỗ gặp nằm giữa tầm chân / tay của cả hai)
         for (let k = 0; k < 4 && bt.re === 'block' && P.zone !== P.pb && /^(fore|arm)[LR]$/.test(P.pb.role); k++) {
           fcReach(block, hit, { pa: P.pb, ptA: P.ptB, b: P.a }, lo, hi, mir[def] ? -1 : 1);
           P.zone = fcZone(block[hit], def, P.a, P.pb); if (P.zone === P.pb) break;
-          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = fcWorld(block[hit], P.pa, P.ptA);
+          P.b = fcWorld(block[hit], P.pb, P.ptB); fcReach(block, hit, P, lo, hi, face); P.a = P.wp ? fcReachTip(block, hit, P, lo, hi, face) : fcWorld(block[hit], P.pa, P.ptA);
           P.zone = fcZone(block[hit], def, P.a, P.pb);
         }
         contact[k] = P;
       }
       if (real && !miss && strikes.some((_, k) => !contact[k] || !contact[k].zone)) { miss = 'zone'; hold(); dSt = defSteps(); }
+      // H3 💢 phản ứng theo chỗ trúng + hướng lực (thay dáng giật mình chung): sau khi biết điểm chạm thật; không căn điểm chạm thì đoán theo 🎯
+      if (hrN && !miss) {
+        const ki = strikes.length - 1, P = contact[ki] || (!real ? fcPoints(block, last, att, def, bt, mir, o.parts) : null);
+        if (P && !P.zone) P.zone = P.pb;
+        const rx = hrApply(block, last, def, att, P, bt, mir); out.reacts.push(rx);
+        if (o.lock) { const ids = new Set(rx.frames); dSt = dSt.filter(q => !ids.has(q.from)); }
+      }
       out.steps.push(...dSt);
       { const re = frChain(block, offA, rt, att, kick); if (re && re.length && o.lock) fcPlant(re, att, 0, face, 'attack', kick, pre.length ? pre[pre.length - 1] : f0); }   // E3: hông → vai → tay trên dáng đã căn điểm chạm, chân trụ khoá lại
+      // K1: sau lúc chạm, đầu tay / chân không lút vào thân / đầu người kia (tay đỡ đã rút về mà đòn còn duỗi): dừng ở mép hình
+      if (o.lock && !miss && strikes.length) { fcUnpierce(block, 0, L, att, def, face, P0 && P0.pa.id, strikes[strikes.length - 1]); if (!(hrN && out.reacts.length && out.reacts[out.reacts.length - 1].frameId === block[last].id)) fcUnpierce(block, strikes[0] + 1, L, def, att, mir[def] ? -1 : 1); }   // người trúng đang 💢 phản ứng: giữ nguyên dáng phản ứng
       if (stepOut) stepOut();
       const base = at + 1 + pre.length;
       out.events.push({ version: 1, id: newId(), frameId: block[Math.max(0, offA)].id, offsetMs: 0, actorId: att, partId: P0?.pa.id || null, anchor: 'tip', kind: 'swing', targetId: def, strength: 0.5, seed: 0 });
       strikes.forEach((hit,k) => {
         if (miss) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P0?.pa.id || null, anchor: 'tip', kind: 'miss', reason: miss, targetId: def, strength: 0, seed: 0, ...(miss === 'z' ? { dz: Math.round(dep.dz) } : {}) });
         else if (bt.re !== 'dodge') {
-          block[hit].dur += clamp(+o.hitMs || 0,0,1000) + (rt ? frClean(o.rh).stop * dur : 0);   // E3: dừng hình chỉ khi trúng / đỡ
+          block[hit].dur += clamp(+o.hitMs || 0,0,1000) + (rt ? rt.stop * dur : 0);   // E3: dừng hình chỉ khi trúng / đỡ
           const P = contact[k];
-          if (P) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P.pa.id, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, targetPartId: P.zone.id, strength: FC_POW[bt.re], seed: 0, x: P.a.x, y: P.a.y, blade: !!FC_ATK[bt.atk][2] });
+          if (P) out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: P.pa.id, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, targetPartId: P.zone.id, strength: Math.min(1, FC_POW[bt.re] * (rt ? rt.pow : 1)), seed: 0, x: P.a.x, y: P.a.y, blade: !!FC_ATK[bt.atk][2] });
           else if (!real) cues.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: att, partId: null, anchor: 'tip', kind: bt.re === 'block' ? 'block' : 'hit', targetId: def, strength: FC_POW[bt.re], seed: 0, blade: !!FC_ATK[bt.atk][2] });   // không căn điểm chạm: mốc va chạm cho 🔊 Kho tiếng (không toạ độ, không vào FC_OUT.events)
-        } else out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: def, partId: null, anchor: 'tip', kind: 'dodge', targetId: att, strength: FC_POW.dodge, seed: 0 });
+        } else {
+          // H2: né thật = lúc đòn tới, đầu tay / chân / vũ khí của người đánh không nằm trong hình người né
+          const Q = o.lock ? fcPoints(block, hit, att, def, { ...bt, re: 'hit' }, mir, o.parts) : null, tipAt = () => Q.wp ? fcWorld(block[hit], Q.wp.p, Q.wp.pt) : fcWorld(block[hit], Q.pa, Q.ptA);
+          let clear = !Q || !fcZone(block[hit], def, tipAt());
+          if (!clear) {   // đòn vẫn lọt vào chỗ người né: người đánh đánh vào khoảng trống người kia vừa bỏ (dừng ngay trước hình), không xuyên qua người
+            const up = Q.pa.parent ? ppPart(Q.pa.parent) : Q.pa, S0 = fcWorld(block[hit], up, { x: up.px, y: up.py }), a = tipAt();
+            let pt = null; for (let t = 0.08; t <= 1 && !pt; t += 0.04) { const c = { x: a.x + (S0.x - a.x) * t, y: a.y + (S0.y - a.y) * t }; if (!fcZone(block[hit], def, c, null, 6)) pt = c; }
+            if (pt) { const P = { ...Q, b: pt }; if (Q.wp) fcReachTip(block, hit, P, -1, L - 1, face); else fcReach(block, hit, P, -1, L - 1, face); clear = !fcZone(block[hit], def, tipAt()); }
+          }
+          out.events.push({ version: 1, id: newId(), frameId: block[hit].id, offsetMs: 0, actorId: def, partId: null, anchor: 'tip', kind: 'dodge', targetId: att, strength: FC_POW.dodge, seed: 0, lead, ...(Q ? { clear } : {}) });
+          if (!clear) out.advice.push({ beat: beats.indexOf(bt), reason: 'dodge', text: `Lượt ${beats.indexOf(bt) + 1}: né chưa thoát (đòn vẫn chạm người). Chọn Né sớm ${Math.min(3, lead + 2)} hình hoặc cho người né lùi xa hơn.` });
+        }
         hits.push({ i: base + hit, re: miss ? 'miss' : stagger && hit !== last ? 'hit' : bt.re, blade: FC_ATK[bt.atk][2] });
       });
-      if (rt) out.phases.push({ actorId: att, targetId: def, atk: bt.atk, re: miss ? 'miss' : bt.re, stop: miss || bt.re === 'dodge' ? 0 : frClean(o.rh).stop,
+      if (miss) out.advice.push(fcAdvice(beats.indexOf(bt), miss, { dz: dep && dep.dz, tol: dep && dep.tol, need: needX, tg: bt.tg }));
+      if (rt) out.phases.push({ actorId: att, targetId: def, atk: bt.atk, re: miss ? 'miss' : bt.re, stop: miss || bt.re === 'dodge' ? 0 : rt.stop, f: bt.f || 'mid', nx: !!(bt.nx && +bt.nx), read: rt.read,
         ph: Object.fromEntries(Object.entries(rt.ph).map(([k, [a, b]]) => [k, block.slice(offA + a, offA + b).map(f => f.id)])) });
       at += pre.length + L + post.length; total += pre.length + L + post.length;
     }
@@ -382,6 +564,11 @@ async function fcApply(o) {
         if (h.re === 'hit' || h.re === 'fall') f.flash = true;
         const kind = R[h.blade ? 5 : 4]; if (SFX[kind]) S.audio.sfx.push({ id: newId(), frameId: f.id, kind, vol: 0.9 });
       }
+    }
+    at += await fcWeaponSmooth(A, B, i0, at, dur);   // K2: vũ khí không quét nửa vòng trong 1 hình
+    if (!o.raw || o.fcId) {   // H2: đánh dấu frame của trận này để 🔄 Tính lại sau khi dời người
+      const id = out.id = o.fcId || newId(), d = fcRec(o);
+      S.frames.slice(i0 + 1, at + 1).forEach((f, k) => { f.fc = k ? { id } : { id, d }; });
     }
     return { addedFrames };
   });
@@ -403,17 +590,25 @@ function fcDialog() {
     <select data-fck="by" title="Ai ra đòn"><option value="a"${b.by !== 'b' ? ' selected' : ''}>A đánh</option><option value="b"${b.by === 'b' ? ' selected' : ''}>B đánh</option></select>
     <select data-fck="atk" title="Đòn">${opts(FC_ATK, b.atk)}</select><span>→</span>
     <select data-fck="re" title="Người kia">${opts(FC_RE, b.re)}</select>
+    <select data-fck="f" title="Lực: đòn nhẹ nhanh gọn, đòn mạnh tích lực lâu, dừng hình và dư lực nhiều hơn">${Object.entries(FR_STR).map(([k, x]) => `<option value="${k}"${(b.f || 'mid') === k ? ' selected' : ''}>${x.n}</option>`).join('')}</select>
+    <select data-fck="nx" title="Sau dư lực: thu thế rồi mới sang lượt sau, hoặc nối thẳng (lượt sau bắt đầu từ dáng dư lực)"><option value="0"${!+b.nx ? ' selected' : ''}>↩ Thu thế</option><option value="1"${+b.nx ? ' selected' : ''}>↪ Nối thẳng</option></select>
+    <select data-fck="tg" title="Nhắm vào đâu của người kia (đỡ: tay hoặc vũ khí đỡ)">${opts(FC_TG, b.tg || 'auto')}</select>
+    <select data-fck="ld" title="Né / đỡ sớm: người kia tới dáng né, đỡ trước lúc đòn tới bao nhiêu hình">${FC_LEAD.map(x => `<option value="${x}"${(+b.ld || 0) === x ? ' selected' : ''}>${x ? '⏪ Sớm ' + x : '⏱ Đúng lúc'}</option>`).join('')}</select>
+    ${b.re === 'hit' ? `<select data-fck="hz" title="Trúng chỗ nào: phản ứng theo chỗ trúng (Tự chọn = theo chỗ chạm thật)">${Object.entries(HR_ZONES).map(([k, z]) => `<option value="${k}"${(b.hz || 'auto') === k ? ' selected' : ''}>${z.n}</option>`).join('')}</select>
+    <select data-fck="lv" title="Lực phản ứng (thiếu = theo Lực của đòn)">${['', ...Object.keys(HR_LV)].map(k => `<option value="${k}"${(b.lv || '') === k ? ' selected' : ''}>${k ? HR_LV[k][0] : 'Phản ứng theo lực'}</option>`).join('')}</select>
+    <select data-fck="out" title="Sau khi trúng: đứng lại, lùi trượt hay bay ra">${opts(HR_OUT, b.out || 'auto')}</select>` : ''}
     <button class="chip small" data-fcdel="${i}" title="Bỏ lượt này">🗑</button></div>`).join('');
   return modal({
     title: '🥋 Biên đạo chiến đấu',
-    html: `<div class="fcWho"><label>A <select id="fcA">${chOpts(a0)}</select></label><label>B <select id="fcB">${chOpts(b0)}</select></label></div>
+    html: `${f.fc ? `<div class="fcTpl"><button class="chip small" id="fcRe" title="Dựng lại trận đánh này với chỗ đứng hiện tại của hai người (dời người ở frame ngay trước trận rồi bấm)">🔄 Tính lại trận này</button></div>` : ''}<div class="fcWho"><label>A <select id="fcA">${chOpts(a0)}</select></label><label>B <select id="fcB">${chOpts(b0)}</select></label></div>
       <div class="fcTpl">${Object.entries(FC_TPL).map(([k, t]) => `<button class="chip small" data-fctpl="${k}">${t[0]}</button>`).join('')}</div>
       <div id="fcBeats" class="fcBeats">${rowsHtml()}</div>
       <div class="fcTpl"><button class="chip small" id="fcAdd">＋ Thêm lượt</button>
         ${FC_SPEEDS.map(([k, l]) => `<button class="chip small${st.sp === k ? ' on' : ''}" data-fcsp="${k}">${l}</button>`).join('')}
         <label class="chip small"><input type="checkbox" id="fcFx"${st.fx ? ' checked' : ''}> Rung + tiếng lúc trúng</label></div>
       <div class="fcTpl"><label><input id="fcDuo" type="checkbox"${st.duo?' checked':''}> Camera bám đôi, zoom khi trúng</label>
-        <label><input id="fcMulti" type="checkbox"${st.multi?' checked':''}> Tính cả hai cú đấm</label></div>
+        <label><input id="fcMulti" type="checkbox"${st.multi?' checked':''}> Tính cả hai cú đấm</label>
+        <label title="Trúng mặt thì đầu bật trước, trúng bụng thì gập người, trúng chân thì khuỵu…; đòn mạnh lùi / bay xa hơn rồi về thế thủ"><input id="fcHr" type="checkbox"${st.hr ? ' checked' : ''}> 💢 Phản ứng theo chỗ trúng</label></div>
       <div class="fcTpl"><label title="Tay / chân với tới đúng chỗ trúng, chân trụ đứng yên; xa quá tầm thì bước tới trước khi đánh rồi bước về"><input id="fcLock" type="checkbox" aria-label="Căn điểm chạm, giữ chân trụ"${st.lock?' checked':''}> Căn điểm chạm (chân trụ đứng yên)</label>
       <label title="Khi tay / chân không với tới người kia: bước lấy đà tới rồi đánh, hoặc đánh vào khoảng không (hụt, không có tiếng trúng)">Xa quá tầm <select id="fcReach" aria-label="Khi xa quá tầm"><option value="step"${st.reach !== 'miss' ? ' selected' : ''}>Bước tới</option><option value="miss"${st.reach === 'miss' ? ' selected' : ''}>Đánh hụt</option></select></label>
       <label>A <select id="fcPointA" aria-label="Điểm chạm của A"></select></label><label>B <select id="fcPointB" aria-label="Điểm chạm của B"></select></label>
@@ -425,10 +620,10 @@ function fcDialog() {
       a=$('#fcA').value; b=$('#fcB').value;
       if (a===b || !st.beats.length) { toast('Chọn hai người khác nhau và ít nhất một lượt'); return false; }
       parts={[a]:$('#fcPointA').value,[b]:$('#fcPointB').value};
-      st.duo=$('#fcDuo').checked; st.multi=$('#fcMulti').checked;
+      st.duo=$('#fcDuo').checked; st.multi=$('#fcMulti').checked; st.hr=$('#fcHr').checked;
       st.hitMs=clamp(+$('#fcHold').value,0,1000); st.lock=$('#fcLock').checked; st.reach=$('#fcReach').value === 'miss' ? 'miss' : 'step'; st.rh = frRowRead(document); fcStore();
     } }],
-    onOpen: ov => {
+    onOpen: (ov, close) => {
       const box = ov.querySelector('#fcBeats'), redraw = () => { box.innerHTML = rowsHtml(); };
       for (const side of ['A','B']) {
         const pick=ov.querySelector('#fc'+side), dest=ov.querySelector('#fcPoint'+side);
@@ -441,12 +636,13 @@ function fcDialog() {
       menu();
       ov.querySelector('#fcSave').onclick=()=>{ if (!st.beats.length) return; seq.push(jcopy(st.beats)); lsSet('fs-fc-seq',JSON.stringify(seq)); menu(); saved.value=seq.length-1; };
       saved.onchange=()=>{ if (saved.value!=='') { st.beats=jcopy(seq[+saved.value]); redraw(); fcStore(); } };
-      box.addEventListener('change', e => { const r = e.target.closest('[data-fci]'), k = e.target.dataset.fck; if (r && k) { st.beats[+r.dataset.fci][k] = e.target.value; fcStore(); } });
+      box.addEventListener('change', e => { const r = e.target.closest('[data-fci]'), k = e.target.dataset.fck; if (r && k) { st.beats[+r.dataset.fci][k] = e.target.value; fcStore(); if (k === 're') redraw(); } });
       ov.addEventListener('click', e => {
         const t = e.target.closest('button'); if (!t) return;
         if (t.dataset.fcdel != null) { st.beats.splice(+t.dataset.fcdel, 1); redraw(); fcStore(); }
         else if (t.dataset.fctpl) { st.beats = FC_TPL[t.dataset.fctpl][1].map(b => ({ ...b })); redraw(); fcStore(); }
         else if (t.id === 'fcAdd') { const l = st.beats[st.beats.length - 1]; st.beats.push({ by: l && l.by === 'a' ? 'b' : 'a', atk: 'punch', re: 'block' }); redraw(); fcStore(); }
+        else if (t.id === 'fcRe') { close(null); fcRebuild(f.fc.id).then(n => { if (n) { toast(`🔄 Đã tính lại trận đánh: ${n} frame${fcAdviceText()}`, 5000); } }); }
         else if (t.dataset.fcsp) { st.sp = t.dataset.fcsp; ov.querySelectorAll('[data-fcsp]').forEach(b => b.classList.toggle('on', b === t)); fcStore(); }
       });
       ov.querySelector('#fcFx').addEventListener('change', e => { st.fx = e.target.checked; fcStore(); });
@@ -459,8 +655,8 @@ function fcDialog() {
 async function fcRun(a, b, parts) {
   const st = fcState(), i0 = S.cur, sp = FC_SPEEDS.find(x => x[0] === st.sp) || FC_SPEEDS[1];
   if (a === b) { toast('Chọn 2 nhân vật khác nhau'); return 0; }
-  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, duo:st.duo, multi:st.multi, lock:st.lock, reach:st.reach, hitMs:st.hitMs, rh: st.rh, parts });
-  if (n) { const walk = FC_OUT.steps.filter(q => q.side === 'in').length, miss = FC_OUT.events.filter(e => e.kind === 'miss').length; toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame${walk ? `, bước tới ${walk} bước cho tay với tới (chân trụ đứng yên)` : ''}${miss ? `, ${miss} đòn hụt (${[...new Set(FC_OUT.events.filter(e => e.kind === 'miss').map(e => FC_MISS[e.reason]))].join(', ')})` : ''}. Sửa dáng ở từng frame được, bấm Phát để xem lại.`, 4500); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
+  const n = await fcApply({ a, b, beats: st.beats, dur: sp[2], fx: st.fx, duo:st.duo, multi:st.multi, lock:st.lock, reach:st.reach, hitMs:st.hitMs, rh: st.rh, hr: st.hr, parts });
+  if (n) { const walk = FC_OUT.steps.filter(q => q.side === 'in').length, miss = FC_OUT.events.filter(e => e.kind === 'miss').length; toast(`🥋 Đã tạo trận đánh: ${st.beats.length} lượt, ${n} frame${walk ? `, bước tới ${walk} bước cho tay với tới (chân trụ đứng yên)` : ''}${miss ? `, ${miss} đòn hụt (${[...new Set(FC_OUT.events.filter(e => e.kind === 'miss').map(e => FC_MISS[e.reason]))].join(', ')})` : ''}${(FC_OUT.phases || []).some(q => q.read && !q.read.ok) ? '. ⚠ Có lượt cử động ít (dưới 30°), tắt hiệu ứng sẽ khó nhận ra: thử 💥 Mạnh hoặc chiêu khác' : ''}. Sửa dáng ở từng frame được, bấm Phát để xem lại.${fcAdviceText()}`, 6000); playRangeOnce = [i0, Math.min(S.frames.length - 1, i0 + n)]; startPlay(); }
   return n;
 }
 { const row = $('#ppGests'), mx = $('#mxBtn'); if (row) { const b = document.createElement('button'); b.className = 'chip small'; b.id = 'fcBtn'; b.textContent = '🥋 Đánh nhau…'; b.title = 'Biên đạo chiến đấu: chuỗi đòn cho 2 nhân vật (đánh – đỡ – phản đòn)'; b.addEventListener('click', () => { setTool('puppet'); fcDialog(); }); if (mx) mx.after(b); else row.prepend(b); } }

@@ -42,7 +42,7 @@ const BM_MOVES = {
   backfist: ['💥 Đấm quét ngang', 0.6, t => { const s = Math.sin(Math.PI * t); return { hip: -12 * s, spine: -16 * s, armR: -145 * s, foreR: 18 * s, head: 4 * s }; }],
   palmstrike: ['🖐️ Chưởng thẳng', 0.7, t => { const s = Math.sin(Math.PI * t); return { hip: -8 * s, spine: -12 * s, armR: -95 * s, foreR: 12 * s, armL: 22, foreL: -35 }; }],
   roundkick: ['🦵 Đá vòng', 1.05, t => { const s = Math.sin(Math.PI * t); return { hip: -18 * s, spine: -10 * s, legR: -92 * s, shinR: 38 * s, legL: 14 * s, armL: 48, armR: -48 }; }],
-  knee: ['🦿 lên gối', 0.8, t => { const s = Math.sin(Math.PI * t); return { spine: -12 * s, legR: -78 * s, shinR: 92 * s, legL: 12 * s, armL: 42, armR: -42 }; }],
+  knee: ['🦿 Lên gối', 0.8, t => { const s = Math.sin(Math.PI * t); return { spine: -12 * s, legR: -78 * s, shinR: 92 * s, legL: 12 * s, armL: 42, armR: -42 }; }],
   sweep: ['🦶 Quét chân', 1.1, t => { const s = Math.sin(Math.PI * t); return { spine: 15 * s, hip: -8 * s, legR: -68 * s, shinR: -28 * s, legL: 22 * s, armL: 58, armR: -58 }; }],
   backstep: ['↩️ Lùi một bước', 0.9, t => { const s = Math.sin(Math.PI * t); return { spine: 8 * s, legL: -28 * s, legR: 28 * s, shinL: 22 * s, shinR: -22 * s, armL: 25, armR: -25 }; }],
   lunge: ['➡️ Tấn tới', 0.9, t => { const s = Math.sin(Math.PI * t); return { spine: -16 * s, legL: -35 * s, legR: 42 * s, shinL: 18 * s, shinR: -55 * s, armR: -65 * s, foreR: 35 * s }; }],

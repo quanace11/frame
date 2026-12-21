@@ -14,16 +14,17 @@ function ppMats(pose) {
   const get = (p, guard = 0) => {
     if (M[p.id]) return M[p.id];
     const q = (pose && pose[p.id]) || {}, [qsx, qsy] = ppPgS(p, q);   // 🛡 protected pieces never stretch past their limit
+    const qr = p.al ? jlLive(p, q, pose0 || pose) : (q.r || 0);   // 📐 F2: limits hold for every pose (gestures, fights, AI), 🤪 jx = off on this frame
     const fx = q.fl && p.fax ? p.fax : 0;   // 👀 Đối mặt: trục lật đã sửa (px theo ảnh mảnh, tính từ khớp)
     const ax = !fx && q.fl && p.hard && p.parent && ppFlipAxis(p);   // hand-cut pieces flip across their own bone (a raised arm turns its palm, it does not swing to the other side)
-    const L = fx ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)), [-1, 0, 0, 1, 2 * (p.px + fx), 0])
-      : ax ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS(qsx, qsy)), ax), mT(-p.px, -p.py))
-      : mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR((q.r || 0) * DEG)), mS((qsx) * (q.fl ? -1 : 1), qsy)), mT(-p.px, -p.py));
+    const L = fx ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)), [-1, 0, 0, 1, 2 * (p.px + fx), 0])
+      : ax ? mMul(mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS(qsx, qsy)), ax), mT(-p.px, -p.py))
+      : mMul(mMul(mMul(mT(p.px + (q.dx || 0), p.py + (q.dy || 0)), mR(qr * DEG)), mS((qsx) * (q.fl ? -1 : 1), qsy)), mT(-p.px, -p.py));
     const par = p.parent && guard < 20 && parts.find(x => x.id === p.parent), jo = par && p.role && ppAltJoint(par, pose, p.role);
     if (par && q.ws) {   // 🚶 turn + stretch measured against the character root, not the parent (a shortened thigh must not squash the shin)
       let rt = par, g = 0; while (rt.parent && g++ < 20) { const u = parts.find(x => x.id === rt.parent); if (!u) break; rt = u; }
       const PM = get(par, guard + 1), RM = get(rt, guard + 1), pv = mApply(PM, p.px + (q.dx || 0) + (jo ? jo.x : 0), p.py + (q.dy || 0) + (jo ? jo.y : 0));
-      M[p.id] = mMul(mMul(mMul(mMul(mT(pv.x, pv.y), [RM[0], RM[1], RM[2], RM[3], 0, 0]), mR((q.r || 0) * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)); if (p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]); return M[p.id];
+      M[p.id] = mMul(mMul(mMul(mMul(mT(pv.x, pv.y), [RM[0], RM[1], RM[2], RM[3], 0, 0]), mR(qr * DEG)), mS(qsx, qsy)), mT(-p.px, -p.py)); if (p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]); return M[p.id];
     }
     M[p.id] = par ? mMul(get(par, guard + 1), jo ? mMul(mT(jo.x, jo.y), L) : L) : L;
     if (par && p.pg && p.pg.k != null) M[p.id] = ppPgWorld(p, M[p.id]);   // 🛡 a stretched body does not stretch a protected head
@@ -164,12 +165,15 @@ function ppPoseAt(i, tIn, wrap) {
   let moved = false; const snap = new Map(), snapOf = id => { const p = ppPart(id), rid = (p && ppCharOf(p)) || id; if (!snap.has(rid)) snap.set(rid, ppSnapChar(i, nx, rid)); return snap.get(rid); };
   for (const id of ids) {
     const q = P.map(pp => pp[id] || {}), b = q[1], c = q[2], o = out[id] = { ...b };
+    // K2: 🥢 đạo cụ trong cùng 1 tay mà chỗ cầm đổi (tay trượt dọc gậy lúc rút / cất): chỗ cầm trôi đều giữa 2 hình
+    if (b.tgh && c.tgh && b.tgh.id === c.tgh.id && !!b.tgh.bk === !!c.tgh.bk && b.tgh.rel && c.tgh.rel && b.tgh.rel.some((v, k) => Math.abs(v - c.tgh.rel[k]) > 1e-6)) o.tgh = { ...b.tgh, rel: kcRelLerp(b.tgh.rel, c.tgh.rel, u) };
     if (snapOf(id)) continue; moved = true;
     { const sb = skCubicB(q, u); if (sb) o.b = sb; }   // 🦴 Xương mềm angles blend too
     { const m = ppSwMix(b.sw, c.sw, u); if (m) o.swm = m; }
     { const ce = (b.ce || c.ce) && ceLerp(b.ce, c.ce, u); if (ce) o.ce = ce; }   // 🎨
     // rotations: unwrap so 179° -> -179° goes the short way; a big jump (> 150°) is a deliberate cut, keep it
-    let r = q.map(x => x.r || 0); for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
+    const lp = ppPart(id), lim = lp && lp.al && jlRange(lp) && !q.some(x => x.ws);   // 📐 a limited joint moves inside its range
+    let r = q.map(x => (lim ? jlFold(lp, x.r || 0) : x.r || 0)); if (!lim) for (let k = 1; k < 4; k++) r[k] = r[k - 1] + wrapRad((r[k] - r[k - 1]) * DEG) / DEG;
     if (Math.abs(r[2] - r[1]) > 150 || !!b.fl !== !!c.fl) continue;
     o.r = ppCubic(r[0], r[1], r[2], r[3], u);
     for (const [k, d] of [['dx', 0], ['dy', 0], ['sx', 1], ['sy', 1], ['pz', 0], ['gh', 0]]) { const v = q.map(x => x[k] == null ? d : x[k]); if (v[1] !== v[2]) o[k] = ppCubic(v[0], v[1], v[2], v[3], u); }
@@ -191,15 +195,17 @@ function drawPuppet(ctx, pose, lip) {
   pose = stgTag(pose, lip);   // 🏟 sân khấu: bàn chân trên sàn, xa thì nhỏ (stage.js)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
-  const ldInfo = LD_INFO.get(M), order = stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
+  const ldInfo = LD_INFO.get(M), order = emOrder(kcBackOrder(stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), pose)), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
   if (foc) { order.splice(order.indexOf(foc), 1); order.push(foc); }   // ✎ Vẽ lại mảnh: the part being redrawn on top, the others faded
   const faceHid = p => { if (p.role !== 'eyes' && p.role !== 'mouth') return false; const par = p.parent && byId[p.parent], q = par && pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return !!(a && a.hk); };   // 🧩 a head picture with its own face hides the loose eyes/mouth
   const shown = p => { const q = pose && pose[p.id]; return !((q && q.h) || faceHid(p) || !p.c || (off && off.has(p.id)) || (ppOnlyRoot && (ppCharOf(p) || p.id) !== ppOnlyRoot) || (lfSoloNow && !lfSoloNow.has(ppCharOf(p) || p.id))); };
   const drawOne = (cx, p) => {
     if (p.clipTo && p.parent && !lmBusy.has(p.id)) { const t = byId[p.clipTo]; if (t && t !== p && shown(t)) { lmBusy.add(p.id); try { lmDraw(cx, c2 => drawOne(c2, p), c2 => drawOne(c2, t)); } finally { lmBusy.delete(p.id); } return; } }   // 🎭 Mặt nạ: chỉ hiện bên trong mảnh khác
-    let q = pose && pose[p.id]; let im = csImg(p, ppImg(p, q));   // 🎨 màu dùng chung (char-styles.js)
+    let q = pose && pose[p.id]; let im = bpImg(p, csImg(p, ppImg(p, q)));   // 🎨 màu dùng chung (char-styles.js)
     if (p.sk && dynHas(p)) { if (dyn === undefined) dyn = dynWhen(pose0); const o = dyn && dynOffsets(p, dyn, q); if (o) q = { ...(q || {}), b: { ...((q && q.b) || {}), ...o } }; } if (lip && lip.jg && !ppPgRigid(p)) im = jgWarp(p, im, lip.jg, lip) || im;   // 🫨 Rung 1 chỗ
     if (foc) cx.globalAlpha = p === foc ? 1 : 0.35;
+    if (!p.parent && p.em && p.em.on) { emDraw(cx, p, q, pose0, lip); return; }   // 🍂 layer hạt: vẽ nhiều hạt thay cho hình (emitter.js)
+    if (!p.parent && p.wt) wtDraw(cx, p, M, pose0, pose, lip);   // ⚔ vệt gậy / kiếm phía sau đạo cụ (weapon-trail.js)
     if (p.mt) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
     if (p.dv) { csDrawDv(p, () => dwDrawPart(cx, p, M[p.id], q)); return; }   // ✏️ drawn in the workshop: vector lines bent by its bones
     if (p.sk && skUse(p, q) && skDrawPiece(cx, p, im, M[p.id], q)) return;   // 🦴 Xương mềm: one picture bent by its bones
@@ -254,7 +260,7 @@ function ppHit(pt, pose, skipLocked) {
   if (!S.pp) return null; const M = ppMats(pose), off = lyrOff('lh', skipLocked ? 'lk' : null);
   const top = [...S.pp.parts].sort((a, b) => b.z - a.z), hits = STG_ON.get(M) ? stgOrder([...top].reverse(), M).reverse() : top;   // 🏟 gần máy chạm trước (stage.js)
   for (const p of hits) {
-    const q = pose && pose[p.id]; if ((q && q.h) || !p.c || (off && off.has(p.id)) || (LF.solo && !LF.solo.has(ppCharOf(p) || p.id))) continue;
+    const q = pose && pose[p.id]; if ((q && q.h) || !p.c || (!p.parent && p.em && p.em.on) || (off && off.has(p.id)) || (LF.solo && !LF.solo.has(ppCharOf(p) || p.id))) continue;
     const im = ppImg(p, q), l = mApply(mInv(M[p.id]), pt.x, pt.y), x = Math.floor(l.x - im.x), y = Math.floor(l.y - im.y);
     if (x < 0 || y < 0 || x >= im.c.width || y >= im.c.height) continue;
     if (ppAlphaH(im.holder)[y * im.c.width + x] > 30) return p;
@@ -629,7 +635,7 @@ function ppLabSyncBar() {
 // the fields of an alternative picture (alts[]) that are saved (project, ZIP, 🧍 Kho nhân vật, 📮): offset, joints of the pieces
 // hung on it (j = {childRole: {x, y}}, 🧩 Kho bộ phận: a leaning torso moves the shoulders), hk = hide the loose eyes/mouth, lib = library item
 function ppAltMeta(a) { const o = { dx: a.dx || 0, dy: a.dy || 0 }; if (a.j) o.j = a.j; if (a.hk) o.hk = 1; if (a.lib) o.lib = a.lib; if (a.name) o.name = a.name; if (a.ak) o.ak = a.ak; return o; }
-function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null }; }
+function ppPartMeta(p) { return { id: p.id, name: p.name, role: p.role, parent: p.parent, fw: p.fw || null, z: p.z, ox: p.ox, oy: p.oy, px: p.px, py: p.py, tip: p.tip || null, asset: p.asset || null, lname: p.lname || null, fd: p.fd || null, lh: p.lh || null, lk: p.lk || null, hard: p.hard || null, kit: p.kit || null, pinr: p.pinr || null, sk: p.sk || null, dv: p.dv || null, acts: p.acts || null, cm: p.cm || null, cmp: p.cmp || null, sets: p.sets || null, vw: p.vw || null, pg: p.pg || null, smart: p.smart || null, al: p.al || null, tg: p.tg || null, lipv: p.lipv || null, clipTo: p.clipTo || null, alive: p.alive || null, zd: p.zd || null, cs: p.cs || null, mt: p.mt || null, fol: p.fol || null, prop: p.prop || null, bl: p.bl || null, v3: p.v3 || null, ob: p.ob || null, brk: p.brk || null, zc: p.zc || null, fc: p.fc || null, fax: p.fax || null, wt: p.wt || null, em: p.em || null, bp: p.bp || null, rk: p.rk || null }; }
 // a new character appears from the frame being edited on: frames before it keep showing only what they had
 // (hidden with 🙈 lip.off of its layer, like every other "where does it show" choice, so 📍 Hiện ở… / 👁 can show it there again)
 function ppHideBefore(parts) {
@@ -648,6 +654,8 @@ function ppPushChar(parts) {
   const top = S.pp.parts.reduce((m, q) => Math.max(m, q.z), -1) + 1, z0 = Math.min(...parts.map(q => q.z));   // the new character goes in front, its pieces keep their own order
   for (const q of parts) q.z = top + q.z - z0;
   S.pp.parts.push(...parts); ppRenormZ(); ppHideBefore(parts);
+  const ids = new Set(parts.map(q => q.id)), root = parts.find(q => !q.parent || !ids.has(q.parent));
+  if (root && parts.length > 1 && typeof rkSoon === 'function') rkSoon(root.id);   // 🩺 rig-check.js: chỉ báo, không sửa
 }
 // …then show it: puppet on, tab Tư thế, every thumbnail redrawn, saved (undo: automatic snapshot)
 function ppShowAdded() { S.showPP = true; updateToggles(); openTab('pp', 'pose'); ppSyncBar(); S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); scheduleSave(); requestRender(); }
@@ -879,7 +887,8 @@ function ppQ(f, id) { f.pp = f.pp || {}; return (f.pp[id] = f.pp[id] || {}); }
 function ppStart(p, base) {
   const f = curFrame();
   if (PHY) { phDown(p, base); return; }   // ⚙ Thả rơi: arrow / ground (physics.js)
-  if (CW.pick) { action = { ...base, kind: 'ppcwrect', a: p, b: p }; return; }   // 🏟 Đám đông: drag a box (crowd.js)
+  if (CW.pick) { action = { ...base, kind: 'ppcwrect', a: p, b: p }; return; }
+  if (QD.on && qdDown(p, base)) return;   // 〰 Quỹ đạo: drag a dot (motion-path.js)   // 🏟 Đám đông: drag a box (crowd.js)
   if (ppPathMode) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'pppath' }; return; }
   if (ppWalkPick) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'ppwalkto' }; return; }
   if (jgMode) { lasso = [p]; lassoOpen = false; action = { ...base, kind: 'ppjg' }; return; }
@@ -925,6 +934,7 @@ function ppMove(p) {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') { phMove(p); return; }
   if (a.kind === 'ppcwrect') { a.b = p; requestRender(); return; }
+  if (a.kind === 'ppqd') { qdMove(a, p); return; }
   if (a.kind === 'ppground') { nbGroundMove(a, p); return; }
   if (a.kind === 'ppwalkto') { lasso = [lasso[0], p]; requestRender(); return; }
   if (a.kind === 'ppcut' || a.kind === 'pppatch' || a.kind === 'pppath' || a.kind === 'ppjg') { const l = lasso[lasso.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); } return; }
@@ -938,7 +948,7 @@ function ppMove(p) {
   if (a.kind === 'swring') { swMove(a, p); return; }
   if (a.pins === undefined) a.pins = jlPinGrab(a, f);   // 📌 hands / feet that stay put (joint-limits.js)
   if (a.kind === 'ppbox') { ppBoxMove(p, f); return; }
-  if (a.kind === 'ppik') { ppIKDrag(a.part, p, f); }
+  if (a.kind === 'ppik') { wbReach(a, a.part, p, f); ppIKDrag(a.part, p, f); }   // 🧍 quá tầm: thân nghiêng, hông dịch (body-reach.js)
   else if (a.kind === 'ppd3') ldDrag(a.part, p, f);
   else if (a.kind === 'pprot') { const q = ppQ(f, a.part.id), ang = Math.atan2(p.y - a.wp.y, p.x - a.wp.x); let dr = (ang - a.a0) / DEG; q.r = a.r0 + dr; jlClampQ(a.part, q, a); }
   else if (a.kind === 'ppmove') {
@@ -957,6 +967,7 @@ function ppEnd() {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') return;
   if (a.kind === 'ppcwrect') { cwRectEnd(a); return; }
+  if (a.kind === 'ppqd') { qdEnd(a); return; }
   if (a.kind === 'ppground') { nbGroundEnd(a); return; }
   if (a.kind === 'ppcut') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppCutLasso(poly); requestRender(); return; }
   if (a.kind === 'ppwalkto') { const l = lasso; lasso = null; lassoOpen = false; ppWalkPick = false; ppSyncBar(); requestRender(); if (l && l.length === 2 && Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y) > 20) ppWalk(1, { x: l[1].x - l[0].x, y: l[1].y - l[0].y }); return; }
@@ -994,7 +1005,10 @@ function ppLerpPose(A, B, t) {
     if (a.pz || b.pz) out[id].pz = lerp(a.pz || 0, b.pz || 0, t);   // 🧊
     if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
+    if (a.jx || b.jx) out[id].jx = t < 1 ? a.jx : b.jx;   // 🤪 limits off: held until the next keyframe
+    { const lp = ppPart(id); if (lp && lp.al && jlRange(lp) && !(a.ws || b.ws)) out[id].r = lerp(jlFold(lp, a.r || 0), jlFold(lp, b.r || 0), t); }   // 📐 bend through the allowed side, never the long way round
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
+    if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
@@ -1174,7 +1188,8 @@ function renderPP(c, f, px) {
   }
   if (S.tool !== 'puppet' || !S.pp) return;
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
-  tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
+  tgDraw(c, f, px); mcDraw(c, f, px);   // 🔎 vòng đỏ ở chỗ lỗi (motion-check.js)
+  if (QD.on) qdDraw(c, f, px);   // 〰 Quỹ đạo (edit screen only)   // 🎯 dotted line piece → what it follows
   if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (CW.pick) { cwPickDraw(c, px); return; }   // 🏟 Đám đông
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }

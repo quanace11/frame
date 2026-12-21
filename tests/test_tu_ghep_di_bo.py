@@ -45,7 +45,7 @@ async def main():
         await pg.screenshot(path='tu_ghep_0.png')
         # ✓ Xong → a character in the project
         await pg.click('#rsDone'); await pg.wait_for_timeout(400)
-        await pg.click('.ov .btns >> text=✓ Tạo nhân vật'); await pg.wait_for_timeout(1200)
+        await pg.click('.ov .btns >> text=✓ Tạo nhân vật'); await pg.wait_for_function('ppRoots().length > 0', timeout=20000); await pg.wait_for_timeout(600)   # slow CI runners: wait for the character, not a fixed time
         await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
         ok = await pg.evaluate("setTool('puppet'), ppSel = ppRoots()[0].id, !!gaitLegs()")
         if not ok: errs.append('the character has no two-piece legs for the walk')

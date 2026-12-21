@@ -60,6 +60,8 @@ function propsFor(s) {
     if (root) rows.push(...ceRows(s, keyOf));
     if (root) rows.push(...nbRows(s));   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     else rows.push(...jlRows(s));   // 📌 📐 (joint-limits.js)
+    if (root) rows.push(...rkRows(s));   // 🩺 Kiểm tra bộ xương (rig-check.js)
+    if (root) rows.push(...jlLayerRows(s));   // 🤪 bỏ giới hạn khớp ở frame này (joint-limits.js)
     if (root) rows.push(...prRows(s));   // 🤲 Cầm đạo cụ (props.js)
     rows.push(...tgRows(s));   // 🎯 (attach.js)
     if (root) rows.push(...alRows(s));   // 😌 (auto-alive.js)
@@ -70,6 +72,9 @@ function propsFor(s) {
     if (root) rows.push(...zcRows(s));   // 🔮 chưởng lực (stage-blast.js)
     if (root) rows.push(...blRows(s));   // 🔀 Hoà trộn (blend.js)
     if (root) rows.push(...csRows(s));   // 🎨 Màu nhân vật (char-styles.js)
+    if (root) rows.push(...bpRows(s));   // 🖼 Nền tranh nhiều lớp (stage-paint.js)
+    if (root) rows.push(...emRows(s));   // 🍂 Hạt từ hình (emitter.js)
+    if (root) rows.push(...wtRows(s));   // ⚔ Vệt gậy / kiếm (weapon-trail.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)
     rows.push(...ldRows(s, keyOf));   // 🧊 Góc nhìn / Ra trước (limb-depth.js)
     rows.push(...folRows(s));   // 🎐 Lắc theo (secondary.js)

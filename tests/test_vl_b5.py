@@ -103,7 +103,8 @@ async def run(pg, w, h, errs, tag):
     print(tag, 'break', br)
     if not br or abs(br['t'] - br['t0']) > 1e-6: errs.append('%s: leaves start when the trunk breaks: %s' % (tag, br))
     if br:
-        lv = await pg.evaluate(f"(() => {{ const a = _cnt(_both({br['t']} + 0.04).d), b = _both({br['t']} + 2.2), pre = _both({br['t']} - 0.02).n; let below = 0; const d = b.d; for (let y = Math.ceil({br['floor']} + W * 0.02); y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) below++; return {{ a, late: _cnt(d), below, pre }}; }})()")
+        # below-the-floor check counts only the leaves: the 🦶 landing dust of the other actor (random ids → random seed) may spread lower
+        lv = await pg.evaluate(f"(() => {{ const a = _cnt(_both({br['t']} + 0.04).d), b = (() => {{ const ev0 = sxEvents; sxEvents = () => ev0().filter(e => e.k === 'break'); try {{ return _both({br['t']} + 2.2); }} finally {{ sxEvents = ev0; }} }})(), pre = _both({br['t']} - 0.02).n; let below = 0; const d = b.d; for (let y = Math.ceil({br['floor']} + W * 0.02); y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) below++; return {{ a, late: _cnt(d), below, pre }}; }})()")
         print(tag, 'leaves', lv)
         if lv['pre']: errs.append('%s: no leaves before the break: %s' % (tag, lv))
         if not lv['a']['n'] or abs(lv['a']['x'] - br['x']) > w * 0.03 or abs(lv['a']['y'] - br['y']) > w * 0.03: errs.append('%s: leaves burst at the cut: %s vs %s' % (tag, lv, br))

@@ -146,6 +146,7 @@ async function prHold(rid, hid) {
   await ppSnapStep(() => {
     const f = curFrame(), first = !p.tg || p.tg.id !== hid;
     p.tg = null;
+    if (f.pp && f.pp[rid]) delete f.pp[rid].tgh;   // 🥢 người cầm theo frame (qinggong.js) nhường cho cái mới
     const M = ppMats(ppPoseFor(f)), Mh = M[hid], tip = h.tip || ppTipOf(h), H0 = mApply(Mh, tip.x, tip.y), J = mApply(Mh, h.px, h.py);
     const q0 = (f.pp && f.pp[rid]) || {}, s = Math.abs(q0.sx || 1);
     const ga = m || { g: { x: 0.5, y: 0.5 }, a: -90, up: 1 }, G = { x: p.ox + ga.g.x * p.c.width, y: p.oy + ga.g.y * p.c.height };
@@ -161,7 +162,7 @@ async function prHold(rid, hid) {
     tgLink(p, hid, 'both');
     S.frames.forEach((fr, j) => {
       if (j === S.cur) return;
-      if (j > S.cur) { const o = ppQ(fr, rid); delete o.tgo; ppLayerSetKey(fr, rid, true); markEdited(fr); }
+      if (j > S.cur) { const o = ppQ(fr, rid); delete o.tgo; delete o.tgh; ppLayerSetKey(fr, rid, true); markEdited(fr); }
       else if (first) { const o = ppQ(fr, rid); o.tgo = 1; ppLayerSetKey(fr, rid, true); markEdited(fr); }
     });
     S.frames.forEach(fr => fr.ver++);
@@ -172,9 +173,9 @@ async function prHold(rid, hid) {
 }
 // thả từ frame đang xem: đứng yên chỗ đó, hoặc ⬇ rơi xuống đất
 async function prDrop(rid, fall) {
-  const p = ppPart(rid); if (!p || !p.tg) return false;
+  const p = ppPart(rid), th = curFrame().pp && curFrame().pp[rid] && curFrame().pp[rid].tgh, t0 = th || p.tg; if (!p || !t0) return false;
   await ppSnapStep(() => {
-    const f = curFrame(), M0 = ppMats(ppPoseFor(f))[rid], hold = ppPart(p.tg.id), holder = hold && ppCharOf(hold);
+    const f = curFrame(), M0 = ppMats(ppPoseFor(f))[rid], hold = ppPart(t0.id), holder = hold && ppCharOf(hold);
     let ground = H * 0.94;
     if (holder) { const b = prBottom(f, holder); if (b != null) ground = Math.min(H, b); }
     const m = prOf(p) || {}, lie = !m.up && fall;
