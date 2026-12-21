@@ -545,7 +545,7 @@ Mục tiêu ban đầu là khoảng 100 động tác chất lượng, xây dựn
 - [ ] Có thể lưu phiên bản tùy chỉnh.
 - [ ] Không tính hai động tác chỉ khác tốc độ hoặc lật ngang thành hai chiêu riêng.
 
-### I2. Xưởng tạo chiêu thức ✓ (PR #I2PR)
+### I2. Xưởng tạo chiêu thức ✓ (PR #350)
 
 Người dùng có thể tự tạo chiêu mà không cần sửa code.
 
