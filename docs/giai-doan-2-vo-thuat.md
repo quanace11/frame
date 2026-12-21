@@ -451,7 +451,7 @@ Có các cấp độ lực:
 - [ ] Chuyển tiếp được sang tư thế hồi phục.
 - [ ] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
 
-### H4. Biên đạo cận chiến ✓ (PR #?, xem [vl-h4.md](vl-h4.md))
+### H4. Biên đạo cận chiến ✓ (PR #338, xem [vl-h4.md](vl-h4.md))
 
 Cần hỗ trợ những tương tác phức tạp hơn đấm và đá.
 - Nắm cổ tay.
