@@ -129,7 +129,8 @@ async def scene(b, w, h, key, vp):
     await pg.set_input_files('#imgFile', LAYERS); await pg.wait_for_selector('.ov .ml-row')
     roles = await pg.evaluate('ML.list.map(L => L.role)')
     ok(sorted(roles) == sorted(['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR']), 'nhập 10 lớp: đoán đủ vai trò từ tên lớp', roles)
-    await pg.click('.ov:last-child .btns >> text=✓ Thêm vào frame'); await pg.wait_for_timeout(1200); await esc_all()
+    await pg.click('.ov:last-child .btns >> text=✓ Thêm vào frame')
+    await pg.wait_for_function('ppRoots().some(r => !r.ob && !r.kit && lyrParts(r.id).length >= 10)', timeout=20000); await pg.wait_for_timeout(300); await esc_all()
     step(tag, 'Bạch = nhân vật nhập (10 lớp PNG, ngoài bộ mẫu)', 'UI', '🖼 Nhập ảnh nhiều lớp → ✓ Thêm vào frame')
     ids = await pg.evaluate("""(() => { const a = ppRoots().find(r => r.kit?.o?.fighter), b = ppRoots().find(r => !r.ob && !r.kit && lyrParts(r.id).length >= 10);
       a.lname = 'Lão'; b.lname = 'Tiểu Bạch'; const of = (rid, role) => lyrParts(rid).find(p => p.role === role)?.id;
@@ -308,6 +309,8 @@ async def scene(b, w, h, key, vp):
       if (kb) { const i = at(kb.t + 1e-4); out.blockPt = [kb.x, kb.y]; out.heldAtBlock = (kcHolder(S.frames[i], ids.st) || {}).id === ids.aR;
         const st = ppPart(ids.st), P = ppPoseFor(S.frames[i]), M = ppMats(P), tip = mApply(M[ids.st], st.ox + st.wt.b[0] * st.c.width, st.oy + st.wt.b[1] * st.c.height);
         out.tipToBlock = Math.hypot(tip.x - kb.x, tip.y - kb.y);
+        const g = st.prop && st.prop.g ? mApply(M[ids.st], st.ox + st.prop.g.x * st.c.width, st.oy + st.prop.g.y * st.c.height) : tip, vx = tip.x - g.x, vy = tip.y - g.y, L2 = vx * vx + vy * vy || 1;
+        const u = Math.max(0, Math.min(1, ((kb.x - g.x) * vx + (kb.y - g.y) * vy) / L2)); out.shaftU = u; out.offShaft = Math.hypot(g.x + vx * u - kb.x, g.y + vy * u - kb.y);
         const sm = wtSamples(st, T[i], M, P, i); out.trailN = sm ? sm.length : 0; }
       // đoạn 3: Bạch trên không, đáp có bụi, bóng ở sàn
       const fb = []; for (let i = J.s[2]; i < J.s[3]; i++) fb.push([+(T[i]).toFixed(3), foot(ids.b, i)]);
@@ -334,6 +337,7 @@ async def scene(b, w, h, key, vp):
     ok(chk['shadow1'] > 10, 'đoạn 1: có bóng dưới chân', chk['shadow1'])
     ok(len(chk['block']) == 1 and 3 <= chk['block'][0] <= 6, 'đoạn 2: 1 tiếng đỡ trong 3–6 s', chk['block'])
     ok(chk.get('heldAtBlock'), 'đoạn 2: gậy trong tay phải lúc đỡ')
+    ok(chk.get('offShaft', 99) <= 3 and chk.get('shaftU', 0) >= 0.5, 'đoạn 2: điểm đỡ nằm trên nửa ngoài cây gậy (mũi nếu với tới)', (chk.get('offShaft'), chk.get('shaftU'), chk.get('tipToBlock')))
     ok(chk.get('trailN', 0) >= 3, 'đoạn 2: có vệt gậy lúc vung', chk.get('trailN'))
     ok(chk.get('blockPt') and chk['blockPt'][0] is not None, 'đoạn 2: tia lửa có toạ độ điểm đỡ (tiếng + tia lửa + rung chung 1 mốc)', chk.get('blockPt'))
     ok(not [t for t in chk['hit'] if 6 <= t <= 9], 'đoạn 3: không có tiếng trúng người', chk['hit'])
