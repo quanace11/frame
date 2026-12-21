@@ -20,10 +20,11 @@ const K2_BEATS = [
 const K2_LOOK = [{ n: 'Lão ăn mày', w: 'staff', len: 1.05 }, { n: 'Kiếm khách', w: 'sword', len: 0.6 }];
 // tay phía trước (về phía người kia): A đứng trái quay phải = tay phải, B đứng phải quay trái = tay trái trên màn hình
 const k2Hand = (rid, front) => fcRole(rid, 'fore' + front) || fcRole(rid, 'foreR') || fcRole(rid, 'foreL');
-async function k2Build() {
-  const d = Math.round(1000 / K2_FPS);
-  await createProject(1280, 720, 'K2 · Đấu gậy với kiếm');
-  S.fps = K2_FPS;
+// 2 võ sĩ + vũ khí đeo lưng trong dự án mới (dùng chung cho K2, K3): {a, b, wp, f, d}
+async function k2Cast(title, fps, o = {}) {
+  const d = Math.round(1000 / fps);
+  await createProject(1280, 720, title);
+  S.fps = fps;
   for (const fp of KIT_FIGHTERS.slice(0, 2)) await kitAdd({ ...kitOpt, c: fp.c, fighter: true });
   const f = curFrame(), [a, b] = ppRoots().map(p => p.id); f.dur = d;
   ppPart(a).lname = K2_LOOK[0].n; ppPart(b).lname = K2_LOOK[1].n;
@@ -43,8 +44,12 @@ async function k2Build() {
     await kcBack(w.id, rid);
   }
   await ensureLoaded(f);
-  // 0–0,75 s: đứng thế, vũ khí sau lưng
-  for (let k = 1; k < 18; k++) { const g = frameCopyOf(f); g.dur = d; S.frames.splice(k, 0, g); }
+  if (o.face) await o.face(a, b);
+  return { a, b, wp, f, d };
+}
+// đứng thế n hình, rút vũ khí (tay phía trước của mỗi người), vào thế có vũ khí 6 hình
+async function k2DrawIn({ a, b, wp, f, d }, n) {
+  for (let k = 1; k < n; k++) { const g = frameCopyOf(f); g.dur = d; S.frames.splice(k, 0, g); }
   const end = () => { S.cur = S.frames.length - 1; };
   // rút gậy (tay phía trước của A), rồi rút kiếm (tay phía trước của B)
   end(); await kcPass(wp[a], 'draw', k2Hand(a, 'R').id);
@@ -53,6 +58,10 @@ async function k2Build() {
   end(); const g0 = curFrame(); await ensureLoaded(g0);
   for (let k = 0; k < 6; k++) { const g = frameCopyOf(g0, true); g.dur = d; S.frames.push(g); }   // vào thế có vũ khí
   end(); histRebase();
+}
+async function k2Build() {
+  const C = await k2Cast('K2 · Đấu gậy với kiếm', K2_FPS), { a, b, wp, d } = C, end = () => { S.cur = S.frames.length - 1; };
+  await k2DrawIn(C, 18);   // 0–0,75 s: đứng thế, vũ khí sau lưng
   const nb = await fcApply({ a, b, beats: K2_BEATS.map(x => ({ ...x })), dur: d, fx: true, duo: false, multi: false, lock: true, reach: 'step', hitMs: 0, rh: { on: true, pre: 1, wind: 1, rel: 1, fol: 1, rec: 1, stop: 1 }, hr: true, raw: 1 });
   const out = FC_OUT;
   // thu thế: giữ thế thủ rồi cất vũ khí lên lưng
@@ -81,7 +90,7 @@ function k2SegSeg(a, b, c, d) {   // khoảng cách 2 đoạn (0 = cắt nhau)
 }
 // đo tiêu chí trên dự án K2 đang mở
 function k2Check(o = {}) {
-  const K = window.K2_OUT || {}, a = K.a, b = K.b, wp = K.wp || {}, fr = S.frames, slow = o.slow || 4;
+  const K = o.out || window.K2_OUT || {}, a = K.a, b = K.b, wp = K.wp || {}, fr = S.frames, slow = o.slow || 4;
   const base = k1Check({ ids: [a, b], out: K, slow });
   const tall = { [a]: kcTall(fr[0], a), [b]: kcTall(fr[0], b) }, ix = id => fr.findIndex(g => g.id === id);
   const W0 = (M, p, pt) => mApply(M[p.id], pt.x, pt.y);
