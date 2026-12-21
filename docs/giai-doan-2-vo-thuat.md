@@ -363,7 +363,7 @@ Nhân vật sống động hơn ngay cả lúc đứng yên.
 
 Đây là nhóm quyết định chất lượng phim võ lâm.
 
-### H1. Cấu trúc hoàn chỉnh cho một đòn đánh
+### H1. Cấu trúc hoàn chỉnh cho một đòn đánh ✓ (PR #333, xem [vl-h.md](vl-h.md#h1--cấu-trúc-hoàn-chỉnh-của-một-đòn))
 
 Mỗi chiêu thức cần có các giai đoạn riêng.
 
@@ -389,13 +389,13 @@ Ví dụ một cú đấm ở 24 fps, đây là nhịp mẫu có thể chỉnh s
 | 17–22 | Thu tay |
 
 **Điều kiện hoàn thành**
-- [ ] Chỉnh riêng được từng giai đoạn.
-- [ ] Đòn mạnh và đòn nhẹ có nhịp khác nhau.
-- [ ] Thay tốc độ không làm sai điểm tiếp xúc.
-- [ ] Có thể chuyển thẳng từ dư lực sang chiêu tiếp theo.
-- [ ] Tắt hết hiệu ứng vẫn nhìn rõ nhân vật đang thực hiện chiêu gì.
+- [x] Chỉnh riêng được từng giai đoạn.
+- [x] Đòn mạnh và đòn nhẹ có nhịp khác nhau.
+- [x] Thay tốc độ không làm sai điểm tiếp xúc.
+- [x] Có thể chuyển thẳng từ dư lực sang chiêu tiếp theo.
+- [x] Tắt hết hiệu ứng vẫn nhìn rõ nhân vật đang thực hiện chiêu gì.
 
-### H2. Hệ thống tương tác giữa hai nhân vật
+### H2. Hệ thống tương tác giữa hai nhân vật ✓ (PR #334, xem [vl-h.md](vl-h.md#h2--tương-tác-giữa-hai-nhân-vật))
 
 **Mong muốn**
 
@@ -416,16 +416,16 @@ B có thể
 ```
 
 **Điều kiện hoàn thành**
-- [ ] Đòn đánh nhằm đúng bộ phận được chọn.
-- [ ] Cú đỡ tiếp xúc đúng tay hoặc vũ khí.
-- [ ] Không đánh vào khoảng không mà đối thủ vẫn bị thương.
-- [ ] Không phản ứng trúng đòn trước khi tiếp xúc.
-- [ ] Đối thủ có thể chủ động né trước khi đòn tới.
-- [ ] Khi thay đổi vị trí đối thủ, có thể tính lại đòn đánh.
-- [ ] AI có thể lựa chọn kết quả mong muốn của từng lượt.
-- [ ] Nếu kết quả không khả thi về tầm đánh, phải báo và đề xuất điều chỉnh.
+- [x] Đòn đánh nhằm đúng bộ phận được chọn.
+- [x] Cú đỡ tiếp xúc đúng tay hoặc vũ khí.
+- [x] Không đánh vào khoảng không mà đối thủ vẫn bị thương.
+- [x] Không phản ứng trúng đòn trước khi tiếp xúc.
+- [x] Đối thủ có thể chủ động né trước khi đòn tới.
+- [x] Khi thay đổi vị trí đối thủ, có thể tính lại đòn đánh.
+- [x] AI có thể lựa chọn kết quả mong muốn của từng lượt.
+- [x] Nếu kết quả không khả thi về tầm đánh, phải báo và đề xuất điều chỉnh.
 
-### H3. Phản ứng trúng đòn theo vị trí và hướng lực
+### H3. Phản ứng trúng đòn theo vị trí và hướng lực ✓ (PR #335, xem [vl-h.md](vl-h.md#h3--phản-ứng-trúng-đòn-theo-chỗ-trúng-và-hướng-lực))
 
 | Vị trí trúng | Phản ứng |
 | --- | --- |
@@ -445,11 +445,11 @@ Có các cấp độ lực:
 - Cường điệu hài hước.
 
 **Điều kiện hoàn thành**
-- [ ] Phản ứng phù hợp vị trí và hướng đánh.
-- [ ] Đòn mạnh tạo chuyển động lớn hơn đòn nhẹ.
-- [ ] Có thể lùi, ngã hoặc bay tùy thiết lập.
-- [ ] Chuyển tiếp được sang tư thế hồi phục.
-- [ ] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
+- [x] Phản ứng phù hợp vị trí và hướng đánh.
+- [x] Đòn mạnh tạo chuyển động lớn hơn đòn nhẹ.
+- [x] Có thể lùi, ngã hoặc bay tùy thiết lập.
+- [x] Chuyển tiếp được sang tư thế hồi phục.
+- [x] Không dùng chung một hoạt ảnh trúng đòn cho mọi tình huống.
 
 ### H4. Biên đạo cận chiến
 
@@ -624,7 +624,7 @@ Ví dụ báo cáo mong muốn:
 
 ## NHÓM K — NGHIỆM THU THỰC TẾ
 
-### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng
+### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng — máy đo ✓ (PR #336, xem [vl-h.md](vl-h.md#k1--bài-kiểm-tra-đánh-nhau-trên-nền-trắng)), chờ người dùng duyệt
 
 Thời lượng 10 giây, 24 fps, 240 hình.
 
@@ -652,28 +652,31 @@ Thời lượng 10 giây, 24 fps, 240 hình.
 - Nhìn thấy toàn bộ cơ thể hai nhân vật.
 
 **Tiêu chí nghiệm thu**
-- [ ] Nhìn rõ từng động tác.
-- [ ] Biết ai đang tấn công và ai đang phòng thủ.
-- [ ] Đòn đánh có lực.
-- [ ] Tay chân không tách rời.
-- [ ] Không bẻ ngược khớp.
-- [ ] Không trượt chân trụ.
-- [ ] Không xuyên người vô lý.
-- [ ] Không dịch chuyển tức thời.
-- [ ] Các đòn liên kết tự nhiên.
-- [ ] Xem chậm 0,25× vẫn hợp lý.
-- [ ] Thử lại trên ít nhất ba bộ xương khác tỷ lệ.
+- [x] Nhìn rõ từng động tác.
+- [x] Biết ai đang tấn công và ai đang phòng thủ.
+- [x] Đòn đánh có lực.
+- [x] Tay chân không tách rời.
+- [x] Không bẻ ngược khớp.
+- [x] Không trượt chân trụ.
+- [x] Không xuyên người vô lý.
+- [x] Không dịch chuyển tức thời.
+- [x] Các đòn liên kết tự nhiên.
+- [x] Xem chậm 0,25× vẫn hợp lý.
+- [x] Thử lại trên ít nhất ba bộ xương khác tỷ lệ.
 - [ ] Người dùng xem và duyệt chất lượng chuyển động.
 
 **Chưa vượt qua K1 thì chưa ưu tiên mở rộng phong cảnh và hiệu ứng mới.**
 
-### K2. Bài kiểm tra chiến đấu có vũ khí
+### K2. Bài kiểm tra chiến đấu có vũ khí ✓ (PR #343, xem [vl-k2.md](vl-k2.md))
 
 Thời lượng 15 giây.
 
 Lão ăn mày đấu gậy với kiếm khách, có rút vũ khí, quét gậy, chặn kiếm, né, phản công và thu thế.
 
 Ưu tiên kiểm tra điểm nắm, quỹ đạo vũ khí và tiếp xúc giữa hai vũ khí.
+
+- [x] Dựng cảnh 15 giây tự động, đạt mọi tiêu chí tự đo (điểm nắm, quỹ đạo, vũ khí chạm vũ khí).
+- [ ] Người dùng xem và duyệt chất lượng chuyển động.
 
 ### K3. Bài kiểm tra phim hoàn chỉnh
 

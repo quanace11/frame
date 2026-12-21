@@ -517,6 +517,8 @@ async def scene(b, w, h, key, vp):
     sig3 = await pg.evaluate(SIG)
     ok(sig3['leaves'] == 30 and sig3['face'] == sig2['face'] and sig3['sound'] == sig2['sound'], 'đổi riêng số lá 13 → 30: biểu cảm và tiếng giữ nguyên', sig3['leaves'])
     step(tag, 'Sau khi mở lại: đổi riêng số lá 13 → 30', 'UI', '🍂 Hạt (Thuộc tính → Layer) → Số lượng')
+    # hình biểu cảm của đầu nạp lười sau khi mở lại: chờ có đủ rồi mới chụp (máy CI chậm có lúc chụp khi hình mới chưa giải mã)
+    await pg.wait_for_function(f"(ppPart('{ids['bHead']}').alts || []).every(a => a.c && a.c.width)", timeout=15000)
     post = await shots()
     print('cận mặt sau', await pg.evaluate(DIAG))
     tw = 320 if w > h else 180; th = round(tw * h / w)
