@@ -624,7 +624,7 @@ Ví dụ báo cáo mong muốn:
 
 ## NHÓM K — NGHIỆM THU THỰC TẾ
 
-### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng — máy đo ✓ (PR #K1PR, xem [vl-h.md](vl-h.md#k1--bài-kiểm-tra-đánh-nhau-trên-nền-trắng)), chờ người dùng duyệt
+### K1. Bài kiểm tra quan trọng nhất — Đánh nhau trên nền trắng — máy đo ✓ (PR #336, xem [vl-h.md](vl-h.md#k1--bài-kiểm-tra-đánh-nhau-trên-nền-trắng)), chờ người dùng duyệt
 
 Thời lượng 10 giây, 24 fps, 240 hình.
 
