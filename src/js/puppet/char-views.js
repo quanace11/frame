@@ -187,7 +187,7 @@ async function vwSetupDialog(rid) {
       }));
     }
   });
-  if (result === 'library') { await charLibDialog(); return vwSetupDialog(r.id); }
+  if (result === 'library') { charLibDialog(); return; }
   if (!out) return;
   await vwSetGroup(r.id, out.mapping, out.name);
   toast('🔄 Đã lưu nhóm góc. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
