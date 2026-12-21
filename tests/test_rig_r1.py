@@ -106,7 +106,7 @@ async def main():
           const frames=S.frames.map((f,i)=>{
             const n=String(i+1).padStart(3,'0'),char='layers/char_'+n+'.png',frame='frames/frame_'+n+'.png';
             files.push({name:char,data:blank},{name:frame,data:blank});
-            return {index:i+1,id:f.id,file:frame,char_layer:char,bg_layer:'layers/bg_01.png',duration_ms:f.dur,pp:f.pp||{},ppKey:f.ppKey,ppK:f.ppK||null,ppE:f.ppE||null,ppEase:f.ppEase,texts:[],vector:[]};
+            return {index:i+1,id:f.id,file:frame,char_layer:char,bg_layer:'layers/bg_01.png',duration_ms:f.dur,pp:f.pp||{},ppKey:f.ppKey,ppK:f.ppK||null,ppE:f.ppE||null,ppEase:f.ppEase,lip:f.lip||null,texts:[],vector:[]};
           });
           files.push({name:'layers/bg_01.png',data:blank});
           const parts=[];
@@ -120,9 +120,9 @@ async def main():
           const blob=makeZip(files);window.saveBeforeLeaving=async()=>true;
           await importZip(new File([blob],'r1-roundtrip.zip',{type:'application/zip'}));
           const groups=FrameStudioViews.list();
-          return {groups:groups.length,n:S.pp.parts.length,first:FrameStudioViews.get(%s).name,second:FrameStudioViews.get(%s).name};
-        })()""" % (repr(setup['group']), repr(setup['secondGroup'])))
-        ok(zip_result['groups'] == 2 and zip_result['n'] >= 37 and zip_result['first'] == 'R1 QA character' and zip_result['second'] == 'R1 second character', 'ZIP roundtrip preserves both view groups and independent part trees')
+          const g1=ppRoots().filter(r=>r.vw&&r.vw.g===%s),g2=ppRoots().filter(r=>r.vw&&r.vw.g===%s);return {groups:groups.length,n:S.pp.parts.length,first:FrameStudioViews.get(%s).name,second:FrameStudioViews.get(%s).name,visible:[g1.filter(r=>!ppOffAt(S.frames[0],r.id)).length,g2.filter(r=>!ppOffAt(S.frames[0],r.id)).length]};
+        })()""" % (repr(setup['group']), repr(setup['secondGroup']), repr(setup['group']), repr(setup['secondGroup'])))
+        ok(zip_result['groups'] == 2 and zip_result['n'] >= 37 and zip_result['first'] == 'R1 QA character' and zip_result['second'] == 'R1 second character' and zip_result['visible'] == [1,1], 'ZIP roundtrip preserves group IDs, visibility, names and independent part trees')
         renamed = await page.evaluate("""FrameStudioViews.rename(%s,'Hero R1')""" % repr(setup['group']))
         ok(renamed.get('ok') and (await page.evaluate("FrameStudioViews.get(%s).name" % repr(setup['group']))) == 'Hero R1', 'API rename updates the logical group')
         await page.screenshot(path='rig_r1_16x9.png', full_page=True)
