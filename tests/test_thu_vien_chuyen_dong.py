@@ -29,10 +29,13 @@ async def main():
         check('🎬 button in the Cử chỉ row', await pg.evaluate("!!document.querySelector('#ppGests #mxBtn')"))
         # open, switch to Võ thuật, preview kick
         await pg.evaluate("$('#mxBtn').click()"); await pg.wait_for_timeout(400)
-        check('dialog opens with 9 tabs', await pg.evaluate("document.querySelectorAll('[data-mxg]').length === 9"))
-        await pg.click('[data-mxg="martial"]'); await pg.wait_for_timeout(200)
-        names = await pg.evaluate("[...document.querySelectorAll('.mxCard span')].map(s => s.textContent)")
-        check('martial group lists Đá / Đỡ đòn / Né / Té ngửa', all(n in names for n in ['Đá', 'Đỡ đòn', 'Né', 'Té ngửa']), names)
+        check('dialog opens with 13 tabs (10 nhóm I1 + cảm xúc + ⭐ + 🎭)', await pg.evaluate("document.querySelectorAll('[data-mxg]').length === 13"))
+        names = []
+        for g in ['leg', 'def', 'hit']:
+            await pg.click(f'[data-mxg="{g}"]'); await pg.wait_for_timeout(150)
+            names += await pg.evaluate("[...document.querySelectorAll('.mxCard span')].map(s => s.textContent)")
+        check('martial groups list Đá / Đỡ đòn / Né / Té ngửa', all(n in names for n in ['Đá', 'Đỡ đòn', 'Né', 'Té ngửa']), names)
+        await pg.click('[data-mxg="leg"]'); await pg.wait_for_timeout(150)
         await pg.click('[data-mxid="g:kick"]'); await pg.wait_for_timeout(900)
         moved = await pg.evaluate("(() => { const L = mxStates('g:kick', false); return L.length > 6 && L.some(s => s.a.legR < 30); })()")
         check('kick preview has a raised leg', moved)
@@ -43,7 +46,7 @@ async def main():
         names = await pg.evaluate("[...document.querySelectorAll('.mxCard span')].map(s => s.textContent)")
         check('search "chem" finds Chém + Chém xoay', 'Chém' in names and 'Chém xoay' in names, names)
         await pg.screenshot(path='thu_vien_chuyen_dong.png')
-        await pg.fill('#mxQ', ''); await pg.click('[data-mxg="martial"]'); await pg.click('[data-mxid="g:kick"]')
+        await pg.fill('#mxQ', ''); await pg.click('[data-mxg="leg"]'); await pg.click('[data-mxid="g:kick"]')
         await pg.click('[data-mxs="fast"]')
         n0 = await pg.evaluate("S.frames.length")
         legR = await pg.evaluate("ppCurAbs(curFrame(), ppSelChar()).legR")

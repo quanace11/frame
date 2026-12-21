@@ -519,7 +519,7 @@ Hỗ trợ các cảnh một cao thủ đánh nhiều người.
 
 ## NHÓM I — THƯ VIỆN VÕ THUẬT
 
-### I1. Kho động tác dùng chung
+### I1. Kho động tác dùng chung ✓ (PR #I1PR)
 
 Mục tiêu ban đầu là khoảng 100 động tác chất lượng, xây dựng từng đợt và duyệt chất lượng trước khi tăng số lượng.
 
@@ -538,12 +538,14 @@ Mục tiêu ban đầu là khoảng 100 động tác chất lượng, xây dựn
 | **Tổng** | **100** |
 
 **Điều kiện hoàn thành**
-- [ ] Mỗi động tác có hình xem trước.
-- [ ] Có tìm kiếm và phân loại.
-- [ ] Áp dụng được cho nhân vật khác tỷ lệ.
-- [ ] Chỉnh tốc độ, biên độ, hướng và sức mạnh.
-- [ ] Có thể lưu phiên bản tùy chỉnh.
-- [ ] Không tính hai động tác chỉ khác tốc độ hoặc lật ngang thành hai chiêu riêng.
+- [x] Mỗi động tác có hình xem trước.
+- [x] Có tìm kiếm và phân loại.
+- [x] Áp dụng được cho nhân vật khác tỷ lệ.
+- [x] Chỉnh tốc độ, biên độ, hướng và sức mạnh.
+- [x] Có thể lưu phiên bản tùy chỉnh.
+- [x] Không tính hai động tác chỉ khác tốc độ hoặc lật ngang thành hai chiêu riêng.
+
+Đã làm: `src/js/puppet/move-bank.js` (`KD_MOVES` 55 động tác mới + `KD_GROUPS` 10 nhóm đúng số lượng trên, nhóm 😀 Cảm xúc ngoài 100), trong 🎬 Thư viện chuyển động: tab theo 10 nhóm, tìm không dấu, Tốc độ / Biên độ / Lực / ↔ Đổi hướng là tuỳ chọn khi dùng (`mxVariantG`), 💾 Lưu phiên bản vào ⭐ Của tôi (localStorage `fs-mxv`). Test `tests/test_vl_i1.py`.
 
 ### I2. Xưởng tạo chiêu thức
 
