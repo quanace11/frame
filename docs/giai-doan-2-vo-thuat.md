@@ -597,7 +597,7 @@ AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - [x] Chỉnh một phần không phá những phần đã khóa.
 - [x] Không cần API AI trả phí trong Frame.
 
-### J2. Tự động kiểm tra lỗi diễn hoạt ✓ (xem [vl-j2.md](vl-j2.md))
+### J2. Tự động kiểm tra lỗi diễn hoạt ✓ (PR #342, xem [vl-j2.md](vl-j2.md))
 
 Frame cần có nút **Kiểm tra chuyển động**.
 
