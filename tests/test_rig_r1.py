@@ -31,7 +31,7 @@ async def main():
         await page.evaluate("""(async()=>{
           for(let i=0;i<4;i++){const f=newFrameObj(S.bgs[0].id);S.frames.push(f);loaded.push(f);}
           buildStrip();updateFrameUI();setTool('puppet');selectFrame(0);
-          await kitAdd();await kitAdd({...kitOpt,body:'#2850c8'});await kitAdd({...kitOpt,body:'#b04030'});await kitAdd({...kitOpt,body:'#208050'});
+          await kitAdd();await kitAdd({...kitOpt,body:'#2850c8'});await kitAdd({...kitOpt,body:'#b04030'});await kitAdd({...kitOpt,body:'#208050'});await kitAdd({...kitOpt,body:'#805020'});await kitAdd({...kitOpt,body:'#804080'});
         })()""")
         await page.wait_for_timeout(1200)
         setup = await page.evaluate("""(async()=>{
@@ -40,11 +40,11 @@ async def main():
           const mapping={front:roots[0].id,q34R:roots[1].id,back:roots[2].id};
           await vwSetGroup(roots[0].id,mapping,'R1 QA character');
           ppSel=roots[0].id;ppSyncBar();
-          return {ids:roots.map(r=>r.id),parts:roots.slice(0,3).map(r=>lyrParts(r.id).length),spare:roots[3].id,group:roots[0].vw.g,frameId:S.frames[1].id};
+          return {ids:roots.slice(0,3).map(r=>r.id),parts:roots.slice(0,3).map(r=>lyrParts(r.id).length),spare:roots[5].id,group:roots[0].vw.g,secondGroup:roots[3].vw.g,frameId:S.frames[1].id};
         })()""")
         ok(not setup.get('error'), 'create three independent view roots')
-        ok(len(set(setup['ids'])) == 4, 'each direction has its own stable root ID')
-        ok(all(n > 0 for n in setup['parts']), 'each independent view has its own part tree')
+        ok(len(set(setup['ids'])) == 3, 'each direction has its own stable root ID')
+        ok(setup['parts'] == [15,12,10], 'independent skeletons preserve distinct 15/12/10-part structures')
         await page.click('#vwSetBtn')
         await page.wait_for_selector('.ov:last-child #vwManagerRows')
         manager = await page.evaluate("""(()=>({angles:document.querySelectorAll('.ov:last-child [data-vk]').length,thumbs:document.querySelectorAll('.ov:last-child [data-vw-thumb]').length,name:document.querySelector('.ov:last-child #vwGroupName')?.value}))()""")
@@ -58,6 +58,8 @@ async def main():
           return {version:api.version,name:g.name,angles:g.availableAngles,missing:g.missingAngles,roots:a.map(x=>x.rootId),counts:a.map(x=>x.parts.length),valid:a.every(x=>x.ok&&x.parts.every(p=>Number.isFinite(p.pivot.x)&&Number.isFinite(p.pivot.y)))};
         })()""" % (repr(setup['group']), repr(setup['group']), repr(setup['group']), repr(setup['group'])))
         ok(api.get('version') == 1 and api.get('name') == 'R1 QA character', 'public API exposes versioned logical group and name')
+        groups = await page.evaluate("FrameStudioViews.list().map(g=>g.id)")
+        ok(len(groups) == 2 and len(set(groups)) == 2 and setup['group'] != setup['secondGroup'], 'two logical characters remain in independent groups')
         ok(set(api.get('angles', [])) == {0,45,180}, 'API reports exact available azimuths')
         ok(90 in api.get('missing', []) and 270 in api.get('missing', []), 'API reports missing independent directions')
         ok(len(set(api.get('roots', []))) == 3 and api.get('valid'), 'API returns separate skeleton trees with finite pivots')
