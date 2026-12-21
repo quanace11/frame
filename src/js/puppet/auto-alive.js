@@ -43,15 +43,27 @@ function alPose(pose) {
       const dx = 0.011 * A * alTall(r, out) * Math.sin(2 * Math.PI * t / 6.4 + sd * 2.3);
       if (Math.abs(dx) > 0.05 && alLegs(mine).length) out = alShift(r, mine, out === pose ? { ...(pose || {}) } : out, dx);
     }
-    // thở (thân là mảnh gốc thì cả người co giãn quanh hông) / ⚖ xoay đùi làm bàn chân lệch lên xuống: dời gốc cho bàn chân về sàn
-    if ((a.br || a.ws) && out !== pose) {
-      const lg = alLegs(mine), ft = (P, l) => mApply(ppMats(P)[l.id], ...(q => [q.x, q.y])(ppTipOf(l))).y;
-      if (lg.length) { const d = lg.reduce((s, [, l]) => s + ft(pose || {}, l) - ft(out, l), 0) / lg.length; if (Math.abs(d) > 0.01) put(r, q => { q.dy = (q.dy || 0) + d; }); }
-    }
     if (a.sw) {   // đung đưa: cả người nghiêng nhẹ quanh chân, đầu trễ nhịp
       const ph = 2 * Math.PI * t / 5.2 + sd * 1.7;
-      put(r, q => { q.r = (q.r || 0) + 1.1 * A * Math.sin(ph); });
+      const sway = 1.1 * A * Math.sin(ph);
+      put(r, q => { q.r = (q.r || 0) + sway; });
+      // Keep the planted legs upright when the torso sways with weight shift.
+      if (a.ws) for (const [thigh] of alLegs(mine)) {
+        put(thigh, q => { q.r = (q.r || 0) - sway; });
+      }
       const hd = mine.find(p => p.role === 'head' && p !== r); if (hd) put(hd, q => { q.r = (q.r || 0) + 1.6 * A * Math.sin(ph - 0.9); });
+    }
+    if ((a.br || a.ws) && out !== pose) {
+      const legs = alLegs(mine);
+      if (legs.length) {
+        const before = ppMats(pose || {}), after = ppMats(out);
+        let dy = 0;
+        for (const [, shin] of legs) {
+          const tip = ppTipOf(shin);
+          dy += mApply(before[shin.id], tip.x, tip.y).y - mApply(after[shin.id], tip.x, tip.y).y;
+        }
+        if (Math.abs(dy / legs.length) > 0.01) put(r, q => { q.dy = (q.dy || 0) + dy / legs.length; });
+      }
     }
   }
   return out;

@@ -56,6 +56,10 @@ async def main():
         check('mức Ít < Nhiều', lo < max(abs(v) for v in xs) * 0.6, (round(lo, 1), round(max(abs(v) for v in xs), 1)))
         # ---- 3. tua tới cùng thời điểm = cùng dáng; phát lặp lại không cộng dồn
         await pg.evaluate(f"alSet(ppPart('{rid}'), {{ ws: 1, br: 1, sw: 1, lv: 2, seed: 5 }})")
+        both = [await pg.evaluate(f"{AT}('{rid}', 0, {k * 0.2})") for k in range(33)]
+        drift = max(abs(sample[key][axis] - foot[axis]) for sample in both
+                    for key,foot in zip(('fL','fR'),f0) for axis in ('x','y'))
+        check('thở + đung đưa + dồn trọng lượng không trượt chân', drift < 1.5, drift)
         a1 = await pg.evaluate(f"{AT}('{rid}', 3, 1.7)")
         for k in [8, 0, 5, 9, 2]: await pg.evaluate(f"{AT}('{rid}', {k}, 0.3)")
         a2 = await pg.evaluate(f"{AT}('{rid}', 3, 1.7)")
