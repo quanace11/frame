@@ -486,7 +486,7 @@ async def scene(b, w, h, key, vp):
     # ======== 4 mốc trước/sau (đối mặt 1,5 s · va chạm · đỉnh nhảy · tiếp đất), rồi thay riêng 3 thứ
     kb = chk['block'][0] if chk['block'] else 7.5
     tPeak = await pg.evaluate(f"frameStartTimes()[{pk['peak']}] + 0.01"); tLand = await pg.evaluate(f"frameStartTimes()[{landIdx}] + 0.02")
-    MOMENTS = [('doi-mat', 1.5), ('va-cham', kb + 0.01), ('nhay', tPeak), ('tiep-dat', tLand), ('can-mat', 21.0)]
+    MOMENTS = [('doi-mat', 1.5), ('va-cham', kb + 0.01), ('nhay', tPeak), ('tiep-dat', tLand), ('can-mat', 20.3)]   # ngay sau mốc biểu cảm 20,02 s (cùng câu, trước mốc đổi kế tiếp)
     SHOT = """async ts => { await fontsReady(); const T = frameStartTimes(), out = [];
       for (const t of ts) { let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t + 1e-9) i++; for (let k = Math.max(0, i - 2); k <= Math.min(S.frames.length - 1, i + 1); k++) { await ensureLoaded(S.frames[k]); await ensureLoaded(bgOf(S.frames[k])); }
         const c = makeCanvas(W, H), cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
