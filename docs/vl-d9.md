@@ -47,6 +47,6 @@ Khi thiếu ffmpeg hoặc ffprobe, bài in `UNVERIFIED` cho các dòng liên qua
 
 ## Còn thiếu
 
-- **Điểm đỡ chưa nằm ở mũi gậy.** 🥋 Đánh nhau đặt điểm chạm ở đầu cẳng tay người đánh, không phải ở mũi đạo cụ đang cầm. Tiếng, rung và tia lửa vẫn cùng một mốc và cùng toạ độ, nhưng toạ độ này cách mũi gậy khoảng 250 px ở 16:9 và 140 px ở 9:16. Cần sửa ở fight-choreo.js: khi tay đánh cầm đạo cụ (`tgh`), lấy mũi `p.wt.b` làm điểm chạm. Bài này chỉ ghi khoảng cách (`tipToBlock`), chưa chặn.
+- ~~Điểm đỡ chưa nằm ở mũi gậy.~~ Đã sửa: khi tay ra đòn cầm 🗡 đạo cụ (`tgh` / `p.tg`), 🥋 Đánh nhau lấy điểm chạm trên vũ khí (`fcWeapon`, `fcReachTip` trong fight-choreo.js): IK cả cánh tay cho mũi gậy (⚔ `p.wt.b`) tới chỗ đỡ; gậy dài mà hai người đứng quá gần thì lùi dần điểm chạm về phía tay (`FC_SHAFT` 100 → 55% chiều dài). Bài kiểm tra đòi điểm đỡ nằm trên nửa ngoài cây gậy, lệch ≤ 3 px (16:9: 55% chiều dài, 9:16: đúng mũi).
 - Chưa thử với một phiên chat bên ngoài tự thao tác. Mọi bước đều do Playwright bấm.
 - Thời gian đo trên máy CI hoặc máy chủ, chưa đo trên iPad.
