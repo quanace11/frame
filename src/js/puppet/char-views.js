@@ -7,9 +7,14 @@
    stops showing (or on the ☑ multi-selected frames) the new view takes its place: same feet position, same height, same
    screen angles of arms/legs, same lean and head tilt, same 〰 path (lip.mv), keyframes where the old one had them (plus the
    first and last frame); the old view is hidden there. One undo step (ppSnapStep). */
-const VW_KINDS = { front: '🧍 Chính diện', q34L: '◀ 3/4', q34R: '3/4 ▶', sideL: '◀ Nghiêng', sideR: 'Nghiêng ▶', back: '🔙 Sau lưng', rear: '¾ Sau', high: 'Từ trên', low: 'Từ dưới' };
-const VW_LONG = { front: 'Chính diện', q34L: '3/4 quay trái', q34R: '3/4 quay phải', sideL: 'Nghiêng quay trái', sideR: 'Nghiêng quay phải', back: 'Sau lưng', rear: '3/4 sau', high: 'Nhìn từ trên', low: 'Nhìn từ dưới' };
-const VW_MIRROR = { q34L: 'q34R', q34R: 'q34L', sideL: 'sideR', sideR: 'sideL' };
+const VW_KINDS = { front: '🧍 Chính diện', q34L: '◀ 3/4', q34R: '3/4 ▶', sideL: '◀ Nghiêng', sideR: 'Nghiêng ▶', back: '🔙 Sau lưng', rearR: '¾ sau ▶', rearL: '◀ ¾ sau', rear: '¾ Sau (cũ)', high: 'Từ trên', low: 'Từ dưới' };
+const VW_LONG = { front: 'Chính diện', q34L: 'Chếch trước trái (315°)', q34R: 'Chếch trước phải (45°)', sideL: 'Nghiêng trái (270°)', sideR: 'Nghiêng phải (90°)', back: 'Sau lưng (180°)', rearR: 'Chếch sau phải (135°)', rearL: 'Chếch sau trái (225°)', rear: '3/4 sau (góc cũ)', high: 'Nhìn từ trên', low: 'Nhìn từ dưới' };
+// Phương vị nhân vật: nhìn từ trên xuống, 0° hướng về camera; góc tăng theo chiều kim đồng hồ.
+// 90° = sườn phải của nhân vật; 270° = sườn trái. Các key cũ vẫn được đọc nguyên trạng.
+const VW_ANGLES = Object.freeze({ 0: 'front', 45: 'q34R', 90: 'sideR', 135: 'rearR', 180: 'back', 225: 'rearL', 270: 'sideL', 315: 'q34L' });
+const VW_ANGLE_BY_KIND = Object.freeze(Object.fromEntries(Object.entries(VW_ANGLES).map(([a, k]) => [k, Number(a)])));
+function vwKindForAngle(angle) { const n = Number(angle); return Number.isInteger(n) && Object.prototype.hasOwnProperty.call(VW_ANGLES, n) ? VW_ANGLES[n] : null; }
+const VW_MIRROR = { q34L: 'q34R', q34R: 'q34L', sideL: 'sideR', sideR: 'sideL', rearL: 'rearR', rearR: 'rearL' };
 const VW_ROLES = ['armL', 'armR', 'legL', 'legR', 'foreL', 'foreR', 'shinL', 'shinR'];
 function vwRootOf(rid) { const p = rid && ppPart(rid); return p ? ppPart(ppCharOf(p) || p.id) : null; }
 function vwGroup(rid) { const r = vwRootOf(rid); if (!r || !r.vw) return r ? [r] : []; return ppRoots().filter(q => q.vw && q.vw.g === r.vw.g); }
@@ -91,14 +96,18 @@ function vwTransfer(f, source, target) {
     }
   }
 }
-async function vwSwitch(kind, rid) {
-  const group = vwGroup(rid || ppSel), f0 = curFrame(), Sr = group.length > 1 && vwShown(f0, group);
+async function vwSwitch(kind, rid, opts = {}) {
+  const group = vwGroup(rid || ppSel), requested = Number.isInteger(opts.frameIndex) ? opts.frameIndex : S.cur;
+  if (requested < 0 || requested >= S.frames.length) { toast('Frame không hợp lệ'); return false; }
+  if (requested !== S.cur) { S.cur = requested; updateFrameUI(); }
+  const f0 = S.frames[requested], Sr = group.length > 1 && vwShown(f0, group);
   if (!Sr) { toast('Nhân vật chưa có góc nhìn khác hiện ở frame này: 🧩 Mảnh & hình → 🔄 Góc nhìn', 4000); return false; }
   const A = vwAvail(group)[kind]; if (!A) { toast('Chưa có góc này: thêm ở 🔄 Góc nhìn', 3000); return false; }
   const T = ppPart(A.rid);
   if (T === Sr && vwKindOn(f0, Sr) === kind) { toast('Đang ở góc này rồi'); return false; }
   if (playing) stopPlay();
-  const fr = vwRun(Sr, S.cur); if (!fr.length) return false;
+  const fr = Array.isArray(opts.frameIds) ? opts.frameIds.map(id => S.frames.findIndex(f => f.id === id)).filter(i => i >= 0 && vwOn(S.frames[i], Sr)) : opts.scope === 'frame' ? [requested] : vwRun(Sr, requested);
+  if (!fr.length) { toast('Không có frame phù hợp để đổi góc'); return false; }
   let k = null;
   await ppSnapStep(() => {
     fr.forEach((i, n) => {
@@ -200,3 +209,71 @@ function vwAfterAdd(parts) {
   for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
   return show;
 }
+
+
+/* --- API công khai cho công cụ tự động / AI bên ngoài (R1) ---
+   Chỉ nhận object có ID; không eval và không thực thi mã do người dùng gửi.
+   Các thao tác ghi đều đi qua ppSnapStep hoặc vwSwitch để giữ undo/redo và lịch sử hiện có. */
+function vwApiFail(code, message) { return { ok: false, error: { code, message } }; }
+function vwApiGroup(groupId) {
+  if (typeof groupId !== 'string' || !groupId.trim()) return null;
+  const roots = ppRoots().filter(r => r.vw && r.vw.g === groupId);
+  return roots.length ? roots : null;
+}
+function vwApiDescribe(group) {
+  const av = vwAvail(group), views = [];
+  for (const [angle, kind] of Object.entries(VW_ANGLES)) {
+    const a = av[kind], root = a && ppPart(a.rid);
+    views.push({ angle: Number(angle), kind, rootId: root ? root.id : null, name: root ? lyrName(root) : null, mirrored: !!(a && a.fl), parts: root ? lyrParts(root.id).length : 0 });
+  }
+  return { id: group[0].vw.g, name: lyrName(group[0]), views, missingAngles: views.filter(v => !v.rootId).map(v => v.angle) };
+}
+const FrameStudioViews = Object.freeze({
+  version: 1,
+  convention: 'Nhìn từ trên xuống; 0° hướng về camera; góc tăng theo chiều kim đồng hồ; 90° là sườn phải nhân vật, 270° là sườn trái.',
+  list() { return ppRoots().filter(r => r.vw && r.vw.g && !r.parent).reduce((out, r) => { if (!out.some(x => x.id === r.vw.g)) { const group = vwApiGroup(r.vw.g); if (group) out.push(vwApiDescribe(group)); } return out; }, []); },
+  get(groupId) { const group = vwApiGroup(groupId); return group ? vwApiDescribe(group) : vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.'); },
+  skeleton(groupId, angle) {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    const kind = vwKindForAngle(angle); if (!kind) return vwApiFail('INVALID_ANGLE', 'Góc phải là một trong 0, 45, 90, 135, 180, 225, 270, 315.');
+    const a = vwAvail(group)[kind]; if (!a) return vwApiFail('VIEW_MISSING', 'Nhóm chưa có góc này.');
+    return { ok: true, groupId, angle: Number(angle), rootId: a.rid, mirrored: !!a.fl, parts: lyrParts(a.rid).map(p => ({ id: p.id, parentId: p.parent || null, name: p.name || '', role: p.role || '', pivot: { x: p.px, y: p.py }, tip: p.tip ? { x: p.tip.x, y: p.tip.y } : ppTipOf(p), length: Math.hypot((p.tip ? p.tip.x : ppTipOf(p).x) - p.px, (p.tip ? p.tip.y : ppTipOf(p).y) - p.py), limits: Array.isArray(p.al) ? p.al.slice() : null, z: p.z, flip: !!p.fl })) };
+  },
+  preview(groupId, angle, frameId, scope = 'frame') {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    const kind = vwKindForAngle(angle); if (!kind) return vwApiFail('INVALID_ANGLE', 'Góc phải là một trong 0, 45, 90, 135, 180, 225, 270, 315.');
+    const i = S.frames.findIndex(f => f.id === frameId); if (i < 0) return vwApiFail('FRAME_NOT_FOUND', 'Không tìm thấy frame theo frameId.');
+    if (!['frame', 'from'].includes(scope)) return vwApiFail('INVALID_SCOPE', 'scope chỉ nhận frame hoặc from.');
+    const source = vwShown(S.frames[i], group), target = vwAvail(group)[kind];
+    if (!source) return vwApiFail('NO_VISIBLE_VIEW', 'Frame được chọn không có góc nào của nhân vật đang hiển thị.');
+    if (!target) return vwApiFail('VIEW_MISSING', 'Nhóm chưa có góc đích.');
+    const affected = scope === 'frame' ? [i] : vwRun(source, i);
+    return { ok: true, groupId, frameId, scope, fromRootId: source.id, toRootId: target.rid, angle: Number(angle), mirrored: !!target.fl, affectedFrameIds: affected.map(j => S.frames[j].id), affectedFrames: affected.length, targetPartCount: lyrParts(target.rid).length, sourcePartCount: lyrParts(source.id).length, warning: target.fl ? 'Góc đích dùng hình lật ngang từ góc đối diện; hãy kiểm tra các chi tiết bất đối xứng.' : null };
+  },
+  async switchAt(groupId, angle, frameId, scope = 'frame') {
+    const plan = this.preview(groupId, angle, frameId, scope); if (!plan.ok) return plan;
+    const i = S.frames.findIndex(f => f.id === frameId), kind = vwKindForAngle(angle);
+    const ok = await vwSwitch(kind, plan.fromRootId, { frameIndex: i, scope, frameIds: scope === 'frame' ? [frameId] : undefined });
+    return ok ? { ok: true, ...plan } : vwApiFail('SWITCH_FAILED', 'Không thể đổi góc; dữ liệu frame hoặc góc nhìn đã thay đổi.');
+  },
+  async link(groupId, angle, rootId) {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    const kind = vwKindForAngle(angle); if (!kind) return vwApiFail('INVALID_ANGLE', 'Góc không hợp lệ.');
+    const root = vwRootOf(rootId); if (!root || root.id !== rootId) return vwApiFail('ROOT_NOT_FOUND', 'rootId không phải ID root nhân vật ghép hợp lệ.');
+    if (group.some(r => r.vw.k === kind)) return vwApiFail('ANGLE_OCCUPIED', 'Góc này đã có liên kết; hãy gỡ góc cũ trước.');
+    if (root.vw && root.vw.g !== groupId) return vwApiFail('ROOT_LINKED', 'Nhân vật này đang thuộc nhóm góc khác; hãy gỡ liên kết cũ trước.');
+    const mapping = Object.fromEntries(group.map(r => [r.vw.k, r.id])); mapping[kind] = root.id;
+    await vwSetGroup(group[0].id, mapping);
+    return { ok: true, groupId, angle: Number(angle), rootId: root.id };
+  },
+  async unlink(groupId, angle) {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    const kind = vwKindForAngle(angle); if (!kind) return vwApiFail('INVALID_ANGLE', 'Góc không hợp lệ.');
+    if (!group.some(r => r.vw.k === kind)) return vwApiFail('VIEW_MISSING', 'Góc này chưa được liên kết độc lập.');
+    const mapping = Object.fromEntries(group.filter(r => r.vw.k !== kind).map(r => [r.vw.k, r.id]));
+    if (Object.keys(mapping).length >= 2) await vwSetGroup(group[0].id, mapping);
+    else await ppSnapStep(() => group.forEach(r => { r.vw = null; }));
+    return { ok: true, groupId, unlinkedAngle: Number(angle), remainingViews: Object.keys(mapping).length };
+  }
+});
+if (typeof window !== 'undefined') window.FrameStudioViews = FrameStudioViews;
