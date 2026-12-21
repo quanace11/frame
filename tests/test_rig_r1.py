@@ -35,10 +35,24 @@ async def main():
         })()""")
         await page.wait_for_timeout(1200)
         setup = await page.evaluate("""(async()=>{
-          const roots=ppRoots().slice(0,4);
-          if(roots.length!==4) return {error:'expected four roots',count:roots.length};
-          const mapping={front:roots[0].id,q34R:roots[1].id,back:roots[2].id};
-          await vwSetGroup(roots[0].id,mapping,'R1 QA character');
+          const roots=ppRoots().slice(0,6);
+          if(roots.length!==6) return {error:'expected six roots',count:roots.length};
+          const sizes=[15,12,10];
+          for(let i=0;i<3;i++){
+            const r=roots[i];let ps=lyrParts(r.id),children=new Set(S.pp.parts.filter(p=>p.parent).map(p=>p.parent));
+            while(ps.length>sizes[i]){
+              const leaf=ps.slice().reverse().find(p=>p.id!==r.id&&!children.has(p.id));
+              if(!leaf)return {error:'cannot trim leaf parts',i,count:ps.length};
+              S.pp.parts=S.pp.parts.filter(p=>p.id!==leaf.id);ps=lyrParts(r.id);children=new Set(S.pp.parts.filter(p=>p.parent).map(p=>p.parent));
+            }
+            while(ps.length<sizes[i]){
+              const leaf=ps.find(p=>p.id!==r.id&&!children.has(p.id))||ps[ps.length-1];
+              const copy={...leaf,id:newId(),parent:r.id,name:'R1 QA extra',role:'other',z:Math.max(...ps.map(p=>p.z||0))+1};
+              S.pp.parts.push(copy);ps=lyrParts(r.id);children=new Set(S.pp.parts.filter(p=>p.parent).map(p=>p.parent));
+            }
+          }
+          await vwSetGroup(roots[0].id,{front:roots[0].id,q34R:roots[1].id,back:roots[2].id},'R1 QA character');
+          await vwSetGroup(roots[3].id,{front:roots[3].id,q34R:roots[4].id},'R1 second character');
           ppSel=roots[0].id;ppSyncBar();
           return {ids:roots.slice(0,3).map(r=>r.id),parts:roots.slice(0,3).map(r=>lyrParts(r.id).length),spare:roots[5].id,group:roots[0].vw.g,secondGroup:roots[3].vw.g,frameId:S.frames[1].id};
         })()""")
