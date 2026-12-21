@@ -129,7 +129,8 @@ async def scene(b, w, h, key, vp):
     await pg.set_input_files('#imgFile', LAYERS); await pg.wait_for_selector('.ov .ml-row')
     roles = await pg.evaluate('ML.list.map(L => L.role)')
     ok(sorted(roles) == sorted(['head', 'torso', 'armL', 'armR', 'foreL', 'foreR', 'legL', 'legR', 'shinL', 'shinR']), 'nhập 10 lớp: đoán đủ vai trò từ tên lớp', roles)
-    await pg.click('.ov:last-child .btns >> text=✓ Thêm vào frame'); await pg.wait_for_timeout(1200); await esc_all()
+    await pg.click('.ov:last-child .btns >> text=✓ Thêm vào frame')
+    await pg.wait_for_function('ppRoots().some(r => !r.ob && !r.kit && lyrParts(r.id).length >= 10)', timeout=20000); await pg.wait_for_timeout(300); await esc_all()
     step(tag, 'Bạch = nhân vật nhập (10 lớp PNG, ngoài bộ mẫu)', 'UI', '🖼 Nhập ảnh nhiều lớp → ✓ Thêm vào frame')
     ids = await pg.evaluate("""(() => { const a = ppRoots().find(r => r.kit?.o?.fighter), b = ppRoots().find(r => !r.ob && !r.kit && lyrParts(r.id).length >= 10);
       a.lname = 'Lão'; b.lname = 'Tiểu Bạch'; const of = (rid, role) => lyrParts(rid).find(p => p.role === role)?.id;
