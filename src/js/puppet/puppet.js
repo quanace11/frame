@@ -885,7 +885,8 @@ function ppQ(f, id) { f.pp = f.pp || {}; return (f.pp[id] = f.pp[id] || {}); }
 function ppStart(p, base) {
   const f = curFrame();
   if (PHY) { phDown(p, base); return; }   // ⚙ Thả rơi: arrow / ground (physics.js)
-  if (CW.pick) { action = { ...base, kind: 'ppcwrect', a: p, b: p }; return; }   // 🏟 Đám đông: drag a box (crowd.js)
+  if (CW.pick) { action = { ...base, kind: 'ppcwrect', a: p, b: p }; return; }
+  if (QD.on && qdDown(p, base)) return;   // 〰 Quỹ đạo: drag a dot (motion-path.js)   // 🏟 Đám đông: drag a box (crowd.js)
   if (ppPathMode) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'pppath' }; return; }
   if (ppWalkPick) { lasso = [p]; lassoOpen = true; action = { ...base, kind: 'ppwalkto' }; return; }
   if (jgMode) { lasso = [p]; lassoOpen = false; action = { ...base, kind: 'ppjg' }; return; }
@@ -931,6 +932,7 @@ function ppMove(p) {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') { phMove(p); return; }
   if (a.kind === 'ppcwrect') { a.b = p; requestRender(); return; }
+  if (a.kind === 'ppqd') { qdMove(a, p); return; }
   if (a.kind === 'ppground') { nbGroundMove(a, p); return; }
   if (a.kind === 'ppwalkto') { lasso = [lasso[0], p]; requestRender(); return; }
   if (a.kind === 'ppcut' || a.kind === 'pppatch' || a.kind === 'pppath' || a.kind === 'ppjg') { const l = lasso[lasso.length - 1]; if (Math.hypot(p.x - l.x, p.y - l.y) > 3 / vs) { lasso.push(p); requestRender(); } return; }
@@ -963,6 +965,7 @@ function ppEnd() {
   const a = action, f = curFrame();
   if (a.kind === 'ppphys') return;
   if (a.kind === 'ppcwrect') { cwRectEnd(a); return; }
+  if (a.kind === 'ppqd') { qdEnd(a); return; }
   if (a.kind === 'ppground') { nbGroundEnd(a); return; }
   if (a.kind === 'ppcut') { const poly = lasso; lasso = null; if (poly && poly.length > 2) ppCutLasso(poly); requestRender(); return; }
   if (a.kind === 'ppwalkto') { const l = lasso; lasso = null; lassoOpen = false; ppWalkPick = false; ppSyncBar(); requestRender(); if (l && l.length === 2 && Math.hypot(l[1].x - l[0].x, l[1].y - l[0].y) > 20) ppWalk(1, { x: l[1].x - l[0].x, y: l[1].y - l[0].y }); return; }
@@ -1183,7 +1186,8 @@ function renderPP(c, f, px) {
   }
   if (S.tool !== 'puppet' || !S.pp) return;
   if (skMode) return;   // 🦴 Xương mềm draws its own bones (skDraw)
-  tgDraw(c, f, px);   // 🎯 dotted line piece → what it follows
+  tgDraw(c, f, px);
+  if (QD.on) qdDraw(c, f, px);   // 〰 Quỹ đạo (edit screen only)   // 🎯 dotted line piece → what it follows
   if (PHY) { phDraw(c, f, px); return; }   // ⚙ Thả rơi
   if (CW.pick) { cwPickDraw(c, px); return; }   // 🏟 Đám đông
   if (ppJEOn() && !ppPaint) { ppJEDraw(c, f, px); ppPrevDraw(c, f, px); jlDraw(c, f, px); return; }

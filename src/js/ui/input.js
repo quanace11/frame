@@ -217,7 +217,8 @@ function fingerActs(e) {
   if (HC && S.tool === 'puppet') return !!hcHitJoint(p);
   if (PHY && S.tool === 'puppet') return true;
   if (CW.pick && S.tool === 'puppet') return true;   // 🏟 Đám đông: a finger drags the box   // ⚙ Thả rơi: a finger drags the arrow / ground
-  if (plPin && S.tool === 'puppet') return true;   // 📍 Kho bộ phận: a finger tap places the part
+  if (plPin && S.tool === 'puppet') return true;
+  if (QD.on && S.tool === 'puppet' && qdHit(p)) return true;   // 〰 Quỹ đạo: a finger drags a dot   // 📍 Kho bộ phận: a finger tap places the part
   if (ppSetup) { if (ppSetup.stage === 'paint') return false; const tol = 24 * DPR / vs; return RJ.some(j => Math.hypot(ppSetup.J[j].x - p.x, ppSetup.J[j].y - p.y) <= tol); }
   if (S.tool === 'fx') {
     if (ballMode || gagMode || camPresetMode || fxCamPick || fxHit(f, p) || bbHit(p)) return true;
