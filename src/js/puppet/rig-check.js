@@ -124,13 +124,14 @@ async function rkDialog(rid) {
   rid = rid && all.some(r => r.rid === rid) ? rid : (all.find(r => r.rid === ppSelChar()) || all[0]).rid;
   RKD = { rid };
   const body = () => { const res = rkCheck(RKD.rid); return `<div class="mrow" style="flex-wrap:wrap;gap:6px">${all.length > 1 ? `<select id="rkWho" class="chip small">${all.map(r => `<option value="${r.rid}"${r.rid === RKD.rid ? ' selected' : ''}>${escHtml(r.name)}</option>`).join('')}</select>` : `<b>${escHtml(res.name)}</b>`}
-    <span id="rkSum">${rkSummary(res)}</span><span style="flex:1"></span><button class="chip small" id="rkWigAll">🔄 Thử cử động cả người</button></div>
+    <span id="rkSum">${rkSummary(res)}</span><span style="flex:1"></span><button class="chip small" id="rkWigAll">🔄 Thử cử động cả người</button><button class="chip small" id="rkGap">🧪 Thử 4 dáng khó</button></div>
     <p class="hint">Chỉ báo, không tự sửa. Kiểm tra trên dáng gốc (lúc cắt). Trái = bên trái màn hình.</p><div id="rkList">${rkRowsHtml(res)}</div>`; };
   let ov = null;
   const go = act => { RKD.go = act; const b = ov && ov.querySelector('.btns button'); if (b) b.click(); };
   const wire = () => {
     const sel = ov.querySelector('#rkWho'); if (sel) sel.onchange = () => { RKD.rid = sel.value; ov.querySelector('.body').innerHTML = body(); wire(); };
     ov.querySelector('#rkWigAll').onclick = () => go({ k: 'wig', pid: null });
+    ov.querySelector('#rkGap').onclick = () => go({ k: 'gap' });
     ov.querySelectorAll('.rkRow [data-rka]').forEach(btn => btn.onclick = async () => {
       const res = rkCheck(RKD.rid), it = res.issues[+btn.closest('.rkRow').dataset.rk], k = btn.dataset.rka; if (!it) return;
       if (k === 'ok') { rkSetOk(RKD.rid, it.key, !it.ok); ov.querySelector('.body').innerHTML = body(); wire(); return; }
@@ -140,6 +141,7 @@ async function rkDialog(rid) {
   };
   await modal({ title: '🩺 Kiểm tra bộ xương', html: body(), buttons: [{ label: 'Đóng', value: true, primary: true }], onOpen: o => { ov = o; wire(); } });
   const act = RKD.go; RKD.go = null; if (!act) return;
+  if (act.k === 'gap') return cgDialog(RKD.rid);
   if (act.k === 'auto') {
     const yes = await modal({ title: '🩺 Sửa theo gợi ý?', html: `<p>${escHtml(rkFixText(act.fix))}</p><p class="hint">Hoàn tác được (↶).</p>`, buttons: [{ label: 'Huỷ', value: false }, { label: '✓ Sửa', value: true, primary: true }] });
     if (yes && rkApplyFix(RKD.rid, act.fix)) toast('Đã sửa. Kiểm tra lại…');

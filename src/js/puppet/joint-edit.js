@@ -84,8 +84,8 @@ function ppJECols(p, C, R) {
     const k = (r >> 4) << 8 | (g >> 4) << 4 | (b >> 4), e = bins.get(k) || [0, 0, 0, 0]; e[0]++; e[1] += r; e[2] += g; e[3] += b; bins.set(k, e);
   }
   let best = null; for (const e of bins.values()) if (!best || e[0] > best[0]) best = e;
-  if (!best) return null;
   const rgb = (r, g, b) => `rgb(${Math.round(r)},${Math.round(g)},${Math.round(b)})`;
+  if (!best) return dk[3] > 8 ? { fill: rgb(dk[0] / dk[3], dk[1] / dk[3], dk[2] / dk[3]), line: '#111' } : null;   // a dark costume: its own colour, a darker line
   return { fill: rgb(best[1] / best[0], best[2] / best[0], best[3] / best[0]), line: dk[3] > 8 ? rgb(dk[0] / dk[3], dk[1] / dk[3], dk[2] / dk[3]) : '#222' };
 }
 // the piece behind: a disc under its picture round the joint

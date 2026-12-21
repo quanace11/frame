@@ -184,7 +184,7 @@ Ví dụ, nhân vật muốn đấm vào mặt đối thủ đang đứng xa:
 - [ ] Cho phép chỉnh thủ công kết quả IK.
 - [ ] Hoạt động trên nhiều nhân vật khác tỷ lệ.
 
-### F4. Che khớp và chống lộ mảnh
+### F4. Che khớp và chống lộ mảnh ✓ (PR #327, xem [vl-f1.md](vl-f1.md#f4--thử-4-dáng-khó-che-khớp-chống-lộ-mảnh))
 
 **Mong muốn**
 
@@ -205,7 +205,7 @@ Khi nhân vật gập tay, đá cao hoặc xoay người, các mảnh vẫn nố
 - [ ] Không làm nhòe toàn bộ hình nhân vật.
 - [ ] Nếu thiếu hình bổ sung, phải cho biết chính xác mảnh nào cần vẽ thêm.
 
-### F5. Trọng tâm và cân bằng cơ thể
+### F5. Trọng tâm và cân bằng cơ thể ✓ (PR #328, xem [vl-f1.md](vl-f1.md#f5--trọng-tâm-và-cân-bằng))
 
 **Mong muốn**
 
