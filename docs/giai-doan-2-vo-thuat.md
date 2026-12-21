@@ -499,21 +499,21 @@ Nhân vật có thể thực hiện các động tác đặc trưng phim võ hi�
 - [ ] Hạ người lấy đà và khuỵu gối khi đáp.
 - [ ] Camera theo được chuyển động mà không cắt đầu hoặc chân ngoài chủ ý.
 
-### H6. Biên đạo nhiều nhân vật
+### H6. Biên đạo nhiều nhân vật ✓ (xem [vl-h6.md](vl-h6.md))
 
 **Mong muốn**
 
 Hỗ trợ các cảnh một cao thủ đánh nhiều người.
 
 **Điều kiện hoàn thành**
-- [ ] Một đấu hai và một đấu ba.
-- [ ] Nhiều nhân vật có thể hành động đồng thời.
-- [ ] Mỗi nhân vật có mục tiêu riêng.
-- [ ] Thay đổi mục tiêu giữa trận.
-- [ ] Người chưa ra đòn vẫn có chuyển động chờ, di chuyển hoặc thủ thế.
-- [ ] Không đứng chồng lên nhau vô lý.
-- [ ] Phân biệt trước sau theo chiều sâu sân khấu.
-- [ ] Điều chỉnh được từng nhân vật mà không phá toàn bộ chuỗi.
+- [x] Một đấu hai và một đấu ba.
+- [ ] Nhiều nhân vật có thể hành động đồng thời. (Một phần: người chờ chuyển động cùng lúc với cặp đang đánh; 2 đòn cùng frame chưa có, xem vl-h6.md.)
+- [x] Mỗi nhân vật có mục tiêu riêng.
+- [x] Thay đổi mục tiêu giữa trận.
+- [x] Người chưa ra đòn vẫn có chuyển động chờ, di chuyển hoặc thủ thế.
+- [x] Không đứng chồng lên nhau vô lý.
+- [x] Phân biệt trước sau theo chiều sâu sân khấu.
+- [x] Điều chỉnh được từng nhân vật mà không phá toàn bộ chuỗi.
 
 ---
 
