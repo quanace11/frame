@@ -522,7 +522,7 @@ async def scene(b, w, h, key, vp):
             sheet.paste(im, (6 + k * (tw + 6), 20 + r * (th + 6)))
         dd.text((8 + k * (tw + 6), 4), f'{name} {t:.2f}s', fill=(255, 255, 255))
     sheet.save(os.path.join(EV, f'vl-e9-{tag}-truoc-sau.png'))
-    diff = [sum(abs(a - b) for a, b in zip(Image.open(__import__('io').BytesIO(base64.b64decode(pre[k].split(',')[1]))).convert('L').resize((64, 64)).getdata(), Image.open(__import__('io').BytesIO(base64.b64decode(post[k].split(',')[1]))).convert('L').resize((64, 64)).getdata())) / 4096 for k in range(len(MOMENTS))]
+    diff = [sum(abs(a - b) for a, b in zip(Image.open(__import__('io').BytesIO(base64.b64decode(pre[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes(), Image.open(__import__('io').BytesIO(base64.b64decode(post[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes())) / 4096 for k in range(len(MOMENTS))]
     print('trước/sau (độ khác trung bình)', dict(zip([m for m, _ in MOMENTS], [round(d, 2) for d in diff])))
     hv = await pg.evaluate(f"(() => {{ const T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= 21) i++; const P = ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'); return [i, P['{ids['b']}'] && P['{ids['b']}'].fs, P[h.id] && P[h.id].v, (h.alts || []).map(a => !!(a.c && a.c.width))]; }})()")
     ok(diff[4] > 0.3, 'ảnh trước/sau: lúc cận mặt khác (biểu cảm mới)', [diff, hv])
