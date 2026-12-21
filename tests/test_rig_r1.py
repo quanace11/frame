@@ -29,9 +29,9 @@ async def main():
         await page.wait_for_timeout(800)
         await page.click('text=Bắt đầu vẽ')
         await page.evaluate("""(async()=>{
-          for(let i=0;i<3;i++){const f=newFrameObj(S.bgs[0].id);S.frames.push(f);loaded.push(f);}
+          for(let i=0;i<4;i++){const f=newFrameObj(S.bgs[0].id);S.frames.push(f);loaded.push(f);}
           buildStrip();updateFrameUI();setTool('puppet');selectFrame(0);
-          await kitAdd();await kitAdd({...kitOpt,body:'#2850c8'});await kitAdd({...kitOpt,body:'#b04030'});
+          await kitAdd();await kitAdd({...kitOpt,body:'#2850c8'});await kitAdd({...kitOpt,body:'#b04030'});await kitAdd({...kitOpt,body:'#208050'});
         })()""")
         await page.wait_for_timeout(1200)
         setup = await page.evaluate("""(async()=>{
@@ -40,7 +40,7 @@ async def main():
           const mapping={front:roots[0].id,q34R:roots[1].id,back:roots[2].id};
           await vwSetGroup(roots[0].id,mapping,'R1 QA character');
           ppSel=roots[0].id;ppSyncBar();
-          return {ids:roots.map(r=>r.id),parts:roots.map(r=>lyrParts(r.id).length),group:roots[0].vw.g,frameId:S.frames[1].id};
+          return {ids:roots.map(r=>r.id),parts:roots.slice(0,3).map(r=>lyrParts(r.id).length),spare:roots[3].id,group:roots[0].vw.g,frameId:S.frames[1].id};
         })()""")
         ok(not setup.get('error'), 'create three independent view roots')
         ok(len(set(setup['ids'])) == 3, 'each direction has its own stable root ID')
@@ -56,6 +56,12 @@ async def main():
         ok(set(api.get('angles', [])) == {0,45,180}, 'API reports exact available azimuths')
         ok(90 in api.get('missing', []) and 270 in api.get('missing', []), 'API reports missing independent directions')
         ok(len(set(api.get('roots', []))) == 3 and api.get('valid'), 'API returns separate skeleton trees with finite pivots')
+        mirrored = await page.evaluate("""(()=>{const g=FrameStudioViews.get(%s);const v=g.views.find(x=>x.angle===315);return {root:v.rootId,mirrored:v.mirrored,missing:g.missingAngles.includes(315)};})()""" % repr(setup['group']))
+        ok(mirrored['root'] == setup['ids'][1] and mirrored['mirrored'] and mirrored['missing'], 'unassigned opposite direction is explicitly reported as mirrored, not independent')
+        linked = await page.evaluate("""FrameStudioViews.link(%s,90,%s)""" % (repr(setup['group']), repr(setup['spare'])))
+        ok(linked.get('ok') and 90 in await page.evaluate("FrameStudioViews.get(%s).availableAngles" % repr(setup['group'])), 'API links an independent root into an empty azimuth')
+        unlinked = await page.evaluate("""FrameStudioViews.unlink(%s,90)""" % repr(setup['group']))
+        ok(unlinked.get('ok') and 90 in await page.evaluate("FrameStudioViews.get(%s).missingAngles" % repr(setup['group'])), 'API unlinks an angle without deleting its source character')
         preview = await page.evaluate("""(()=>FrameStudioViews.preview(%s,45,%s,'frame'))()""" % (repr(setup['group']), repr(setup['frameId'])))
         ok(preview.get('ok') and preview.get('affectedFrames') == 1, 'preview is non-mutating and targets one timeline frame')
         switched = await page.evaluate("""FrameStudioViews.switchAt(%s,45,%s,'frame')""" % (repr(setup['group']), repr(setup['frameId'])))
