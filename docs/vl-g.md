@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | G1 Tạo dáng chuyên sâu | 8 tư thế tay/chân (`BUILTIN_POSES`), 💾 Lưu tư thế theo id mảnh trong dự án (`S.poses`), Lật cả người, ⭐ Chuyển động của tôi (nhiều frame), 🎬 Thư viện chuyển động có hình que. | 15 tư thế võ thuật / đời thường, lưu tư thế dùng cho nhân vật khác và dự án khác, chỉ thân trên / thân dưới, giữ khớp đã khoá, lật, ảnh xem trước trên chính nhân vật. |
 | G3 Quỹ đạo chuyển động | 〰 Đường đi (`lip.mv`) chỉ cho cả nhân vật, ⚔ Vệt gậy (A5) chỉ là hiệu ứng trong video, 🧅 Onion vẽ cả hình. | Đường của bàn tay, bàn chân, đầu và vũ khí qua các frame, chấm mỗi frame, màu nhanh/chậm, kéo chấm để sửa dáng (IK), không vào video. |
+| G4 Ghép và chuyển tiếp động tác | Mỗi cử chỉ / chiêu (🎬, 📜) dựng riêng từ frame đang xem; nhiều chiêu thì bấm từng cái, phần lớn tự về dáng đầu (`back`), không có chỗ chỉnh thời gian chuyển tiếp hay thay 1 chiêu giữa chừng. | Một danh sách động tác dựng liền từ dáng cuối của nhau, ⇢ chuyển tiếp + ⏸ giữ từng động tác, 🦶 chân trụ, giữ hướng / chỗ đứng / đạo cụ, sửa hoặc thay 1 động tác chỉ dựng lại frame của chuỗi. |
 
 ## G1 · 🧘 Thư viện tư thế
 
@@ -32,3 +33,16 @@ Nút **〰 Quỹ đạo** (bảng Ghép → Tạo dáng, hàng Kéo để; Menu 
 - Điểm nhớ theo `ver` của các frame (`QD.memo`), nên phát/sửa không tính lại khi không cần.
 
 Test: `tests/test_vl_g3.py`.
+
+## G4 · 🔗 Chuỗi động tác
+
+Nút **🔗 Chuỗi…** (hàng Cử chỉ, tab Tạo frame), Menu → Nhân vật, 🔎 "chuỗi" — `src/js/puppet/move-chain.js`.
+
+- Danh sách động tác cho 1 nhân vật: mọi cử chỉ / chiêu có sẵn (`GESTURES`, gồm các chiêu võ của 🎬 Thư viện) và mọi tư thế 🧘 (G1). 📜 Mẫu chuỗi võ = Thế thủ → Bật nhảy → Phi cước → Đáp đất → Chém xoay → Rút kiếm → Chém → Thu thế (Đứng).
+- Mỗi động tác bắt đầu từ dáng cuối của động tác trước: cử chỉ chạy bằng `ppGesture(raw)` từ dáng đó, bỏ các bước `back` ở cuối (không tự về đứng thẳng); tư thế thì `pbPoseOn` rồi chuyển tới bằng smoothstep.
+- ⇢ Chuyển tiếp = số frame của bước đầu (từ dáng trước sang động tác này), ⏸ Giữ = số frame giữ dáng cuối, ↔ = làm bằng tay / chân bên kia (tính theo hướng nhân vật đang quay), Tốc độ = thời lượng mỗi frame.
+- Chỗ đứng, hướng (lật), đạo cụ đang cầm và các nhân vật khác lấy từ frame chuỗi bắt đầu sau (`frameCopyOf`), nên không có chỗ nhảy giữa 2 động tác.
+- 🦶 Giữ chân trụ: bàn chân thấp hơn ở cuối động tác trước đứng yên (dời gốc bù) chừng nào nó còn trên đất; nhấc lên quá 8% chiều cao (nhảy, đá bằng chân đó) thì thả, chạm đất lại thì ghim ở chỗ mới. Động tác có dời thân (`dx`) không ghim.
+- Frame của chuỗi có `f.cn = {id, k}`, frame đầu thêm `d` = bản sao định nghĩa (H_FKEYS, lưu dự án + ZIP; chép frame không mang theo). Đứng ở 1 frame của chuỗi rồi mở 🔗 = sửa chuỗi đó: đổi / thêm / bỏ / đổi chỗ động tác, ✓ Cập nhật chuỗi = gỡ frame của chuỗi rồi dựng lại cùng id từ cùng chỗ (`cnApply(d, {rebuild})`), frame ngoài chuỗi không đổi; các động tác trước chỗ sửa ra y hệt. 🗑 Gỡ chuỗi. Dựng / sửa / gỡ = 1 bước hoàn tác.
+
+Test: `tests/test_vl_g4.py`.
