@@ -132,3 +132,15 @@ Các thay đổi đã được đẩy lên nhánh `feat/rig-r1-multi-view` sau c
 - Tên nhóm được ghi trên metadata `vw` của các root và vẫn nằm trong cơ chế `ppPartMeta` hiện có.
 
 **Chưa xác nhận bằng runtime:** syntax/build, lint, API trong trình duyệt, undo/redo của từng API, hình ảnh thumbnail, lưu/load/ZIP/clone và test Playwright. Các thay đổi trên mới là triển khai mã nguồn ban đầu; chưa được coi là PASS. Bảng góc với thumbnail, thêm góc trực tiếp từ Kho, thay thế/gỡ góc qua UI, lựa chọn lật chủ động theo từng hướng và kiểm thử đủ bộ R1 vẫn còn phải hoàn thiện.
+
+
+## 9. Cập nhật triển khai R1 trên nhánh
+
+Sau phản hồi review commit `513ce1b`:
+
+- Đã bỏ biến `VW_ANGLE_BY_KIND` (commit 91f0963) theo lỗi lint `no-unused-vars`.
+- Mở rộng hộp quản lý thành bảng 8 phương vị có thumbnail theo layer được chọn, số mảnh, trường tên nhóm logic và nút mở Kho nhân vật để thêm góc mới; giữ nguyên dữ liệu legacy `rear/high/low` và các chip góc cũ.
+- `vwSetGroup` nhận tên nhóm tùy chọn và lưu đồng nhất trên các root trong một bước undo.
+- Thêm `tests/test_rig_r1.py` để kiểm tra nhóm 3 góc độc lập, API `FrameStudioViews`, skeleton/pivot, góc thiếu, preview, chuyển đúng một frame, undo và ảnh chụp ở viewport 16:9 + 9:16. Test này được `tests/run_all.py` tự động phát hiện theo quy ước `test_*.py`.
+
+**Trạng thái:** đây là thay đổi mã và test đã push lên nhánh; chưa có kết quả chạy CI cho tới khi Draft PR kích hoạt GitHub Actions. Không tuyên bố build/lint/Playwright PASS trước khi workflow hoàn tất.
