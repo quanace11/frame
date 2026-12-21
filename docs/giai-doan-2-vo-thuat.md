@@ -678,7 +678,7 @@ Lão ăn mày đấu gậy với kiếm khách, có rút vũ khí, quét gậy, 
 - [x] Dựng cảnh 15 giây tự động, đạt mọi tiêu chí tự đo (điểm nắm, quỹ đạo, vũ khí chạm vũ khí).
 - [ ] Người dùng xem và duyệt chất lượng chuyển động.
 
-### K3. Bài kiểm tra phim hoàn chỉnh ✓ (xem [vl-k3.md](vl-k3.md))
+### K3. Bài kiểm tra phim hoàn chỉnh ✓ (PR #344, xem [vl-k3.md](vl-k3.md))
 
 Thời lượng 30 giây.
 
