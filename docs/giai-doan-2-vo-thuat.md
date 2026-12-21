@@ -597,7 +597,7 @@ AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - [x] Chỉnh một phần không phá những phần đã khóa.
 - [x] Không cần API AI trả phí trong Frame.
 
-### J2. Tự động kiểm tra lỗi diễn hoạt
+### J2. Tự động kiểm tra lỗi diễn hoạt ✓ (xem [vl-j2.md](vl-j2.md))
 
 Frame cần có nút **Kiểm tra chuyển động**.
 
@@ -613,12 +613,12 @@ Ví dụ báo cáo mong muốn:
 ```
 
 **Điều kiện hoàn thành**
-- [ ] Bấm vào lỗi để chuyển đến đúng frame.
-- [ ] Hiển thị vị trí lỗi trên nhân vật.
-- [ ] Đề xuất phương án sửa.
-- [ ] Có thể sửa riêng hoặc sửa hàng loạt sau khi xem trước.
-- [ ] Phân biệt chuyển động cường điệu có chủ đích với lỗi.
-- [ ] Kiểm tra lại sau khi sửa và so sánh kết quả.
+- [x] Bấm vào lỗi để chuyển đến đúng frame.
+- [x] Hiển thị vị trí lỗi trên nhân vật.
+- [x] Đề xuất phương án sửa.
+- [x] Có thể sửa riêng hoặc sửa hàng loạt sau khi xem trước.
+- [x] Phân biệt chuyển động cường điệu có chủ đích với lỗi.
+- [x] Kiểm tra lại sau khi sửa và so sánh kết quả.
 
 ---
 
