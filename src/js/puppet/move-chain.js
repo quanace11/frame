@@ -73,9 +73,8 @@ async function cnBuild(d, i0) {
   const mine = lyrParts(rid).map(p => p.id), id = d.id || newId(), added = [], ranges = [];
   let P = Object.fromEntries(mine.filter(k => src.pp && src.pp[k]).map(k => [k, { ...src.pp[k] }]));
   const st = { foot: null, pin: null, ground: 0, h: cnH(rid) };
-  ppLayerSetKey(src, rid, true);
   for (let k = 0; k < d.items.length; k++) {
-    const it = d.items[k], r = await cnMovePoses(it, rid, src, { ...(src.pp || {}), ...P }); if (!r) continue;
+    const it = d.items[k], r = await cnMovePoses(it, rid, src, { ...(src.pp || {}), ...P }); if (!r || !r.poses.length) return [];
     if (d.plant) cnSupport(rid, src, P, st);
     const poses = [...r.poses]; for (let h = 0; h < it.hold; h++) poses.push(poses[poses.length - 1]);
     const a = added.length;
@@ -89,6 +88,7 @@ async function cnBuild(d, i0) {
     ranges.push({ k, a, b: a + poses.length - 1 });
   }
   if (!added.length) return [];
+  ppLayerSetKey(src, rid, true);
   added[0].cn.d = { ...d, id };
   S.frames.splice(i0 + 1, 0, ...added); loaded.push(...added);
   CN_OUT = { id, items: ranges.map(x => ({ ...x, a: i0 + 1 + x.a, b: i0 + 1 + x.b })) };
@@ -97,22 +97,32 @@ async function cnBuild(d, i0) {
 // frames of chain `id` → [index of the first, …]
 const cnIdx = id => S.frames.map((f, i) => (f.cn && f.cn.id === id ? i : -1)).filter(i => i >= 0);
 const cnDefOf = f => { if (!f || !f.cn) return null; const s = S.frames.find(g => g.cn && g.cn.id === f.cn.id && g.cn.d); return s ? s.cn.d : null; };
-function cnDrop(id) {
-  const idx = cnIdx(id); if (!idx.length) return -1;
+function cnSpan(id) {
+  const idx = cnIdx(id);
+  if (!idx.length || !idx[0] || !S.frames[idx[0]].cn.d || idx.some((i, k) => i !== idx[0] + k || S.frames[i].scene || (k && S.frames[i].cn.d))) {
+    toast('Chuỗi đã bị chia hoặc mất frame gốc. Giữ nguyên để tránh mất dữ liệu.'); return null;
+  }
+  return idx;
+}
+function cnDrop(idx) {
   const gone = new Set(idx.map(i => S.frames[i].id)); S.frames = S.frames.filter(f => !gone.has(f.id));
   if (S.audio && S.audio.sfx) S.audio.sfx = S.audio.sfx.filter(c => !gone.has(c.frameId));
   return idx[0] - 1;
 }
 async function cnApply(d0, o = {}) {
   const d = cnClean(d0); if (!d.rid || lyrParts(d.rid).length < 2) { toast('Chọn nhân vật ghép (có vai trò tay/chân) trước'); return 0; }
+  if (d.items.length !== (d0.items || []).length) { toast('Thiếu động tác trong thư viện, giữ nguyên chuỗi'); return 0; }
+  const old = o.rebuild ? cnSpan(d.id) : null;
+  if (o.rebuild && !old) return 0;
+  if (!old) d.id = null;
   if (!d.items.length) { toast('Chuỗi chưa có động tác nào'); return 0; }
   if (playing) stopPlay();
   let n = 0;
   await ppSnapStep(async () => {
-    let i0 = S.cur;
-    if (o.rebuild && d.id) { const j = cnDrop(d.id); if (j >= 0) i0 = j; } else d.id = null;
-    S.cur = Math.max(0, Math.min(S.frames.length - 1, i0));
+    const i0 = old ? old[0] - 1 : S.cur;
     const add = await cnBuild(d, i0); n = add.length;
+    if (n && old) cnDrop(old.map(i => i + n));
+    if (n) S.cur = i0;
     return { addedFrames: add };
   });
   buildStrip(); updateFrameUI();
@@ -120,15 +130,17 @@ async function cnApply(d0, o = {}) {
   return n;
 }
 async function cnRemove(id) {
-  await ppSnapStep(async () => { const j = cnDrop(id); if (j >= 0) S.cur = Math.max(0, Math.min(S.frames.length - 1, j)); return {}; });
+  const idx = cnSpan(id); if (!idx) return;
+  await ppSnapStep(async () => { const j = cnDrop(idx); if (j >= 0) S.cur = Math.max(0, Math.min(S.frames.length - 1, j)); return {}; });
   buildStrip(); updateFrameUI(); toast('🗑 Đã gỡ chuỗi động tác', 2000);
 }
 async function cnDialog() {
   const cur = curFrame(), edit = cnDefOf(cur), opt = cnOpt();
   const rid = edit ? edit.rid : ppSelChar(); if (!rid || lyrParts(rid).length < 2) { toast('Chọn nhân vật ghép (có vai trò tay/chân) trước'); return; }
-  const D = edit ? JSON.parse(JSON.stringify(edit)) : { rid, sp: opt.sp, plant: opt.plant, items: [] };
+  const D = edit ? cnClean(edit) : { rid, sp: opt.sp, plant: opt.plant, items: [] };
+  if (edit && D.items.length !== edit.items.length) { toast('Thiếu động tác trong thư viện, giữ nguyên chuỗi'); return; }
   let ov = null;
-  const sel = (m, attr) => `<select class="chip small" style="max-width:150px" ${attr}>${cnMoves().map(v => `<option value="${v.m}"${v.m === m ? ' selected' : ''}>${escHtml(v.name)}</option>`).join('')}</select>`;
+  const sel = (m, attr) => `<select class="chip small" style="max-width:150px" ${attr}>${cnMoves().map(v => `<option value="${escHtml(v.m)}"${v.m === m ? ' selected' : ''}>${escHtml(v.name)}</option>`).join('')}</select>`;
   const row = (it, k) => `<div class="mrow cnRow" data-k="${k}" style="flex-wrap:wrap;gap:4px"><b style="min-width:22px">${k + 1}.</b>${sel(it.m, `data-cnm="${k}"`)}
     <span class="lbl" title="Số frame để chuyển từ dáng trước sang động tác này">⇢</span><button class="chip small" data-cnt="${k}:-1">−</button><b>${it.tr}</b><button class="chip small" data-cnt="${k}:1">+</button>
     <span class="lbl" title="Số frame giữ dáng cuối">⏸</span><button class="chip small" data-cnh="${k}:-1">−</button><b>${it.hold}</b><button class="chip small" data-cnh="${k}:1">+</button>

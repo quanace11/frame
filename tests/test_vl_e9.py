@@ -414,7 +414,7 @@ async def scene(b, w, h, key, vp):
       out.fol = [15.05, 15.25, 15.5, 16, 17, 19.5].map(t => [t, +off(ids.scarf, t).toFixed(2), +off(ids.gourd, t).toFixed(2)]);
       // lá: cùng seed + mốc = cùng chỗ (tua 2 lần), chưởng làm lá dời
       const lp = ppPart(ids.leaf), A1 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)), A2 = JSON.stringify(emParts(lp, 12.0).slice(0, 5)); out.leafSame = A1 === A2;
-      out.leafPush = (() => { const e0 = { ...lp.em }; const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const tz of ts) { lp.em = { ...e0, zc: 0 }; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = e0; return m; })();
+      out.leafPush = (() => { const eo = lp.em, e0 = { ...eo, n: Math.max(eo.n || 0, 80) };   /* many leaves: the random seed must not decide whether one is near the blast */ const zp = z && zcPath(ids.a, z), ts = zp ? [0.1, 0.2, 0.35, 0.5, 0.75, 1].map(u => zp.t0 + u * zp.dur) : [12.6]; let m = 0; for (const tz of ts) { lp.em = { ...e0, zc: 0 }; const a = emParts(lp, tz); lp.em = e0; const b = emParts(lp, tz); for (let k = 0; k < Math.min(a.length, b.length); k++) m = Math.max(m, Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y)); } lp.em = eo; return m; })();
       out.leafDbg = (() => { const zp = z && zcPath(ids.a, z), bl = emBlasts().map(b => ({ t0: +b.t0.toFixed(2), n: b.pts.length, a: b.pts[0] && [Math.round(b.pts[0].x), Math.round(b.pts[0].y)], e: b.pts.length && [Math.round(b.pts[b.pts.length - 1].x), Math.round(b.pts[b.pts.length - 1].y), +b.pts[b.pts.length - 1].t.toFixed(2)] })), tz = zp ? zp.t0 + 0.3 * zp.dur : 12.6;
         return { zp: zp && { t0: +zp.t0.toFixed(2), dur: +zp.dur.toFixed(2) }, em: lp.em, bl, leaves: emParts(lp, tz).map(q => [Math.round(q.x), Math.round(q.y)]) }; })();
       // đoạn 5: cận mặt rồi về toàn cảnh, trúc vẫn gãy, câu chốt
@@ -517,6 +517,8 @@ async def scene(b, w, h, key, vp):
     sig3 = await pg.evaluate(SIG)
     ok(sig3['leaves'] == 30 and sig3['face'] == sig2['face'] and sig3['sound'] == sig2['sound'], 'đổi riêng số lá 13 → 30: biểu cảm và tiếng giữ nguyên', sig3['leaves'])
     step(tag, 'Sau khi mở lại: đổi riêng số lá 13 → 30', 'UI', '🍂 Hạt (Thuộc tính → Layer) → Số lượng')
+    # hình biểu cảm của đầu nạp lười sau khi mở lại: chờ có đủ rồi mới chụp (máy CI chậm có lúc chụp khi hình mới chưa giải mã)
+    await pg.wait_for_function(f"(ppPart('{ids['bHead']}').alts || []).every(a => a.c && a.c.width)", timeout=15000)
     post = await shots()
     print('cận mặt sau', await pg.evaluate(DIAG))
     tw = 320 if w > h else 180; th = round(tw * h / w)

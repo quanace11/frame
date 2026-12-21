@@ -21,19 +21,6 @@ Mở bằng nút 🧘 Thư viện tư thế (bảng Ghép → tab Tạo dáng, c
 - Xây bằng cùng code với cử chỉ (`ppGesture` raw), nên ép ngắn ống chân khi quỳ, thân hạ theo, chân giữ góc khi thân nghiêng y như 🙏 Quỳ gối.
 - Test `tests/test_vl_g1.py` (cổng 9839): 15 tư thế; đúng góc; chân trên đất ≤ 1 px; không cộng dồn; nằm ngang; lơ lửng; lật; thân trên / thân dưới; 🔒; 📌 bàn chân ≤ 1,5 px; ⭐ từ nhân vật A sang B cùng góc; frame ☑ 1 bước; hộp 16 thẻ có ảnh; chạm thẻ = áp; xoá.
 
-## G3 · 〰 Quỹ đạo chuyển động
-
-Nút **〰 Quỹ đạo** (bảng Ghép → Tạo dáng, hàng Kéo để; Menu → Nhân vật; 🔎 "quỹ đạo") — `src/js/puppet/motion-path.js`.
-
-- Khi bật, nhân vật đang chọn hiện đường đi của ✋ 2 bàn tay (đầu cẳng tay), 🦶 2 bàn chân (đầu ống chân), 🙂 đầu và 🗡 vũ khí đang cầm (đạo cụ 🥢 `tgh` / 🎯 `tg` gắn vào một mảnh của nhân vật; điểm = đầu xa chỗ cầm nhất, `qdFar`). Chip ✋ 🦶 🙂 🗡 bật/tắt từng loại.
-- Mỗi frame trong cảnh đang xem (tối đa ±60 frame) có 1 chấm ở đầu frame; keyframe của layer = chấm trắng to, frame đang xem có vòng hồng. Có 🌊 Phát mượt thì đường giữa 2 chấm đi theo đúng tư thế nội suy (`ppPoseAt` + `ppLipAt`, 4 mẫu mỗi frame).
-- Màu từng đoạn theo tốc độ so với chiều cao nhân vật mỗi giây: 🔵 chậm (< 1) · 🟡 vừa (< 3) · 🔴 nhanh.
-- Kéo một chấm = sửa dáng ĐÚNG frame đó (không cần chuyển frame): bàn tay / bàn chân = IK 2 xương (`ppIKDrag`, 📐 giới hạn góc vẫn áp), đầu = xoay quanh cổ, vũ khí = bàn tay cầm đi theo tới khi mũi vũ khí tới chỗ thả (`qdWeaponTo`, bước giảm dần, giữ kết quả tốt nhất). Frame đó thành keyframe của layer, 1 bước hoàn tác, frame tự chuyển được tính lại. Chạm (không kéo) = tới frame đó.
-- Chỉ vẽ trên khung sửa (`renderPP`), không có trong `drawFrameBase` / `drawFrameFx`: video, GIF, PNG, ảnh frame không đổi.
-- Điểm nhớ theo `ver` của các frame (`QD.memo`), nên phát/sửa không tính lại khi không cần.
-
-Test: `tests/test_vl_g3.py`.
-
 ## G4 · 🔗 Chuỗi động tác
 
 Nút **🔗 Chuỗi…** (hàng Cử chỉ, tab Tạo frame), Menu → Nhân vật, 🔎 "chuỗi" — `src/js/puppet/move-chain.js`.
@@ -46,3 +33,16 @@ Nút **🔗 Chuỗi…** (hàng Cử chỉ, tab Tạo frame), Menu → Nhân v�
 - Frame của chuỗi có `f.cn = {id, k}`, frame đầu thêm `d` = bản sao định nghĩa (H_FKEYS, lưu dự án + ZIP; chép frame không mang theo). Đứng ở 1 frame của chuỗi rồi mở 🔗 = sửa chuỗi đó: đổi / thêm / bỏ / đổi chỗ động tác, ✓ Cập nhật chuỗi = gỡ frame của chuỗi rồi dựng lại cùng id từ cùng chỗ (`cnApply(d, {rebuild})`), frame ngoài chuỗi không đổi; các động tác trước chỗ sửa ra y hệt. 🗑 Gỡ chuỗi. Dựng / sửa / gỡ = 1 bước hoàn tác.
 
 Test: `tests/test_vl_g4.py`.
+
+## G3 · 〰 Quỹ đạo chuyển động
+
+Nút **〰 Quỹ đạo** (bảng Ghép → Tạo dáng, hàng Kéo để; Menu → Nhân vật; 🔎 "quỹ đạo") — `src/js/puppet/motion-path.js`.
+
+- Khi bật, nhân vật đang chọn hiện đường đi của ✋ 2 bàn tay (đầu cẳng tay), 🦶 2 bàn chân (đầu ống chân), 🙂 đầu và 🗡 vũ khí đang cầm (đạo cụ 🥢 `tgh` / 🎯 `tg` gắn vào một mảnh của nhân vật; điểm = đầu xa chỗ cầm nhất, `qdFar`). Chip ✋ 🦶 🙂 🗡 bật/tắt từng loại.
+- Mỗi frame trong cảnh đang xem (tối đa ±60 frame) có 1 chấm ở đầu frame; keyframe của layer = chấm trắng to, frame đang xem có vòng hồng. Có 🌊 Phát mượt thì đường giữa 2 chấm đi theo đúng tư thế nội suy (`ppPoseAt` + `ppLipAt`, 4 mẫu mỗi frame).
+- Màu từng đoạn theo tốc độ so với chiều cao nhân vật mỗi giây: 🔵 chậm (< 1) · 🟡 vừa (< 3) · 🔴 nhanh.
+- Kéo một chấm = sửa dáng ĐÚNG frame đó (không cần chuyển frame): bàn tay / bàn chân = IK 2 xương (`ppIKDrag`, 📐 giới hạn góc vẫn áp), đầu = xoay quanh cổ, vũ khí = bàn tay cầm đi theo tới khi mũi vũ khí tới chỗ thả (`qdWeaponTo`, bước giảm dần, giữ kết quả tốt nhất). Frame đó thành keyframe của layer, 1 bước hoàn tác, frame tự chuyển được tính lại. Chạm (không kéo) = tới frame đó.
+- Chỉ vẽ trên khung sửa (`renderPP`), không có trong `drawFrameBase` / `drawFrameFx`: video, GIF, PNG, ảnh frame không đổi.
+- Điểm nhớ theo `ver` của các frame (`QD.memo`), nên phát/sửa không tính lại khi không cần.
+
+Test: `tests/test_vl_g3.py`.

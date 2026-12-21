@@ -63,6 +63,16 @@ async def main():
         fl = await pg.evaluate(f"S.frames.slice(1, -1).every(f => f.pp['{rid}'] && f.pp['{rid}'].fl === 1)")
         ok(all_held, '🗡 kiếm vẫn trong tay ở mọi frame của chuỗi')
         ok(fl, '↔ giữ hướng nhìn (lật) ở mọi frame')
+        ok(await pg.evaluate("""async () => {
+          const d = cnDefOf(S.frames[1]), ids = S.frames.map(f => f.id).join();
+          const r = await cnApply({...d, items:[...d.items,{m:'missing'}]}, {rebuild:1,quiet:1});
+          const first = S.frames.shift();
+          try {
+            const t = await cnApply(d, {rebuild:1,quiet:1});
+            await cnRemove(d.id);
+            return !r && !t && [first,...S.frames].map(f => f.id).join() === ids;
+          } finally { S.frames.unshift(first); }
+        }"""), 'mất động tác hoặc frame gốc không xoá chuỗi cũ')
         # transition time: +4 frames on move 2
         cnt0 = await pg.evaluate('S.frames.length'); a1 = await pg.evaluate("CN_OUT.items.slice(0, 1).map(x => _pp(S.frames[x.b]))")
         await pg.evaluate("(() => { const d = cnDefOf(S.frames[1]); const D = JSON.parse(JSON.stringify(d)); D.items[1].tr += 4; window._D2 = D; })()")
