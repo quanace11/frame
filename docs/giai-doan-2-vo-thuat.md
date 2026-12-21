@@ -499,21 +499,21 @@ Nhân vật có thể thực hiện các động tác đặc trưng phim võ hi�
 - [ ] Hạ người lấy đà và khuỵu gối khi đáp.
 - [ ] Camera theo được chuyển động mà không cắt đầu hoặc chân ngoài chủ ý.
 
-### H6. Biên đạo nhiều nhân vật
+### H6. Biên đạo nhiều nhân vật ✓ (PR #340, xem [vl-h6.md](vl-h6.md))
 
 **Mong muốn**
 
 Hỗ trợ các cảnh một cao thủ đánh nhiều người.
 
 **Điều kiện hoàn thành**
-- [ ] Một đấu hai và một đấu ba.
-- [ ] Nhiều nhân vật có thể hành động đồng thời.
-- [ ] Mỗi nhân vật có mục tiêu riêng.
-- [ ] Thay đổi mục tiêu giữa trận.
-- [ ] Người chưa ra đòn vẫn có chuyển động chờ, di chuyển hoặc thủ thế.
-- [ ] Không đứng chồng lên nhau vô lý.
-- [ ] Phân biệt trước sau theo chiều sâu sân khấu.
-- [ ] Điều chỉnh được từng nhân vật mà không phá toàn bộ chuỗi.
+- [x] Một đấu hai và một đấu ba.
+- [ ] Nhiều nhân vật có thể hành động đồng thời. (Một phần: người chờ chuyển động cùng lúc với cặp đang đánh; 2 đòn cùng frame chưa có, xem vl-h6.md.)
+- [x] Mỗi nhân vật có mục tiêu riêng.
+- [x] Thay đổi mục tiêu giữa trận.
+- [x] Người chưa ra đòn vẫn có chuyển động chờ, di chuyển hoặc thủ thế.
+- [x] Không đứng chồng lên nhau vô lý.
+- [x] Phân biệt trước sau theo chiều sâu sân khấu.
+- [x] Điều chỉnh được từng nhân vật mà không phá toàn bộ chuỗi.
 
 ---
 
@@ -577,7 +577,7 @@ Camera: Đẩy gần → Toàn cảnh
 
 ## NHÓM J — AI ĐIỀU KHIỂN VÀ TỰ KIỂM TRA
 
-### J1. AI điều khiển đến từng khớp
+### J1. AI điều khiển đến từng khớp ✓ (PR #341, xem [vl-j1.md](vl-j1.md))
 
 AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - Nâng tay phải thêm 15 độ.
@@ -590,14 +590,14 @@ AI bên ngoài phải có thể thực hiện những yêu cầu như:
 - Giữ tư thế thủ trong nửa giây.
 
 **Điều kiện hoàn thành**
-- [ ] Thao tác được qua giao diện có nhãn rõ ràng.
-- [ ] Có thể nhập thông số chính xác.
-- [ ] Xem trước kết quả.
-- [ ] Hủy hoặc hoàn tác được.
-- [ ] Chỉnh một phần không phá những phần đã khóa.
-- [ ] Không cần API AI trả phí trong Frame.
+- [x] Thao tác được qua giao diện có nhãn rõ ràng.
+- [x] Có thể nhập thông số chính xác.
+- [x] Xem trước kết quả.
+- [x] Hủy hoặc hoàn tác được.
+- [x] Chỉnh một phần không phá những phần đã khóa.
+- [x] Không cần API AI trả phí trong Frame.
 
-### J2. Tự động kiểm tra lỗi diễn hoạt
+### J2. Tự động kiểm tra lỗi diễn hoạt ✓ (PR #342, xem [vl-j2.md](vl-j2.md))
 
 Frame cần có nút **Kiểm tra chuyển động**.
 
@@ -613,12 +613,12 @@ Ví dụ báo cáo mong muốn:
 ```
 
 **Điều kiện hoàn thành**
-- [ ] Bấm vào lỗi để chuyển đến đúng frame.
-- [ ] Hiển thị vị trí lỗi trên nhân vật.
-- [ ] Đề xuất phương án sửa.
-- [ ] Có thể sửa riêng hoặc sửa hàng loạt sau khi xem trước.
-- [ ] Phân biệt chuyển động cường điệu có chủ đích với lỗi.
-- [ ] Kiểm tra lại sau khi sửa và so sánh kết quả.
+- [x] Bấm vào lỗi để chuyển đến đúng frame.
+- [x] Hiển thị vị trí lỗi trên nhân vật.
+- [x] Đề xuất phương án sửa.
+- [x] Có thể sửa riêng hoặc sửa hàng loạt sau khi xem trước.
+- [x] Phân biệt chuyển động cường điệu có chủ đích với lỗi.
+- [x] Kiểm tra lại sau khi sửa và so sánh kết quả.
 
 ---
 
