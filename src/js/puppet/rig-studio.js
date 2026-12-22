@@ -348,7 +348,7 @@ async function rsFinish() {
           await encodePart(q); S.pp.parts.push(q);
         }
       }
-      ppRenormZ(); rjMovePoints(ppPart(rootId), moved);
+      ppRenormZ(); rjMovePoints(ppPart(rootId), moved); rcMovePoints(ppPart(rootId), moved);
     }
     smRsSave(rootId);   // 🧠 smart bones onto the root, keyed by the baked parts
     const savedParts = RS.edit ? null : S.pp.parts.filter(q => (ppCharOf(q) || q.id) === rootId);

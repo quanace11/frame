@@ -15,6 +15,7 @@ function fdClick(sel) { return { run: () => { const b = document.querySelector(s
 const FEATURES = [
   { id: 'views', e: '🔄', name: 'Góc nhân vật (8 hướng)', desc: 'Một nhân vật có nhiều góc nhìn, mỗi góc 1 bộ xương riêng: thêm, thay, gỡ góc, xem trước và đổi góc theo frame.', kw: 'goc nhin nhan vat da goc 8 huong chinh dien nghieng sau lung chech xoay turnaround view angle', run: () => { setTool('puppet'); vwSetupDialog(ppSelChar()); } },
   { id: 'rigmap', e: '🦴', name: 'Liên kết khớp giữa các góc', desc: 'Nối đầu, vai, khuỷu, gối… tương ứng giữa các góc của một nhân vật; đặt tư thế nghỉ và điểm neo (cầm đồ, chạm đất).', kw: 'lien ket khop mapping joint skeleton rig diem neo anchor tu the nghi rest pose trai phai giai phau', run: () => { setTool('puppet'); rjDialog(ppSelChar()); } },
+  { id: 'rigcal', e: '📐', name: 'Hiệu chuẩn đa góc', desc: 'Đưa các góc của một nhân vật về cùng chiều cao, mặt đất, tâm, điểm cầm vũ khí; xem thử xoay 360°.', kw: 'hieu chuan can chinh goc nhan vat chieu cao mat dat ban chan tam diem cam kiem xoay 360 calibrate turntable', run: () => { setTool('puppet'); rcDialog(ppSelChar()); } },
   { id: 'rig3d', e: '🧊', name: 'Xương 3D', desc: 'Tạo dáng 1 lần bằng bộ xương 3D; app tự chọn góc hình và dựng tay chân ở mọi hướng, có quay người và đi bộ.', kw: 'xuong 3d skeleton quay nguoi xoay huong ik keyframe di bo chay goc nhin yaw', run: () => { setTool('puppet'); r3Dialog(ppSelChar()); } },
   { id: 'cam3d', e: '🎥', name: 'Camera 3D', desc: 'Máy quay bay quanh nhân vật, lại gần, lên cao; góc hình và phông 3D đổi theo máy.', kw: 'camera 3d xoay bay quanh orbit may quay goc may phong nen 3d vo dai day vao can canh crane', run: () => { setTool('puppet'); c3Dialog(); } },
   { id: 'fight3d', e: '🥋', name: 'Đánh nhau 3D', desc: 'Hai nhân vật nhiều góc bước tới, đấm, đá, đỡ, né, té ngã trong không gian 3D; tay chân chạm đúng chỗ ở mọi góc máy.', kw: 'danh nhau 3d chien dau vo thuat dam da do ne te nga fight combat don', run: () => { setTool('puppet'); f3Dialog(ppSelChar()); } },
@@ -157,7 +158,8 @@ function fdSearch(q) {
   for (const f of all) {
     const nm = libNorm(f.name), hay = nm + ' ' + libNorm(f.kw) + ' ' + libNorm(f.desc);
     if (!ws.every(w => hay.includes(w))) continue;
-    let sc = 0; for (const w of ws) sc += nm.includes(w) ? (nm.startsWith(w) || nm.includes(' ' + w) ? 3 : 2) : 1;
+    let sc = 0;   // trùng cả từ trong tên đứng trước trùng đầu từ: gõ “chu” ra Chữ trước Hiệu chuẩn
+    for (const w of ws) sc += (' ' + nm + ' ').includes(' ' + w + ' ') ? 4 : nm.includes(w) ? (nm.startsWith(w) || nm.includes(' ' + w) ? 3 : 2) : 1;
     out.push([sc, f]);
   }
   return out.sort((a, b) => b[0] - a[0]).map(x => x[1]);
