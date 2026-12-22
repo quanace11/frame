@@ -374,6 +374,7 @@ async function vwSetupDialog(rid) {
     if (act.make) { await vwSetGroup(r.id, { [act.make.kind]: r.id }, act.make.name, false); toast(`🔄 Đã tạo nhân vật "${vwCharName(vwGroup(r.id))}". Thêm các góc khác bằng nút ＋`, 3500); continue; }
     if (act.rig) { await rjDialog(r.id); continue; }
     if (act.r3) { await r3Dialog(r.id); continue; }
+    if (act.cal) { await rcDialog(r.id); continue; }
     if (act.view) { if (await vwPreviewDialog(group, act.view) === 'use') await vwSwitch(act.view, r.id, vwUiOpts()); continue; }
     if (act.use) { await vwSwitch(act.use, r.id, vwUiOpts()); continue; }
     if (act.off) { const o = ppPart(act.off), nm = lyrName(o), next = group.find(q => q !== o); await vwUnlink(o.id); toast(`✂ Đã gỡ góc. Layer "${nm}" còn nguyên trong 🗂 Layer`, 3500); if (o === r && next) r = next; continue; }
@@ -402,7 +403,7 @@ ${linked ? `<p class="lbl"><b>${own}/8 góc</b> có xương riêng. Đang hiện
 <div class="vwOpts"><button class="chip" data-vws="frame">▣ Chỉ frame ${S.cur + 1}</button><button class="chip" data-vws="from">↦ Từ frame ${S.cur + 1} tới lần đổi góc sau</button></div>
 <label class="vwChk"><input type="checkbox" id="vwKeep"${VW.keep ? ' checked' : ''}> Góc đã tạo dáng riêng ở frame đó thì giữ dáng đó</label>
 <label class="vwChk"><input type="checkbox" id="vwMirrorEnabled"${mir ? ' checked' : ''}> Cho phép lật ngang hình để có hướng đối diện còn thiếu</label>
-<div class="vwOpts"><button class="btn" id="vwRig" title="Khớp nào của góc này ứng với khớp nào của góc kia, tư thế nghỉ, điểm neo">🦴 Liên kết khớp</button><button class="btn" id="vw3d" title="Tạo dáng 1 lần bằng bộ xương 3D, app tự chọn góc hình">🧊 Xương 3D</button></div>
+<div class="vwOpts"><button class="btn" id="vwRig" title="Khớp nào của góc này ứng với khớp nào của góc kia, tư thế nghỉ, điểm neo">🦴 Liên kết khớp</button><button class="btn" id="vw3d" title="Tạo dáng 1 lần bằng bộ xương 3D, app tự chọn góc hình">🧊 Xương 3D</button><button class="btn" id="vwCal" title="Đưa mọi góc về cùng chiều cao, mặt đất, tâm và điểm cầm">📐 Hiệu chuẩn đa góc</button></div>
 <div class="vwGrid" id="vwManagerRows">${kinds.map(card).join('')}</div>
 ${warn.length ? `<div class="vwWarn">${warn.map(w => `<div data-vwc="${w.code}">${w.level === 'warn' ? '⚠' : 'ℹ'} ${setEsc(w.text)}</div>`).join('')}</div>` : ''}`
     : `<p>Tạo 1 nhân vật gồm nhiều góc nhìn. "${setEsc(lyrName(r))}" đang vẽ ở góc nào?</p><label class="lbl">Góc của layer này<select id="vwFirst">${Object.entries(VW_ANGLES).map(([a, k]) => `<option value="${k}">${a}° · ${VW_LONG[k].replace(/ \(.*/, '')}</option>`).join('')}</select></label>`}`,
@@ -414,7 +415,7 @@ ${warn.length ? `<div class="vwWarn">${warn.map(w => `<div data-vwc="${w.code}">
       if (!linked) { const b = [...ov.querySelectorAll('.btns .btn')].pop(); b.addEventListener('click', e => { e.stopImmediatePropagation(); close({ make: { kind: $o('#vwFirst').value, name: $o('#vwGroupName').value } }); }, true); return; }
       const scope = () => ov.querySelectorAll('[data-vws]').forEach(b => b.classList.toggle('on', b.dataset.vws === VW.scope)); scope();
       ov.querySelectorAll('[data-vws]').forEach(b => b.addEventListener('click', () => { VW.scope = b.dataset.vws; scope(); vwSync(); }));
-      $o('#vwRig').addEventListener('click', () => close({ rig: 1 })); $o('#vw3d').addEventListener('click', () => close({ r3: 1 }));
+      $o('#vwRig').addEventListener('click', () => close({ rig: 1 })); $o('#vw3d').addEventListener('click', () => close({ r3: 1 })); $o('#vwCal').addEventListener('click', () => close({ cal: 1 }));
       $o('#vwKeep').addEventListener('change', e => { VW.keep = e.target.checked; });
       $o('#vwGroupName').addEventListener('change', async e => { const v = e.target.value.trim(); if (v && v !== vwCharName(group)) await vwMeta(group, { name: v }); });
       $o('#vwMirrorEnabled').addEventListener('change', async e => { await vwMeta(group, { mirror: e.target.checked }); close({ who: r.id }); });
