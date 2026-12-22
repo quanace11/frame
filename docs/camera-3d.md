@@ -21,7 +21,7 @@ Nhân vật chưa có keyframe 3D thì đứng đúng chỗ nhưng luôn quay m�
 - Thế giới: X sang phải, Z ra xa, H lên trên (px ở đường chuẩn của sân khấu). Phép chiếu là máy ảnh lỗ kim tiêu cự W, luôn cầm ngang.
 - Góc hình của nhân vật = hướng mặt − góc máy, rồi `r3Pick` chọn góc 2D gần nhất. Không chép góc xoay giữa các góc hình.
 - `c3Bake` chép góc máy của từng frame vào `f.lip.stg.c` rồi dựng lại nhân vật 3D, nên phát, xuất, chạm và khung 8 chấm dùng chung một phép chiếu.
-- Bay quanh tự lùi máy đủ xa để cả vòng không ai ra khỏi khung.
+- Bay quanh tự lùi máy (và nâng hình) vừa đủ để cả vòng không ai ra khỏi khung, tính cả bàn chân và người chưa có dáng 3D.
 
 ## Dữ liệu
 | Chỗ | Nội dung |

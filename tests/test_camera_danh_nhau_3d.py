@@ -19,6 +19,8 @@ MAP = "(async()=>{for(const g of vwAll()) for(const r of g) await rjWrite([[r,{.
 STATE = "(()=>{const h=histSnap(); return JSON.stringify([h.sig,[...h.fm.values()],undoStack.length,redoStack.length,S.cur]);})()"
 FULL = "JSON.stringify([S.frames.map(f=>[f.c3||null,f.r3||null,f.pp,f.lip,f.ppK]),S.pp.parts.map(p=>[p.id,p.role])])"
 D2 = math.pi / 180
+# khung bao các pixel của nhân vật ở frame i, vẽ trên canvas rộng gấp đôi nên thấy cả phần lọt ra ngoài khung
+BOX = "i=>{const f=S.frames[i], k=.25, c=makeCanvas(W*2*k,H*2*k), x=c.getContext('2d'); x.setTransform(k,0,0,k,W*k/2,H*k/2); drawPuppet(x,ppPoseFor0(f),f.lip); const d=x.getImageData(0,0,c.width,c.height).data; let a=1e9,b=1e9,e=-1e9,g=-1e9; for(let q=0;q<d.length;q+=4) if(d[q+3]>200){const u=q/4%c.width,v=Math.floor(q/4/c.width); a=Math.min(a,u); b=Math.min(b,v); e=Math.max(e,u); g=Math.max(g,v);} return [a/k-W/2,b/k-H/2,(e+1)/k-W/2,(g+1)/k-H/2];}"
 async def run(b, W, H, tag):
     ctx = await b.new_context(viewport={'width': 1280, 'height': 800} if W >= H else {'width': 800, 'height': 1280}, accept_downloads=True)
     pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
@@ -53,6 +55,13 @@ async def run(b, W, H, tag):
         if r['ok'] or r['error']['code'] != code: good(False, f'{fn} {a}: {r}')
     good(await ev(STATE) == s0, f'{len(bad)} đầu vào sai: báo đúng mã lỗi, không ghi gì')
     await ev("void f3Dialog()"); await pg.wait_for_timeout(200); r = [await cam('setKeys', [{'frameId': F[0]}]), await fight('createFight', {'fighterA': A, 'fighterB': B, 'template': 'duel'})]; good([x['error']['code'] for x in r] == ['BUSY'] * 2, 'đang mở bảng 3D: API báo BUSY'); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300); await settle(); good(await ev(STATE) == s0, 'mở rồi đóng bảng: không đổi gì')
+
+    # nhân vật chưa có dáng 3D, 1 người đứng gần hơn hẳn: máy bay ra phía sau thì người ở xa thành ở gần, chân dễ lọt xuống dưới mép khung
+    uz = await ev("undoStack.length"); z0 = await ev("JSON.stringify([...histSnap().fm.values()])")
+    for dz in (-.1, .1):
+        await ev("([k,b])=>{for(const f of S.frames) for(const r of vwAll().find(g=>g[0].vw.g===b)){const q=f.pp[r.id]=f.pp[r.id]||{r:0,dx:0,dy:0,sx:1,sy:1}; q.dy=(q.dy||0)-H*k;} scheduleSave(); histFlush();}", [dz, B]); await settle(); u1 = await ev("undoStack.length")
+        r = await cam('move', F[0], {'kind': 'orbit', 'frames': 24, 'degrees': 360}); q = [await ev(BOX, i) for i in range(25)]; m = min(min(x[0] / W, x[1] / H, 1 - x[2] / W, 1 - x[3] / H) for x in q); good(r['ok'] and u1 == uz + 1 and m > .02, f'1 người lệch sâu {dz}: cả vòng bay vẫn cách mép khung, chỗ sát nhất {m * 100:.1f}%'); await back(uz)
+    good(await ev("JSON.stringify([...histSnap().fm.values()])") == z0, 'hoàn tác: dự án y như trước')
 
     # ---- máy ở khung gốc: hình y hệt lúc chưa có camera
     for g, x in ((A, .3), (B, .66)): await r3('setKeys', g, [{'frameId': F[0], 'yaw': 20, 'x': W * x, 'pose': {'armFwdR': 70, 'elbowR': 40}, 'ease': 'linear'}, {'frameId': F[-1], 'yaw': 20, 'x': W * x, 'pose': {'armFwdR': 70, 'elbowR': 40}, 'end': True}])
@@ -111,6 +120,7 @@ async def run(b, W, H, tag):
     r = await cam('move', F[0], {'kind': 'orbit', 'frames': 16, 'degrees': 360}, {'backdrop': 'field'}); good(r['ok'] and len(r['addedFrameIds']) == 16 - n0 + 1 and await ev("undoStack.length") == u0 + 1, 'bay quanh 1 vòng: tự thêm đủ frame, 1 bước hoàn tác')
     q = [await ev("i=>vwAll().map(g=>vwBox(S.frames[i],vwShown(S.frames[i],g).id))", i) for i in range(17)]; good(all(x is not None for f in q for x in f), 'mọi frame có đủ 2 nhân vật')
     q = [await drawn(i, g) for i in range(17) for g in (A, B)]; inside = all(0 < p[0] < W and 0 < p[1] < H for x in q for p in x['J'].values()); good(inside and {x['angle'] for x in q} == {0, 90, 180, 270}, 'cả vòng bay: mọi khớp của 2 người luôn trong khung, qua đủ 4 góc')
+    q = [await ev(BOX, i) for i in range(17)]; m = min(min(x[0] / W, x[1] / H, 1 - x[2] / W, 1 - x[3] / H) for x in q); good(m > .02, f'cả vòng bay: hình vẽ (cả bàn chân) luôn cách mép khung, chỗ sát nhất {m * 100:.1f}%')
     a0, a1 = await png(0), await png(16); good(await ev("async([a,b])=>{const r=async u=>{const i=new Image(); i.src=u; await i.decode(); const c=makeCanvas(120,120),x=c.getContext('2d'); x.drawImage(i,0,0,120,120); return x.getImageData(0,0,120,120).data;}; const A=await r(a),B=await r(b); let m=0; for(let k=0;k<A.length;k++) m+=Math.abs(A[k]-B[k]); return m/A.length<1;}", [a0, a1]), 'bay đúng 1 vòng 360°: frame cuối giống frame đầu')
     r = await cam('turnOff', F[0]); good(r['ok'] and r['keys'] == [] and await ev("S.frames.every(f=>!f.c3&&!(f.lip.stg&&(f.lip.stg.c||f.lip.stg.bk)))"), 'tắt camera 3D: gỡ sạch keyframe và phông'); await back(u0)
     # cảnh khác không bị đụng

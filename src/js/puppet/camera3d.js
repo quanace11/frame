@@ -93,14 +93,15 @@ async function c3Grow(at, n) {
 /* --- đặt máy theo người: vừa khung mọi nhân vật ids ở frame i, nhìn từ góc a. tight = 1 vừa đủ, > 1 sát hơn --- */
 function c3Spots(i, ids) {
   const f = S.frames[i], st = c3StageOf(i, ids), out = [];
-  for (const id of ids) { const r = vwRootOf(id); if (!r) continue; const g = vwGroup(r.id), k = r.vw && r3At(r.vw.g, i), Sr = (r.vw && vwShown(f, g)) || r; let p = k; if (!p) { const b = vwStand(f, Sr.id); if (!b) continue; const q = f.pp[Sr.id] || {}; p = { x: b.x, y: b.y, s: Math.abs(ppSv(q.sy)) * vwRestH(Sr.id) }; } const w = stgInv(st, p.x, p.y); out.push({ id: Sr.id, X: w.X, Z: w.Z, s: p.s, w: 0.24 });
-    const lie = k ? k.p.hipLean || 0 : 0; if (Math.abs(lie) > 40) out.push({ id: Sr.id, X: w.X + Math.sin(k.yaw * DEG) * p.s * 0.55 * Math.sign(lie), Z: w.Z - Math.cos(k.yaw * DEG) * p.s * 0.55 * Math.sign(lie), s: p.s * 0.5, w: 0.2 }); }   // w = nửa bề ngang theo chiều cao; đang nằm thì tính cả chỗ cái đầu
+  for (const id of ids) { const r = vwRootOf(id); if (!r) continue; const g = vwGroup(r.id), k = r.vw && r3At(r.vw.g, i), Sr = (r.vw && vwShown(f, g)) || r; let p = k, low = 0, w0 = 0.24; if (!p) { const b = vwStand(f, Sr.id), P = vwPose(f), t = b && stgFoot(Sr.id, ppMats(P), P); if (!t) continue; const q = f.pp[Sr.id] || {}; low = Math.max(0, b.y - t.y); p = { x: t.x, y: t.y, s: Math.max(1, Math.abs(ppSv(q.sy)) * vwRestH(Sr.id) - low) }; w0 += Math.abs(b.x - t.x) / p.s; }   // đúng điểm stgMatOf dùng để đặt hình; low = phần hình nằm dưới điểm đó
+     const w = stgInv(st, p.x, p.y); out.push({ id: Sr.id, X: w.X, Z: w.Z, s: p.s, w: w0, low });
+    const lie = k ? k.p.hipLean || 0 : 0; if (Math.abs(lie) > 40) out.push({ id: Sr.id, X: w.X + Math.sin(k.yaw * DEG) * p.s * 0.55 * Math.sign(lie), Z: w.Z - Math.cos(k.yaw * DEG) * p.s * 0.55 * Math.sign(lie), s: p.s * 0.5, w: 0.2, low: 0 }); }   // w = nửa bề ngang theo chiều cao; đang nằm thì tính cả chỗ cái đầu
   return out;
 }
 function c3Fit(i, ids, a, tight = 1, h = 0, to = i) {   // h = 0: máy cao hơn đầu người một chút; to = vừa khung cho cả đoạn frame i…to
   const st = c3StageOf(i, ids), P = []; for (let j = i; j <= Math.min(to, S.frames.length - 1); j++) P.push(...c3Spots(j, ids)); if (!P.length) return null; const m = k => (Math.min(...P.map(p => p[k])) + Math.max(...P.map(p => p[k]))) / 2, tall = Math.max(...P.map(p => p.s)), D = stgD(); if (!h) h = clamp(1.15 * tall / (st.ry - st.hy), 0.3, 1); const base = { a, x: m('X'), z: m('Z'), o: 0, d: D, h, v: 0 };
   // lùi máy tới khi mọi người lọt khung: bề ngang 88%, cao 70%, đầu và chân cách mép 4%
-  const put = d => { const c = { ...base, d }, y = c3View(st, c, base.x, base.z, 0).y; c.v = Math.min(H * 0.84, H * 0.52 + tall * D / d * 0.5) - y; return c; }, dist = d0 => { let d = d0; for (; d < D * 8; d *= 1.03) { const c = put(d); if (P.every(p => { const v = c3View(st, c, p.X, p.Z, 0); return !v.near && Math.abs(v.x - W / 2) + p.w * p.s * v.s < W * 0.44 && p.s * v.s < H * 0.7 && v.y < H * 0.96 && v.y - p.s * v.s > H * 0.04; })) break; } return d; };
+  const put = d => { const c = { ...base, d }, y = c3View(st, c, base.x, base.z, 0).y; c.v = Math.min(H * 0.84, H * 0.52 + tall * D / d * 0.5) - y; return c; }, dist = d0 => { let d = d0; for (; d < D * 8; d *= 1.03) { const c = put(d); if (P.every(p => { const v = c3View(st, c, p.X, p.Z, 0); return !v.near && Math.abs(v.x - W / 2) + p.w * p.s * v.s < W * 0.44 && p.s * v.s < H * 0.7 && v.y + p.low * v.s < H * 0.96 && v.y - p.s * v.s > H * 0.04; })) break; } return d; };
   return put(dist(D * 0.45) / tight);
 }
 

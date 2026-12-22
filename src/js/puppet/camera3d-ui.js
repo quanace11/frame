@@ -47,9 +47,19 @@ ${lay.length ? `<h4>Layer 1 góc đứng trên sàn</h4><p class="lbl">Layer đ�
 }
 const c3Name = id => { const r = ppPart(id); return r ? (r.vw ? vwCharName(vwGroup(id)) : r.lname || r.name) || 'Layer' : ''; };
 const c3Opt = () => ({ bk: C3D.bk || null, ids: C3D.ids, off: c3Lay().map(r => r.id).filter(id => !C3D.ids.includes(id)) });
+// 🔄 Bay quanh: máy lùi (và nâng / hạ hình) vừa đủ để không ai ra khỏi khung ở mọi góc của vòng bay, mọi frame trong đoạn
+function c3Clear(i, c0, ids, n, turn) {
+  const st = c3StageOf(i, ids), P = [], y = c3View(st, c0, c0.x, c0.z, 0).y, N = Math.max(8, Math.ceil(Math.abs(turn) / 10)); for (let j = i; j <= Math.min(i + n, c3Scene(i)[1]); j++) P.push(...c3Spots(j, ids));
+  for (let d = c0.d; P.length && d < stgD() * 8; d *= 1.03) {
+    const c = { ...c0, d }; c.v += y - c3View(st, c, c.x, c.z, 0).y; let top = Infinity, bot = -Infinity, fit = true;
+    for (let k = 0; fit && k <= N; k++) { const q = { ...c, a: c.a + turn * k / N }; fit = P.every(p => { const v = c3View(st, q, p.X, p.Z, 0); top = Math.min(top, v.y - p.s * v.s); bot = Math.max(bot, v.y + p.low * v.s); return !v.near && Math.abs(v.x - W / 2) + p.w * p.s * v.s < W * 0.44 && p.s * v.s < H * 0.7; }); }
+    if (fit && bot - top < H * 0.88) { c.v += Math.max(0, H * 0.06 - top) - Math.max(0, bot - H * 0.94); return c; }
+  }
+  return c0;
+}
 // động tác máy từ frame i: [[frame, key], …]
 function c3Move(i, c, kind, o) {
-  if (kind === 'orbit' && o.ids && o.ids.length) { const st = c3StageOf(i, o.ids), y = c3View(st, c, c.x, c.z, 0).y, turn = o.deg === undefined ? 90 : o.deg; c = { ...c }; for (let n = 0; n <= 8; n++) { const q = c3Fit(i, o.ids, c.a + turn * n / 8, 1, c.h); if (q && q.d > c.d) c.d = q.d; } c.v += y - c3View(st, c, c.x, c.z, 0).y; }   // đủ xa để cả vòng bay không ai ra khỏi khung
+  if (kind === 'orbit' && o.ids && o.ids.length) c = c3Clear(i, c, o.ids, o.n, o.deg === undefined ? 90 : o.deg);
   const to = { ...c }, st = c3StageOf(i), y = c3View(st, c, c.x, c.z, 0).y; if (kind === 'orbit') to.a = c.a + (o.deg === undefined ? 90 : o.deg); if (kind === 'push') to.d = c.d / 1.7; if (kind === 'pull') to.d = c.d * 1.7; if (kind === 'crane') to.h = c.h * 2.2; to.v += y - c3View(st, to, to.x, to.z, 0).y;
   return [[i, c3Norm(c, kind === 'orbit' && Math.abs(o.deg) >= 360 ? 'linear' : 'inout')], [i + o.n, c3Norm(to, 'inout')]];
 }
