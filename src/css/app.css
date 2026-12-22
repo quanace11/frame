@@ -1208,7 +1208,7 @@ body.light #zoomBox{background:#ffffffd0}
 .rjPrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.rjPrev figure{margin:0}.rjPrev canvas{width:100%;height:40vh;border-radius:10px;background:#fff}
 /* 🔄 Xoay thử 360° + 📊 báo cáo (rig-cal-turn.js, rig-cal-report.js) */
 .dlg.rcDlg{max-width:min(980px,97vw)}
-.rcPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(46vh,560px)}
+.rcPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(42vh,560px)}
 .rcPanes.one{grid-template-columns:1fr}
 .rcPanes figure{margin:0;display:flex;flex-direction:column;min-width:0;min-height:0}
 .rcPanes figure[hidden]{display:none}

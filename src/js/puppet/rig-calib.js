@@ -96,9 +96,11 @@ function rcSkullTop(p) {
   if (top >= 0) {
     // hàng rộng nhất ở nửa trên cổ (tóc dài xoã dưới cằm không tính); lấy hàng cao nhất trong các hàng rộng gần bằng nhau
     let best = 0; for (let y = top; y <= low; y++) best = Math.max(best, W1[y]); let at = top; while (at < low && W1[at] < 0.985 * best) at++;
-    const bs = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) bs.push((at - y) / Math.sqrt(1 - k * k)); }
-    bs.sort((m, n) => m - n); const b = bs.length > 2 ? bs[bs.length >> 1] : at - top, dist = at - top, cut = b < 0.88 * dist && W1.slice(top, Math.max(top + 1, Math.round(at - b))).every(n => n < 0.72 * best);
-    v = { x: p.ox + C[at], y: p.oy + (cut ? at - b : top), trimmed: cut };
+    // y = c − b·s với s = sqrt(1 − (bề ngang / rộng nhất)²): tìm cả tâm c lẫn b bằng trung vị độ dốc. Không được coi `at` là tâm: nó cao hơn tâm nên đầu tròn trơn cũng bị cắt mất đỉnh
+    const Q = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) Q.push([Math.sqrt(1 - k * k), y]); }
+    const mid = L => L.sort((m, n) => m - n)[L.length >> 1], sl = []; for (let m = 0; m < Q.length; m++) for (let n = m + 1; n < Q.length; n++) if (Q[n][0] - Q[m][0] > 0.05) sl.push((Q[m][1] - Q[n][1]) / (Q[n][0] - Q[m][0]));
+    const b = sl.length > 2 ? mid(sl) : 0, dome = b > 0 ? mid(Q.map(([s, y]) => y + b * s)) - b : top, cut = dome - top > 0.12 * (at - top) && dome < at && W1.slice(top, Math.max(top + 1, Math.round(dome))).every(n => n < 0.72 * best);
+    v = { x: p.ox + C[at], y: p.oy + (cut ? dome : top), trimmed: cut };
   }
   RC_SKULL.set(p.c, { ox: p.ox, oy: p.oy, py: p.py, v }); return v;
 }
