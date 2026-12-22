@@ -95,7 +95,7 @@ function charLink(parts, id, v) {
 }
 async function charLibAdd(id, v) {
   const L = await charLib(), e = L.find(x => x.id === id), rec = await charRecOf(id, v);
-  return !!(await charAddRec(rec, e && !e.views ? { id, v: v || charVer(e) } : null));
+  return await charAddRec(rec, e && !e.views ? { id, v: v || charVer(e) } : null);
 }
 // add a saved character record ({w, h, parts}) to this project as a new layer; returns {old part id → new id} (null = failed)
 async function charAddRec(rec, link) {
@@ -130,7 +130,7 @@ async function charAddRec(rec, link) {
   toast('Đã thêm nhân vật — kéo để dời, chạm mảnh để tạo dáng. Lỡ tay thì ↶ Hoàn tác', 4000);
   return idMap;
 }
-async function charLibDialog() {
+async function charLibDialog(onAdd) {
   if (ppSetup) { toast('Đang cắt nhân vật — xong bước cắt rồi mở kho'); return; }
   const urls = [];
   const sel = S.pp && ppPart(ppSel);
@@ -147,7 +147,7 @@ async function charLibDialog() {
         d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:144px';
         const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
         d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="send" title="📤 Xuất nhân vật này thành file / gửi sang máy khác" style="min-width:44px">📤</button><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
-        d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); if (await charLibAdd(e.id)) await ppAskNew(ppCharOf(ppPart(ppSel))); });
+        d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); const added = await charLibAdd(e.id); if (added) { if (typeof onAdd === 'function') await onAdd(added, e); else await ppAskNew(ppCharOf(ppPart(ppSel))); } });
         d.querySelector('[data-a=upd]') && d.querySelector('[data-a=upd]').addEventListener('click', async () => { close(null); for (const r of cmLinked(e.id)) if ((r.cm.v || 1) < charVer(e)) await cmApply(r.id, e.id); });
         d.querySelector('[data-a=send]').addEventListener('click', () => { close(null); fscExportDialog([e.id]); });
         d.querySelector('[data-a=prof]').addEventListener('click', async () => { ov.style.display = 'none'; const k = await cmProfileDialog(e.id); if (k) { close(null); return; } ov.style.display = ''; if (ov.isConnected) show(); });
