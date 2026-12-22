@@ -1057,6 +1057,8 @@ body.light #zoomBox{background:#ffffffd0}
 .mxCard b { font-size: 22px; line-height: 1.1; }
 .mxCard small { opacity: .7; font-size: 11px; }
 .mxCard.on { border-color: var(--accent, #ffb020); box-shadow: 0 0 0 2px var(--accent, #ffb020) inset; }
+.mxCard { position: relative; }
+.mxDel { position: absolute; top: 0; right: 0; min-width: 28px; min-height: 28px; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 13px; opacity: .75; }
 .mxAdd { border-style: dashed; }
 @media (orientation: portrait) { .mxMain { flex-direction: column; align-items: stretch; } .mxPrev { width: 120px; flex-basis: auto; align-self: center; } }
 /* 🎭 Thoại + diễn xuất (dialogue.js) */

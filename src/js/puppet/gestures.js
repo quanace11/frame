@@ -105,7 +105,7 @@ async function ppGesture(id, o = {}) {
       S.audio = S.audio || {}; S.audio.sfx = S.audio.sfx || []; S.audio.sfx.push(...sfx);
       undoStack.pop(); undoBytes -= e.bytes; pushEntry({ multi: [e, { t: e.t, sfxadd: sfx, bytes: 200 }], t: e.t });
     }
-    extra = ' + tiếng hét, rung camera'; fxSyncBar(); scheduleSave();
+    extra = ' + tiếng, rung camera'; fxSyncBar(); scheduleSave();
   }
   updateFrameUI(); toast(`Đã tạo "${G[0].replace(/^\S+\s/, '')}" — ${c} frame${extra}. Muốn chỉnh: sửa tư thế ở frame 🔑, frame giữa tự cập nhật. Bấm Phát để xem.`, 4500);
   return c;

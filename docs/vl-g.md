@@ -1,6 +1,6 @@
 # Frame VL giai đoạn 2 · Nhóm G (chất lượng diễn hoạ)
 
-Đối chiếu với `main` trước khi làm (theo luật của `giai-doan-2-vo-thuat.md`). G2 Nội suy thông minh đang là PR nháp #312 của một luồng khác, không làm trùng.
+Đối chiếu với `main` trước khi làm (theo luật của `giai-doan-2-vo-thuat.md`). G2 Nội suy thông minh: #312 chỉ chặn số hỏng của chuyển động phụ; phần nội suy thật làm ở mục G2 dưới đây.
 
 | Mục | Đã có | Còn thiếu (làm ở đây) |
 | --- | --- | --- |
@@ -20,6 +20,21 @@ Mở bằng nút 🧘 Thư viện tư thế (bảng Ghép → tab Tạo dáng, c
 - **⭐ Tư thế của tôi**: ＋ Lưu tư thế này = lấy dáng nhân vật đang chọn ở frame này theo vai trò, lưu theo máy (localStorage `fs-poselib`), dùng cho nhân vật khác, dự án khác; 🗑 xoá. Lựa chọn Áp cho / Lật / Giữ nhớ ở `fs-pbopt`.
 - Xây bằng cùng code với cử chỉ (`ppGesture` raw), nên ép ngắn ống chân khi quỳ, thân hạ theo, chân giữ góc khi thân nghiêng y như 🙏 Quỳ gối.
 - Test `tests/test_vl_g1.py` (cổng 9839): 15 tư thế; đúng góc; chân trên đất ≤ 1 px; không cộng dồn; nằm ngang; lơ lửng; lật; thân trên / thân dưới; 🔒; 📌 bàn chân ≤ 1,5 px; ⭐ từ nhân vật A sang B cùng góc; frame ☑ 1 bước; hộp 16 thẻ có ảnh; chạm thẻ = áp; xoá.
+
+## G2 · 🪄 Nội suy thông minh
+
+Nút **🪄 Nội suy** trên Dòng layer (cạnh ⏱ Thời gian), Menu → Nhân vật → Nội suy thông minh, 🔎 "nội suy". Code: `src/js/puppet/smart-tween.js`.
+
+- Làm trên đoạn giữa 2 keyframe ◆ của layer đang chọn (đoạn chứa frame đang xem), hoặc mọi đoạn bắt đầu trong các frame ☑.
+- Mỗi mảnh có đường tiến độ riêng thay vì 1 ease cho cả người:
+  - 🔙 **Lấy đà**: 30% thời gian đầu mảnh đi ngược lại một phần chuyển động của chính nó (thu tay về trước khi đấm, ngả người trước khi lao).
+  - 🎯 **Vượt đà**: tới 80% thời gian thì vượt quá dáng cuối rồi về đúng dáng cuối, vận tốc về 0 ở keyframe nên không giật.
+  - 🌀 **Lệch nhịp**: mảnh bắt đầu trễ theo tầng trong chuỗi xương (hông → thân → vai, đầu → cẳng tay, ống chân), hoặc ngược lại "Tay → thân"; mọi mảnh vẫn tới dáng cuối cùng lúc.
+  - Tốc độ (Mượt / Nhanh dần / Chậm dần / Đều), ⏸ giữ dáng đầu 0–3 hình, 📏 số hình giữa ít nhất (thiếu thì thêm frame trước keyframe cuối).
+  - 5 kiểu mẫu: 🥊 Ra đòn · 🙋 Tự nhiên · 🪨 Nặng · 🪶 Nhẹ nhàng · 🤖 Đều. Đồ thị trong hộp thoại vẽ đường tiến độ của thân / vai / cẳng tay.
+- Góc luôn đi đường ngắn (170° → −170° qua 180°, không quay cả vòng); khớp có 📐 giới hạn thì lấy đà / vượt đà bị kẹp trong giới hạn. Vị trí gốc (dx/dy) chỉ theo tốc độ chính, không giật lùi. 🦶 Giữ chân trụ khi bàn chân thấp ở cùng chỗ trên 2 keyframe.
+- Các hình giữa được ghi thành keyframe ◆ (ease Đều) nên sửa tay từng hình được, kéo 〰 Quỹ đạo (G3) để chỉnh đường bàn tay / bàn chân. Dấu `nib` ở mảnh gốc hình giữa, `ni = {o, e}` ở keyframe đầu (tuỳ chọn + ease cũ), đều trong tư thế nên hoàn tác / lưu / ZIP tự mang. Chạy lại trên cùng đoạn = bỏ hình giữa cũ trước (không cộng dồn); ↺ Bỏ nội suy = về tự chuyển thường với ease cũ. Mỗi lệnh 1 bước hoàn tác.
+- Test `tests/test_vl_g2.py`: lấy đà, vượt đà, thân đi trước cẳng tay, không giật ở keyframe cuối, xem chậm 0,25× khớp liền, chạy lại không cộng dồn, sửa tay giữ nguyên, ↺ Bỏ + hoàn tác, góc ngắn nhất, giới hạn góc, thêm hình giữa, lưu / mở lại, hộp thoại.
 
 ## G4 · 🔗 Chuỗi động tác
 
