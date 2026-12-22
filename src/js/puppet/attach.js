@@ -27,7 +27,7 @@ function tgApply(M, pose) {
   const done = new Set();
   for (let pass = 0; pass < 3 && done.size < list.length; pass++) for (const p of list) {
     if (done.has(p.id)) continue;
-    const tg = tgOf(p, pose), tid = pose?.[p.id]?.viewTarget || tg.id; if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
+    const tg = tgOf(p, pose), pq = pose?.[p.id], tid = (!pq?.tgh && pq?.viewTarget && ppPart(pq.viewTarget) ? pq.viewTarget : tg.id); if (list.some(o => o !== p && !done.has(o.id) && tgUnder(tid, o.id))) continue;   // its target still moves
     const Mt = M[tid], Mp = M[p.id]; if (!Mt || !Mp) { done.add(p.id); continue; }
     let A = null;
     if (tg.k === 'both' || tg.k === 'pos') {

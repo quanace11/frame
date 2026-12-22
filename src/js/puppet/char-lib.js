@@ -52,10 +52,10 @@ const charRid = q => q.cmp || q.id;
 // save the pieces of one character into the kho under this name; opt.into = add a new version to that hồ sơ.
 // The character in the project is linked to the hồ sơ (cm/cmp) unless opt.link === false. Returns {id, v} (null = failed).
 async function charLibStore(parts, name, opt = {}) {
-  const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
+  const ids = charRecIds(parts), at = id => ids.get(id) || null;   // id trong bản ghi, không trùng (char-view-links.js)
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(opt.thumb || charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, clipTo: ids.has(q.clipTo) ? charRid(byId.get(q.clipTo)) : null, fc: faRemap(q.fc, id => (ids.has(id) ? charRid(byId.get(id)) : null)), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { k: q.vw.k } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), ...charKeyRemap(q, parts, ids), id: at(q.id), name: charBaseName(q.name), parent: at(q.parent), clipTo: at(q.clipTo), fc: faRemap(q.fc, at), tg: tgRemap(q.tg, at), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { ...q.vw, g: undefined, name } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note, extra: opt.views ? { views: opt.views } : null });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);
@@ -95,7 +95,7 @@ function charLink(parts, id, v) {
 }
 async function charLibAdd(id, v) {
   const L = await charLib(), e = L.find(x => x.id === id), rec = await charRecOf(id, v);
-  return !!(await charAddRec(rec, e && !e.views ? { id, v: v || charVer(e) } : null));
+  return await charAddRec(rec && e && e.views ? { ...rec, name: e.name } : rec, e && !e.views ? { id, v: v || charVer(e) } : null);
 }
 // add a saved character record ({w, h, parts}) to this project as a new layer; returns {old part id → new id} (null = failed)
 async function charAddRec(rec, link) {
@@ -113,7 +113,7 @@ async function charAddRec(rec, link) {
     for (const q of rec.parts) {
       const c = await dec(q.png), alts = [];
       for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) { softFail('char-lib:115', e); } }
-      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, fc: faRemap(q.fc, id => idMap[id] || null), name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
+      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, fc: faRemap(q.fc, id => idMap[id] || null), tg: tgRemap(q.tg, id => idMap[id] || null), name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
     // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
     for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (link && !q.parent) q.cm = { ...link }; else delete q.cm; }
@@ -123,14 +123,14 @@ async function charAddRec(rec, link) {
       const f = S.frames[i]; f.pp = f.pp || {};
       for (const q of rec.parts) if (rec.pose[q.id]) f.pp[idMap[q.id]] = { ...rec.pose[q.id] };
     }
-    const shown = vwAfterAdd(parts);   // 🔄 a record with several views (char-views.js)
+    const shown = vwAfterAdd(parts, rec.name);   // 🔄 a record with several views (char-views.js)
     ppSel = (shown || parts.find(q => !q.parent) || parts[0]).id;
   } finally { pm.close(); }
   ppShowAdded();
   toast('Đã thêm nhân vật — kéo để dời, chạm mảnh để tạo dáng. Lỡ tay thì ↶ Hoàn tác', 4000);
   return idMap;
 }
-async function charLibDialog() {
+async function charLibDialog(onAdd) {
   if (ppSetup) { toast('Đang cắt nhân vật — xong bước cắt rồi mở kho'); return; }
   const urls = [];
   const sel = S.pp && ppPart(ppSel);
@@ -147,7 +147,7 @@ async function charLibDialog() {
         d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:144px';
         const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
         d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="send" title="📤 Xuất nhân vật này thành file / gửi sang máy khác" style="min-width:44px">📤</button><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
-        d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); if (await charLibAdd(e.id)) await ppAskNew(ppCharOf(ppPart(ppSel))); });
+        d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); const added = await charLibAdd(e.id); if (added) { if (typeof onAdd === 'function') await onAdd(added, e); else await ppAskNew(ppCharOf(ppPart(ppSel))); } });
         d.querySelector('[data-a=upd]') && d.querySelector('[data-a=upd]').addEventListener('click', async () => { close(null); for (const r of cmLinked(e.id)) if ((r.cm.v || 1) < charVer(e)) await cmApply(r.id, e.id); });
         d.querySelector('[data-a=send]').addEventListener('click', () => { close(null); fscExportDialog([e.id]); });
         d.querySelector('[data-a=prof]').addEventListener('click', async () => { ov.style.display = 'none'; const k = await cmProfileDialog(e.id); if (k) { close(null); return; } ov.style.display = ''; if (ov.isConnected) show(); });

@@ -1009,6 +1009,7 @@ function ppLerpPose(A, B, t) {
     { const lp = ppPart(id); if (lp && lp.al && jlRange(lp) && !(a.ws || b.ws)) out[id].r = lerp(jlFold(lp, a.r || 0), jlFold(lp, b.r || 0), t); }   // 📐 bend through the allowed side, never the long way round
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
+    { const vt = t < 1 ? a.viewTarget : b.viewTarget; if (vt) out[id].viewTarget = vt; }   // 🔄 góc nhân vật: layer 🎯 đi theo / nhìn theo mảnh cùng vai trò của góc đang hiện (char-views.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
@@ -1271,7 +1272,7 @@ function ppCharZ(top) {
 $('#ppCharTop').addEventListener('click', () => ppCharZ(true));
 $('#ppCharBot').addEventListener('click', () => ppCharZ(false));
 $('#ppDown').addEventListener('click', () => { const p = ppPart(ppSel); if (!p) return; p.z -= 1.5; ppRenormZ(); S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); ppSyncBar(); scheduleSave(); requestRender(); });
-$('#ppDel').addEventListener('click', async () => { const p = ppPart(ppSel); if (!p) return; const ok = await modal({ title: `Xoá mảnh "${p.name}"?`, html: '<p>Mảnh bị xoá khỏi mọi frame, mảnh con sẽ gắn sang mảnh cha. Lỡ tay thì bấm ↶ Hoàn tác.</p>', buttons: [{ label: 'Huỷ', value: false }, { label: 'Xoá', value: true, cls: 'danger' }] }); if (!ok) return; S.pp.parts.forEach(c => { if (c.parent === p.id) c.parent = p.parent; }); S.pp.parts = S.pp.parts.filter(x => x.id !== p.id); ppSel = null; S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); ppSyncBar(); scheduleSave(); requestRender(); });
+$('#ppDel').addEventListener('click', async () => { const p = ppPart(ppSel); if (!p || vwKeepRoot(p)) return; const ok = await modal({ title: `Xoá mảnh "${p.name}"?`, html: '<p>Mảnh bị xoá khỏi mọi frame, mảnh con sẽ gắn sang mảnh cha. Lỡ tay thì bấm ↶ Hoàn tác.</p>', buttons: [{ label: 'Huỷ', value: false }, { label: 'Xoá', value: true, cls: 'danger' }] }); if (!ok) return; S.pp.parts.forEach(c => { if (c.parent === p.id) c.parent = p.parent; }); S.pp.parts = S.pp.parts.filter(x => x.id !== p.id); ppSel = null; S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); ppSyncBar(); scheduleSave(); requestRender(); });
 $('#ppSoftChk').addEventListener('change', e => { S.ppSoft = e.target.checked; saveSettings(); S.frames.forEach(f => { f.ver++; queueThumbFor(f); }); requestRender(); toast(S.ppSoft ? 'Khớp uốn mềm: khuỷu, gối, vai, hông cong tự nhiên' : 'Khớp gập cứng (2 mảnh rời)'); });
 $('#ppSmoothChk').addEventListener('change', e => { S.ppSmooth = e.target.checked; saveSettings(); toast(S.ppSmooth ? 'Phát và xuất video: chuyển động liền mạch giữa các frame' : 'Phát đúng từng frame (kiểu giật frame)'); });
 document.querySelectorAll('[data-ppd]').forEach(b => b.addEventListener('click', () => { ppDrag = b.dataset.ppd; ppCutMode = false; ppPaint = null; ppJE = null; ppSyncBar(); requestRender(); }));
@@ -1315,7 +1316,7 @@ $('#ppVarDel').addEventListener('click', async () => { const sel = ppPart(ppSel)
   sel.alts.splice(v - 1, 1); S.frames.forEach(fr => { const q = fr.pp && fr.pp[sel.id]; if (q && q.v) { if (q.v === v) delete q.v; else if (q.v > v) q.v--; } fr.ver++; queueThumbFor(fr); }); ppSyncBar(); scheduleSave(); requestRender(); });
 $('#ppDelChar').addEventListener('click', async () => { const sel = ppPart(ppSel); if (!sel) return; const ch = ppCharOf(sel), list = S.pp.parts.filter(p => ppCharOf(p) === ch);
   const ok = await modal({ title: `Xoá cả nhân vật (${list.length} mảnh)?`, html: '<p>Lỡ tay thì bấm ↶ Hoàn tác để lấy lại.</p>', buttons: [{ label: 'Huỷ', value: false }, { label: 'Xoá', value: true, cls: 'danger' }] }); if (!ok) return;
-  const ids = new Set(list.map(p => p.id)); S.pp.parts = S.pp.parts.filter(p => !ids.has(p.id)); if (!S.pp.parts.length) S.pp = null; ppSel = null; S.frames.forEach(fr => { if (fr.pp) ids.forEach(id => delete fr.pp[id]); fr.ver++; queueThumbFor(fr); }); ppSyncBar(); scheduleSave(); requestRender(); });
+  histFlush(); vwFillGap([ch]); const ids = new Set(list.map(p => p.id)); S.pp.parts = S.pp.parts.filter(p => !ids.has(p.id)); if (!S.pp.parts.length) S.pp = null; ppSel = null; ppDropIds(ids); S.frames.forEach(fr => { fr.ver++; queueThumbFor(fr); }); if (S.pp) ppRetween(); ppSyncBar(); scheduleSave(); requestRender(); });
 $('#ppKeyBtn').addEventListener('click', () => ppKeyEdit(f => { f.ppKey = !ppIsKey(f); }));
 $('#ppEase').addEventListener('change', e => e.target.value === 'curve' ? (ppSyncBar(), ecOpen()) : ppKeyEdit(f => { const rid = lyrRoots().length > 1 && lgSelRoot(); if (rid) ppLayerSetEase(f, rid, e.target.value); else { f.ppEase = e.target.value; delete f.ppE; } }));
 $('#ppPoseApply').addEventListener('click', () => ppApplyPose($('#ppPoseSel').value));
@@ -1360,13 +1361,13 @@ function ppOffToggle(rid) {
   // ☑ Chọn nhiều frame: hide / show on every selected frame at once (1 undo step), e.g. a hand that only comes in at the end
   const many = mselOn && msel.size ? S.frames.filter(g => msel.has(g.id)) : null;
   if (many) {
-    const on2 = !many.every(g => ppOffAt(g, rid) || ppLegacyHid(g, rid)), es = many.flatMap(g => ppOffSet(g, rid, on2 ? 1 : 0));
+    const on2 = !many.every(g => ppOffAt(g, rid) || ppLegacyHid(g, rid)), es = many.flatMap(g => [...ppOffSet(g, rid, on2 ? 1 : 0), ...(on2 ? [] : vwHideOthers(g, rid))]);
     if (es.length) { pushEntry({ multi: es, bytes: 64 * es.length }); many.forEach(markEdited); scheduleSave(); }
     ppSyncBar(); lgSync(true); requestRender();
     toast(on2 ? `🙈 Đã ẩn "${lyrName(ppPart(rid))}" ở ${many.length} frame đã chọn` : `👁 "${lyrName(ppPart(rid))}" hiện lại ở ${many.length} frame đã chọn`, 2600);
     return;
   }
-  const es = ppOffSet(f, rid, on ? 1 : 0);
+  const es = [...ppOffSet(f, rid, on ? 1 : 0), ...(on ? [] : vwHideOthers(f, rid))];
   if (!es.length) return;
   pushEntry(es.length > 1 ? { multi: es } : es[0]); markEdited(f); scheduleSave(); ppSyncBar(); lgSync(true); requestRender();
   toast(on ? `🙈 Đã ẩn "${lyrName(ppPart(rid))}" ở frame ${S.cur + 1} — các frame khác vẫn giữ. Bấm 👁 Hiện ở frame này để lấy lại` : `👁 "${lyrName(ppPart(rid))}" hiện lại ở frame ${S.cur + 1}`, 2600);
@@ -1376,7 +1377,7 @@ function ppOffToggle(rid) {
 function ppShowRange(rid, mode, a, b) {
   rid = rid || ppSelChar(); if (!rid) { toast('Chạm chọn nhân vật / hình trước'); return; }
   if (mode === 'range') { a = clamp(Math.round(a), 0, S.frames.length - 1); b = clamp(Math.round(b), 0, S.frames.length - 1); if (a > b) [a, b] = [b, a]; }
-  const es = S.frames.flatMap((g, i) => ppOffSet(g, rid, mode === 'all' ? 0 : mode === 'range' ? (i < a || i > b ? 1 : 0) : mode === 'from' ? (i < S.cur ? 1 : 0) : (i === S.cur ? 0 : 1)));
+  const es = S.frames.flatMap((g, i) => { const v = mode === 'all' ? 0 : mode === 'range' ? (i < a || i > b ? 1 : 0) : mode === 'from' ? (i < S.cur ? 1 : 0) : (i === S.cur ? 0 : 1); return [...ppOffSet(g, rid, v), ...(v ? [] : vwHideOthers(g, rid))]; });
   if (es.length) { pushEntry(es.length > 1 ? { multi: es, bytes: 64 * es.length } : es[0]); S.frames.forEach(markEdited); scheduleSave(); }
   ppSyncBar(); lgSync(true); requestRender();
   const nm = lyrName(ppPart(rid));

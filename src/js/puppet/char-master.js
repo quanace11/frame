@@ -20,6 +20,7 @@ function cmStats(rec) {
 async function cmApplyRec(rootId, rec, link) {
   const r0 = ppPart(rootId), root = r0 && ppPart(ppCharOf(r0));
   if (!root || !rec || !rec.parts || !rec.parts.length) { toast('Không đọc được hồ sơ này'); return false; }
+  if (rec.parts.filter(m => !m.parent && m.vw).length > 1) { toast('Hồ sơ này có nhiều góc: bấm ➕ Thêm để thêm cả nhóm, không áp lên 1 góc được', 4000); return false; }
   if (playing) stopPlay();
   const parts = charParts(root), mRoot = rec.parts.find(m => !m.parent) || rec.parts[0];
   // match pieces: the root to the root, then the same hồ sơ piece id, then the only piece with the same role
@@ -38,7 +39,8 @@ async function cmApplyRec(rootId, rec, link) {
     for (const m of rec.parts) {
       const d = dec.get(m.id), q = map.get(m.id);
       const body = { ...m, ox: m.ox + dx, oy: m.oy + dy, px: m.px + dx, py: m.py + dy, tip: m.tip ? { x: m.tip.x + dx, y: m.tip.y + dy } : null, asset: m.asset ? JSON.parse(JSON.stringify(m.asset)) : null,
-        name: charBaseName(m.name) + suf, c: d.c, png: m.png, alts: d.alts, alpha: null, cmp: m.id, parent: m === mRoot ? null : pid.get(m.parent) || root.id };
+        name: charBaseName(m.name) + suf, c: d.c, png: m.png, alts: d.alts, alpha: null, cmp: m.id, parent: m === mRoot ? null : pid.get(m.parent) || root.id,
+        clipTo: pid.get(m.clipTo) || null, fc: faRemap(m.fc, id => pid.get(id) || null), tg: tgRemap(m.tg, id => pid.get(id)) || (q && q.tg) || null };
       delete body.cm;
       if (q) {
         const keep = { id: q.id, z: q.z }; for (const k of ['lname', 'lh', 'lk']) if (q[k]) keep[k] = q[k];
@@ -77,7 +79,7 @@ async function cmApply(rootId, id, v) {
 // ⧉ a new hồ sơ with the same character; the original is not touched
 async function cmClone(id) {
   const e = (await charLib()).find(x => x.id === id), rec = await charRecOf(id); if (!e || !rec) return null;
-  const extra = { from: id }; if (e.note) extra.profNote = e.note; if (e.voice) extra.voice = e.voice;
+  const extra = { from: id }; if (e.note) extra.profNote = e.note; if (e.voice) extra.voice = e.voice; if (e.views) extra.views = e.views;
   const out = await charPutRec(rec, { name: e.name + ' (bản sao)', n: rec.parts.length, thumb: e.thumb, note: `Nhân bản từ "${e.name}" v${charVer(e)}`, extra });
   if (out) toast(`Đã nhân bản thành "${e.name} (bản sao)" — sửa bản sao không ảnh hưởng bản gốc`, 4000);
   return out;
