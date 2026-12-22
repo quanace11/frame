@@ -324,10 +324,11 @@ async function rsFinish() {
       rootId = RS.edit;
       const old = S.pp.parts.filter(q => (ppCharOf(q) || q.id) === RS.edit), keep = new Set(RS.pcs.map(p => p.id));
       const zs = old.map(q => q.z).sort((a, b) => a - b), z0 = zs[0] || 0, span = (zs[zs.length - 1] || 0) - z0 + 1;
-      S.pp.parts = S.pp.parts.filter(q => !old.includes(q) || keep.has(q.id));
+      S.pp.parts = S.pp.parts.filter(q => !old.includes(q) || keep.has(q.id)); const moved = new Map();
       for (let i = 0; i < order.length; i++) {
         const p = order[i], o = mk(p), z = z0 + span * i / order.length, part = S.pp.parts.find(q => q.id === p.id);
         if (part) {
+          moved.set(part.id, mMul(rsA(p), mT(p.ao.x - part.ox, p.ao.y - part.oy)));   // hình gốc cũ → mới, cho điểm khớp / điểm neo 🦴
           Object.assign(part, { name: o.name, role: o.role, parent: o.parent, fw: o.fw, ox: o.ox, oy: o.oy, px: o.px, py: o.py, tip: o.tip, z });
           if (part.c !== o.c) { part.c = o.c; part.png = null; part.alpha = null; part.kit = null; await encodePart(part); }
           if (p.alts && p.alts.length) {
@@ -345,7 +346,7 @@ async function rsFinish() {
           await encodePart(q); S.pp.parts.push(q);
         }
       }
-      ppRenormZ();
+      ppRenormZ(); rjMovePoints(ppPart(rootId), moved);
     }
     smRsSave(rootId);   // 🧠 smart bones onto the root, keyed by the baked parts
     const savedParts = RS.edit ? null : S.pp.parts.filter(q => (ppCharOf(q) || q.id) === rootId);

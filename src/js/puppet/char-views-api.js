@@ -5,9 +5,11 @@
    đổi tên hay đổi thứ tự. Kết quả luôn là object mới: {ok: true, …} hoặc {ok: false, error: {code, message}}, không ném lỗi.
    - Đọc: help list candidates get current frames skeleton check viewImage
    - Thử trước, dự án không đổi: plan({command, …}) cho mọi lệnh ghi; preview / previewImage cho đổi góc
-   - Ghi (Promise, chạy lần lượt theo queue): apply({command, …}) = switchAt show create createGroup link replace unlink rename setMirroring
+   - Ghi (Promise, chạy lần lượt theo vwApiTurn): apply({command, …}) = switchAt show create createGroup link replace unlink rename setMirroring
    Thêm lệnh = 1 mục COMMANDS {need, opt, desc, plan(c) → {out, run}}: plan kiểm tra hết đầu vào và chỉ đọc, run mới ghi.
    tests/test_goc_api.py */
+// lệnh ghi của FrameStudioViews và FrameStudioRig xếp chung 1 hàng: 2 lệnh gọi liền nhau không giẫm lên nhau
+const vwApiTurn = (() => { let queue = Promise.resolve(); return fn => (queue = queue.then(fn)); })();
 const FrameStudioViews = (() => {
   const ERRORS = {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', INVALID_COMMAND: 'command không có trong danh sách.',
@@ -24,8 +26,7 @@ const FrameStudioViews = (() => {
   // đọc không để lại dấu: ppTipOf nhớ đầu mút tìm được vào mảnh, undo tự động sẽ tưởng là một lần sửa
   const tips = () => { const had = (S.pp ? S.pp.parts : []).map(p => [p, 'tip' in p, p.tip]); return () => { for (const [p, was, tip] of had) if (was) p.tip = tip; else delete p.tip; }; };
   const read = fn => (...a) => { const back = tips(); try { return fn(...a); } catch (e) { return bad(e); } finally { back(); } };
-  let queue = Promise.resolve();   // chạy lần lượt: 2 lệnh gọi liền nhau không giẫm lên nhau
-  const write = fn => (...a) => { const p = queue.then(async () => { try { return await fn(...a); } catch (e) { return bad(e); } }); queue = p; return p; };
+  const write = fn => (...a) => vwApiTurn(async () => { try { return await fn(...a); } catch (e) { return bad(e); } });
 
   const groupOf = id => (typeof id === 'string' && id && S.pp && vwAll().find(g => g[0].vw.g === id)) || err('GROUP_NOT_FOUND');
   const kindOf = angle => vwKindForAngle(angle) || err('INVALID_ANGLE');

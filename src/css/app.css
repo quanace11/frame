@@ -1151,3 +1151,56 @@ body.light #zoomBox{background:#ffffffd0}
 .vwShots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
 .vwShots figure{margin:0;text-align:center}
 .vwShots canvas{width:100%;max-height:52vh;object-fit:contain;background:#fff;border-radius:10px}
+/* 🦴 Liên kết khớp (rig-joints-ui.js) */
+.dlg.rjDlg{max-width:min(1180px,97vw)}
+.rjTop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.rjTop label{display:flex;align-items:center;gap:6px}
+.rjScroll{display:flex;gap:6px;overflow-x:auto;flex:1 1 260px;min-width:0;padding:2px}
+.rjScroll .chip{flex:none}
+.rjDlg .chip,.rjDlg .btn,.dlg [data-rjidea]{min-height:44px;min-width:44px}
+.rjDlg select,.rjIn{min-height:44px;max-width:100%;box-sizing:border-box;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px}
+.rjIn{width:100%;margin-bottom:8px}
+.rjBtns{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.rjWrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:12px}
+.rjPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(52vh,520px)}
+.rjWrap.one .rjPanes{grid-template-columns:1fr}.rjWrap.one .rjPaneR{display:none}
+.rjPanes figure{margin:0;display:flex;flex-direction:column;min-width:0;min-height:0}
+.rjPanes canvas{flex:1;min-height:0;width:100%;background:#fff;border-radius:10px;border:1px solid var(--line);touch-action:none;cursor:crosshair}
+.rjPanes figcaption{font-size:13px;text-align:center;padding-top:2px}
+.rjPaneTabs{display:none}
+.rjSide{min-width:0;display:flex;flex-direction:column}
+.rjSide .rjScroll{flex:none}
+#rjTabs .chip{padding:8px 9px;font-size:13px}
+.rjDlg>.btns{position:sticky;bottom:-18px;z-index:3;margin-top:8px;padding:10px 0;background:var(--panel)}
+#rjBody{overflow:auto;height:min(50vh,520px);overscroll-behavior:contain;padding-right:4px}
+#rjBody h4{margin:10px 0 4px;font-size:13px;color:var(--muted)}
+.rjRow{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:4px 8px;margin:2px 0;border-radius:10px;border:1px solid transparent;background:none;color:var(--text);text-align:left;font:inherit;font-size:14px}
+.rjRow:hover{background:var(--panel2)}
+.rjRow.on{border-color:var(--accent);background:var(--panel2)}
+.rjNm{flex:1;min-width:0}
+.rjNm small,.rjEd small,.rjRef{opacity:.85}
+.rjNm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rjTag{font-style:normal;font-size:12px;padding:1px 6px;border-radius:8px;border:1px solid var(--line)}
+.rjSt{flex:none;line-height:1;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:13px;font-weight:700;border:1.5px solid var(--muted);color:var(--text)}
+.rjSt[data-st=ok]{background:#19803f;border-color:#19803f;color:#fff}
+.rjSt[data-st=confirm]{background:#f0b400;border-color:#f0b400;color:#221a00}
+.rjSt[data-st=error]{background:#c72840;border-color:#c72840;color:#fff}
+.rjSt[data-st=hidden]{border-style:dashed}
+.rjEd,.rjAuto{padding:8px 10px;margin:2px 0 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-size:14px}
+.rjF{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.rjF label,.rjAuto label{flex:1 1 130px;min-width:0;font-size:13px}
+.rjF select,.rjAuto select{display:block;width:100%;margin-top:2px;background:var(--panel)}
+.rjMsg{margin:4px 0;padding:4px 8px;border-radius:8px;border-left:3px solid var(--muted);background:var(--panel);font-size:13px}
+.rjMsg[data-lv=warn]{border-color:#f0b400}.rjMsg[data-lv=error]{border-color:#e0314b}
+.rjLegend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;margin-top:8px}
+.rjLegend span{display:inline-flex;align-items:center;gap:4px}.rjLegend .rjSt{width:18px;height:18px;font-size:11px}
+.rjTb{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}.rjTb td,.rjTb th{text-align:left;padding:4px;border-bottom:1px solid var(--line)}
+.rjPrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.rjPrev figure{margin:0}.rjPrev canvas{width:100%;height:40vh;border-radius:10px;background:#fff}
+@media (max-width:899px){
+  .rjWrap{display:block}.rjStage{display:contents}   /* hình dính trên đầu khi cuộn danh sách khớp */
+  .rjPanes{grid-template-columns:1fr;height:min(36vh,420px);position:sticky;top:-18px;z-index:2;background:var(--panel);padding:4px 0}
+  .rjPaneTabs{display:flex}
+  .rjWrap.one .rjPaneTabs,.rjWrap[data-pane=edit] .rjPaneR,.rjWrap[data-pane=ref] .rjPaneE{display:none}
+  #rjBody{height:auto;max-height:none;overflow:visible}
+  .rjRow{scroll-margin:calc(min(36vh,420px) + 16px) 0 70px}
+}

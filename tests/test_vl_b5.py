@@ -106,6 +106,10 @@ async def run(pg, w, h, errs, tag):
         # below-the-floor check counts only the leaves: the 🦶 landing dust of the other actor (random ids → random seed) may spread lower
         lv = await pg.evaluate(f"(() => {{ const a = _cnt(_both({br['t']} + 0.04).d), b = (() => {{ const ev0 = sxEvents; sxEvents = () => ev0().filter(e => e.k === 'break'); try {{ return _both({br['t']} + 2.2); }} finally {{ sxEvents = ev0; }} }})(), pre = _both({br['t']} - 0.02).n; let below = 0; const d = b.d; for (let y = Math.ceil({br['floor']} + W * 0.02); y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 10) below++; return {{ a, late: _cnt(d), below, pre }}; }})()")
         print(tag, 'leaves', lv)
+        # every seed, every moment: no part of a leaf goes below the floor (ids are random, so one run only sees one seed)
+        low = await pg.evaluate("(() => { const e = sxEvents().find(e => e.k === 'break'); let m = -1e9; for (let s = 0; s < 400; s++) for (let t = 0; t < 2.6; t += 0.04) for (const q of sxParts({ ...e, seed: sxHash('leaf' + s) }, t)) m = Math.max(m, q.y + q.r * Math.hypot(1.6 * Math.sin(q.rot), 0.55 * Math.cos(q.rot)) - e.floor); return m; })()")
+        print(tag, 'lowest leaf point below the floor (px)', low)
+        if low > 0.5: errs.append('%s: a leaf sinks below the floor: %s px' % (tag, low))
         if lv['pre']: errs.append('%s: no leaves before the break: %s' % (tag, lv))
         if not lv['a']['n'] or abs(lv['a']['x'] - br['x']) > w * 0.03 or abs(lv['a']['y'] - br['y']) > w * 0.03: errs.append('%s: leaves burst at the cut: %s vs %s' % (tag, lv, br))
         if lv['below'] or not lv['late']['n'] or lv['late']['y'] < br['floor'] - w * 0.08: errs.append('%s: leaves fall to the floor and stay on it: %s floor %s' % (tag, lv, br['floor']))
