@@ -27,13 +27,15 @@ function rcAngleNorm(d) { if (!rcNum(d)) return 0; let v = d % 360; if (v > 180)
 const rcAngleDiff = (a, b) => rcAngleNorm(rcAngleNorm(b) - rcAngleNorm(a));
 // tách hướng cơ sở và số vòng: deg = base + 360 · turns
 function rcAngleSplit(deg) { const base = rcAngleNorm(deg); return { deg, base, turns: Math.round((deg - base) / 360) }; }
+const rcFrameR = (i, id) => { const q = S.frames[i].pp && S.frames[i].pp[id]; return rcNum(q && q.r) ? q.r : 0; };
 // góc bất thường của 1 góc hình: [{partId, name, where: 'rest' | 'frames', deg, base, turns, frames?: [chỉ số], fixable}]. Vòng xoay có chủ đích
 // (góc của mảnh thật sự quay ≥ 300° qua các frame: đá xoay, lộn người, xoay kiếm) không bị coi là bất thường, chỉ ghi spin: true
 function rcAngleIssues(root, cal) {
-  const out = [], rest = rcMap(root, cal).rest, P = (rest && rest.pose) || {}, on = S.frames.map((f, i) => i).filter(i => vwOn(S.frames[i], root));
+  const out = [], rest = rcMap(root, cal).rest, P = (rest && rest.pose) || {}, all = S.frames.map((f, i) => i);
   for (const p of lyrParts(root.id)) {
     const r = P[p.id] && P[p.id].r; if (rcNum(r) && Math.abs(r) > 360) out.push({ partId: p.id, name: rkName(p), where: 'rest', ...rcAngleSplit(r), fixable: true });
-    const v = on.map(i => { const q = S.frames[i].pp && S.frames[i].pp[p.id]; return rcNum(q && q.r) ? q.r : 0; }), big = on.filter((_, j) => Math.abs(v[j]) > 360); if (!big.length) continue;
+    const on = all.filter(i => vwOn(S.frames[i], root) || rcFrameR(i, p.id));   // góc đang ẩn mà còn dáng cất trong frame (vd. vừa thêm từ Kho) cũng tính
+    const v = on.map(i => rcFrameR(i, p.id)), big = on.filter((_, j) => Math.abs(v[j]) > 360); if (!big.length) continue;
     const spin = v.reduce((m, a) => Math.max(m, a), -Infinity) - v.reduce((m, a) => Math.min(m, a), Infinity) >= 300, a = v[on.indexOf(big[0])], s = rcAngleSplit(a), n = Math.trunc(a / 360);
     out.push({ partId: p.id, name: rkName(p), where: 'frames', ...s, frames: big, ...(spin ? { spin: true } : {}), fixable: !spin && n !== 0 && v.every(x => Math.abs(x - 360 * s.turns) <= 360) });
   }
@@ -49,8 +51,8 @@ async function rcFixFrames(root) {
   const todo = rcAngleIssues(root).filter(q => q.where === 'frames' && q.fixable); if (!todo.length) return 0;
   await ppSnapStep(() => {
     for (const f of S.frames) {
-      if (!f.pp || !vwOn(f, root)) continue; const rq = f.pp[root.id], own = rq && rq.vm && rq.vm === vwSig(f, root.id), pp = { ...f.pp };
-      for (const q of todo) pp[q.partId] = { ...(pp[q.partId] || {}), r: rjR(((pp[q.partId] || {}).r || 0) - 360 * q.turns) };
+      if (!f.pp) continue; const vis = vwOn(f, root), now = todo.filter(q => vis || ((f.pp[q.partId] || {}).r)); if (!now.length) continue; const rq = f.pp[root.id], own = rq && rq.vm && rq.vm === vwSig(f, root.id), pp = { ...f.pp };
+      for (const q of now) pp[q.partId] = { ...(pp[q.partId] || {}), r: rjR(((pp[q.partId] || {}).r || 0) - 360 * q.turns) };
       f.pp = pp; if (own) f.pp[root.id] = { ...f.pp[root.id], vm: vwSig(f, root.id) }; f.ver++; markEdited(f);
     }
   });
@@ -63,7 +65,7 @@ function rcOf(root) {
   const e = { v: 1, s: null, o: null, d: { x: 0, y: 0 }, marks: {}, feet: {}, dir: {}, grip: {} }, c = root && rjCopy(root.rc); if (!rjObj(c)) return e;
   const mark = b => (rjObj(b) && rcXY(b) ? { partId: b.partId || null, x: b.x, y: b.y } : null), out = { ...e, s: rcNum(c.s) && c.s > 1e-4 && c.s < 1e4 ? c.s : null, o: rcXY(c.o), d: rcXY(c.d) || e.d };
   if (c.ref) out.ref = 1; if (rcNum(c.h) && c.h > 1) out.h = c.h;
-  for (const k of ['skullTop', 'ground']) { const b = rjObj(c.marks) && mark(c.marks[k]); if (b) out.marks[k] = b; }
+  for (const k of ['skullTop', 'ground']) { const b = rjObj(c.marks) && mark(c.marks[k]); if (b && b.partId && ppPart(b.partId)) out.marks[k] = b; }   // mốc trên mảnh đã xoá: bỏ, app đo lại
   for (const s of ['L', 'R']) { const f = rjObj(c.feet) && c.feet[s]; if (typeof f === 'string' && rjHas(RC_FEET, f)) out.feet[s] = f; const g = rjObj(c.grip) && c.grip[s]; if (rjObj(g)) out.grip[s] = Object.fromEntries(['a', 'p', 'w', 'o'].filter(k => rcNum(g[k])).map(k => [k, g[k]])); }
   if (['L', 'R', 'both'].includes(c.stand)) out.stand = c.stand;
   if (rjObj(c.dir)) for (const [k, v] of Object.entries(c.dir)) if (/^(elbow|knee|foot)[LR]$/.test(k) && rcNum(v)) out.dir[k] = v;
@@ -85,6 +87,17 @@ function rcRef(group, drafts) {
   return { root, height: cal.h || m.height, manual: !!cal.h, measured: m.height, set: !!cal.ref };
 }
 
+// đổi đơn vị của hệ nhân vật: nhân cỡ + độ lệch của MỌI góc cùng 1 số nên các góc vẫn khớp nhau
+function rcRescale(group, D, k) { if (!(rcNum(k) && k > 0) || k === 1) return; for (const r of group) { const c = rcCal(r, D); if (rcDone(c)) D.set(r.id, { ...c, s: c.s * k, d: { x: c.d.x * k, y: c.d.y * k } }); } }
+// chọn góc chuẩn khác trong bản nháp D: đơn vị thành pixel của góc mới
+function rcSetRef(group, D, id) {
+  const old = rcRefRoot(group, D), to = group.find(r => r.id === id); if (!to) return; const c = rcCal(to, D);
+  for (const r of group) { const q = { ...rcCal(r, D) }; if (r === to) q.ref = 1; else delete q.ref; if (old !== to) delete q.h; if (r === to || JSON.stringify(q) !== JSON.stringify(rcCal(r, D))) D.set(r.id, q); }
+  if (old !== to && rcDone(c)) rcRescale(group, D, 1 / c.s);
+}
+// đặt chiều cao tham chiếu (null = theo số đo)
+function rcSetHeight(group, D, h) { const R = rcRef(group, D); if (!R) return; const to = h || R.measured, c = { ...rcCal(R.root, D), ref: 1 }; if (h) c.h = h; else delete c.h; D.set(R.root.id, c); if (R.height && to) rcRescale(group, D, to / R.height); }
+
 /* --- đo mốc giải phẫu, trong hệ NGHỈ --- */
 const RC_SKULL = new WeakMap();
 // đỉnh sọ trên hình của mảnh đầu: tóc búi, mũ nhọn, trâm nhô lên trên hộp sọ không được tính. Hộp sọ coi như elip: từ hàng rộng nhất đi lên, bề
@@ -96,8 +109,9 @@ function rcSkullTop(p) {
   if (top >= 0) {
     // hàng rộng nhất ở nửa trên cổ (tóc dài xoã dưới cằm không tính); lấy hàng cao nhất trong các hàng rộng gần bằng nhau
     let best = 0; for (let y = top; y <= low; y++) best = Math.max(best, W1[y]); let at = top; while (at < low && W1[at] < 0.985 * best) at++;
-    const bs = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) bs.push((at - y) / Math.sqrt(1 - k * k)); }
-    bs.sort((m, n) => m - n); const b = bs.length > 2 ? bs[bs.length >> 1] : at - top, dist = at - top, cut = b < 0.88 * dist && W1.slice(top, Math.max(top + 1, Math.round(at - b))).every(n => n < 0.72 * best);
+    const bs = [], bs2 = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) { bs.push((at - y) / Math.sqrt(1 - k * k)); bs2.push((at - y) / (Math.sqrt(1 - k * k) - 0.1726)); } }
+    bs.sort((m, n) => m - n); const b = bs.length > 2 ? bs[bs.length >> 1] : at - top, dist = at - top, TC = 0.1726,   // hàng đầu tiên rộng 98,5% nằm trên tâm elip 0,1726·b: tính lại b từ tâm thật để đầu tròn không búi không bị cắt nhầm
+      ds = bs.length > 2 ? bs2.sort((m, n) => m - n)[bs2.length >> 1] : 0, cut = ds > 0 && ds < 0.88 * (dist + TC * ds) && W1.slice(top, Math.max(top + 1, Math.round(at - b))).every(n => n < 0.72 * best);
     v = { x: p.ox + C[at], y: p.oy + (cut ? at - b : top), trimmed: cut };
   }
   RC_SKULL.set(p.c, { ox: p.ox, oy: p.oy, py: p.py, v }); return v;
@@ -160,7 +174,7 @@ function rcScaleFor(m, R, H) {
    Trả {drafts: Map mới, ref, height, items: [{rootId, kind, s, method, gap, missing: [mốc thiếu]}]}. Góc thiếu mốc thì giữ như cũ và ghi vào missing */
 function rcAuto(group, opt = {}) {
   const D = new Map(opt.drafts || []), only = opt.only || ['height', 'ground', 'center'], items = [], get = r => ({ ...rcCal(r, D) });
-  if (opt.ref) for (const r of group) { const c = get(r), was = c.ref; if (r.id === opt.ref) c.ref = 1; else { delete c.ref; delete c.h; } if (r.id === opt.ref || was || c.h) D.set(r.id, c); }
+  if (opt.ref) rcSetRef(group, D, opt.ref);
   const ref = rcRef(group, D), RM = rcMeasure(ref.root, get(ref.root)), H = ref.height;
   for (const r of group) {
     if (opt.roots && !opt.roots.includes(r.id)) continue; const c = get(r), m = rcMeasure(r, c), missing = [], sc = r === ref.root ? (H && RM.height ? { s: H / RM.height, method: 'reference', gap: 0 } : RM.ground ? { s: 1, method: 'reference', gap: null } : null) : rcScaleFor(m, RM, H || (RM.ground && RM.shoulder ? 1 : null));
@@ -196,7 +210,10 @@ function rcGrip(root, side, cal) {
   cal = cal || rcOf(root); const map = rcMap(root, cal), b = rjHas(map.anchors, 'grip' + side) && map.anchors['grip' + side], l = b && rjLocal(b); if (!l) return null;
   const w = rjHas(map.joints, 'wrist' + side) && map.joints['wrist' + side], e = rjHas(map.joints, 'elbow' + side) && map.joints['elbow' + side], M = rcRestMats(root, cal), pw = w && rjAt(w, M), pe = e && rjAt(e, M), g = cal.grip[side] || {}; let a = -90;
   if (pw && pe && Math.hypot(pw.x - pe.x, pw.y - pe.y) > 1) { const f = Math.atan2(pw.y - pe.y, pw.x - pe.x), c = Math.sin(f - Math.PI / 2) < Math.sin(f + Math.PI / 2) ? f - Math.PI / 2 : f + Math.PI / 2, m = M[l.p.id], I = mInv(m); a = Math.atan2(I[1] * Math.cos(c) + I[3] * Math.sin(c), I[0] * Math.cos(c) + I[2] * Math.sin(c)) / DEG; }
-  const A = rcNum(g.a) ? g.a : a; return { partId: l.p.id, x: l.x, y: l.y, a: A, p: rcNum(g.p) ? g.p : rcAngleNorm(A + 90), w: g.w || 0, o: g.o || 0, source: rcNum(g.a) ? 'manual' : 'auto', anchorSource: b.source };
+  const A = rcNum(g.a) ? g.a : a;
+  // chỗ cầm do app đoán là giữa hình bàn tay: tay vẽ liền vũ khí thì giữa hình ở tận lưỡi kiếm. Xa cổ tay quá nửa cẳng tay → lấy ngay dưới cổ tay
+  let at = { x: l.x, y: l.y }; if (b.source === 'auto' && pw && pe) { const q = mApply(M[l.p.id], l.x, l.y), n = Math.hypot(pw.x - pe.x, pw.y - pe.y); if (n > 1 && Math.hypot(q.x - pw.x, q.y - pw.y) > 0.5 * n) at = mApply(mInv(M[l.p.id]), pw.x + (pw.x - pe.x) * 0.2, pw.y + (pw.y - pe.y) * 0.2); }
+  return { partId: l.p.id, x: at.x, y: at.y, a: A, p: rcNum(g.p) ? g.p : rcAngleNorm(A + 90), w: g.w || 0, o: g.o || 0, source: rcNum(g.a) ? 'manual' : 'auto', anchorSource: b.source };
 }
 // ma trận đặt vũ khí ở tư thế có ma trận M: gốc = chỗ cầm, +x = hướng lưỡi. Đi theo mảnh tay nên xoay, lật, đổi cỡ đều đúng chỗ. palm = hướng lòng bàn tay
 function rcWeaponMat(root, side, cal, M) {

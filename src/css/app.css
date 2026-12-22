@@ -1206,6 +1206,19 @@ body.light #zoomBox{background:#ffffffd0}
 .r3Dlg #r3Body{height:min(62vh,640px)}
 .r3Dlg h4{margin:12px 0 2px}
 .rjPrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.rjPrev figure{margin:0}.rjPrev canvas{width:100%;height:40vh;border-radius:10px;background:#fff}
+/* 📐 Hiệu chuẩn đa góc (rig-calib-ui.js) */
+#rcBody{overflow:auto;height:min(48vh,540px);overscroll-behavior:contain;padding-right:4px}
+#rcBody h4{margin:12px 0 4px;font-size:13px;color:var(--muted)}
+#rcBody small{opacity:.85}
+#rcTabs{flex-wrap:wrap}#rcTabs .chip{padding:8px 9px;font-size:13px}
+.rcuPanes canvas{touch-action:none}
+.rcuTools{display:grid;gap:4px;margin-top:6px;min-width:0}
+.rcuOp{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px}.rcuOp[hidden]{display:none}.rcuOp input{flex:1;min-width:0;height:44px}
+.rcuRow{display:grid;grid-template-columns:minmax(0,1fr) 104px 22px;align-items:center;column-gap:8px;font-size:14px;margin:4px 0}
+.rcuRow input[type=number]{min-height:44px;width:100%;box-sizing:border-box;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;text-align:right}
+.rcuRow input[type=range]{grid-column:1/-1;width:100%;height:36px;margin:0}
+.rcuDev td:last-child{font-variant-numeric:tabular-nums}.rcuDev .rjSt{display:inline-grid;width:18px;height:18px;font-size:11px;margin-right:4px}
+.rcuSheet{margin:0 0 8px}.rcuSheet canvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}.rcuSheet figcaption{font-size:14px;text-align:center;padding-top:2px}
 /* 🔄 Xoay thử 360° + 📊 báo cáo (rig-cal-turn.js, rig-cal-report.js) */
 .dlg.rcDlg{max-width:min(980px,97vw)}
 .rcPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(46vh,560px)}
@@ -1231,6 +1244,7 @@ body.light #zoomBox{background:#ffffffd0}
 @media (max-width:640px){.rcDirs{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:899px){
   .r3Dlg #r3Body{height:auto}
+  #rcBody{height:auto;overflow:visible}
   .r3Stick{position:sticky;top:-18px;z-index:2;background:var(--panel);padding:4px 0}.r3Stick .rjPanes{position:static}
   .rjWrap{display:block}.rjStage{display:contents}   /* hình dính trên đầu khi cuộn danh sách khớp */
   .rjPanes{grid-template-columns:1fr;height:min(36vh,420px);position:sticky;top:-18px;z-index:2;background:var(--panel);padding:4px 0}
