@@ -55,7 +55,7 @@ async function charLibStore(parts, name, opt = {}) {
   const ids = new Set(parts.map(q => q.id)), byId = new Map(parts.map(q => [q.id, q]));
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(opt.thumb || charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, clipTo: ids.has(q.clipTo) ? charRid(byId.get(q.clipTo)) : null, fc: faRemap(q.fc, id => (ids.has(id) ? charRid(byId.get(id)) : null)), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { k: q.vw.k } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), id: charRid(q), name: charBaseName(q.name), parent: ids.has(q.parent) ? charRid(byId.get(q.parent)) : null, clipTo: ids.has(q.clipTo) ? charRid(byId.get(q.clipTo)) : null, fc: faRemap(q.fc, id => (ids.has(id) ? charRid(byId.get(id)) : null)), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { k: q.vw.k, mirror: q.vw.mirror !== false } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note, extra: opt.views ? { views: opt.views } : null });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);
