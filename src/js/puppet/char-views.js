@@ -243,9 +243,10 @@ async function vwSetGroup(rid, ok, requestedName, requestedMirror) {
   ppSyncBar(); lyrSync(true); return true;
 }
 function vwApplyGroup(g, ok, meta, used, was) {
-  for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) q.vw = null;
+  const had = ppRoots().filter(q => q.vw && q.vw.g === g); rcLeave(had, had.filter(q => !used.has(q.id)));
+  for (const q of had) if (!used.has(q.id)) q.vw = null;
   const fresh = [];
-  for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (!q) continue; if (!was.has(q.id)) fresh.push(q); q.vw = { g, k, ...meta }; if (q.lh) q.lh = null; }
+  for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (!q) continue; if (!was.has(q.id)) fresh.push(q); if (q.rc && (!q.vw || q.vw.g !== g)) q.rc = rcJoin(q.rc); q.vw = { g, k, ...meta }; if (q.lh) q.lh = null; }
   const mem = ppRoots().filter(q => q.vw && q.vw.g === g), base = mem.find(q => was.has(q.id));
   if (base && fresh.length) {   // góc mới nằm cạnh các góc cũ trong thứ tự trước / sau và cùng độ sâu 🎥, để đổi góc không nhảy ra sau người khác
     const o = lyrOrder().filter(q => !fresh.includes(q)); o.splice(o.indexOf(base) + 1, 0, ...fresh); lyrApplyOrder(o);
@@ -261,7 +262,7 @@ const vwMapOf = group => Object.fromEntries(group.filter(q => q.vw).map(q => [q.
 // gỡ 1 góc khỏi nhân vật: layer của nó còn nguyên. Gỡ góc cuối cùng = nhóm hết
 async function vwUnlink(rid) {
   const r = vwRootOf(rid); if (!r || !r.vw) return false;
-  await ppSnapStep(() => { r.vw = null; });
+  await ppSnapStep(() => { rcLeave(vwGroup(r.id), [r]); r.vw = null; });
   ppSyncBar(); lyrSync(true); return true;
 }
 // thay góc: layer mới đứng vào chỗ góc cũ ở mọi frame góc cũ đang hiện, layer cũ được gỡ khỏi nhóm và ẩn (không xoá)
@@ -273,7 +274,7 @@ async function vwReplace(oldRid, newRid) {
     const fl = i => !!(S.frames[i].pp && S.frames[i].pp[O.id] && S.frames[i].pp[O.id].fl);
     for (const want of [false, true]) { const part = fr.filter(i => fl(i) === want); if (part.length) vwDo(part, O, N, want, true); }   // chỗ đang dùng hình lật thì vẫn lật
     S.frames.forEach((f, i) => { if (!fr.includes(i)) ppOffSet(f, N.id, 1); });
-    N.vw = { ...meta }; O.vw = null;
+    rcLeave(vwGroup(O.id), [O]); N.rc = rcJoin(N.rc); N.vw = { ...meta }; O.vw = null;
   });
   if (vwRootOf(ppSel) === O) ppSel = N.id;
   ppSyncBar(); lyrSync(true); return true;
