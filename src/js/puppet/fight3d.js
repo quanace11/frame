@@ -75,7 +75,7 @@ function f3Plan(A0, B0, beats, o = {}) {
       T[k] = a1; }
   };
   const rise = k => { const a = T[k]; a.down = false; a.yaw = f3Near(f3Face(a, T[other(k)]), a.yaw); a.feet = feetOf(a); const G = f3Stand(a, guard(k), a.feet), low = r3Low(r3Fk(a.L, F3_LIE).J), K = { hipLean: 10, lean: 40, armFwdL: 40, armFwdR: 30, elbowL: 40, elbowR: 40, legFwdL: 95, kneeL: 110, legFwdR: 15, kneeR: 105, footR: 60 };
-    for (let i = 1; i <= 8; i++, t++) { const u = i / 8, p = u < 0.5 ? f3PMix(F3_LIE, K, f3Ease(u * 2)) : f3PMix(K, G.p, f3Ease(u * 2 - 1)); rec(k, a, p, i === 8 ? G.hh : -r3Low(r3Fk(a.L, p).J)); hold(other(k), i); } T[k].hh = low; };
+    for (let i = 1; i <= 8; i++, t++) { const u = i / 8, p = u < 0.5 ? f3PMix(F3_LIE, K, f3Ease(u * 2)) : f3PMix(K, G.p, f3Ease(u * 2 - 1)); rec(k, a, p, i === 8 ? G.hh : -r3Low(r3Fk(a.L, p).J)); hold(other(k), i); } T[k].hh = low; const m = marks[marks.length - 1]; if (m) m.up = t - 1; };
 
   beats.forEach((bt, n) => {
     const k = bt.by === 'b' ? 'b' : 'a', d = other(k), M = F3_ATK[bt.atk], leg = M.limb.startsWith('ankle'), re = bt.re; let zone = !bt.aim || bt.aim === 'auto' ? M.aim : bt.aim;
@@ -193,7 +193,7 @@ async function f3Apply(ga, gb, beats, o = {}) {
       else { put(0, side, 1, 'hold');   // lệch ít hơn nửa khoảng giữa 2 góc hình (22,5°): người đánh đứng gần máy hơn mà lưng không che chỗ chạm
         const A = [20, 21, 17, 14, 18, 12], near = Math.cos((base - side) * DEG) >= 0 ? -1 : 1; P.marks.forEach((m, n) => { const a = side + (m.re === 'fall' ? 0.6 : 1) * A[n % A.length] * (m.by === 'a' ? near : -near), next = n + 1 < P.marks.length ? P.marks[n + 1].from - 1 : P.n;
         if (m.re !== 'fall') { put(m.from, a, m.pow >= 0.9 ? 1.2 : 1.12, 'hold', next); return; }
-        put(m.from, a, 1.04, 'hold', m.at); put(m.at, a, 1.04, 'inout', m.at); put(m.to, a, 1, 'hold', next); }); }   // té ngã: gần tới lúc trúng đòn, rồi lùi ra theo người ngã
+        put(m.from, a, 1.04, 'hold', m.at); put(m.at, a, 1.04, 'inout', m.at); if (m.up > m.to && m.up < next) { put(m.to, a, 1, 'inout', m.to); put(m.up, a, 1.12, 'hold', next); } else put(m.to, a, 1, 'hold', next); }); }   // té ngã: gần tới lúc trúng đòn, lùi ra theo người ngã, tiến vào lại trong lúc đứng dậy
     }
     const [a, b] = c3Scene(i0); if (c3Keys(i0).length || o.bk !== undefined || !had) c3Bake(i0, { force: true });
     for (const g of [ga, gb]) out.kept = r3Bake(g, i0, i0 + P.n, { force: true }).kept;

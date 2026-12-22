@@ -20,7 +20,7 @@
 - Cả trận tính trong toạ độ thế giới (`f3Plan`) trước khi chiếu: tầm đánh, bước chân, IK tay chân, hông tự hạ. Bàn chân đổi chỗ thì nhấc lên, không trượt.
 - Lúc chạm, keyframe có `c = {l, g, j, r}` (khớp đánh, nhóm kia, khớp bị chạm, bán kính). `f3Touch` chỉnh tay / chân trên **hình vẽ thật** để đầu đòn nằm đúng mép hình người kia. Đổi góc máy sau đó thì tính lại.
 - Kết quả là keyframe 🧊 Xương 3D thường: mở bảng Xương 3D sửa từng dáng được.
-- **Đổi góc mỗi lượt**: máy đứng về phía người đánh, lệch dưới 22,5° nên lưng không che chỗ chạm. Lượt té ngã: máy gần tới lúc trúng đòn rồi lùi ra. Có 🔄 Bay quanh ngay trước trận thì vòng bay được giữ nguyên.
+- **Đổi góc mỗi lượt**: máy đứng về phía người đánh, lệch dưới 22,5° nên lưng không che chỗ chạm. Lượt té ngã: máy gần tới lúc trúng đòn, lùi ra, rồi tiến lại trong lúc người đó đứng dậy. Có 🔄 Bay quanh ngay trước trận thì vòng bay được giữ nguyên.
 - Bóng dưới sân khấu nằm về phía chân đang đứng, kể cả khi đá.
 - Tiếng đi qua 🔊 Kho tiếng nếu dự án có, không thì dùng tiếng có sẵn.
 
