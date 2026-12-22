@@ -3,7 +3,7 @@
    File này chỉ TÍNH, không sửa dự án. rig3d-apply.js = ghi xuống từng góc 2D · rig3d-ui.js = bảng · rig3d-api.js = window.FrameStudio3D.
    Hệ toạ độ NHÂN VẬT: r = sang bên PHẢI của nhân vật, u = lên trên, f = phía trước mặt; gốc ở giữa hông; đơn vị = chiều cao nhân vật.
    Hướng yaw: quy ước góc của R1 (0° nhìn người xem, tăng khi quay mặt sang phải màn hình). Chiếu vuông góc: x màn hình = −r', y = −u, z (về
-   phía người xem) = f', với (r', f') = (r, f) đã quay yaw. Chưa có camera 3D: camera của app vẫn là khung zoom / lia 2D.
+   phía người xem) = f', với (r', f') = (r, f) đã quay yaw. Có 🎥 Camera 3D (camera3d.js) thì lúc dựng hình hướng nhìn thấy = yaw − góc máy.
    Dáng = các góc độ có tên (R3_DOF), 0 hết = đứng thẳng, tay xuôi. Thiếu = 0. Không lưu góc xoay của mảnh 2D nào.
    Keyframe 3D nằm ở frame: f.r3 = {[vw.g]: {v: 1, yaw, x, y, h, s, p: {góc}, e}} (rig3d-apply.js). */
 // [id, tên, nhỏ nhất, lớn nhất]; bên L/R sinh từ 1 danh sách. id là hợp đồng với AI bên ngoài: không đổi tên

@@ -28,12 +28,12 @@ function r3PaintBones(cv, key, L) {
   cv.r3 = { k, marks };
 }
 function r3PaintDoll(cv, f, key) {
-  const { x, w, h } = r3Fit(cv), k = Math.min(w / (1.25 * key.s), h / (1.32 * key.s)); if (!f) return; x.translate(w / 2, h * 0.93); x.scale(k, k); x.translate(-key.x, -key.y); x.strokeStyle = '#b9bdc9'; x.lineWidth = 1.5 / k; x.beginPath(); x.moveTo(key.x - key.s, key.y); x.lineTo(key.x + key.s, key.y); x.stroke(); drawPuppet(x, f.pp, f.lip);
+  const { x, w, h } = r3Fit(cv), k = Math.min(w / (1.25 * key.s), h / (1.32 * key.s)); if (!f) return; x.translate(w / 2, h * 0.93); x.scale(k, k); x.translate(-key.x, -key.y); x.strokeStyle = '#b9bdc9'; x.lineWidth = 1.5 / k; x.beginPath(); x.moveTo(key.x - key.s, key.y); x.lineTo(key.x + key.s, key.y); x.stroke(); drawPuppet(x, f.pp, { ...(f.lip || {}), stg: undefined });
 }
 function r3Redraw(ov) {
   const D = R3D, cap = ov.querySelector('#r3PvCap'); if (!D) return; let key = D.key, f = null, view = null, off = 0;
-  if (D.play) { const i = D.play.i; key = r3At(D.g, i) || key; f = S.frames[i]; const r = vwShown(f, D.group); view = r && vwKindOn(f, r); if (view) off = r3Gap(vwAngleOf(view), key.yaw); }
-  else if (!D.hidden) { const R = r3Draft(D.group, D.i, key); if (R) { f = R.f; view = R.view.kind; off = R.view.off; } }
+  if (D.play) { const i = D.play.i; f = S.frames[i]; key = c3See(f, r3At(D.g, i) || key); const r = vwShown(f, D.group); view = r && vwKindOn(f, r); if (view) off = r3Gap(vwAngleOf(view), key.yaw); }
+  else if (!D.hidden) { const R = r3Draft(D.group, D.i, key, true); if (R) { f = R.f; view = R.view.kind; off = R.view.off; } }
   r3PaintBones(ov.querySelector('#r3Cv'), key, D.L); r3PaintDoll(ov.querySelector('#r3Pv'), f, key);
   cap.textContent = !view ? 'Nhân vật đang ẩn ở frame này' : `Hình 2D: ${VW_LONG[view]}${off > 23 ? ` · lệch ${Math.round(off)}° vì chưa có góc gần hơn` : ''}`; cap.classList.toggle('warn', !view || off > 23);
   const y = Math.round(r3Turn(key.yaw)) % 360, s = ov.querySelector('#r3Yaw'); if (+s.value !== y) s.value = y; ov.querySelector('#r3YawV').textContent = y + '°'; ov.querySelectorAll('[data-r3y]').forEach(b => b.classList.toggle('on', +b.dataset.r3y === y));
@@ -102,7 +102,7 @@ ${prev === undefined ? '' : `<label class="vwChk"><input type="checkbox" id="r3J
   body.querySelectorAll('[data-r3k]').forEach(b => b.addEventListener('click', async () => { if (await r3Leave()) { r3Halt(ov); r3Load(+b.dataset.r3k); r3Body(ov); r3Redraw(ov); } }));
   body.querySelectorAll('[data-r3del]').forEach(b => b.addEventListener('click', () => r3Do(ov, async () => { await r3Drop(D.group, [+b.dataset.r3del]); toast('Đã bỏ keyframe 3D. Hình 2D ở frame đó vẫn giữ nguyên', 2600); return D.i; })));
   on('#r3Spin', () => { D.deg = +$o('#r3Deg').value; D.spinN = num('#r3SpinN', 2, 120); r3Do(ov, () => r3Motion(r3Spin(D.key, D.deg, D.spinN))); });
-  on('#r3Walk', () => { D.run = $o('#r3Gait').value === 'run'; D.steps = num('#r3Steps', 1, 40); D.per = num('#r3Per', 3, 24); r3Do(ov, () => r3Motion(r3Walk(D.L, D.key, { steps: D.steps, per: D.per, run: D.run }))); });
+  on('#r3Walk', () => { D.run = $o('#r3Gait').value === 'run'; D.steps = num('#r3Steps', 1, 40); D.per = num('#r3Per', 3, 24); r3Do(ov, () => r3Motion(r3Walk(D.L, D.key, { steps: D.steps, per: D.per, run: D.run, st: c3Of(S.frames[D.i]) && stgOf(S.frames[D.i]) }))); });
   on('#r3Rig', async () => { const id = D.group[0].id; if (await r3Leave()) { D.next = () => rjDialog(id); D.close(null); } });
   on('#r3LenOk', () => r3Do(ov, async () => { const L = { ...r3Over(D.group) }; for (const k in D.lenEdit) { if (D.lenEdit[k] == null) delete L[k]; else L[k] = D.lenEdit[k]; } await r3SetLen(D.group, L); toast('✓ Đã lưu độ dài xương. Keyframe đặt từ giờ dùng số này', 2600); return D.i; }, true));
   on('#r3LenAuto', () => r3Do(ov, async () => { await r3SetLen(D.group, null); return D.i; }, true));
@@ -119,7 +119,8 @@ async function r3Motion(m) {
 }
 async function r3Commit(ov) {
   await r3Do(ov, async () => {
-    const D = R3D, i = D.i, prev = r3Keys(D.g).filter(j => j < i).pop(), pk = prev === undefined ? null : r3KeyOf(S.frames[prev], D.g), list = [[i, D.key]]; if (pk && !!pk.end === D.join) list.unshift([prev, { ...pk, end: D.join ? 0 : 1 }]);
+    const D = R3D, i = D.i; if (r3Dirty()) delete D.key.c;   // 🥋 sửa dáng tay thì thôi bám điểm chạm
+    const prev = r3Keys(D.g).filter(j => j < i).pop(), pk = prev === undefined ? null : r3KeyOf(S.frames[prev], D.g), list = [[i, D.key]]; if (pk && !!pk.end === D.join) list.unshift([prev, { ...pk, end: D.join ? 0 : 1 }]);
     const R = await r3Write(D.group, list); if (S.cur !== i) await selectFrame(i); toast(`◆ Đã đặt keyframe 3D ở frame ${i + 1}${R.frames.length > 1 ? `, dựng lại ${R.frames.length} frame` : ''}${R.kept.length ? `, giữ ${R.kept.length} frame bạn đã sửa tay` : ''}${r3Said(R)}`, 3000); return i;
   });
 }

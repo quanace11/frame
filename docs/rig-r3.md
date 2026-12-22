@@ -46,11 +46,11 @@ dáng 3D + hướng (r3At) → r3Pick chọn góc → vwCarry (R1: biểu cảm,
 - Frame app dựng rồi mà bạn sửa tay thì được giữ khi dựng lại. Frame tạo tay **trước đó** nằm giữa 2 keyframe 3D thì bị thay: bảng báo số frame trước khi ghi, 1 lần ↶ là trả lại.
 
 ## Giới hạn
-- Chưa có camera 3D: chiếu vuông góc, camera của app vẫn là zoom / lia 2D.
+- Chiếu vuông góc khi không có camera 3D. Muốn máy bay quanh thì dùng [🎥 Camera 3D](camera-3d.md).
 - Hình 2D không tự vẽ thêm góc. Nhân vật có 3 góc mà quay 45° thì vẫn dùng hình gần nhất; bảng ghi rõ lệch bao nhiêu độ. Càng nhiều góc càng mượt.
 - Vặn thân (`turn`) làm tay đổi hướng, nhưng hình thân 2D không tự vặn.
 - Tay hoặc chân không có mảnh riêng thì không cử động; tab 📏 kể ra.
-- Chưa có va chạm giữa các bộ phận và động tác võ thuật bằng xương 3D.
+- Đòn đánh và va chạm giữa 2 người: [🥋 Đánh nhau 3D](danh-nhau-3d.md). Các bộ phận của cùng 1 người thì chưa tránh nhau.
 
 ## Kiểm thử
 | Test | Nội dung |

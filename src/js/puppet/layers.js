@@ -93,7 +93,7 @@ function ppBoxMove(p, f) {
   a.moved = true;
   for (const key of Object.keys(q)) delete q[key]; Object.assign(q, q0);
   const r = xbDrag(a.b, a.k, a.p0, p);
-  if (r.type === 'move') { q.dx = (q0.dx || 0) + r.dx; q.dy = (q0.dy || 0) + r.dy; }
+  if (r.type === 'move') { if (a.c3f === undefined) a.c3f = c3RefFoot(f, a.root); const d = a.c3f ? c3Drag(f, a.root, a.c3f, r.dx, r.dy) : r; q.dx = (q0.dx || 0) + d.dx; q.dy = (q0.dy || 0) + d.dy; }
   else {
     const A = r.type === 'rot' ? { x: (a.b.x0 + a.b.x1) / 2, y: (a.b.y0 + a.b.y1) / 2 } : r.a;
     if (r.type === 'rot') q.r = (q0.r || 0) + r.a / DEG;
