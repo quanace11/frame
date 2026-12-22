@@ -18,10 +18,14 @@ const VW_ROLES = ['armL', 'armR', 'legL', 'legR', 'foreL', 'foreR', 'shinL', 'sh
 function vwRootOf(rid) { const p = rid && ppPart(rid); return p ? ppPart(ppCharOf(p) || p.id) : null; }
 function vwGroup(rid) { const r = vwRootOf(rid); if (!r || !r.vw) return r ? [r] : []; return ppRoots().filter(q => q.vw && q.vw.g === r.vw.g); }
 // kind → {rid, fl}: a view that exists, or the mirror of one (shown flipped)
+function vwMirrorOn(group) {
+  const setting = group.find(r => r.vw && typeof r.vw.mirror === 'boolean');
+  return setting ? setting.vw.mirror : true; // legacy projects keep the historical auto-mirror behaviour
+}
 function vwAvail(group) {
   const out = {};
   for (const r of group) if (r.vw && !out[r.vw.k]) out[r.vw.k] = { rid: r.id, fl: false };
-  for (const k of Object.keys(VW_MIRROR)) if (!out[k] && out[VW_MIRROR[k]] && !out[VW_MIRROR[k]].fl) out[k] = { rid: out[VW_MIRROR[k]].rid, fl: true };
+  if (vwMirrorOn(group)) for (const k of Object.keys(VW_MIRROR)) if (!out[k] && out[VW_MIRROR[k]] && !out[VW_MIRROR[k]].fl) out[k] = { rid: out[VW_MIRROR[k]].rid, fl: true };
   return out;
 }
 const vwOn = (f, r) => !r.lh && !ppOffAt(f, r.id);
@@ -138,13 +142,15 @@ function vwSync() {
   row.querySelector('#vwEdit').addEventListener('click', () => vwSetupDialog(r.id));
 }
 // set the group: kind → layer; ok = {kind: rootId|''}. Newly joined views are hidden wherever another view of the group shows.
-async function vwSetGroup(rid, ok, requestedName) {
+async function vwSetGroup(rid, ok, requestedName, requestedMirror) {
   const r = vwRootOf(rid); if (!r) return false;
+  const prior = vwGroup(r.id).find(q => q.vw && typeof q.vw.mirror === 'boolean');
+  const mirrorEnabled = typeof requestedMirror === 'boolean' ? requestedMirror : (prior ? prior.vw.mirror : true);
   const g = (r.vw && r.vw.g) || newId(), groupName = (typeof requestedName === 'string' && requestedName.trim()) || (r.vw && r.vw.name) || lyrName(r), used = new Set(Object.values(ok).filter(Boolean));
   const was = new Set(vwGroup(r.id).filter(q => q.vw).map(q => q.id));
   await ppSnapStep(() => {
     for (const q of ppRoots()) if (q.vw && q.vw.g === g && !used.has(q.id)) { q.vw = null; for (const f of S.frames) ppOffSet(f, q.id, 0); }
-    for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k, name: groupName }; if (q.lh) q.lh = null; } }
+    for (const [k, id] of Object.entries(ok)) { const q = id && ppPart(id); if (q) { q.vw = { g, k, name: groupName, mirror: mirrorEnabled }; if (q.lh) q.lh = null; } }
     const mem = ppRoots().filter(q => q.vw && q.vw.g === g), keep = mem.find(q => was.has(q.id)) || ppPart(ok.front) || mem[0];
     for (const f of S.frames) {
       const on = mem.filter(q => vwOn(f, q)); if (on.length < 2) continue;
@@ -158,6 +164,7 @@ async function vwSetupDialog(rid) {
   const group = vwGroup(r.id), roots = ppRoots().filter(q => !q.vw || group.includes(q)), cur = {}, groupName = (r.vw && r.vw.name) || lyrName(r);
   for (const q of group) if (q.vw) cur[q.vw.k] = q.id;
   if (!Object.values(cur).includes(r.id)) cur.front = cur.front || r.id;
+  const mirrorEnabled = vwMirrorOn(group);
   const thumb = q => { try { return q ? charThumb(charParts(q), 64).toDataURL('image/png') : ''; } catch (e) { return ''; } };
   const opt = k => '<option value="">—' + (VW_MIRROR[k] ? ' (có thể lật từ góc đối diện)' : '') + '</option>' + roots.map(q => `<option value="${q.id}"${cur[k] === q.id ? ' selected' : ''}>${setEsc(lyrName(q))} · ${lyrParts(q.id).length} mảnh</option>`).join('');
   const rows = Object.keys(VW_ANGLES).map(a => {
@@ -171,6 +178,7 @@ async function vwSetupDialog(rid) {
   const result = await modal({ title: `🔄 Góc nhìn · ${setEsc(lyrName(r))}`,
     html: `<p class="lbl" style="margin-top:0">Một nhân vật logic có tối đa 8 hướng. Mỗi hướng là một cây xương và bộ phận độc lập; số mảnh, pivot và ảnh không cần giống nhau. Góc tăng theo chiều kim đồng hồ khi nhìn từ trên xuống.</p>
 <label class="lbl">Tên nhân vật logic<input id="vwGroupName" maxlength="60" value="${escHtml(groupName)}" style="width:100%;box-sizing:border-box;min-height:40px;margin:5px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)"></label>
+<label class="lbl" style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input id="vwMirrorEnabled" type="checkbox" ${mirrorEnabled ? 'checked' : ''}> Cho phép dùng góc lật ngang khi thiếu skeleton đối diện</label>
 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><b>8 góc phương vị</b><span class="lbl">Ảnh · số mảnh</span></div>
 <div id="vwManagerRows">${rows}</div>
 <p class="lbl" style="margin-bottom:0">Để trống hướng chưa có. Có thể dùng ảnh lật ngang từ hướng đối diện khi thiếu góc; hãy kiểm tra chi tiết bất đối xứng trước khi dùng.</p>`,
@@ -178,7 +186,7 @@ async function vwSetupDialog(rid) {
       const ov = document.querySelector('.ov:last-child'), o = {}, seen = new Set();
       for (const s of ov.querySelectorAll('[data-vk]')) { if (s.value && seen.has(s.value)) { toast('Mỗi layer chỉ làm 1 góc'); return false; } if (s.value) seen.add(s.value); o[s.dataset.vk] = s.value; }
       if (seen.size < 2) { toast('Chọn ít nhất 2 góc độc lập'); return false; }
-      out = { mapping: o, name: ov.querySelector('#vwGroupName').value.trim() || lyrName(r) };
+      out = { mapping: o, name: ov.querySelector('#vwGroupName').value.trim() || lyrName(r), mirror: ov.querySelector('#vwMirrorEnabled').checked };
     } }],
     onOpen: ov => {
       ov.querySelectorAll('[data-vk]').forEach(s => s.addEventListener('change', () => {
@@ -189,7 +197,7 @@ async function vwSetupDialog(rid) {
   });
   if (result === 'library') { charLibDialog(); return; }
   if (!out) return;
-  await vwSetGroup(r.id, out.mapping, out.name);
+  await vwSetGroup(r.id, out.mapping, out.name, out.mirror);
   toast('🔄 Đã lưu nhóm góc. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
 }
 $('#vwSetBtn').addEventListener('click', () => vwSetupDialog());
@@ -222,7 +230,7 @@ async function vwLibSave(rid, name) {
 function vwAfterAdd(parts) {
   const roots = parts.filter(q => !q.parent && q.vw && q.vw.k);
   if (roots.length < 2) { for (const q of roots) q.vw = null; return null; }
-  const g = newId(), name = roots[0].vw.name || lyrName(roots[0]); for (const q of roots) q.vw = { g, k: q.vw.k, name };
+  const g = newId(), name = roots[0].vw.name || lyrName(roots[0]), mirror = roots[0].vw.mirror !== false; for (const q of roots) q.vw = { g, k: q.vw.k, name, mirror };
   const show = roots.find(q => q.vw.k === 'front') || roots[0];
   for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
   return show;
@@ -245,7 +253,7 @@ function vwApiDescribe(group) {
     views.push({ angle: Number(angle), kind, rootId: root ? root.id : null, name: root ? lyrName(root) : null, mirrored: !!(a && a.fl), parts: root ? lyrParts(root.id).length : 0 });
   }
   const independent = new Set(group.map(r => r.vw.k));
-  return { id: group[0].vw.g, name: group[0].vw.name || lyrName(group[0]), views, availableAngles: views.filter(v => v.rootId).map(v => v.angle), missingAngles: views.filter(v => !independent.has(v.kind)).map(v => v.angle), mirroredAngles: views.filter(v => v.mirrored).map(v => v.angle) };
+  return { id: group[0].vw.g, name: group[0].vw.name || lyrName(group[0]), mirrorEnabled: vwMirrorOn(group), views: views.map(v => ({ ...v, type: !v.rootId ? 'missing' : v.mirrored ? 'mirrored' : 'independent' })), availableAngles: views.filter(v => v.rootId).map(v => v.angle), missingAngles: views.filter(v => !independent.has(v.kind)).map(v => v.angle), mirroredAngles: views.filter(v => v.mirrored).map(v => v.angle) };
 }
 const FrameStudioViews = Object.freeze({
   version: 1,
@@ -281,6 +289,12 @@ const FrameStudioViews = Object.freeze({
     const value = name.trim();
     await ppSnapStep(() => group.forEach(r => { r.vw = { ...r.vw, name: value }; }));
     return { ok: true, groupId, name: value };
+  },
+  async setMirroring(groupId, enabled) {
+    const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
+    if (typeof enabled !== 'boolean') return vwApiFail('INVALID_BOOLEAN', 'enabled phải là true hoặc false.');
+    await ppSnapStep(() => group.forEach(r => { r.vw = { ...r.vw, mirror: enabled }; }));
+    return { ok: true, groupId, mirrorEnabled: enabled };
   },
   async link(groupId, angle, rootId) {
     const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
