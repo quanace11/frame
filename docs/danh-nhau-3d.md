@@ -20,6 +20,8 @@
 - Cả trận tính trong toạ độ thế giới (`f3Plan`) trước khi chiếu: tầm đánh, bước chân, IK tay chân, hông tự hạ. Bàn chân đổi chỗ thì nhấc lên, không trượt.
 - Lúc chạm, keyframe có `c = {l, g, j, r}` (khớp đánh, nhóm kia, khớp bị chạm, bán kính). `f3Touch` chỉnh tay / chân trên **hình vẽ thật** để đầu đòn nằm đúng mép hình người kia. Đổi góc máy sau đó thì tính lại.
 - Kết quả là keyframe 🧊 Xương 3D thường: mở bảng Xương 3D sửa từng dáng được.
+- **Đổi góc mỗi lượt**: máy đứng về phía người đánh, lệch dưới 22,5° nên lưng không che chỗ chạm. Lượt té ngã: máy gần tới lúc trúng đòn rồi lùi ra. Có 🔄 Bay quanh ngay trước trận thì vòng bay được giữ nguyên.
+- Bóng dưới sân khấu nằm về phía chân đang đứng, kể cả khi đá.
 - Tiếng đi qua 🔊 Kho tiếng nếu dự án có, không thì dùng tiếng có sẵn.
 
 ## API `window.FrameStudioFight3D`
@@ -38,3 +40,6 @@ await FrameStudioFight3D.createFight({
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
+
+## Kiểm thử
+`tests/test_camera_danh_nhau_3d.py`, `tests/test_camera_danh_nhau_3d_ui.py`, `tests/test_danh_nhau_3d_dung_phim.py` (góc máy, sàn, bóng).

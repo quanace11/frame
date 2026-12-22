@@ -83,10 +83,16 @@ function stgShadow(ctx, rid, M, pose, lip) {
     for (const [u, v] of [[p.ox, p.oy], [p.ox + p.c.width, p.oy], [p.ox, p.oy + p.c.height], [p.ox + p.c.width, p.oy + p.c.height]]) { const q = mApply(M[p.id], u, v); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); } }
   if (!isFinite(x0)) return;
   const tall = Math.max(1, y1 - y0), up = g.h * g.s, k = 1 / (1 + up / (0.35 * tall));   // k: 1 trên sàn → nhỏ dần khi lên cao
+  // 🧊 nhân vật 3D: điểm đứng là hông chiếu xuống sàn, nên đang đá / chồm người thì bóng rời khỏi chân trụ → kéo bóng về giữa hông và các bàn chân đang chạm đất
+  let gx = g.x, gy = g.y;
+  if (g.st.an && g.st.an[rid] && up < 0.16 * tall) {
+    const F = S.pp.parts.filter(p => /^shin[LR]$/.test(p.role) && (ppCharOf(p) || p.id) === rid && M[p.id]).map(p => { const t = ppTipOf(p); return mApply(M[p.id], t.x, t.y); }), lo = Math.max(...F.map(q => q.y)), on = F.filter(q => q.y > lo - 0.12 * (y1 - y0));
+    if (on.length) { gx = (gx + on.reduce((n, q) => n + q.x, 0) / on.length) / 2; gy = on.reduce((n, q) => n + q.y, 0) / on.length + 0.03 * (y1 - y0); }
+  }
   const rx = Math.max(4, Math.min(x1 - x0, tall * 0.6) * STG_SD.w * (0.45 + 0.55 * k)), ry = rx * clamp((g.y - g.st.hy) / stgD(), 0.08, 0.6);
   ctx.save(); ctx.globalAlpha *= STG_SD.o * k;
-  const gr = ctx.createRadialGradient(g.x, g.y, 0, g.x, g.y, rx); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = gr; ctx.translate(g.x, g.y); ctx.scale(1, ry / rx); ctx.translate(-g.x, -g.y); ctx.beginPath(); ctx.arc(g.x, g.y, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  const gr = ctx.createRadialGradient(gx, gy, 0, gx, gy, rx); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.75)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = gr; ctx.translate(gx, gy); ctx.scale(1, ry / rx); ctx.translate(-gx, -gy); ctx.beginPath(); ctx.arc(gx, gy, rx, 0, Math.PI * 2); ctx.fill(); ctx.restore();
 }
 /* --- dữ liệu theo cảnh --- */
 const stgScene = () => (typeof nbScene === 'function' ? nbScene() : S.frames);
