@@ -18,7 +18,7 @@ const FrameStudioCalib = (() => {
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const write = fn => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || (typeof RCD !== 'undefined' && RCD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });   // eslint-disable-line no-undef
+    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || RCD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
 
   /* --- kiểm tra đầu vào --- */
@@ -66,8 +66,8 @@ const FrameStudioCalib = (() => {
     const auto = o.auto === undefined ? !views.length : o.auto, only = auto === true ? STEPS : auto === false ? null : Array.isArray(auto) && auto.length ? auto.map(k => pick(k, 'auto', STEPS)) : err('INVALID_ARGUMENT', "auto là true, false hoặc mảng gồm 'height', 'ground', 'center'.");
     const ref = o.reference === undefined ? rcRefRoot(g, D) : ownOf(g, o.reference).root; if (o.angles !== undefined && (!Array.isArray(o.angles) || !o.angles.length)) err('INVALID_ARGUMENT', 'angles là mảng góc, không rỗng.');
     const asked = o.angles ? o.angles.map(a => ownOf(g, a).root.id) : null;
-    if (o.reference !== undefined) moveRef(g, D, ref);
-    if (o.height !== undefined) { const c = D.get(ref.id), was = rcRef(g, D).height; for (const r of g) if (r !== ref) { delete D.get(r.id).ref; delete D.get(r.id).h; } c.ref = 1; if (o.height === null) delete c.h; else c.h = num(o.height, 'height', 10, 20000); const now = rcRef(g, D).height; if (was && now && was !== now) scaleAll(g, D, now / was); }
+    if (o.reference !== undefined) rcSetRef(g, D, ref.id);
+    if (o.height !== undefined) rcSetHeight(g, D, o.height === null ? null : num(o.height, 'height', 10, 20000));
     let items = [], out = D; const step = (list, k) => { const R = rcAuto(g, { drafts: out, ref: ref.id, only: k, ...(list ? { roots: list } : {}) }); out = R.drafts; return R.items; };
     if (only) { items = step(asked, only); const miss = asked && items.find(q => q.missing.length); if (miss) err('MISSING_MARKS', `(góc ${angOf(ppPart(miss.rootId))}: ${miss.missing.join(', ')})`); }
     for (const [root, v, what] of views) {   // số đặt tay thắng số tự căn
@@ -77,13 +77,6 @@ const FrameStudioCalib = (() => {
       out.set(root.id, c);
     }
     return { D: out, items };
-  }
-  // cả nhóm đổi đơn vị: tỉ lệ giữa các góc và phần chỉnh tay giữ nguyên
-  const scaleAll = (g, D, k) => { for (const r of g) { const c = D.get(r.id); if (rcDone(c)) D.set(r.id, { ...c, s: c.s * k, d: { x: c.d.x * k, y: c.d.y * k } }); } };
-  // đổi góc chuẩn: đơn vị mới = pixel của góc chuẩn mới. Góc chuẩn mới chưa hiệu chuẩn thì chỉ đánh dấu
-  function moveRef(g, D, ref) {
-    const was = rcRefRoot(g, D), c = D.get(ref.id); for (const r of g) { const q = { ...D.get(r.id) }; if (r !== ref) { delete q.ref; delete q.h; } D.set(r.id, q); }
-    D.set(ref.id, { ...c, ref: 1 }); if (was !== ref && rcDone(c)) scaleAll(g, D, 1 / c.s);
   }
   // ghi mọi bản nháp trong 1 bước. Trả danh sách góc thật sự đổi
   async function put(g, D) {
@@ -151,11 +144,11 @@ const FrameStudioCalib = (() => {
 
     applyCalibration: write(async (id, o) => { const g = groupOf(id), { D, items } = draft(g, o); return wrote(g, D, { auto: itemsOut(items), incomplete: itemsOut(items).filter(q => q.missing.length).map(q => ({ angle: q.angle, missing: q.missing })) }); }),
     // tỉ lệ giữa các góc giữ nguyên, chỉ đổi đơn vị chung sang pixel của góc chuẩn mới
-    setReferenceView: write(async (id, a) => { const g = groupOf(id), D = base(g); moveRef(g, D, ownOf(g, a).root); return wrote(g, D); }),
+    setReferenceView: write(async (id, a) => { const g = groupOf(id), D = base(g); rcSetRef(g, D, ownOf(g, a).root.id); return wrote(g, D); }),
     setHeightReference: write(async (id, a, p) => {
       const g = groupOf(id), { root } = ownOf(g, a), D = base(g); obj(p, 'points', ['skullTop', 'ground', 'height']); if (!Object.keys(p).length) err('INVALID_ARGUMENT', 'points cần skullTop, ground hoặc height.'); const c = D.get(root.id); setMark(root, c, 'skullTop', p.skullTop, 'skullTop'); setMark(root, c, 'ground', p.ground, 'ground');
-      if (p.height !== undefined) { if (rcRefRoot(g, D) !== root) err('INVALID_ARGUMENT', 'height chỉ đặt ở góc chuẩn (setReferenceView).'); c.ref = 1; if (p.height === null) delete c.h; else c.h = num(p.height, 'height', 10, 20000); }
-      const R = again(g, D, root, ['height', 'ground']); return wrote(g, R.D, { recalculatedAngles: R.recalculated });
+      if (p.height !== undefined) { if (rcRefRoot(g, D) !== root) err('INVALID_ARGUMENT', 'height chỉ đặt ở góc chuẩn (setReferenceView).'); rcSetHeight(g, D, p.height === null ? null : num(p.height, 'height', 10, 20000)); }
+      const R = p.skullTop === undefined && p.ground === undefined ? { D, recalculated: [] } : again(g, D, root, ['height', 'ground']); return wrote(g, R.D, { recalculatedAngles: R.recalculated });
     }),
     // L / R = điểm neo groundL / groundR của FrameStudioRig (dùng chung, không lưu 2 lần); center = mốc mặt đất đặt tay. null = bỏ
     setGroundAnchor: write(async (id, a, foot, p) => {
@@ -166,7 +159,7 @@ const FrameStudioCalib = (() => {
     // bỏ vòng thừa (754,57° → 34,57°): hình y nguyên, vòng xoay có chủ đích giữ lại. 'rest' = tư thế nghỉ, 'frames' = keyframe của góc này
     fixRotations: write(async (id, a, where) => { const g = groupOf(id), V = ownOf(g, a); pick(where, 'where', ['rest', 'frames']); const n = rcAngleIssues(V.root).filter(q => q.where === where && q.fixable); if (n.length) { if (where === 'frames') await rcFixFrames(V.root); else await rcWrite([[V.root, { ...calOf(V.root, new Map()), map: rcRestFixed(rjOf(V.root)) }]]); } return { ...V.head, where, fixed: n.map(q => ({ partId: q.partId, name: q.name, degrees: rjR(q.deg), base: rjR(q.base), turns: q.turns })), kept: rcAngleIssues(V.root).filter(q => q.where === where).map(q => ({ partId: q.partId, name: q.name, degrees: rjR(q.deg), intentional: !!q.spin })) }; }),
     // bỏ hiệu chuẩn của 1 góc (không có angle = cả nhân vật). Liên kết khớp, tư thế nghỉ, điểm neo của R2 không đổi
-    resetCalibration: write(async (id, a) => { const g = groupOf(id), gone = a === undefined ? g : [ownOf(g, a).root], D = new Map(g.map(r => [r.id, r.rc ? calOf(r, new Map()) : null])), heir = rcHeir(g, gone); if (heir) D.set(...heir); for (const r of gone) D.set(r.id, null); const was = g.filter(r => r.rc).map(r => [r, JSON.stringify(r.rc)]), changed = await rcWrite(g.map(r => [r, D.get(r.id)])); return { groupId: id, changed, changedAngles: was.filter(([r, j]) => JSON.stringify(r.rc || null) !== j).map(([r]) => angOf(r)), reference: refOut(g) }; }),
+    resetCalibration: write(async (id, a) => { const g = groupOf(id), gone = a === undefined ? g : [ownOf(g, a).root], D = new Map(g.map(r => [r.id, r.rc ? calOf(r, new Map()) : null])), heir = rcHeir(g, gone); if (heir) D.set(heir[0].id, heir[1]); for (const r of gone) D.set(r.id, null); const was = g.filter(r => r.rc).map(r => [r, JSON.stringify(r.rc)]), changed = await rcWrite(g.map(r => [r, D.get(r.id)])); return { groupId: id, changed, changedAngles: was.filter(([r, j]) => JSON.stringify(r.rc || null) !== j).map(([r]) => angOf(r)), reference: refOut(g) }; }),
   });
 })();
 window.FrameStudioCalib = FrameStudioCalib;
