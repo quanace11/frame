@@ -95,8 +95,8 @@ function ldDrag(part, T, f) {
   if (two) {
     const E0 = mApply(M[part.id], part.px, part.py), qu = ppQ(f, up.id), ql = ppQ(f, part.id);
     const d1 = wrapRad(ang - Math.atan2(E0.y - S0.y, E0.x - S0.x)), d2 = wrapRad(ang - (Math.atan2(H0.y - E0.y, H0.x - E0.x) + d1));
-    qu.r = (qu.r || 0) + d1 / DEG; ql.r = (ql.r || 0) + (d2 + (ql.ws ? d1 : 0)) / DEG;
-  } else { const q = ppQ(f, part.id); q.r = (q.r || 0) + wrapRad(ang - Math.atan2(H0.y - S0.y, H0.x - S0.x)) / DEG; }
+    qu.r = (qu.r || 0) + ppTurnSg(up, M, qu) * d1 / DEG; ql.r = (ql.r || 0) + ppTurnSg(part, M, ql) * (d2 + (ql.ws ? d1 : 0)) / DEG;
+  } else { const q = ppQ(f, part.id); q.r = (q.r || 0) + wrapRad(ang - Math.atan2(H0.y - S0.y, H0.x - S0.x)) / DEG * ppTurnSg(part, M, q); }
   const d = Math.hypot(T.x - S0.x, T.y - S0.y), sg = ldBack ? -1 : 1;
   const setZ = v => { for (const c of chain) { const q = ppQ(f, c.id); if (v) q.pz = v; else delete q.pz; } };
   const len = () => { const Mx = ppMats(ppPoseFor(f)), s = mApply(Mx[first.id], first.px, first.py), h = mApply(Mx[part.id], tip.x, tip.y); return Math.hypot(h.x - s.x, h.y - s.y); };

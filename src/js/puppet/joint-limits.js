@@ -73,7 +73,7 @@ function jlFixIK(part, target, f) {
   if (two) {
     if (hit) {
       const M = ppMats(ppPoseFor(f)), S0 = mApply(M[up.id], up.px, up.py), tip = ppTipOf(part), H = mApply(M[part.id], tip.x, tip.y);
-      const det = M[up.id][0] * M[up.id][3] - M[up.id][1] * M[up.id][2], sg = det < 0 ? -1 : 1;
+      const sg = ppTurnSg(up, M, qu);
       const d = wrapRad(Math.atan2(target.y - S0.y, target.x - S0.x) - Math.atan2(H.y - S0.y, H.x - S0.x)) / DEG * sg;
       qu.r = (qu.r || 0) + d; if (qp.ws) qp.r = (qp.r || 0) + d;
     }

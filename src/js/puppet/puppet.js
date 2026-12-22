@@ -35,6 +35,12 @@ function ppMats(pose) {
 }
 // 🧩 the picture shown for part `par` (pose v) may carry where the joint of its child with this role sits: {x, y} offset from the rest joint
 function ppAltJoint(par, pose, role) { const q = pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return (a && a.j && a.j[role]) || null; }
+// 1 độ xoay `r` của mảnh p quay về phía nào trên màn hình: -1 khi mảnh cha đang lật gương (cả người lật `fl`), không thì 1.
+// Góc đo trên màn hình đổi sang `r` thì luôn nhân số này, không thì nhân vật lật bị xoay ngược. M = ppMats của dáng đang sửa
+function ppTurnSg(p, M, q) {
+  let u = p && p.parent && ppPart(p.parent); if (u && q && q.ws) for (let g = 0; u.parent && g < 20 && ppPart(u.parent); g++) u = ppPart(u.parent);
+  const m = u && M[u.id]; return m && m[0] * m[3] - m[1] * m[2] < 0 ? -1 : 1;
+}
 function ppFlipAxis(p) {   // mirror across the line pivot → tip
   const t = p.tip; if (!t) return null; const dx = t.x - p.px, dy = t.y - p.py, l = Math.hypot(dx, dy); if (l < 1) return null;
   const ux = dx / l, uy = dy / l, a = ux * ux - uy * uy, b = 2 * ux * uy; return [a, b, b, -a, 0, 0];
@@ -950,7 +956,7 @@ function ppMove(p) {
   if (a.kind === 'ppbox') { ppBoxMove(p, f); return; }
   if (a.kind === 'ppik') { wbReach(a, a.part, p, f); ppIKDrag(a.part, p, f); }   // 🧍 quá tầm: thân nghiêng, hông dịch (body-reach.js)
   else if (a.kind === 'ppd3') ldDrag(a.part, p, f);
-  else if (a.kind === 'pprot') { const q = ppQ(f, a.part.id), ang = Math.atan2(p.y - a.wp.y, p.x - a.wp.x); let dr = (ang - a.a0) / DEG; q.r = a.r0 + dr; jlClampQ(a.part, q, a); }
+  else if (a.kind === 'pprot') { const q = ppQ(f, a.part.id), ang = Math.atan2(p.y - a.wp.y, p.x - a.wp.x); const dr = wrapRad(ang - a.a0) / DEG * (a.part.parent ? ppTurnSg(a.part, ppMats(ppPoseFor(f)), q) : 1); q.r = a.r0 + dr; jlClampQ(a.part, q, a); }
   else if (a.kind === 'ppmove') {
     const q = ppQ(f, a.part.id), par = a.part.parent && ppPart(a.part.parent);
     let dx = p.x - a.last.x, dy = p.y - a.last.y;

@@ -85,7 +85,7 @@ function hrApply(block, hit, def, att, P, bt, mir) {
   for (let j = 0; j < n; j++) {
     const f = block[hit + j]; f.pp = { ...(f.pp || {}) };
     for (const p of parts) { if (base[p.id]) f.pp[p.id] = { ...base[p.id] }; else delete f.pp[p.id]; }
-    const eh = env(j, pk.h), et = env(j, pk.t), q = id => ppQ(f, id), add = (p, d) => { if (p) { const r = q(p.id); r.r = (r.r || 0) + d; } };
+    const eh = env(j, pk.h), et = env(j, pk.t), q = id => ppQ(f, id), add = (p, d) => { if (p) { const r = q(p.id); r.r = (r.r || 0) + d * ppTurnSg(p, ppMats(f.pp), r); } };
     add(tor, s * Z.t * amp * et);
     if (head) add(head, s * Z.h * amp * eh);
     for (const sd of ['L', 'R']) if (Z.arm === 'both' || sd === hitSide || (!hitSide && sd === (face > 0 ? 'L' : 'R'))) add(fcRole(def, 'arm' + sd), s * Z.a * amp * Math.max(eh, et));

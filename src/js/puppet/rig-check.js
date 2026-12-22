@@ -69,7 +69,9 @@ function rkCheck(rid) {
   }
   // left / right swapped: the "left" piece clearly on the right of the screen (as cut)
   const tw = torso && rkBox(torso) ? rkBox(torso).w : 40;
-  for (const [a, b, label] of [['armL', 'armR', 'tay'], ['legL', 'legR', 'chân']]) {
+  // (🔄 góc của nhân vật nhiều góc: nhãn có thể theo giải phẫu, 🦴 Liên kết khớp tự xét bên nên không báo ở đây)
+  const top = ppPart(rid);
+  if (!(top && top.vw)) for (const [a, b, label] of [['armL', 'armR', 'tay'], ['legL', 'legR', 'chân']]) {
     const A = one(a), B = one(b), ba = A && rkBox(A), bb = B && rkBox(B);
     if (ba && bb && ba.cx > bb.cx + 0.15 * tw) add('yel', 'SIDE', `${label === 'tay' ? 'Tay' : 'Chân'} trái đang nằm bên PHẢI màn hình: có thể đặt nhầm tên trái ↔ phải (Trái = bên trái màn hình).`, A,
       { k: 'swap', a: [a, label === 'tay' ? 'foreL' : 'shinL'], b: [b, label === 'tay' ? 'foreR' : 'shinR'] });
