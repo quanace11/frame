@@ -68,6 +68,10 @@ async def main():
         await page.wait_for_selector('.ov:last-child #vwManagerRows')
         manager = await page.evaluate("""(()=>{const s=[...document.querySelectorAll('.ov:last-child [data-vw-status]')].map(e=>e.textContent);return {angles:document.querySelectorAll('.ov:last-child [data-vk]').length,thumbs:document.querySelectorAll('.ov:last-child [data-vw-thumb]').length,name:document.querySelector('.ov:last-child #vwGroupName')?.value,mirror:document.querySelector('.ov:last-child #vwMirrorEnabled')?.checked,status:s};})()""")
         ok(manager['angles'] == 8 and manager['thumbs'] == 8 and manager['name'] == 'R1 QA character' and manager['mirror'] is True and manager['status'].count('Skeleton độc lập') == 3 and manager['status'].count('Ảnh lật ngang') == 1 and manager['status'].count('Chưa có dữ liệu') == 4, 'manager distinguishes independent skeleton, mirrored image and missing direction')
+        await page.locator('.ov:last-child #vwMirrorEnabled').uncheck()
+        mirror_ui_off = await page.locator('.ov:last-child [data-vw-status]').all_text_contents()
+        ok(mirror_ui_off.count('Ảnh lật ngang') == 0 and mirror_ui_off.count('Chưa có dữ liệu') == 5, 'manager immediately changes mirrored direction to missing when mirror is disabled')
+        await page.locator('.ov:last-child #vwMirrorEnabled').check()
         await page.locator('.ov:last-child button').filter(has_text='Huỷ').click()
         api = await page.evaluate("""(()=>{
           const api=window.FrameStudioViews;
