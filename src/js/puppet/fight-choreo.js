@@ -565,7 +565,7 @@ async function fcApply(o) {
         const kind = R[h.blade ? 5 : 4]; if (SFX[kind]) S.audio.sfx.push({ id: newId(), frameId: f.id, kind, vol: 0.9 });
       }
     }
-    at += await fcWeaponSmooth(A, B, i0, at, dur);   // K2: vũ khí không quét nửa vòng trong 1 hình
+    { const n = await fcWeaponSmooth(A, B, i0, at, dur); at += n; total += n; if (n) addedFrames.splice(0, addedFrames.length, ...S.frames.slice(i0 + 1, at + 1)); }   // K2: vũ khí không quét nửa vòng trong 1 hình; hình chèn thêm cũng là frame của trận
     if (!o.raw || o.fcId) {   // H2: đánh dấu frame của trận này để 🔄 Tính lại sau khi dời người
       const id = out.id = o.fcId || newId(), d = fcRec(o);
       S.frames.slice(i0 + 1, at + 1).forEach((f, k) => { f.fc = k ? { id } : { id, d }; });

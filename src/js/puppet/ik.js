@@ -25,11 +25,12 @@ function ppIKDrag(part, target, f, flip) {
     const cross = (E0.x - S0.x) * (H0.y - E0.y) - (E0.y - S0.y) * (H0.x - E0.x), sgn = (cross >= 0 ? 1 : -1) * (flip ? -1 : 1);
     const th1 = base - sgn * A, E1 = { x: S0.x + L1 * Math.cos(th1), y: S0.y + L1 * Math.sin(th1) }, th2 = Math.atan2(target.y - E1.y, target.x - E1.x);
     const d1 = wrap(th1 - Math.atan2(E0.y - S0.y, E0.x - S0.x)), d2 = wrap(th2 - (Math.atan2(H0.y - E0.y, H0.x - E0.x) + d1));
-    qOf(up).r = (qOf(up).r || 0) + d1 / DEG; qOf(part).r = (qOf(part).r || 0) + (d2 + (qOf(part).ws ? d1 : 0)) / DEG;   // 🚶 a `ws` piece does not inherit the upper piece's turn
+    const su = ppTurnSg(up, M, qOf(up)), sl = ppTurnSg(part, M, qOf(part));   // nhân vật lật gương: xoay ngược
+    qOf(up).r = (qOf(up).r || 0) + su * d1 / DEG; qOf(part).r = (qOf(part).r || 0) + sl * (d2 + (qOf(part).ws ? d1 : 0)) / DEG;   // 🚶 a `ws` piece does not inherit the upper piece's turn
   } else {
     const P0 = mApply(M[part.id], part.px, part.py), tip = ppTipOf(part), H0 = mApply(M[part.id], tip.x, tip.y);
     const dd = wrap(Math.atan2(target.y - P0.y, target.x - P0.x) - Math.atan2(H0.y - P0.y, H0.x - P0.x));
-    qOf(part).r = (qOf(part).r || 0) + dd / DEG;
+    qOf(part).r = (qOf(part).r || 0) + dd / DEG * ppTurnSg(part, M, qOf(part));
   }
   jlFixIK(part, target, f);   // 📐 stop at the joint's limits (joint-limits.js)
   return true;
