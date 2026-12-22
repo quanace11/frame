@@ -39,6 +39,13 @@ async def run(p, W, H):
 
     ch = await api('candidates'); ids = [c['rootId'] for c in ch]; red, blue, green, yellow, purple = ids
     ok(len(set(ids)) == 5 and [c['name'] for c in ch][:2] == ['Đỏ','Xanh'] and all(c['parts'] >= 10 for c in ch), 'candidates(): every free rigged character with a stable root ID')
+    if H > W:   # the full example of docs/rig-r1-api.md runs as written; each of its 3 writes is one undo step
+        md = open(os.path.join(ROOT, 'docs', 'rig-r1-api.md'), encoding='utf-8').read(); js = md.split('## Ví dụ đầy đủ')[1].split('```js')[1].split('```')[0]
+        n0 = await pg.evaluate("undoStack.length"); r = await pg.evaluate("async()=>{" + js + "}")
+        ok(r['done']['ok'] and r['now']['angle'] == 90 and len(r['missing']) == 6 and len(r['bones']) >= 10 and r['shot']['image']['width'] == 480 and r['plan']['affectedFrames'] == 5, 'the example in the docs works')
+        ok(await pg.evaluate("undoStack.length") == n0 + 3, 'create, link, switch = 3 undo steps')
+        for _ in range(3): await pg.evaluate("undo()"); await pg.wait_for_timeout(300)
+        ok(await api('list') == [], 'three undos remove them'); await settle()
     # create
     cmd = {'command':'create','name':'Đệ tử','views':[{'angle':0,'rootId':red}]}
     s0 = await state(); pl = await api('plan', cmd)
@@ -114,6 +121,10 @@ async def run(p, W, H):
     ok(await pg.evaluate("FrameStudioViews.apply({command:'rename',groupId:%r,name:()=>1}).then(r=>r.error.code)" % B) == 'INVALID_ARGUMENT', 'a function inside a command is refused')
     ok(await state() == before and await pg.evaluate("window.HACK===undefined"), 'refused commands change nothing and no text is run')
     await pg.evaluate("action={kind:'x'}"); r = await code('rename', B, 'Z'); await pg.evaluate("action=null"); ok(r == 'BUSY', 'BUSY while the user is dragging')
+    # a hidden character: switch says so, show brings back one angle on that frame only
+    await pg.evaluate("([a,b,f])=>{for(const r of [a,b]) ppOffSet(S.frames.find(x=>x.id===f),r,1); scheduleSave();}", [yellow, purple, F[1]]); await settle()
+    c1 = await code('switchAt', B, 180, F[1]); n0 = await pg.evaluate("undoStack.length"); r = await api('show', B, 180, F[1], 'from')
+    ok(c1 == 'NO_VISIBLE_VIEW' and r['affectedFrameIds'] == [F[1]] and shown(await api('frames'), B) == [0,180,0,0,0,180] and await pg.evaluate("undoStack.length") == n0 + 1 and await code('show', B, 0, F[1]) == 'ALREADY_VISIBLE', 'show: a hidden character comes back in the asked angle, one undo step')
     # broken rig → check() names the part
     await pg.evaluate("(id)=>{lyrParts(id).find(p=>p.role==='head').role='other';}", purple); c = await api('check', B)
     ok(any(i['angle'] == 180 and i['code'] == 'NO_HEAD' and i['rootId'] == purple for i in c['rigIssues']), 'check(): warns about incomplete data at the right angle')
@@ -125,10 +136,6 @@ async def run(p, W, H):
         a, z = pic(await api('viewImage', B, 0, {'size':200})), v
         def count(im, f): return sum(1 for q in zip(*[iter(im.tobytes())]*3) if f(*q))
         ok(count(a, lambda r,g,b: r > 180 and 140 < g < 210 and b < 80) > 300 and count(z, lambda r,g,b: b > 160 and r < 80 and g < 120) > 300, 'viewImage: 0° is the yellow drawing, 90° the blue one')
-    else:   # the full example of docs/rig-r1-api.md runs as written
-        md = open(os.path.join(ROOT, 'docs', 'rig-r1-api.md'), encoding='utf-8').read(); js = md.split('## Ví dụ đầy đủ')[1].split('```js')[1].split('```')[0]
-        r = await pg.evaluate("async()=>{" + js + "}")
-        ok(r['done']['ok'] and r['now']['angle'] == 90 and len(r['missing']) == 6 and len(r['bones']) >= 10 and r['shot']['image']['width'] == 480 and r['plan']['affectedFrames'] == 5, 'the example in the docs works')
     # saved with the project, same IDs after reopening
     await settle(); g = await api('get', B); await pg.evaluate("saveProject()"); await pg.wait_for_timeout(600); await pg.reload(); await pg.wait_for_function("window.FrameStudioViews&&S.pp&&S.pp.parts.length>40", timeout=15000)
     ok(await api('get', B) == g and [x['id'] for x in (await api('frames'))['frames']] == F, 'reload: same group, root and frame IDs')

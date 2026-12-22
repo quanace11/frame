@@ -17,7 +17,7 @@ Code: `src/js/puppet/char-views-api.js`. Test: `tests/test_goc_api.py` (test nà
 |---|---|
 | `help()` | Quy ước góc, danh sách lệnh, trường bắt buộc, mã lỗi. AI nên gọi đầu tiên. |
 | `list()` / `get(groupId)` | Tên, 8 góc (`independent` / `mirrored` / `missing`), góc có / thiếu / lật, cảnh báo |
-| `candidates()` | Nhân vật ghép chưa thuộc nhóm nào: `{rootId, name, parts}` |
+| `candidates()` | Nhân vật ghép chưa thuộc nhóm nào: `{rootId, name, parts, visibleFrames}` |
 | `frames(groupId?)` | ID từng frame, thời lượng, góc đang hiện của mỗi nhân vật |
 | `current(groupId, frameId)` | Góc đang hiện ở 1 frame |
 | `skeleton(groupId, angle)` | Từng mảnh: `id, parentId, role, pivot, tip, length, limits, z, image, alternates` (có 🦴 Xương mềm thì thêm `softBones`) |
@@ -39,6 +39,7 @@ Dùng `apply({command, …})` hoặc tên ngắn tương ứng.
 | `command` | Trường | Tên ngắn |
 |---|---|---|
 | `switch` | `groupId, angle, frameId, scope?, pose?` | `switchAt(groupId, angle, frameId, scope, pose)` |
+| `show` | `groupId, angle, frameId, scope?` | `show(groupId, angle, frameId, scope)` |
 | `create` | `name, views: [{angle, rootId}], mirror?` | `createGroup(name, views, mirror)`, `create(name, angle, rootId)` |
 | `link` | `groupId, angle, rootId` | `link(…)` |
 | `replace` | `groupId, angle, rootId` | `replace(…)` |
@@ -48,6 +49,7 @@ Dùng `apply({command, …})` hoặc tên ngắn tương ứng.
 
 - `scope`: `'frame'` (mặc định) = chỉ frame đó. `'from'` = từ frame đó tới lần đổi góc sau, nên các lần đổi góc đã đặt trước được giữ.
 - `pose`: `'auto'` (mặc định) = góc mới đã có dáng riêng ở frame đó thì giữ dáng đó. `'match'` = luôn dựng theo dáng đang thấy.
+- `show`: đổi góc cần nhân vật đang hiện. Gặp `NO_VISIBLE_VIEW` thì gọi `show` trước (chỉ góc có hình riêng). Các góc khác vẫn ẩn.
 - `unlink` và `replace` không xoá layer cũ. Gỡ góc cuối cùng thì nhân vật logic hết.
 - Nhân vật mới tắt lật ngang; muốn dùng thì gọi `setMirroring(groupId, true)`.
 
@@ -75,7 +77,7 @@ return { missing, bones, plan, shot, done, now: V.current(id, frameId) };
 
 ## Mã lỗi
 
-`INVALID_ARGUMENT`, `INVALID_COMMAND`, `INVALID_ANGLE`, `INVALID_SCOPE`, `INVALID_POSE`, `INVALID_NAME`, `INVALID_BOOLEAN`, `GROUP_NOT_FOUND`, `FRAME_NOT_FOUND`, `ROOT_NOT_FOUND`, `VIEW_MISSING`, `NO_VISIBLE_VIEW`, `ANGLE_OCCUPIED`, `ROOT_ALREADY_ASSIGNED`, `ROOT_LINKED`, `BUSY`, `SWITCH_FAILED`, `INTERNAL`. Lời giải thích từng mã: `help().errors`.
+`INVALID_ARGUMENT`, `INVALID_COMMAND`, `INVALID_ANGLE`, `INVALID_SCOPE`, `INVALID_POSE`, `INVALID_NAME`, `INVALID_BOOLEAN`, `GROUP_NOT_FOUND`, `FRAME_NOT_FOUND`, `ROOT_NOT_FOUND`, `VIEW_MISSING`, `NO_VISIBLE_VIEW`, `ALREADY_VISIBLE`, `ANGLE_OCCUPIED`, `ROOT_ALREADY_ASSIGNED`, `ROOT_LINKED`, `BUSY`, `SWITCH_FAILED`, `INTERNAL`. Lời giải thích từng mã: `help().errors`.
 
 ## Hạn chế
 
