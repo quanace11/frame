@@ -55,7 +55,7 @@ async function charLibStore(parts, name, opt = {}) {
   const ids = charRecIds(parts), at = id => ids.get(id) || null;   // id trong bản ghi, không trùng (char-view-links.js)
   for (const q of parts) { if (!q.png) await encodePart(q); for (const a of (q.alts || [])) if (!a.png) await encodeHolder(a); }
   const thumb = await toBlob(opt.thumb || charThumb(parts));
-  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), ...charKeyRemap(q, parts, ids), id: at(q.id), name: charBaseName(q.name), parent: at(q.parent), clipTo: at(q.clipTo), fc: faRemap(q.fc, at), tg: tgRemap(q.tg, at), rj: rjRemap(q.rj, at), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { ...q.vw, g: undefined, name } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
+  const rec = { w: W, h: H, thumb, parts: parts.map(q => ({ ...ppPartMeta(q), ...charKeyRemap(q, parts, ids), id: at(q.id), name: charBaseName(q.name), parent: at(q.parent), clipTo: at(q.clipTo), fc: faRemap(q.fc, at), tg: tgRemap(q.tg, at), rj: rjRemap(q.rj, at), rc: rcRemap(q.rc, at), cm: null, cmp: null, vw: opt.views && q.vw && !q.parent ? { ...q.vw, g: undefined, name } : null, png: q.png, alts: (q.alts || []).map(a => ({ png: a.png, ...ppAltMeta(a) })) })) };
   const out = await charPutRec(rec, { name, n: parts.length, thumb, into: opt.into, note: opt.note, extra: opt.views ? { views: opt.views } : null });
   if (!out) return null;
   if (opt.link !== false) charLink(parts, out.id, out.v);
@@ -113,7 +113,7 @@ async function charAddRec(rec, link) {
     for (const q of rec.parts) {
       const c = await dec(q.png), alts = [];
       for (const a of (q.alts || [])) { try { alts.push({ c: await dec(a.png), png: a.png, ...ppAltMeta(a) }); } catch (e) { softFail('char-lib:115', e); } }
-      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, fc: faRemap(q.fc, id => idMap[id] || null), tg: tgRemap(q.tg, id => idMap[id] || null), rj: rjRemap(q.rj, id => idMap[id] || null, sx, sy), name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
+      parts.push({ ...q, id: idMap[q.id], parent: q.parent ? idMap[q.parent] || null : null, clipTo: q.clipTo ? idMap[q.clipTo] || null : null, fc: faRemap(q.fc, id => idMap[id] || null), tg: tgRemap(q.tg, id => idMap[id] || null), rj: rjRemap(q.rj, id => idMap[id] || null, sx, sy), rc: rcRemap(q.rc, id => idMap[id] || null, sx, sy), name: q.name + suf, z: zb + q.z * 0.01, ox: q.ox + sx, oy: q.oy + sy, px: q.px + sx, py: q.py + sy, tip: q.tip ? { x: q.tip.x + sx, y: q.tip.y + sy } : null, asset: q.asset ? JSON.parse(JSON.stringify(q.asset)) : null, c, png: q.png, alts });
     }
     // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
     for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (link && !q.parent) q.cm = { ...link }; else delete q.cm; }

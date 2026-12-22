@@ -210,7 +210,10 @@ function rcGrip(root, side, cal) {
   cal = cal || rcOf(root); const map = rcMap(root, cal), b = rjHas(map.anchors, 'grip' + side) && map.anchors['grip' + side], l = b && rjLocal(b); if (!l) return null;
   const w = rjHas(map.joints, 'wrist' + side) && map.joints['wrist' + side], e = rjHas(map.joints, 'elbow' + side) && map.joints['elbow' + side], M = rcRestMats(root, cal), pw = w && rjAt(w, M), pe = e && rjAt(e, M), g = cal.grip[side] || {}; let a = -90;
   if (pw && pe && Math.hypot(pw.x - pe.x, pw.y - pe.y) > 1) { const f = Math.atan2(pw.y - pe.y, pw.x - pe.x), c = Math.sin(f - Math.PI / 2) < Math.sin(f + Math.PI / 2) ? f - Math.PI / 2 : f + Math.PI / 2, m = M[l.p.id], I = mInv(m); a = Math.atan2(I[1] * Math.cos(c) + I[3] * Math.sin(c), I[0] * Math.cos(c) + I[2] * Math.sin(c)) / DEG; }
-  const A = rcNum(g.a) ? g.a : a; return { partId: l.p.id, x: l.x, y: l.y, a: A, p: rcNum(g.p) ? g.p : rcAngleNorm(A + 90), w: g.w || 0, o: g.o || 0, source: rcNum(g.a) ? 'manual' : 'auto', anchorSource: b.source };
+  const A = rcNum(g.a) ? g.a : a;
+  // chỗ cầm do app đoán là giữa hình bàn tay: tay vẽ liền vũ khí thì giữa hình ở tận lưỡi kiếm. Xa cổ tay quá nửa cẳng tay → lấy ngay dưới cổ tay
+  let at = { x: l.x, y: l.y }; if (b.source === 'auto' && pw && pe) { const q = mApply(M[l.p.id], l.x, l.y), n = Math.hypot(pw.x - pe.x, pw.y - pe.y); if (n > 1 && Math.hypot(q.x - pw.x, q.y - pw.y) > 0.5 * n) at = mApply(mInv(M[l.p.id]), pw.x + (pw.x - pe.x) * 0.2, pw.y + (pw.y - pe.y) * 0.2); }
+  return { partId: l.p.id, x: at.x, y: at.y, a: A, p: rcNum(g.p) ? g.p : rcAngleNorm(A + 90), w: g.w || 0, o: g.o || 0, source: rcNum(g.a) ? 'manual' : 'auto', anchorSource: b.source };
 }
 // ma trận đặt vũ khí ở tư thế có ma trận M: gốc = chỗ cầm, +x = hướng lưỡi. Đi theo mảnh tay nên xoay, lật, đổi cỡ đều đúng chỗ. palm = hướng lòng bàn tay
 function rcWeaponMat(root, side, cal, M) {

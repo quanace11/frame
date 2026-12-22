@@ -5,9 +5,9 @@
 let RCD = null;   // bảng đang mở (API đọc biến này để báo BUSY)
 const RC_TABS = [['fit', '📏 Cỡ, chỗ đứng'], ['feet', '👣 Bàn chân'], ['dir', '🦴 Hướng xương'], ['grip', '🗡 Điểm cầm'], ['check', '🩺 Kiểm tra']];
 const RC_SIDE = { L: 'trái', R: 'phải' };
-const RC_HOT = { skullTop: ['Đỉnh sọ', '#e0314b'], ground: ['Mặt đất', '#0b7285'], groundL: ['Chân trái', '#2f7bff'], groundR: ['Chân phải', '#d61f7f'], rootOrigin: ['Tâm', '#7a5b00'], gripL: ['Cầm trái', '#2f7bff'], gripR: ['Cầm phải', '#d61f7f'], aim: ['Hướng cầm', '#e8590c'], palm: ['Lòng bàn tay', '#19803f'] };
+const RC_HOT = { skullTop: ['Đỉnh sọ', '#e0314b'], ground: ['Mặt đất', '#0b7285'], groundL: ['Trái', '#2f7bff'], groundR: ['Phải', '#d61f7f'], rootOrigin: ['Tâm', '#7a5b00'], gripL: ['Cầm trái', '#2f7bff'], gripR: ['Cầm phải', '#d61f7f'], aim: ['Hướng cầm', '#e8590c'], palm: ['Lòng bàn tay', '#19803f'] };
 const rcR1 = v => Math.round(v * 10) / 10, rcDeg = v => rcR1(rcAngleNorm(v)) + '°';
-const rcRoot = id => ppPart(id), rcGroupD = () => RCD.ids.map(rcRoot).filter(Boolean);
+const rcSigned = v => (v > 0 ? '+' : '') + Math.round(v) + '°', rcRoot = id => ppPart(id), rcGroupD = () => RCD.ids.map(rcRoot).filter(Boolean);
 const rcViewName = r => { const a = vwAngleOf(r.vw.k); return (a == null ? '' : a + '° ') + VW_KINDS[r.vw.k]; };
 const rcMapD = r => { const c = RCD.draft.get(r.id); if (c.map) return c.map; if (!RCD.maps.has(r.id)) RCD.maps.set(r.id, rcMap(r)); return RCD.maps.get(r.id); };
 // bản nháp kèm mapping đã tính sẵn (đoán khớp 1 lần cho cả phiên), chỉ để đo và vẽ
@@ -32,20 +32,21 @@ const rcRefH = () => { const R = rcRef(rcGroupD(), rcDrafts()); return (R && R.h
 // lệch của từng mốc so với góc chuẩn, theo % chiều cao: [{id, dy, dx, pct, lv}]. Mốc thiếu ở 1 trong 2 góc → pct null
 function rcDeviate(r) {
   const R = rcRefRoot(rcGroupD(), RCD.draft), H = rcRefH(), get = q => { const c = rcEff(q), m = rcMeasure(q, c), T = rcMat(q, c); return id => { const p = id === 'center' ? m.center : m[id]; return p && mApply(T, p.x, p.y); }; }, a = get(r), b = get(R);
-  return [...Object.keys(RC_MARKS), 'center'].map(id => { const p = a(id), q = b(id); if (!p || !q) return { id, pct: null, lv: 'none' }; const pct = (id === 'center' ? p.x - q.x : id === 'ground' ? p.y : id === 'skullTop' ? p.y + H : p.y - q.y) / H * 100, hard = ['skullTop', 'ground', 'center'].includes(id), A = Math.abs(pct); return { id, pct, lv: A <= (hard ? 1 : 4) ? 'ok' : A <= (hard ? 3 : 8) ? 'confirm' : 'error' }; });
+  return [...Object.keys(RC_MARKS), 'center'].map(id => { const p = a(id), q = b(id); if (!p || !q) return { id, pct: null, lv: 'none' }; const pct = (id === 'center' ? p.x - q.x : id === 'ground' ? p.y : id === 'skullTop' ? p.y + H : p.y - q.y) / H * 100, hard = ['skullTop', 'ground', 'center'].includes(id), A = Math.abs(pct); return { id, pct, lv: A <= (hard ? 1 : 4) ? 'ok' : A <= 3 || !hard ? 'confirm' : 'error' }; });
 }
 // 1 góc vẽ ra canvas riêng rồi mới đặt lên, để độ mờ áp cho cả người
-function rcPaintDoll(x, V, r, cal, alpha, fl) {
+function rcPaintDoll(x, V, r, cal, alpha, fl, noWeapon) {
   const c = makeCanvas(x.canvas.width, x.canvas.height), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.setTransform(V.k * V.dpr, 0, 0, V.k * V.dpr, V.tx * V.dpr, V.ty * V.dpr);
-  rcDrawView(g, r, cal, { fl, weapon: RCD.weapon && RCD.sword ? RCD.weapon : null, side: RCD.hand }); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = alpha; x.drawImage(c, 0, 0); x.restore();
+  rcDrawView(g, r, cal, { fl, weapon: RCD.sword && RCD.tab === 'grip' && !noWeapon ? RCD.weapon : null, side: RCD.hand }); x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = alpha; x.drawImage(c, 0, 0); x.restore();
 }
 function rcText(x, t, px, py, col, size = 12) { x.font = `600 ${size}px sans-serif`; x.textBaseline = 'middle'; x.lineWidth = 4; x.strokeStyle = '#fff'; x.strokeText(t, px, py); x.fillStyle = col; x.fillText(t, px, py); }
 function rcHandles(r, cal, T) {
-  const D = RCD, m = rcMeasure(r, cal), M = ppMats(rcPose(r, cal)), out = [], add = (id, p) => { if (p) out.push({ id, ...mApply(T, p.x, p.y) }); }, A = cal.map.anchors;
+  const D = RCD, m = rcMeasure(r, cal), M = ppMats(rcPose(r, cal)), out = [], add = (id, p) => { if (p) out.push({ id, ...mApply(T, p.x, p.y) }); };
   if (D.tab === 'fit') { add('skullTop', m.skullTop); add('rootOrigin', m.center && { x: m.center.x, y: m.center.y }); }
   if (D.tab === 'fit' || D.tab === 'feet') { add('groundL', m.groundL); add('groundR', m.groundR); if (cal.marks.ground) add('ground', m.ground); }
   if (D.tab === 'grip') {
-    const s = D.hand; add('grip' + s, rjHas(A, 'grip' + s) && rjAt(A['grip' + s], M)); const G = rcWeaponMat(r, s, cal, M), L = 0.13 * rcRefH();
+    const s = D.hand, G = rcWeaponMat(r, s, cal, M), L = 0.13 * rcRefH();
+    if (G) add('grip' + s, { x: G.M[4], y: G.M[5] });
     if (G) for (const [id, Q] of [['aim', G.M], ['palm', G.palm]]) { const q = mMul(T, Q), n = Math.hypot(q[0], q[1]) || 1; out.push({ id, x: q[4] + q[0] / n * L * (id === 'aim' ? 1 : 0.7), y: q[5] + q[1] / n * L * (id === 'aim' ? 1 : 0.7), from: { x: q[4], y: q[5] } }); }
   }
   return out;
@@ -53,7 +54,7 @@ function rcHandles(r, cal, T) {
 function rcPaint(cv, id, edit) {
   const D = RCD, r = rcRoot(id), { x, w, h } = r3Fit(cv); if (!r) return; const dpr = Math.min(2, window.devicePixelRatio || 1), H = rcRefH(), z = D.zoom, k = Math.min(h * 0.78 / H, w * 0.95 / (H * 0.62)) * z.k, V = { k, dpr, tx: w / 2 + z.x, ty: h * 0.93 + z.y };
   const cal = rcEff(r), fl = edit && D.fl, T = rcMat(r, cal, fl), R = rcRefRoot(rcGroupD(), D.draft), over = edit && D.mode === 'over' && D.cmp && D.cmp !== id;
-  if (over) rcPaintDoll(x, V, rcRoot(D.cmp), rcEff(rcRoot(D.cmp)), 1, false);
+  if (over) rcPaintDoll(x, V, rcRoot(D.cmp), rcEff(rcRoot(D.cmp)), 1, false, true);
   rcPaintDoll(x, V, r, cal, over ? D.op : D.bones ? 0.72 : 1, fl);
   const at = p => ({ x: p.x * k + V.tx, y: p.y * k + V.ty }), hline = (y, col, name, dash) => { const Y = y * k + V.ty; if (Y < -2 || Y > h + 2) return; x.setLineDash(dash ? [6, 5] : []); x.strokeStyle = col; x.lineWidth = dash ? 1.25 : 2; x.beginPath(); x.moveTo(0, Y); x.lineTo(w, Y); x.stroke(); x.setLineDash([]); rcText(x, name, 4, clamp(Y - 8, 8, h - 8), col, 11); };
   if (D.lines) {
@@ -69,7 +70,8 @@ function rcPaint(cv, id, edit) {
   for (const q of marks) {
     const [name, col] = RC_HOT[q.id], big = D.sel === q.id; if (q.from) { x.lineWidth = 5; x.strokeStyle = '#fff'; x.beginPath(); x.moveTo(q.from.x, q.from.y); x.lineTo(q.x, q.y); x.stroke(); x.lineWidth = 2.5; x.strokeStyle = col; x.stroke(); }
     const s = big ? 10 : 8; x.beginPath(); if (/^ground/.test(q.id)) { x.moveTo(q.x, q.y); x.lineTo(q.x + s, q.y + s * 1.5); x.lineTo(q.x - s, q.y + s * 1.5); x.closePath(); } else if (q.id === 'skullTop') { x.moveTo(q.x, q.y); x.lineTo(q.x + s, q.y - s * 1.5); x.lineTo(q.x - s, q.y - s * 1.5); x.closePath(); } else x.arc(q.x, q.y, s, 0, 7);
-    x.fillStyle = col; x.fill(); x.lineWidth = big ? 3 : 2; x.strokeStyle = big ? '#111' : '#fff'; x.stroke(); rcText(x, name, Math.min(w - 78, q.x + 13), q.y + (q.id === 'skullTop' ? -9 : /^ground/.test(q.id) ? 9 : 0), col, big ? 13 : 11);
+    x.fillStyle = col; x.fill(); x.lineWidth = big ? 3 : 2; x.strokeStyle = big ? '#111' : '#fff'; x.stroke(); const feet = marks.filter(v => /^ground[LR]/.test(v.id)), left = feet.length > 1 && feet.includes(q) && feet.every(v => v.x >= q.x);   // 2 chân sát nhau: chữ quay ra 2 phía
+    rcText(x, name, left ? q.x - 13 - x.measureText(name).width : Math.min(w - 78, q.x + 13), q.y + (q.id === 'skullTop' ? -9 : /^ground/.test(q.id) ? 9 : 0), col, big ? 13 : 11);
   }
 }
 let rcRaf = 0;
@@ -116,10 +118,10 @@ function rcWirePane(ov, cv, edit) {
 }
 
 /* --- bảng bên --- */
-const rcRow = (id, name, v, min, max, step, unit) => `<div class="rcRow" data-rcn="${id}"><label for="rcn-${id}">${name}</label><input type="number" id="rcn-${id}" value="${v}" step="${step}" inputmode="decimal"><span>${unit}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${name}"></div>`;
+const rcRow = (id, name, v, min, max, step, unit) => `<div class="rcuRow" data-rcn="${id}"><label for="rcn-${id}">${name}</label><input type="number" id="rcn-${id}" value="${v}" step="${step}" inputmode="decimal"><span>${unit}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" aria-label="${name}"></div>`;
 const rcSel = (id, name, v, opts) => `<label>${name}<select data-rcs="${id}">${opts.map(([k, n]) => `<option value="${k}"${String(k) === String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
 function rcDevHtml(r) {
-  const D = rcDeviate(r); return `<table class="rjTb rcDev"><tr><th>Mốc</th><th>Lệch so với góc chuẩn</th></tr>${D.map(q => `<tr data-rcd="${q.id}" data-lv="${q.lv}"><td>${rjIcon(q.lv)} ${q.id === 'center' ? 'Tâm (ngang)' : RC_MARKS[q.id]}</td><td>${q.pct === null ? 'thiếu dữ liệu' : `${q.pct > 0 ? '+' : ''}${q.pct.toFixed(1)}%`}</td></tr>`).join('')}</table><small>% của chiều cao nhân vật. Vai, hông, gối lệch vài % là bình thường vì mỗi góc vẽ một kiểu; đỉnh sọ và mặt đất nên dưới 1%.</small>`;
+  const D = rcDeviate(r); return `<table class="rjTb rcuDev"><tr><th>Mốc</th><th>Lệch so với góc chuẩn</th></tr>${D.map(q => `<tr data-rcd="${q.id}" data-lv="${q.lv}"><td>${rjIcon(q.lv)} ${q.id === 'center' ? 'Tâm (ngang)' : RC_MARKS[q.id]}</td><td>${q.pct === null ? 'thiếu dữ liệu' : `${q.pct > 0.05 ? '+' : ''}${rcR1(q.pct) || 0}%`}</td></tr>`).join('')}</table><small>% của chiều cao nhân vật. Vai, hông, gối lệch vài % là bình thường vì mỗi góc vẽ một kiểu; đỉnh sọ và mặt đất nên dưới 1%.</small>`;
 }
 function rcFitHtml(r, cal) {
   const D = RCD, e = rcEff(r), H = rcRefH(), R = rcRefRoot(rcGroupD(), D.draft), done = rcDone(cal), c0 = D.span.get(r.id) || e.s; D.span.set(r.id, c0);
@@ -141,13 +143,13 @@ function rcFeetHtml(r, cal) {
 <div class="rjBtns"><button class="btn${RCD.put === 'ground' ? ' primary' : ''}" data-rcput="ground">${RCD.put === 'ground' ? 'Chạm vào hình…' : '📍 Điểm mặt đất riêng'}</button>${cal.marks.ground ? '<button class="btn" data-rcz="ground">✕ Bỏ điểm riêng</button>' : ''}<button class="btn primary" data-rca="ground">Tự căn mặt đất</button></div>`;
 }
 function rcDirHtml(r, cal) {
-  const e = rcEff(r), sk = rcSkeleton(r, e, false), iss = rcAngleIssues(r, rcFull(r)), rest = rcMapD(r).rest, how = { manual: 'bạn chọn', measured: 'đo từ hình', view: 'theo hướng mặt', unknown: 'chưa rõ' }, H = rcRefH();
+  const e = rcEff(r), sk = rcSkeleton(r, e, false), iss = rcAngleIssues(r, rcFull(r)), rest = rcMapD(r).rest, how = { manual: 'bạn chọn', measured: 'đo từ hình', view: 'theo hướng mặt', unknown: 'chưa rõ' }, H = rcRefH(), R = rcRefRoot(rcGroupD(), RCD.draft), SR = R === r ? null : rcSkeleton(R, rcEff(R), false).bones;
   const bend = (id, name, s) => rcSel('bend' + id, name, cal.dir[id] || '', [['', `Để app xét (${sk.bend[id] && sk.bend[id].sign ? (sk.bend[id].sign > 0 ? 'sang trái hình' : 'sang phải hình') + ', ' + how[sk.bend[id].source] : 'chưa rõ'})`], [1, `${s} gập sang trái hình`], [-1, `${s} gập sang phải hình`]]);
   return `<h4>Dáng nghỉ của góc này</h4><p>${rest ? `✓ Đang dùng ${rest.frameId ? 'dáng lấy từ frame' : 'hình gốc'}.` : 'Đang dùng hình gốc (mọi mảnh chưa xoay).'}</p><div class="rjBtns"><button class="btn" data-rcrest="draw">🖼 Hình gốc</button><button class="btn" data-rcrest="frame">📌 Dáng ở frame ${S.cur + 1}</button></div>
 <h4>Góc xoay bất thường</h4>${iss.length ? iss.map(q => `<div class="rjMsg" data-lv="${q.spin ? 'info' : 'warn'}">${q.spin ? 'ℹ' : '!'} <b>${setEsc(q.name)}</b>: ${rcR1(q.deg)}° = ${rcR1(q.base)}° + ${q.turns} vòng · ${q.where === 'rest' ? 'dáng nghỉ' : `${q.frames.length} frame`}${q.spin ? ' (vòng xoay có chủ đích, giữ nguyên)' : ''}</div>`).join('') + (iss.some(q => q.fixable) ? '<div class="rjBtns"><button class="btn" id="rcFix">Xem và bỏ vòng thừa…</button></div>' : '') : '<p>✓ Không có góc nào vượt quá 1 vòng.</p>'}
 <h4>Phía gập</h4><div class="rjF">${['L', 'R'].map(s => bend('elbow' + s, `Khuỷu tay ${RC_SIDE[s]}`, 'Bàn tay')).join('')}${['L', 'R'].map(s => bend('knee' + s, `Gối ${RC_SIDE[s]}`, 'Bàn chân')).join('')}</div>
 <h4>Hướng mũi chân</h4>${['L', 'R'].map(s => rcRow('foot' + s, `Chân ${RC_SIDE[s]}`, sk.dir['foot' + s] ? rcR1(sk.dir['foot' + s].angle) : 0, -180, 180, 1, '°')).join('')}<small>0° = sang phải hình, 90° = xuống dưới.</small>
-<h4>Xương lúc nghỉ</h4><table class="rjTb"><tr><th>Xương</th><th>Dài</th><th>Hướng</th><th>Giới hạn</th></tr>${RJ_BONES.filter(b => sk.bones[b.id]).map(b => { const q = sk.bones[b.id]; return `<tr><td>${b.name}</td><td>${rcR1(q.lengthChar / H * 100)}%</td><td>${rcDeg(q.angle)}</td><td>${q.limits ? q.limits.map(v => Math.round(v) + '°').join(' … ') : '–'}</td></tr>`; }).join('') || '<tr><td colspan="4">Chưa có đủ khớp để đo</td></tr>'}</table><small>Dài = % chiều cao, trên hình của góc này. Giới hạn góc đặt ở 🔧 Sửa khớp.</small>`;
+<h4>Xương lúc nghỉ</h4><table class="rjTb"><tr><th>Xương</th><th>Dài</th><th>Hướng</th><th>Giới hạn</th></tr>${RJ_BONES.filter(b => sk.bones[b.id]).map(b => { const q = sk.bones[b.id]; return `<tr><td>${b.name}</td><td>${rcR1(q.lengthChar / H * 100)}%</td><td>${rcDeg(q.angle)}${SR && SR[b.id] ? ` <small>(${rcSigned(rcAngleDiff(SR[b.id].angle, q.angle))})</small>` : ''}</td><td>${q.limits ? q.limits.map(v => Math.round(v) + '°').join(' … ') : '–'}</td></tr>`; }).join('') || '<tr><td colspan="4">Chưa có đủ khớp để đo</td></tr>'}</table><small>Dài = % chiều cao, trên hình của góc này. Số trong ngoặc = lệch so với góc chuẩn, theo đường ngắn nhất. Giới hạn góc đặt ở 🔧 Sửa khớp.</small>`;
 }
 function rcGripHtml(r) {
   const D = RCD, g = rcGrip(r, D.hand, rcFull(r)), on = v => (v ? ' on' : '');
@@ -169,7 +171,9 @@ function rcSync(ov) {
   rcWireBody(ov, r); rcDraw(ov);
 }
 function rcCheckHtml(r) {
-  return `<div class="rjBtns"><button class="btn primary" id="rcTurn">🔄 Xoay thử 360°</button></div>${rcDevHtml(r)}`;
+  const q = rcReport(rcGroupD(), { drafts: rcDrafts() }).rows.find(v => v.rootId === r.id && v.source === 'own'), st = q && RC_ST[q.status], lv = { error: 'error', missing: 'warn', check: 'warn', info: 'info' }, ic = { error: '✕', missing: '○', check: '!', info: 'ℹ' };
+  return `<div class="rjBtns"><button class="btn primary" id="rcTurn">🔄 Xoay thử 360°</button><button class="btn" id="rcRep">📊 Báo cáo mọi hướng</button></div>
+${q ? `<h4>Góc ${rcViewName(r)}</h4><p id="rcVerdict" data-st="${q.status}"><span class="rjSt" data-st="${st[2]}">${st[0]}</span> <b>${st[1]}</b></p>${q.issues.map(i => `<div class="rjMsg" data-lv="${lv[i.level]}">${ic[i.level]} ${setEsc(i.text)}</div>`).join('') || '<p>Không thấy vấn đề nào.</p>'}` : '<p>Góc này nằm ngoài 8 hướng chuẩn nên chỉ so mốc.</p>'}<h4>So từng mốc</h4>${rcDevHtml(r)}`;
 }
 // số trong ô → nháp
 function rcSetNum(id, v, keep) {
@@ -206,7 +210,8 @@ function rcWireBody(ov, r) {
   each('[data-rch]', b => b.addEventListener('click', () => { D.hand = b.dataset.rch; D.put = null; again(); })); each('[data-rcw]', b => b.addEventListener('click', () => { D.sword = !!b.dataset.rcw; if (D.sword) D.weapon = b.dataset.rcw; again(); }));
   each('[data-rcrest]', b => b.addEventListener('click', () => { const f = b.dataset.rcrest === 'frame' ? curFrame() : null, was = rcDone(D.draft.get(r.id)); rcPutMap(r, m => { m.rest = rjRestMake(r, m, f); m.rest = rcRestFixed(m).rest; }); if (was) { rcRunAuto({ roots: [r.id] }); D.undo.pop(); } again(); toast(f ? '📌 Dáng nghỉ lấy từ frame này (góc đã đưa về trong 1 vòng)' : '🖼 Dáng nghỉ là hình gốc', 2500); }));
   const fix = body.querySelector('#rcFix'); if (fix) fix.addEventListener('click', async () => { await rcFixAsk(r); if (RCD) again(); });
-  const turn = body.querySelector('#rcTurn'); if (turn) turn.addEventListener('click', () => rcTurnOpen(D.gid, { drafts: rcDrafts() }));
+  const turn = body.querySelector('#rcTurn'); if (turn) turn.addEventListener('click', () => rcTurnOpen(D.gid, { drafts: rcDrafts(), angle: vwAngleOf(r.vw.k) || 0 }));
+  const rep = body.querySelector('#rcRep'); if (rep) rep.addEventListener('click', () => rcReportDialog(D.gid, { drafts: rcDrafts() }));
 }
 // bỏ vòng thừa: xem số cũ → mới rồi mới làm
 async function rcFixAsk(r) {
@@ -219,15 +224,15 @@ async function rcRestoreAsk() {
   rcKeep(); for (const r of rcGroupD()) RCD.draft.set(r.id, v === 'open' ? rcOf(r) : rcOf(null)); RCD.span.clear(); toast(v === 'open' ? '⟲ Đã trở về như lúc mở bảng' : '⟲ Mọi góc trở về chưa hiệu chuẩn (bấm Áp dụng để ghi)', 2500);
 }
 // trước / sau của mọi góc đứng cạnh nhau, cùng đường đỉnh sọ và mặt đất
-function rcSheet(group, drafts, before, w = 1100, h = 420) {
-  const dpr = Math.min(2, window.devicePixelRatio || 1), c = makeCanvas(w * dpr, h * dpr), x = c.getContext('2d'), R = rcRef(group, drafts), H = (R && R.height) || vwRestH(R.root.id), n = group.length, k = Math.min(h * 0.74 / H, w / n / (H * 0.5)), gy = h * 0.88; x.scale(dpr, dpr); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high';
+function rcuSheet(group, drafts, before, w = 1100, h = Math.round(clamp(innerHeight * 0.34, 220, 420))) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), c = makeCanvas(w * dpr, h * dpr), x = c.getContext('2d'), R = rcRef(group, drafts), H = (R && R.height) || vwRestH(R.root.id), n = group.length, k = Math.min(h * 0.62 / H, w / n / (H * 0.5)), gy = h * 0.88; x.scale(dpr, dpr); x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.imageSmoothingQuality = 'high';
   group.forEach((r, i) => { const cal = rcCal(r, drafts); x.save(); x.translate(w * (i + 0.5) / n, gy); x.scale(k, k); const ok = rcDrawView(x, r, cal, before ? { mat: rcMatBefore(r, group, false, drafts) } : {}); x.restore(); x.textAlign = 'center'; rcText(x, rcViewName(r) + (ok ? '' : ': chưa hiệu chuẩn'), w * (i + 0.5) / n, h - 14, '#111', 13); x.textAlign = 'left'; });
   for (const [y, col, t] of [[gy, '#0b7285', 'Mặt đất'], [gy - H * k, '#e0314b', 'Đỉnh sọ']]) { x.strokeStyle = col; x.lineWidth = 1.5; x.setLineDash([6, 5]); x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); x.setLineDash([]); rcText(x, t, 6, y - 9, col, 12); } return c;
 }
 async function rcPreviewDialog() {
   const G = rcGroupD(), F = rcDrafts(), n = rcDirtyIds().length;
-  return modal({ title: '👁 Xem trước (chưa ghi vào dự án)', html: `<figure class="rcSheet"><figcaption>Trước: xếp theo cả khung hình</figcaption></figure><figure class="rcSheet"><figcaption>Sau hiệu chuẩn</figcaption></figure><p class="lbl">${n ? `Áp dụng sẽ ghi ${n} góc trong 1 bước hoàn tác.` : 'Chưa có gì thay đổi để ghi.'} Hình gốc, khớp và timeline giữ nguyên.</p>`, buttons: [{ label: 'Quay lại', value: null }, ...(n ? [{ label: '✓ Áp dụng', primary: true, value: 'go' }] : [])],
-    onOpen: ov => { ov.querySelector('.dlg').classList.add('rjDlg'); ov.querySelectorAll('.rcSheet').forEach((f, i) => f.prepend(rcSheet(G, F, !i))); } });
+  return modal({ title: '👁 Xem trước (chưa ghi vào dự án)', html: `<figure class="rcuSheet"><figcaption>Trước: xếp theo cả khung hình</figcaption></figure><figure class="rcuSheet"><figcaption>Sau hiệu chuẩn</figcaption></figure><p class="lbl">${n ? `Áp dụng sẽ ghi ${n} góc trong 1 bước hoàn tác.` : 'Chưa có gì thay đổi để ghi.'} Hình gốc, khớp và timeline giữ nguyên.</p>`, buttons: [{ label: 'Quay lại', value: null }, ...(n ? [{ label: '✓ Áp dụng', primary: true, value: 'go' }] : [])],
+    onOpen: ov => { ov.querySelector('.dlg').classList.add('rjDlg'); ov.querySelectorAll('.rcuSheet').forEach((f, i) => f.prepend(rcuSheet(G, F, !i))); } });
 }
 async function rcApplyDrafts() {
   const D = RCD, ids = rcDirtyIds(); if (!ids.length) { toast('Không có gì thay đổi'); return 0; }
@@ -245,12 +250,12 @@ async function rcDialog(rid) {
     await modal({ title: `📐 Hiệu chuẩn đa góc: ${vwCharName(group)}`, dismissable: false,
       html: `<div class="rjTop"><div class="rjScroll" id="rcViews" role="group" aria-label="Góc đang chỉnh"></div><label>So với<select id="rcCmp"></select></label></div>
 <div class="rjWrap"><div class="rjStage"><div class="rjPaneTabs rjBtns"><button class="chip" data-rcp="edit">✎ Góc đang chỉnh</button><button class="chip" data-rcp="ref">👁 Góc so sánh</button></div>
-<div class="rjPanes rcPanes"><figure class="rjPaneE"><canvas id="rcEditCv"></canvas><figcaption id="rcEditCap"></figcaption></figure><figure class="rjPaneR"><canvas id="rcRefCv"></canvas><figcaption id="rcRefCap"></figcaption></figure></div>
-<div class="rcTools"><div class="rjScroll">${T('side', '▯▯ Cạnh nhau')}${T('over', '◫ Xếp chồng')}${T('lines', '☰ Đường so')}${T('bones', '🦴 Xương')}${T('names', 'Aa Tên khớp')}${T('fl', '⇋ Xem lật')}${T('move', '✥ Dời hình')}<button class="chip" data-rct="undo">↶ Lùi 1 bước</button><button class="chip" data-rct="out" aria-label="Thu nhỏ">−</button><button class="chip" data-rct="in" aria-label="Phóng to">+</button><button class="chip" data-rct="fit">Vừa khung</button></div><label id="rcOpRow" class="rcOp">Độ rõ của góc đang chỉnh<input type="range" id="rcOp" min="0" max="1" step="0.05" value="${RCD.op}"></label></div></div>
+<div class="rjPanes rcuPanes"><figure class="rjPaneE"><canvas id="rcEditCv"></canvas><figcaption id="rcEditCap"></figcaption></figure><figure class="rjPaneR"><canvas id="rcRefCv"></canvas><figcaption id="rcRefCap"></figcaption></figure></div>
+<div class="rcuTools"><div class="rjScroll">${T('side', '▯▯ Cạnh nhau')}${T('over', '◫ Xếp chồng')}${T('lines', '☰ Đường so')}${T('bones', '🦴 Xương')}${T('names', 'Aa Tên khớp')}${T('fl', '⇋ Xem lật')}${T('move', '✥ Dời hình')}<button class="chip" data-rct="undo">↶ Lùi 1 bước</button><button class="chip" data-rct="out" aria-label="Thu nhỏ">−</button><button class="chip" data-rct="in" aria-label="Phóng to">+</button><button class="chip" data-rct="fit">Vừa khung</button></div><label id="rcOpRow" class="rcuOp">Độ rõ của góc đang chỉnh<input type="range" id="rcOp" min="0" max="1" step="0.05" value="${RCD.op}"></label></div></div>
 <div class="rjSide"><div class="rjScroll" id="rcTabs"></div><div id="rcBody"></div></div></div><div class="lbl" id="rcState" role="status"></div>`,
       buttons: [{ label: 'Huỷ', value: null, action: async () => (await leave() ? undefined : false) }, { label: '👁 Xem trước', value: 1, action: async () => { if (await rcPreviewDialog() === 'go') await rcApplyDrafts(); rcSync(RCD.ov); return false; } }, { label: '✓ Áp dụng', primary: true, value: 1, action: async () => { await rcApplyDrafts(); rcSync(RCD.ov); return false; } }],
       onOpen: (ov, close) => {
-        const $o = q => ov.querySelector(q), D = RCD; D.ov = ov; $o('.dlg').classList.add('rjDlg', 'rcDlg');
+        const $o = q => ov.querySelector(q), D = RCD; D.ov = ov; $o('.dlg').classList.add('rjDlg', 'rcuDlg');
         $o('#rcViews').addEventListener('click', e => { const b = e.target.closest('[data-rcv]'); if (!b || b.dataset.rcv === D.edit) return; const was = D.edit, rf = rcRefRoot(rcGroupD(), D.draft).id; D.edit = b.dataset.rcv; D.put = null; D.sel = null; D.pane = 'edit'; if (D.cmp === D.edit || !D.cmp) D.cmp = D.edit !== rf ? rf : was; rcSync(ov); });
         $o('#rcCmp').addEventListener('change', e => { D.cmp = e.target.value || null; rcSync(ov); });
         $o('#rcTabs').addEventListener('click', e => { const b = e.target.closest('[data-rctab]'); if (!b) return; D.tab = b.dataset.rctab; D.put = null; if (D.tab === 'dir') D.bones = true; if (D.tab === 'grip') D.sword = true; $o('#rcBody').scrollTop = 0; rcSync(ov); });

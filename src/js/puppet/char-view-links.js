@@ -16,12 +16,21 @@ function charKeyRemap(root, parts, ids) {
   const key = k => m.get(k) || k, obj = o => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [key(k), v])) : o);
   return { sets: root.sets ? root.sets.map(s => ({ ...s, v: obj(s.v) })) : null, smart: root.smart ? root.smart.map(s => ({ ...s, ctl: key(s.ctl), d: obj(s.d) })) : null };
 }
+/* 📐 hiệu chuẩn (p.rc, rig-calib.js) khi nhóm góc đổi. Hệ số cỡ đo theo góc chuẩn của NHÓM, nên:
+   - rcJoin: góc vào nhóm khác thì bỏ cỡ + gốc toạ độ + dấu góc chuẩn, giữ mốc / chân / hướng / điểm cầm (của riêng hình đó).
+   - rcHeir: góc chuẩn sắp rời nhóm (gone) → [góc nhận thay, hiệu chuẩn mới có chiều cao chung cũ], để các góc còn lại vẫn đúng cỡ. null = không cần. */
+function rcJoin(rc) { if (!rjObj(rc)) return null; const c = { ...rc, s: null, o: null, d: { x: 0, y: 0 } }; delete c.ref; delete c.h; return rcBlank(c) ? null : c; }
+function rcHeir(group, gone) {
+  const rest = group.filter(r => !gone.includes(r)), old = gone.find(r => rcOf(r).ref); if (!old || !rest.some(r => rcDone(rcOf(r)))) return null;
+  const done = rest.filter(r => rcDone(rcOf(r))), to = rcRefRoot(done), h = rcRef(group).height, c = { ...rcOf(to), ref: 1 }; if (h) c.h = h; return [to, c];
+}
+function rcLeave(group, gone) { const h = rcHeir(group, gone); if (h) h[0].rc = h[1]; }
 function tgRemap(tg, map) { const id = tg && map(tg.id); return id ? { ...tg, id } : null; }
 function vwFillGap(rids) {
   const gone = new Set(rids), seen = new Set(); let n = 0;
   for (const rid of rids) {
     const r = ppPart(rid); if (!r || !r.vw || seen.has(r.vw.g)) continue; seen.add(r.vw.g);
-    const group = vwGroup(rid), rest = group.filter(q => !gone.has(q.id)), pick = rest.find(q => q.vw.k === 'front') || rest[0]; if (!pick) continue;
+    const group = vwGroup(rid), rest = group.filter(q => !gone.has(q.id)), pick = rest.find(q => q.vw.k === 'front') || rest[0]; if (!pick) continue; rcLeave(group, group.filter(q => gone.has(q.id)));
     for (const s of group) if (gone.has(s.id)) {
       const fr = []; S.frames.forEach((f, i) => { if (vwOn(f, s) && !rest.some(q => vwOn(f, q))) fr.push(i); });
       if (fr.length) { vwDo(fr, s, pick, false, true); n += fr.length; }
