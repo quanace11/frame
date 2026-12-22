@@ -1,7 +1,7 @@
 # R1: Nhân vật đa góc và bộ xương 2D độc lập
 
 Một nhân vật logic ("Đệ tử") có tối đa 8 góc nhìn. Mỗi góc là một nhân vật ghép riêng: hình, cây mảnh cha con, khớp, chiều dài xương, giới hạn góc và thứ tự mảnh đều riêng.
-Code: `src/js/puppet/char-views.js` (dữ liệu, timeline, bảng), `src/js/puppet/char-views-api.js` (API, xem `docs/rig-r1-api.md`).
+Code: `src/js/puppet/char-views.js` (dữ liệu, timeline, bảng), `src/js/puppet/char-view-links.js` (giữ liên kết khi lưu Kho, nhân bản, xoá góc), `src/js/puppet/char-views-api.js` (API, xem `docs/rig-r1-api.md`).
 
 ## 1. Hiện trạng trước R1
 
@@ -62,9 +62,20 @@ frame.pp[layerRootId].viewTarget = partId // layer 🎯 đi theo / nhìn theo: m
 Mở từ Menu → Nhân vật → Góc nhân vật, nút 🔄 Góc nhân vật ở công cụ Ghép (tab Mảnh & hình), ⚙ Góc… ở hàng 🔄 Góc (tab Tạo dáng), hoặc 🔎 Tìm.
 Có: tên, ảnh từng góc, góc đang hiện, góc còn thiếu, góc lật, cảnh báo; nút Dùng, 👁 xem trước (bộ xương, frame trước / sau), 🔁 thay, ✂ gỡ (không xoá hình), ＋ thêm từ dự án hoặc 🧍 Kho.
 
+![Bảng Góc nhân vật](img/rig-r1/bang-16x9.jpg)
+
 ## 6. Kiểm thử
 
-@@TESTS@@
+Chạy: `python3 tests/run_all.py test_rig_r1 test_goc_api test_goc_luu_tru test_goc_nhin test_kho_goc_nhin`. Mỗi file mở bản đã build bằng Chrome thật; dòng cuối `ERR []` là đạt.
+
+| File | Kiểm tra |
+|---|---|
+| `tests/test_rig_r1.py` | 3 góc 15 / 12 / 10 mảnh từ PNG tạo trong test, 2 nhân vật, ở 16:9 (1280×720) và 9:16 (720×1280). Đổi góc giữ dáng riêng, chỗ đứng, đồ cầm; so điểm ảnh; hoàn tác / làm lại; gỡ, thay; lưu rồi mở lại; ZIP thật; ZIP cũ không có `vw` |
+| `tests/test_goc_api.py` | Mọi lệnh API, lỗi trả về, ảnh xem trước trùng frame sau khi áp dụng, ví dụ trong tài liệu chạy được |
+| `tests/test_goc_luu_tru.py` | Lưu, ZIP, nhân bản dự án, thêm 2 lần / nhân bản trong Kho, xoá góc, nhóm cũ không có `mirror` |
+| `tests/test_goc_nhin.py`, `tests/test_kho_goc_nhin.py` | Test có từ trước, sửa theo bảng mới và lật ngang mặc định tắt |
+
+Toàn bộ test chạy ở Action "Tests" của Pull Request; kết quả ghi trong mô tả Pull Request.
 
 ## 7. Hạn chế
 
@@ -73,6 +84,8 @@ Có: tên, ảnh từng góc, góc đang hiện, góc còn thiếu, góc lật, 
 - 🗣 Nhép miệng chạy lại sau khi đổi góc vẫn ghi vào miệng của góc được chọn cho giọng đó. Đuôi bong bóng thoại bám mảnh cũ.
 - 🫠 Uốn mềm và 🫨 Rung không chuyển sang góc mới vì toạ độ theo từng hình.
 - Tự sống động, mặt nạ, hoà trộn… đặt riêng cho từng góc.
+- 🗑 Xoá mảnh không xoá được mảnh gốc của một góc: gỡ góc trước hoặc xoá cả layer. Bản ghi Kho nhiều góc không áp lên một góc đơn được.
+- ZIP chưa mang thư viện dáng, xương nét vẽ và ảnh đồ (đã như vậy trước R1).
 - Thêm góc từ Kho là 2 bước hoàn tác (thêm layer, nối góc).
 - Hình lật ngang đảo cả chữ và chi tiết bất đối xứng.
 
