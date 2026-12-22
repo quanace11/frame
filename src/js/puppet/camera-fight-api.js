@@ -1,0 +1,74 @@
+/* ===== 🤖 window.FrameStudioCamera3D + window.FrameStudioFight3D: API cho AI / công cụ ngoài (docs/camera-3d.md, docs/danh-nhau-3d.md) =====
+   Cùng quy ước với FrameStudio3D: groupId, frameId, layerId (mảnh gốc); trả bản sao {ok: true, …} | {ok: false, error: {code, message}}.
+   Đọc không đổi gì. Ghi là Promise, xếp hàng chung vwApiTurn, kiểm tra hết đầu vào rồi mới ghi, 1 lệnh = 1 bước hoàn tác. */
+const [FrameStudioCamera3D, FrameStudioFight3D] = (() => {
+  const ERRORS = {
+    INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', LAYER_NOT_FOUND: 'Không tìm thấy layer theo layerId.', GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', OUT_OF_RANGE: 'Số nằm ngoài giới hạn.',
+    NO_CAMERA: 'Cảnh này chưa có camera 3D.', KEY_NOT_FOUND: 'Frame đó không có keyframe camera 3D.', NOTHING_TO_FRAME: 'Không có nhân vật nào để ngắm ở frame đó.', NOT_READY: 'Nhân vật chưa dùng được xương 3D (FrameStudio3D.validate).', NOT_VISIBLE: 'Nhân vật đang ẩn ở frame đó.',
+    BUSY: 'App đang bận (đang vẽ, kéo hoặc đang mở một bảng 3D); thử lại sau.', INTERNAL: 'Lỗi trong app.',
+  };
+  const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.c3Code = code; throw e; };
+  const bad = e => { if (!e.c3Code) console.error(e); return { ok: false, error: { code: e.c3Code || 'INTERNAL', message: String(e.message || e) } }; };
+  const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
+  const later = (fn, busy) => (...a) => { let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); } return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } }); };
+  const obj = (o, what, keys) => { if (!rjObj(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ').slice(0, 80)}.`); return o; };
+  const num = (v, what, a, b, int) => { if (typeof v !== 'number' || !Number.isFinite(v) || (int && !Number.isInteger(v))) err('INVALID_ARGUMENT', `${what} phải là số${int ? ' nguyên' : ''}.`); if (v < a || v > b) err('OUT_OF_RANGE', `(${what}: ${a} đến ${b})`); return v; };
+  const flag = (v, what, d) => (v === undefined ? d : typeof v === 'boolean' ? v : err('INVALID_ARGUMENT', `${what} là true hoặc false.`));
+  const one = (v, table, what, d) => (v === undefined ? d : typeof v === 'string' && rjHas(table, v) ? v : err('INVALID_ARGUMENT', `${what}: ${Object.keys(table).join(', ')}.`));
+  const frameOf = id => { const i = id === undefined ? S.cur : S.frames.findIndex(f => f.id === id); return i >= 0 ? i : err('FRAME_NOT_FOUND'); };
+  const layersIn = (v, what) => { if (v === undefined) return undefined; if (!Array.isArray(v) || v.length > 200) err('INVALID_ARGUMENT', `${what} phải là mảng layerId.`); return [...new Set(v)].map(id => { const r = typeof id === 'string' && S.pp && vwRootOf(id); return r && !r.parent && r.id === id ? id : err('LAYER_NOT_FOUND'); }); };
+  const backIn = v => (v === undefined ? undefined : v === null ? null : one(v, C3_BK, 'backdrop'));
+
+  /* --- camera --- */
+  const CAM = { angle: ['a', -36000, 36000], targetX: ['x', -1e6, 1e6], targetZ: ['z', -1e6, 1e6], offsetX: ['o', -1e6, 1e6], distance: ['d', 1, 1e7], height: ['h', 0.02, 50], shiftY: ['v', -1e6, 1e6] }, EASES = Object.fromEntries(C3_EASE);
+  const camOut = c => Object.fromEntries(Object.entries(CAM).map(([k, [n]]) => [k, c[n]]));
+  const peopleAt = i => { const v = vwAll().map(g => vwShown(S.frames[i], g)).filter(Boolean).map(r => r.id), st = stgOf(S.frames[i]); return [...new Set([...v, ...Object.keys((st && st.on) || {}).filter(id => ppPart(id) && !vwAll().some(g => g.some(r => r.id === id)))])]; };
+  const fitOf = (i, o, what) => { obj(o, what, ['layerIds', 'angle', 'tightness']); return c3Fit(i, layersIn(o.layerIds, what + '.layerIds') || peopleAt(i), o.angle === undefined ? 0 : num(o.angle, what + '.angle', -36000, 36000), o.tightness === undefined ? 1 : num(o.tightness, what + '.tightness', 0.2, 5)) || err('NOTHING_TO_FRAME'); };
+  // camera = {…CAM} (thiếu trường nào lấy theo máy đang có ở frame, chưa có thì vừa khung mọi người) hoặc {fit: {layerIds, angle, tightness}}
+  function camIn(i, o, what) { obj(o, what, ['fit', ...Object.keys(CAM)]); const c = { ...(o.fit !== undefined ? fitOf(i, o.fit, what + '.fit') : c3At(i) || c3Fit(i, peopleAt(i), 0) || c3Base(0, 0)) }; for (const k in CAM) if (o[k] !== undefined) c[CAM[k][0]] = num(o[k], `${what}.${k}`, CAM[k][1], CAM[k][2]); return c; }
+  const keyOut = i => { const k = c3KeyOf(S.frames[i]); return { frameId: S.frames[i].id, frameIndex: i, camera: camOut(k.c), ease: k.e }; };
+  const optIn = (o, more = []) => { obj(o, 'options', ['backdrop', 'layerIds', ...more]); const bk = backIn(o.backdrop), ids = layersIn(o.layerIds, 'layerIds'); return { ...(bk !== undefined ? { bk } : {}), ...(ids ? { ids, off: c3Lay().map(r => r.id).filter(id => !ids.includes(id)) } : {}) }; };
+  const said = i => ({ keys: c3Keys(i).map(keyOut), warnings: vwAll().filter(g => vwShown(S.frames[i], g) && !r3At(g[0].vw.g, i)).map(g => ({ code: 'NO_3D_POSE', groupId: g[0].vw.g, message: 'Chưa có keyframe 3D nên hình không đổi góc theo máy.' })).concat(c3Flat(i) ? [{ code: 'FLAT_BACKGROUND', message: 'Nền là tranh phẳng nên không xoay theo máy.' }] : []) });
+  const CCONV = { world: 'X sang phải, Z ra xa người xem, H lên trên; đơn vị px ở đường chuẩn của sân khấu.', angle: 'Độ, dương = máy vòng sang phải cảnh. Không giới hạn 360.', target: 'targetX, targetZ = điểm trên sàn mà máy bay quanh.', distance: 'px; bề ngang khung = cỡ 100%.', height: '1 = độ cao máy gốc.', move: 'orbit không kèm camera thì app tự lùi máy đủ xa để cả vòng bay không ai ra khỏi khung.', scene: 'Keyframe chỉ chạy trong cảnh chứa frame đó; phông và layerIds áp cho cả cảnh.' };
+  const CSIGN = { help: '()', getSchema: '()', getCamera: '(frameId?)', project: '(frameId, [{x, z, height}], camera?)', previewImage: '(frameId, camera, {width, backdrop, layerIds}?)', setKeys: '([{frameId, camera, ease}], {backdrop, layerIds}?)', move: '(frameId, {kind, frames, degrees, camera}, {backdrop, layerIds}?)', removeKeys: '([frameId])', turnOff: '(frameId?)' };
+  const cam = Object.freeze({
+    version: 1,
+    help: read(() => ({ version: 1, functions: Object.entries(CSIGN).map(([name, args]) => ({ name, args })), conventions: CCONV, errors: ERRORS })),
+    getSchema: read(() => ({ version: 1, camera: Object.entries(CAM).map(([id, [, min, max]]) => ({ id, min, max })), eases: Object.keys(EASES), backdrops: Object.keys(C3_BK), moves: ['orbit', 'push', 'pull', 'crane'], conventions: CCONV })),
+    getCamera: read(id => { const i = frameOf(id), c = c3At(i); return { frameId: S.frames[i].id, active: !!c, isKey: !!c3KeyOf(S.frames[i]), camera: c ? camOut(c) : null, backdrop: (stgOf(S.frames[i]) || {}).bk || null, ...said(i) }; }),
+    project: read((id, list, o) => { const i = frameOf(id), c = o === undefined ? c3At(i) || err('NO_CAMERA') : camIn(i, o, 'camera'), st = c3StageOf(i); if (!Array.isArray(list) || list.length > 5000) err('INVALID_ARGUMENT', 'Cần mảng điểm.'); return { points: list.map((p, n) => { obj(p, `points[${n}]`, ['x', 'z', 'height']); const v = c3View(st, c, num(p.x, 'x', -1e6, 1e6), num(p.z, 'z', -1e6, 1e6), p.height === undefined ? 0 : num(p.height, 'height', -1e6, 1e6)); return { x: v.x, y: v.y, scale: v.s, visible: !v.near }; }) }; }),
+    previewImage: later(async (id, o = {}, opt = {}) => { const i = frameOf(id), f = S.frames[i], c = camIn(i, o, 'camera'), { bk, ids } = optIn(opt, ['width']), w = opt.width === undefined ? 540 : num(opt.width, 'width', 32, 2160), b = bgOf(f); await ensureLoaded(f); if (b) await ensureLoaded(b); const full = c3Shot(i, c, { bk, ids }), cv = makeCanvas(Math.round(w), Math.max(1, Math.round(H * w / W))), x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(full, 0, 0, cv.width, cv.height); return { camera: camOut(c), width: cv.width, height: cv.height, dataUrl: cv.toDataURL('image/png') }; }),
+    setKeys: later(async (list, opt = {}) => {
+      if (!Array.isArray(list) || !list.length || list.length > 2000) err('INVALID_ARGUMENT', 'Cần mảng từ 1 đến 2000 keyframe.'); const o = optIn(opt), seen = new Set(), L = list.map((q, n) => { const w = `keys[${n}]`; obj(q, w, ['frameId', 'camera', 'ease']); if (q.frameId === undefined) err('FRAME_NOT_FOUND', `(${w})`); const i = frameOf(q.frameId); if (seen.has(i)) err('INVALID_ARGUMENT', `${w}: frame bị lặp.`); seen.add(i); return [i, c3Norm(camIn(i, q.camera === undefined ? {} : q.camera, w + '.camera'), one(q.ease, EASES, w + '.ease', 'inout'))]; });
+      const [a, b] = c3Scene(L[0][0]); if (L.some(([i]) => i < a || i > b)) err('INVALID_ARGUMENT', 'Mỗi lần gọi chỉ đặt keyframe trong 1 cảnh.'); await c3Write(L[0][0], L, o); return said(L[0][0]);
+    }, true),
+    move: later(async (id, o = {}, opt = {}) => {
+      const i = frameOf(id); obj(o, 'move', ['kind', 'frames', 'degrees', 'camera']); const kind = one(o.kind, { orbit: 1, push: 1, pull: 1, crane: 1 }, 'kind', 'orbit'), n = o.frames === undefined ? 24 : num(o.frames, 'frames', 1, 600, true), deg = o.degrees === undefined ? 90 : num(o.degrees, 'degrees', -3600, 3600), c = camIn(i, o.camera === undefined ? {} : o.camera, 'camera'), q = optIn(opt), [, b] = c3Scene(i), more = i + n - b, was = new Set(S.frames.map(f => f.id));
+      await c3Write(i, c3Move(i, c, kind, { n, deg, ids: o.camera === undefined ? peopleAt(i) : null }), { ...q, add: more > 0 ? { at: b + 1, n: more } : null }); return { addedFrameIds: S.frames.filter(f => !was.has(f.id)).map(f => f.id), ...said(i) };
+    }, true),
+    removeKeys: later(async list => { if (!Array.isArray(list) || !list.length) err('INVALID_ARGUMENT', 'Cần mảng frameId.'); const L = [...new Set(list.map(q => frameOf(q === undefined ? null : q)))], [a, b] = c3Scene(L[0]); if (L.some(i => !c3KeyOf(S.frames[i]))) err('KEY_NOT_FOUND'); if (L.some(i => i < a || i > b)) err('INVALID_ARGUMENT', 'Mỗi lần gọi chỉ sửa 1 cảnh.'); await c3Write(L[0], L.map(i => [i, null])); return said(L[0]); }, true),
+    turnOff: later(async id => { const i = frameOf(id); if (!c3Keys(i).length) err('NO_CAMERA'); await c3Write(i, [], { clear: true, bk: null }); return said(i); }, true),
+  });
+
+  /* --- đánh nhau --- */
+  const nameOf = t => Object.entries(t).map(([id, q]) => ({ id, name: Array.isArray(q) ? q[0] : q.name || q }));
+  const fighter = id => { const g = (typeof id === 'string' && S.pp && vwAll().find(q => q[0].vw.g === id)) || err('GROUP_NOT_FOUND'); return f3Groups().includes(g) || f3Groups().some(q => q[0].vw.g === id) ? g : err('NOT_READY'); };
+  function plan(o) {
+    obj(o, 'fight', ['fighterA', 'fighterB', 'frameId', 'template', 'beats', 'speed', 'camera', 'backdrop', 'effects']); const a = fighter(o.fighterA), b = fighter(o.fighterB), i = frameOf(o.frameId); if (a === b || o.fighterA === o.fighterB) err('INVALID_ARGUMENT', 'fighterA và fighterB phải là 2 nhân vật.'); if ((o.template === undefined) === (o.beats === undefined)) err('INVALID_ARGUMENT', 'Đưa đúng 1 trong 2: template hoặc beats.');
+    if (o.beats !== undefined && (!Array.isArray(o.beats) || !o.beats.length || o.beats.length > 60)) err('INVALID_ARGUMENT', 'beats: mảng từ 1 đến 60 lượt.'); const beats = o.beats ? o.beats.map((q, n) => { const w = `beats[${n}]`; obj(q, w, ['by', 'attack', 'reaction', 'aim']); for (const k of ['by', 'attack', 'reaction']) if (q[k] === undefined) err('INVALID_ARGUMENT', `${w}.${k} là bắt buộc.`); return f3Clean({ by: one(q.by, { a: 1, b: 1 }, w + '.by'), atk: one(q.attack, F3_ATK, w + '.attack'), re: one(q.reaction, F3_RE, w + '.reaction'), aim: one(q.aim, F3_AIM, w + '.aim', 'auto') }); }) : F3_TPL[one(o.template, F3_TPL, 'template')][1].map(f3Row);
+    for (const g of [a, b]) if (!vwShown(S.frames[i], g)) err('NOT_VISIBLE', `(${vwCharName(g)})`); const bk = backIn(o.backdrop); return { a, b, i, beats, opt: { at: i, speed: one(o.speed, F3_SPD, 'speed', 'normal'), cam: one(o.camera, F3_CAM, 'camera', 'none'), fx: flag(o.effects, 'effects', true), ...(bk === undefined ? {} : { bk }) } };
+  }
+  const beatsOut = L => L.map(b => ({ by: b.by, attack: b.atk, reaction: b.re, aim: b.aim }));
+  const FCONV = { by: 'a = fighterA đánh, b = fighterB đánh.', aim: 'auto = theo đòn. Người kia cao quá thì app tự nhắm thấp xuống.', contact: 'error = đầu đòn cách mép hình chỗ chạm bao xa trên khung, theo chiều cao nhân vật (0 = chạm đúng). Né thì null.', start: 'Frame mới được chèn ngay sau frameId; dáng ở frameId là dáng xuất phát.' };
+  const FSIGN = { help: '()', getSchema: '()', listFighters: '(frameId?)', preview: '(fight)', createFight: '(fight)' };
+  const fight = Object.freeze({
+    version: 1,
+    help: read(() => ({ version: 1, functions: Object.entries(FSIGN).map(([name, args]) => ({ name, args })), fight: '{fighterA, fighterB, frameId?, template | beats: [{by, attack, reaction, aim?}], speed?, camera?, backdrop?, effects?}', conventions: FCONV, errors: ERRORS })),
+    getSchema: read(() => ({ version: 1, attacks: nameOf(F3_ATK), reactions: nameOf(F3_RE), aims: nameOf(F3_AIM), speeds: Object.entries(F3_SPD).map(([id, [name, ms]]) => ({ id, name, frameMs: ms })), cameras: nameOf(F3_CAM), backdrops: Object.keys(C3_BK), templates: Object.entries(F3_TPL).map(([id, [name, L]]) => ({ id, name, beats: beatsOut(L.map(f3Row)) })), conventions: FCONV })),
+    listFighters: read(id => { const i = frameOf(id), ok = f3Groups(); return { fighters: S.pp ? vwAll().map(g => ({ groupId: g[0].vw.g, name: vwCharName(g), ready: ok.some(q => q[0].vw.g === g[0].vw.g), visible: !!vwShown(S.frames[i], g) })) : [] }; }),
+    preview: read(o => { const q = plan(o), st = c3StageOf(q.i), P = f3Plan(f3Man(q.a, q.i, st), f3Man(q.b, q.i, st), q.beats); return { frames: P.n, durationMs: P.n * F3_SPD[q.opt.speed][1], beats: P.marks.map((m, n) => ({ ...beatsOut([q.beats[n]])[0], from: m.from, contactAt: m.at, to: m.to, zone: P.contacts[n].zone, distance: P.contacts[n].dist3d, reached: !P.notes.includes(n) })) }; }),
+    createFight: later(async o => { const q = plan(o), R = await f3Apply(q.a, q.b, q.beats, q.opt); return { addedFrameIds: R.frames, contacts: R.contacts.map(c => ({ beat: c.beat, by: c.by, kind: c.kind, zone: c.zone, frameId: c.frameId, error: c.error2d })), beats: beatsOut(q.beats) }; }, true),
+  });
+  return [cam, fight];
+})();
+window.FrameStudioCamera3D = FrameStudioCamera3D; window.FrameStudioFight3D = FrameStudioFight3D;

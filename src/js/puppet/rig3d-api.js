@@ -14,7 +14,7 @@ const FrameStudio3D = (() => {
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const later = (fn, busy) => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
   const obj = (o, what, keys) => { if (!rjObj(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => keys && !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ').slice(0, 80)}.`); return o; };
   const num = (v, what, a, b, int) => { if (typeof v !== 'number' || !Number.isFinite(v) || (int && !Number.isInteger(v))) err('INVALID_ARGUMENT', `${what} phải là số${int ? ' nguyên' : ''}.`); if (v < a || v > b) err('OUT_OF_RANGE', `(${what}: ${a} đến ${b})`); return v; };
@@ -30,7 +30,7 @@ const FrameStudio3D = (() => {
   function keyIn(g, i, o, what) {
     const k = r3Start(g, i) || err('NOT_VISIBLE', `(frame ${i + 1})`), end = o.end === undefined ? !!k.end : flag(o.end, what + '.end');
     if (o.yaw !== undefined) k.yaw = num(o.yaw, what + '.yaw', -3600, 3600); if (o.x !== undefined) k.x = num(o.x, what + '.x', -1e5, 1e5); if (o.y !== undefined) k.y = num(o.y, what + '.y', -1e5, 1e5); if (o.height !== undefined) k.h = num(o.height, what + '.height', 0, 10); if (o.size !== undefined) k.s = num(o.size, what + '.size', 8, 20000);
-    if (o.pose !== undefined) k.p = poseIn(o.pose, what + '.pose'); if (o.ease !== undefined) k.e = EASES.includes(o.ease) ? o.ease : err('INVALID_ARGUMENT', `${what}.ease: ${EASES.join(', ')}.`); if (end) k.end = 1; else delete k.end; return k;
+    if (o.pose !== undefined) { k.p = poseIn(o.pose, what + '.pose'); delete k.c; } if (o.ease !== undefined) k.e = EASES.includes(o.ease) ? o.ease : err('INVALID_ARGUMENT', `${what}.ease: ${EASES.join(', ')}.`); if (end) k.end = 1; else delete k.end; return k;
   }
   const keyOut = (i, k) => ({ frameId: S.frames[i].id, frameIndex: i, yaw: k.yaw, x: k.x, y: k.y, height: k.h, size: k.s, pose: k.p, ease: k.e, end: !!k.end });
   const view = V => ({ kind: V.kind, angle: vwAngleOf(V.kind), rootId: V.rid, mirrored: !!V.fl, offBy: V.off });
@@ -44,7 +44,7 @@ const FrameStudio3D = (() => {
   const motion = async (g, i, m) => { const R = await r3Write(g, m.keys.map(([d, k]) => [i + d, k]), { add: { at: i + 1, n: m.n } }); return wrote(g, R, { addedFrameIds: S.frames.slice(i + 1, i + 1 + m.n).map(f => f.id) }); };
   const CONV = {
     yaw: 'Hướng mặt, độ: ' + VW_CONV + ' Được vượt 360 để quay nhiều vòng.', axes: 'position: right = bên phải của nhân vật, up = lên, forward = trước mặt; gốc ở giữa hông; đơn vị = chiều cao nhân vật.', side: 'L / R là trái / phải của chính nhân vật.',
-    screen: 'screen: pixel trên khung W×H, y xuống, depth dương = gần người xem. drawn = khớp thật trên hình 2D.', key: 'x = hông theo chiều ngang, y = mặt đất, height = nhấc khỏi đất (1 = cao bằng nhân vật), size = chiều cao lúc đứng thẳng (px). ease chạy tới keyframe sau; end = không tự chuyển tiếp.', camera: 'Chưa có camera 3D: chiếu vuông góc.',
+    screen: 'screen: pixel trên khung W×H, y xuống, depth dương = gần người xem. drawn = khớp thật trên hình 2D.', key: 'x = hông theo chiều ngang, y = mặt đất, height = nhấc khỏi đất (1 = cao bằng nhân vật), size = chiều cao lúc đứng thẳng (px). ease chạy tới keyframe sau; end = không tự chuyển tiếp.', camera: 'Tay chân chiếu vuông góc. Có camera 3D (FrameStudioCamera3D) thì yaw, x, y vẫn ghi theo khung gốc, app tự đổi góc hình theo máy.',
   };
   const SIGN = {
     help: '()', getSchema: '()', listCharacters: '()', getSkeleton: '(groupId)', setSkeleton: '(groupId, {tên xương: độ dài} | null)', getPose: '(groupId, frameId?)', preview: '(groupId, frameId, key)', previewImage: '(groupId, frameId, key, {width}?)', solveIK: '(groupId, {pose, limb, target, pole?})', validate: '(groupId)',
@@ -57,7 +57,7 @@ const FrameStudio3D = (() => {
     listCharacters: read(() => ({ characters: S.pp ? vwAll().map(g => ({ groupId: g[0].vw.g, name: vwCharName(g), angles: Object.keys(vwAvail(g)).map(vwAngleOf).filter(a => a != null).sort((a, b) => a - b), keyFrameIds: r3Keys(g[0].vw.g).map(i => S.frames[i].id), ...issues(g) })) : [] })),
     getSkeleton: read(id => ({ groupId: id, ...skel(groupOf(id)) })),
     setSkeleton: later(async (id, len) => { const g = groupOf(id); if (len !== null) { obj(len, 'lengths'); for (const k of Object.keys(len)) { if (!rjHas(R3_LEN, k)) err('UNKNOWN_BONE', `(${k.slice(0, 40)})`); num(len[k], k, 0.005, 1); } } await r3SetLen(g, len); return { groupId: id, ...skel(g) }; }, true),
-    getPose: read((id, frameId) => { const g = groupOf(id), i = frameOf(frameId), own = r3KeyOf(S.frames[i], id), k = r3At(id, i); return { groupId: id, source: own ? 'key' : k ? 'between' : 'none', key: k ? keyOut(i, k) : null, view: k ? view(r3Pick(g, k.yaw, null)) : null }; }),
+    getPose: read((id, frameId) => { const g = groupOf(id), i = frameOf(frameId), own = r3KeyOf(S.frames[i], id), k = r3At(id, i); return { groupId: id, source: own ? 'key' : k ? 'between' : 'none', key: k ? keyOut(i, k) : null, view: k ? view(r3Pick(g, c3See(S.frames[i], k).yaw, null)) : null }; }),
     preview: read((id, frameId, o = {}) => { const g = ready(groupOf(id)), i = frameOf(frameId); return { groupId: id, ...look(g, i, keyIn(g, i, obj(o, 'key', KEY), 'key')).out }; }),
     previewImage: later(async (id, frameId, o = {}, opt = {}) => {
       const g = ready(groupOf(id)), i = frameOf(frameId), w = obj(opt, 'options', ['width']).width === undefined ? 540 : num(opt.width, 'width', 32, 2160), { D, out } = look(g, i, keyIn(g, i, obj(o, 'key', KEY), 'key')), f = S.frames[i], b = bgOf(f); await ensureLoaded(f); if (b) await ensureLoaded(b);
@@ -72,7 +72,7 @@ const FrameStudio3D = (() => {
     }, true),
     removeKeys: later(async (id, list) => { const g = groupOf(id); if (!Array.isArray(list) || !list.length) err('INVALID_ARGUMENT', 'Cần mảng frameId.'); const idx = [...new Set(list.map(q => frameOf(q === undefined ? null : q)))]; if (idx.some(i => !r3KeyOf(S.frames[i], id))) err('KEY_NOT_FOUND'); return wrote(g, await r3Drop(g, idx)); }, true),
     spin: later(async (id, frameId, o = {}) => { const g = ready(groupOf(id)), i = frameOf(frameId); obj(o, 'options', ['degrees', 'frames', 'pose']); const d = o.degrees === undefined ? 360 : num(o.degrees, 'degrees', -3600, 3600), n = o.frames === undefined ? 24 : num(o.frames, 'frames', 1, 600, true); return motion(g, i, r3Spin(keyIn(g, i, o.pose === undefined ? {} : { pose: o.pose }, 'key'), d, n)); }, true),
-    walk: later(async (id, frameId, o = {}) => { const g = ready(groupOf(id)), i = frameOf(frameId); obj(o, 'options', ['steps', 'framesPerStep', 'run', 'yaw']); const m = { steps: o.steps === undefined ? 4 : num(o.steps, 'steps', 1, 100, true), per: o.framesPerStep === undefined ? 6 : num(o.framesPerStep, 'framesPerStep', 3, 60, true), run: flag(o.run, 'run') }; return motion(g, i, r3Walk(r3Skel(g).len, keyIn(g, i, o.yaw === undefined ? {} : { yaw: o.yaw }, 'key'), m)); }, true),
+    walk: later(async (id, frameId, o = {}) => { const g = ready(groupOf(id)), i = frameOf(frameId); obj(o, 'options', ['steps', 'framesPerStep', 'run', 'yaw']); const m = { steps: o.steps === undefined ? 4 : num(o.steps, 'steps', 1, 100, true), per: o.framesPerStep === undefined ? 6 : num(o.framesPerStep, 'framesPerStep', 3, 60, true), run: flag(o.run, 'run'), st: c3Of(S.frames[i]) && stgOf(S.frames[i]) }; return motion(g, i, r3Walk(r3Skel(g).len, keyIn(g, i, o.yaw === undefined ? {} : { yaw: o.yaw }, 'key'), m)); }, true),
   });
 })();
 window.FrameStudio3D = FrameStudio3D;

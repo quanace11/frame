@@ -33,7 +33,7 @@ function r3Pose(f, T, fl, key, L) {
   const rq = Q(T), free = rq.jx; rq.jx = 1;   // 📐 giới hạn góc 2D đo trong mặt phẳng hình nên không hợp với tay chân chĩa ra trước: dáng 3D có giới hạn riêng (R3_DOF)
   if (fl) rq.fl = true; else delete rq.fl; if (Math.abs(k - 1) > 1e-4) { rq.sx = k; rq.sy = k; }
   const drawn = ppMats({ [T.id]: { ...(fl ? { fl: true } : {}) } }), dir = (M, a, b) => { const x = rjAt(map.joints[a], M), y = rjAt(map.joints[b], M); return { x: y.x - x.x, y: y.y - x.y }; }, ang = v => Math.atan2(v.y, v.x);
-  const turn = (p, d) => { if (Math.abs(d) > 1e-6) { const q = Q(p); q.r = (q.r || 0) + d / DEG * vwDet(mats()[p.id]); } };
+  const turn = (p, d) => { if (Math.abs(d) > 1e-6) { const q = Q(p); q.r = (q.r || 0) + d / DEG * (p.parent ? vwDet(mats()[p.parent]) : 1); } };   // góc xoay tính trong hệ của mảnh cha: cha bị lật thì đổi chiều; mảnh gốc đang lật vẫn xoay cùng chiều màn hình
   const lean = (p, R) => turn(p, wrapRad((R3_TILT(pr(r3Ap(R, r3V(0, 1, 0)))) - R3_TILT(r3Up(mats(), p))) * DEG));
   // thân: chiếu của trục đứng. Mảnh gốc là cả thân thì theo ngực; gốc là hông riêng thì theo hông
   lean(T, chest === T ? C : P); if (chest !== T) lean(chest, C); if (neck && neck !== T && neck !== chest && neck !== head) lean(neck, C); if (head && head !== T && head !== chest) lean(head, D);
@@ -77,8 +77,8 @@ function r3Sole(T, map, M) {
 function r3Start(group, i) {
   const f = S.frames[i], old = r3At(group[0].vw.g, i); if (old) return { ...old, p: r3Clean(old.p) }; const Sr = vwShown(f, group); if (!Sr) return null;
   const { map } = r3Map(Sr, vwKindOn(f, Sr) !== Sr.vw.k), M = ppMats(vwPose(f)), b = rjHas(map.joints, 'pelvis') && rjAt(map.joints.pelvis, M), st = vwStand(f, Sr.id), a = vwAngleOf(vwKindOn(f, Sr)) || 0;
-  const near = r3Keys(group[0].vw.g).filter(j => j < i).pop(), prev = near !== undefined && r3KeyOf(S.frames[near], group[0].vw.g), yaw = prev ? a + 360 * Math.round((prev.yaw - a) / 360) : a;
-  return { v: 1, yaw, x: b ? b.x : st.x, y: st.y, h: 0, s: Math.abs(ppSv((f.pp[Sr.id] || {}).sy)) * vwRestH(Sr.id), p: {}, e: 'inout' };
+  const near = r3Keys(group[0].vw.g).filter(j => j < i).pop(), prev = near !== undefined && r3KeyOf(S.frames[near], group[0].vw.g), yaw = prev ? a + c3A(f) + 360 * Math.round((prev.yaw - a - c3A(f)) / 360) : a;
+  return { v: 1, yaw: yaw + (prev ? 0 : c3A(f)), x: b ? b.x : st.x, y: st.y, h: 0, s: Math.abs(ppSv((f.pp[Sr.id] || {}).sy)) * vwRestH(Sr.id), p: {}, e: 'inout' };
 }
 // thiếu gì để chạy 3D: [{code, level, text}]
 function r3Issues(group) {
@@ -105,15 +105,22 @@ function r3Bake(group, a, b, opt = {}) {
     for (const i of fr) {
       const f = S.frames[i], key = r3At(g, i), Sr = vwShown(f, group); if (!Sr) continue;   // nhân vật đang ẩn ở frame này
       if (!opt.force && !always.has(i) && vwOwn(f, Sr) && (f.pp[Sr.id] || {}).vm) { res.kept.push(i); now = vwKindOn(f, Sr); continue; }
-      const V = r3Pick(group, key.yaw, now), T = ppPart(V.rid); now = V.kind;
+      const see = c3See(f, key), V = r3Pick(group, see.yaw, now), T = ppPart(V.rid); now = V.kind;
       if (T !== Sr || vwKindOn(f, Sr) !== V.kind) vwCarry([f], Sr, T, V.fl, false);
-      r3Pose(f, T, V.fl, key, L); ppLayerSetKey(f, T.id, true); f.ver++; markEdited(f); queueThumbFor(f); res.frames.push({ i, kind: V.kind, off: V.off });
+      r3Pose(f, T, V.fl, see, L); r3Anchor(f, group, T, key); ppLayerSetKey(f, T.id, true); f.ver++; markEdited(f); queueThumbFor(f); res.frames.push({ i, kind: V.kind, off: V.off });
     }
   });
   return res;
 }
+// 🎥 góc máy ở frame f, và dáng nhìn từ máy đó
+const c3A = f => { const c = c3Of(f); return c ? c.a : 0; }, c3See = (f, key) => (c3A(f) ? { ...key, yaw: key.yaw - c3A(f) } : key);
+// 🏟 nhân vật 3D đứng trên sân khấu: ghi điểm đứng (hông trên mặt đất) so với mảnh gốc
+function r3Anchor(f, group, T, key) {
+  const st = stgOf(f); if (!st || !st.on || !st.on[T.id]) return; const q = f.pp[T.id] || {}, m = (f.lip.mv && f.lip.mv[T.id]) || { x: 0, y: 0 }, an = { ...(st.an || {}) }; for (const r of group) delete an[r.id];
+  an[T.id] = [key.x - (q.dx || 0) - m.x, key.y - (q.dy || 0) - m.y, key.h * key.s]; f.lip = { ...f.lip, stg: { ...st, an } };
+}
 const r3Put = (f, g, key) => { const o = { ...(f.r3 || {}) }; if (key) o[g] = key; else delete o[g]; if (Object.keys(o).length) f.r3 = o; else delete f.r3; };
-const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}) });
+const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}) });
 // đoạn bị ảnh hưởng khi các keyframe ở idx đổi: tới keyframe liền trước và liền sau
 function r3Span(g, idx) { const K = r3Keys(g), a = Math.min(...idx), b = Math.max(...idx); return [Math.max(...K.filter(i => i < a), -1) + 1 || a, (K.find(i => i > b) ?? b + 1) - 1].map((v, n) => (n ? Math.max(v, b) : Math.min(v, a))); }
 // đặt nhiều keyframe 3D một lượt: list = [[chỉ số frame, key]]; add = số frame thêm vào trước khi đặt ({at, n}); 1 bước hoàn tác
@@ -124,7 +131,7 @@ async function r3Write(group, list, opt = {}) {
     if (opt.add) { const src = S.frames[opt.add.at - 1]; await ensureLoaded(src); for (let n = 0; n < opt.add.n; n++) { const f = frameCopyOf(src, true); f.cam = null; f.shake = 0; f.flash = false; delete f.fc; addedFrames.push(f); } S.frames.splice(opt.add.at, 0, ...addedFrames); loaded.push(...addedFrames); }
     if (opt.clear) for (let i = opt.clear[0]; i <= opt.clear[1]; i++) r3Put(S.frames[i], g, null);
     for (const [i, key] of list) r3Put(S.frames[i], g, r3Norm(key));
-    const idx = list.map(q => q[0]), [a, b] = r3Span(g, idx); res = r3Bake(group, a, b, { always: idx, force: opt.force });
+    const idx = list.map(q => q[0]), [a, b] = r3Span(g, idx); res = r3Bake(group, a, b, { always: idx, force: opt.force }); f3Touch(a, b);
     return { addedFrames };
   });
   const sh = vwShown(curFrame(), group); if (sh && group.some(r => r.id === (vwRootOf(ppSel) || {}).id)) ppSel = sh.id;
@@ -133,14 +140,15 @@ async function r3Write(group, list, opt = {}) {
 // bỏ keyframe 3D: hình 2D đã dựng ở chính frame đó và 2 bên còn nguyên; giữa 2 keyframe còn lại thì dựng lại
 async function r3Drop(group, idx) {
   const g = group[0].vw.g; let res = null;
-  await ppSnapStep(() => { for (const i of idx) r3Put(S.frames[i], g, null); const K = r3Keys(g), a = K.filter(i => i < Math.min(...idx)).pop(), b = K.find(i => i > Math.max(...idx)); res = a !== undefined && b !== undefined ? r3Bake(group, a + 1, b - 1) : { frames: [], kept: [] }; });
+  await ppSnapStep(() => { for (const i of idx) r3Put(S.frames[i], g, null); const K = r3Keys(g), a = K.filter(i => i < Math.min(...idx)).pop(), b = K.find(i => i > Math.max(...idx)); res = a !== undefined && b !== undefined ? r3Bake(group, a + 1, b - 1) : { frames: [], kept: [] }; if (res.frames.length) f3Touch(a + 1, b - 1); });
   requestRender(); return res;
 }
 async function r3SetLen(group, len) { const o = {}; for (const k in R3_LEN) if (len && Number.isFinite(len[k])) o[k] = Math.round(len[k] * 1e4) / 1e4; const v = Object.keys(o).length ? { v: 1, len: o } : null; await ppSnapStep(() => group.forEach(r => { r.s3 = v && { v: 1, len: { ...o } }; })); }
 // frame nháp như sau khi đặt key (không đụng dự án): cho bảng và API xem trước
-function r3Draft(group, i, key) {
-  const f = S.frames[i], g = vwDraft(f), Sr = vwShown(f, group), prev = i > 0 && r3At(group[0].vw.g, i - 1) && vwShown(S.frames[i - 1], group), V = r3Pick(group, key.yaw, prev ? vwKindOn(S.frames[i - 1], prev) : null); if (!Sr || !V) return null;
-  const T = ppPart(V.rid); if (T !== Sr || vwKindOn(f, Sr) !== V.kind) vwCarry([g], Sr, T, V.fl, false); r3Pose(g, T, V.fl, key, r3Skel(group).len); return { f: g, view: V, T };
+// raw = bỏ qua camera 3D (bảng Xương 3D xem dáng tại chỗ)
+function r3Draft(group, i, key, raw) {
+  const f = S.frames[i], g = vwDraft(f), Sr = vwShown(f, group), prev = i > 0 && r3At(group[0].vw.g, i - 1) && vwShown(S.frames[i - 1], group), see = raw ? key : c3See(f, key), V = r3Pick(group, see.yaw, prev ? vwKindOn(S.frames[i - 1], prev) : null); if (!Sr || !V) return null;
+  const T = ppPart(V.rid); if (T !== Sr || vwKindOn(f, Sr) !== V.kind) vwCarry([g], Sr, T, V.fl, false); r3Pose(g, T, V.fl, see, r3Skel(group).len); r3Anchor(g, group, T, key); if (raw && g.lip) delete g.lip.stg; return { f: g, view: V, T };
 }
 
 /* --- động tác dựng sẵn: trả {n frame thêm, keys: [[lệch frame, key]]} tính từ keyframe k0 --- */
@@ -149,6 +157,8 @@ const r3Spin = (k0, deg, n) => ({ n, keys: [[0, { ...k0, e: 'linear', end: 0 }],
 // đi bộ / chạy theo hướng mặt: bàn chân trụ đứng yên trên đất, chân kia nhấc đưa lên bằng IK. steps bước, per frame mỗi bước
 function r3Walk(L, k0, o = {}) {
   const steps = o.steps || 4, per = o.per || 6, run = !!o.run, leg = L.thigh + L.shin, stride = leg * (run ? 1.1 : 0.72), n = steps * per, keys = [], base = leg * (run ? 0.93 : 0.965), v = r3Proj(r3V(0, 0, 1), k0.yaw);
+  // trên sân khấu có camera 3D: đi thật trong không gian; không thì đi về phía người xem là xuống thấp một chút (nhìn hơi từ trên)
+  const w0 = o.st && stgInv(o.st, k0.x, k0.y), at = z => { if (!w0) return { x: k0.x + v.x * z * k0.s, y: k0.y + v.z * z * k0.s * 0.3 }; const q = stgProj(o.st, w0.X + v.x * z * k0.s, w0.Z - v.z * z * k0.s, 0); return { x: q.x, y: q.y }; };
   for (let i = 0; i <= n; i++) {
     const t = i / per, amp = clamp(Math.min(t, steps - t) * 2, 0, 1), z = t * stride / 2; let p = { lean: (run ? 14 : 4) * amp };   // z = quãng đã đi của hông
     const hip = base + (leg * 0.995 - base) * (1 - amp) - (run ? 0 : 0.012 * leg * (1 - Math.cos(t * 2 * Math.PI)) * amp);
@@ -158,7 +168,7 @@ function r3Walk(L, k0, o = {}) {
       const lift = Math.sin(Math.PI * sw) * (run ? 0.3 : 0.13) * leg * (spot(c + 1) > spot(c) ? 1 : 0); p = r3Ik(L, p, 'ankle' + s, r3V((s === 'R' ? 1 : -1) * L.hip, lift - hip, ground - z)).pose; p['foot' + s] = sw > 0 && sw < 1 ? Math.sin(Math.PI * sw) * (sw < 0.5 ? 35 : -10) * amp : 0;
       const a = Math.cos((t - ph - 0.5) * Math.PI) * amp; p['armFwd' + s] = -a * (run ? 48 : 26); p['elbow' + s] = (run ? 85 : 14) * amp + Math.max(0, -a) * 14; p['armOut' + s] = 4;
     }
-    keys.push([i, { ...k0, x: k0.x + v.x * z * k0.s, y: k0.y + v.z * z * k0.s * 0.3, p: r3Clean(p), e: 'linear', end: i === n ? 1 : 0 }]);   // đi về phía người xem: xuống thấp một chút (nhìn hơi từ trên)
+    keys.push([i, { ...k0, ...at(z), p: r3Clean(p), e: 'linear', end: i === n ? 1 : 0 }]);
   }
   return { n, keys };
 }
