@@ -156,7 +156,8 @@ function fdSearch(q) {
   for (const f of all) {
     const nm = libNorm(f.name), hay = nm + ' ' + libNorm(f.kw) + ' ' + libNorm(f.desc);
     if (!ws.every(w => hay.includes(w))) continue;
-    let sc = 0; for (const w of ws) sc += nm.includes(w) ? (nm.startsWith(w) || nm.includes(' ' + w) ? 3 : 2) : 1;
+    let sc = 0;   // trùng cả từ trong tên đứng trước trùng đầu từ: gõ “chu” ra Chữ trước Hiệu chuẩn
+    for (const w of ws) sc += (' ' + nm + ' ').includes(' ' + w + ' ') ? 4 : nm.includes(w) ? (nm.startsWith(w) || nm.includes(' ' + w) ? 3 : 2) : 1;
     out.push([sc, f]);
   }
   return out.sort((a, b) => b[0] - a[0]).map(x => x[1]);
