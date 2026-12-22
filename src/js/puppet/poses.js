@@ -20,7 +20,7 @@ function ppApplyAbs(f, abs, charId, reset) {
     if (abs[role] == null) continue; const p = byRole(role); if (!p) continue;
     const M = ppMats(ppPoseFor(f)), P0 = mApply(M[p.id], p.px, p.py), tip = ppTipOf(p), H0 = mApply(M[p.id], tip.x, tip.y);
     const cur = Math.atan2(H0.y - P0.y, H0.x - P0.x), dd = wrapRad(abs[role] * DEG - cur);
-    const q = ppQ(f, p.id); q.r = (q.r || 0) + dd / DEG;
+    const q = ppQ(f, p.id); q.r = (q.r || 0) + dd / DEG * ppTurnSg(p, M, q);
   }
 }
 function ppPoseList() { return [...Object.entries(BUILTIN_POSES).map(([k, v]) => ({ id: 'b:' + k, name: '⭐ ' + v.name })), ...(S.poses || []).map(p => ({ id: 'u:' + p.id, name: p.name }))]; }

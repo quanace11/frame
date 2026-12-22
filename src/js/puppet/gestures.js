@@ -60,7 +60,7 @@ async function ppGesture(id, o = {}) {
   const mouth = byRole('mouth');
   const mk = (st, shiv = 0) => {
     const tf = { pp: ppClone(base) }; ppApplyAbs(tf, st.a, ch);
-    const add = (role, prop, v) => { const p = byRole(role); if (!p || !v) return; const q = ppQ(tf, p.id); q[prop] = (q[prop] || 0) + v; };
+    const add = (role, prop, v) => { const p = byRole(role); if (!p || !v) return; const q = ppQ(tf, p.id); q[prop] = (q[prop] || 0) + (prop === 'r' && p.parent ? v * ppTurnSg(p, ppMats(tf.pp), q) : v); };
     add('head', 'r', st.head * sg - shiv * 0.6); add('torso', 'r', st.torso * sg * (ppDir || 1) + shiv); add('torso', 'dy', st.dy * hgt); add('torso', 'dx', (st.dx || 0) * hgt * sg); add('torso', 'dx', shiv * hgt * 0.002);
     if (st.sh) for (const r of ['armL', 'armR']) add(r, 'dy', -st.sh * hgt);   // shoulders up (arms hang from the torso, so lift their joints)
     if (mouth && st.mouth > 0.01) { const q = ppQ(tf, mouth.id); if (mouth.alts && mouth.alts.length) { if (st.mouth > 0.5) q.v = mouth.alts.length; } else q.sy = (q.sy == null ? 1 : q.sy) * (1 + 0.8 * st.mouth); }
@@ -160,7 +160,7 @@ async function myMoApply() {
   const poses = m.frames.slice(1).map(fr => {
     const tf = { pp: ppClone(base) }, a = {}; for (const [r, v] of Object.entries(fr.a)) a[mapRole(r)] = mapAng(v);
     ppApplyAbs(tf, a, ch);
-    const add = (role, prop, v) => { const p = byRole(role); if (!p || !v) return; const q = ppQ(tf, p.id); q[prop] = (q[prop] || 0) + v; };
+    const add = (role, prop, v) => { const p = byRole(role); if (!p || !v) return; const q = ppQ(tf, p.id); q[prop] = (q[prop] || 0) + (prop === 'r' && p.parent ? v * ppTurnSg(p, ppMats(tf.pp), q) : v); };
     add('head', 'r', fr.head * sg); add('torso', 'r', fr.torso * sg); add('torso', 'dy', fr.dy * hgt); return tf.pp;
   });
   const c = await ppInsertFrames(poses, m.frames[0].dur);

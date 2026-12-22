@@ -95,7 +95,7 @@ function charLink(parts, id, v) {
 }
 async function charLibAdd(id, v) {
   const L = await charLib(), e = L.find(x => x.id === id), rec = await charRecOf(id, v);
-  return await charAddRec(rec && e && e.views ? { ...rec, name: e.name } : rec, e && !e.views ? { id, v: v || charVer(e) } : null);
+  return await charAddRec(rec && e ? { ...rec, name: e.name } : rec, e && !e.views ? { id, v: v || charVer(e) } : null);
 }
 // add a saved character record ({w, h, parts}) to this project as a new layer; returns {old part id → new id} (null = failed)
 async function charAddRec(rec, link) {
@@ -117,18 +117,32 @@ async function charAddRec(rec, link) {
     }
     // cmp = the piece's id in the record (hồ sơ links, 👕😀 sets); cm = the hồ sơ, only for a kho add
     for (const q of parts) { q.cmp = Object.keys(idMap).find(k => idMap[k] === q.id); if (link && !q.parent) q.cm = { ...link }; else delete q.cm; }
+    if (rec.name) for (const q of parts) if (!q.parent && !q.lname && !(q.vw && q.vw.k)) q.lname = rec.name;   // layer mang tên trong kho, không thành "Nhân vật N"
     ppPushChar(parts);   // like a freshly cut character: it appears from the frame being edited on
     // a character sent from another device (📮) keeps the pose it was sent in, on the frames where it shows
     if (rec.pose) for (let i = S.cur; i < S.frames.length; i++) {
       const f = S.frames[i]; f.pp = f.pp || {};
       for (const q of rec.parts) if (rec.pose[q.id]) f.pp[idMap[q.id]] = { ...rec.pose[q.id] };
     }
+    if (sx || sy) charFit(parts.filter(q => !q.parent));
     const shown = vwAfterAdd(parts, rec.name);   // 🔄 a record with several views (char-views.js)
     ppSel = (shown || parts.find(q => !q.parent) || parts[0]).id;
   } finally { pm.close(); }
   ppShowAdded();
   toast('Đã thêm nhân vật — kéo để dời, chạm mảnh để tạo dáng. Lỡ tay thì ↶ Hoàn tác', 4000);
   return idMap;
+}
+// nhân vật làm ở khung cỡ khác: cao quá khung này thì thu nhỏ cho vừa (mọi góc cùng tỉ lệ), rồi giữ cả đầu lẫn chân trong khung.
+// Chỉ đổi cỡ + chỗ trong tư thế của mảnh gốc, hình và khớp giữ nguyên
+function charFit(roots) {
+  const k = Math.min(1, ...roots.map(r => { const h = vwRestH(r.id); return h > H ? 0.92 * H / h : 1; }));
+  for (const f of S.frames) for (const r of roots) {
+    const b = vwBox(f, r.id); if (!b) continue;
+    const low = Math.max(b.y, Math.min(H * 0.97, b.h * k + H * 0.02)), y = k < 1 || low > H ? Math.min(low, H * 0.97) : low; if (k === 1 && y === b.y) continue;
+    f.pp = { ...f.pp, [r.id]: { ...((f.pp && f.pp[r.id]) || {}) } }; const q = f.pp[r.id];
+    q.sx = ppSv(q.sx) * k; q.sy = ppSv(q.sy) * k;
+    const c = vwBox(f, r.id); q.dx = (q.dx || 0) + b.x - c.x; q.dy = (q.dy || 0) + y - c.y;
+  }
 }
 async function charLibDialog(onAdd) {
   if (ppSetup) { toast('Đang cắt nhân vật — xong bước cắt rồi mở kho'); return; }
@@ -146,7 +160,7 @@ async function charLibDialog(onAdd) {
         const d = document.createElement('div'); d.className = 'ch-item'; d.dataset.id = e.id;
         d.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;width:144px';
         const u = e.thumb ? URL.createObjectURL(e.thumb) : ''; if (u) urls.push(u);
-        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div style="display:flex;gap:4px"><button class="btn" data-a="send" title="📤 Xuất nhân vật này thành file / gửi sang máy khác" style="min-width:44px">📤</button><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
+        d.innerHTML = `<button class="btn" data-a="add" title="Thêm vào dự án này" style="padding:4px;width:144px;height:132px;background:#fff;border-radius:10px"><img alt="" src="${u}" style="width:100%;height:100%;object-fit:contain"></button><div class="lbl" style="font-size:13px;text-align:center;word-break:break-word">${escHtml(e.name)} · ${e.views ? `🔄 ${e.views} góc · ` : ''}${e.n} mảnh · v${charVer(e)}</div>${cmOutdated(e) ? `<button class="btn primary cmNew" data-a="upd" title="Nhân vật trong dự án đang dùng bản cũ: đổi sang bản mới nhất, giữ dáng ở mọi frame" style="font-size:13px;width:144px">🔄 Cập nhật lên v${charVer(e)}</button>` : ''}<div class="ch-acts" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;width:144px"><button class="btn" data-a="send" title="📤 Xuất nhân vật này thành file / gửi sang máy khác" style="min-width:44px">📤</button><button class="btn" data-a="prof" title="📋 Hồ sơ: thông tin, phiên bản, nhân bản" style="min-width:44px">📋</button><button class="btn" data-a="ren" title="Đổi tên" style="min-width:44px">✏️</button><button class="btn" data-a="del" title="Xoá khỏi kho" style="min-width:44px;color:var(--danger)">🗑</button></div>`;
         d.querySelector('[data-a=add]').addEventListener('click', async () => { close(null); const added = await charLibAdd(e.id); if (added) { if (typeof onAdd === 'function') await onAdd(added, e); else await ppAskNew(ppCharOf(ppPart(ppSel))); } });
         d.querySelector('[data-a=upd]') && d.querySelector('[data-a=upd]').addEventListener('click', async () => { close(null); for (const r of cmLinked(e.id)) if ((r.cm.v || 1) < charVer(e)) await cmApply(r.id, e.id); });
         d.querySelector('[data-a=send]').addEventListener('click', () => { close(null); fscExportDialog([e.id]); });
