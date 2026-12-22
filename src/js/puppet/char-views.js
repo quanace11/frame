@@ -62,7 +62,7 @@ function vwPut(g, T, m, fl, k, feet) {
   const parts = lyrParts(T.id), old = g.pp || {}; g.pp = { ...old };
   for (const p of parts) { const o = old[p.id] || {}, q = {}; if (o.v) q.v = o.v; if (o.sw) q.sw = { ...o.sw }; if (p.id !== T.id && o.h) q.h = o.h; if (Object.keys(q).length) g.pp[p.id] = q; else delete g.pp[p.id]; }
   const rq = ppQ(g, T.id); if (fl) rq.fl = true; if (m.r) rq.r = m.r; if (m.gh) rq.gh = m.gh; if (m.ce) rq.ce = m.ce;
-  if (k) { if (Math.abs(m.sx * k - 1) > 1e-4) rq.sx = m.sx * k; if (Math.abs(m.sy * k - 1) > 1e-4) rq.sy = m.sy * k; }
+  { if (Math.abs(m.sx * k - 1) > 1e-4) rq.sx = m.sx * k; if (Math.abs(m.sy * k - 1) > 1e-4) rq.sy = m.sy * k; }
   for (const role of ['torso', 'head']) { const p = parts.find(q => q.role === role && q.parent); if (p && m.rel[role]) ppQ(g, p.id).r = m.rel[role] * vwDet(ppMats(vwPose(g))[p.parent]); }
   for (const role of VW_ROLES) {   // parents first (VW_ROLES order), so a forearm is turned after its arm
     if (m.abs[role] == null) continue; const p = parts.find(q => q.role === role); if (!p) continue;
@@ -70,10 +70,7 @@ function vwPut(g, T, m, fl, k, feet) {
     const dd = wrapRad(m.abs[role] - Math.atan2(b.y - a.y, b.x - a.x)); if (Math.abs(dd) < 1e-5) continue;
     const q = ppQ(g, p.id); q.r = (q.r || 0) + dd / DEG * vwDet(M[p.id]);   // mirrored: a local turn goes the other way on screen
   }
-  if (!k && feet) {   // first frame: match the height
-    const b = vwBox(g, T.id); if (b && b.h > 1 && feet.h > 1) { const kk = feet.h / b.h; rq.sx = ppSv(rq.sx) * kk; rq.sy = ppSv(rq.sy) * kk; }
-  }
-  const b = feet && vwBox(g, T.id); if (b) { rq.dx = (rq.dx || 0) + feet.x - b.x; rq.dy = (rq.dy || 0) + feet.y - b.y; }
+  const b = feet && vwStand(g, T.id); if (b) { rq.dx = (rq.dx || 0) + feet.x - b.x; rq.dy = (rq.dy || 0) + feet.y - b.y; }
   rq.vm = vwSig(g, T.id);   // dấu: dáng này do app dựng, chưa ai sửa tay
 }
 // chữ ký dáng của góc rid ở frame g (góc, dời, cỡ, độ sâu, xương mềm): còn đúng dấu vm = app dựng, khác = người dùng đã sửa
@@ -108,8 +105,8 @@ function vwRun(Sr, i0) {
   if (mselOn && msel.size) return S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0 && vwOn(S.frames[i], Sr));
   return vwFrom(Sr, i0);
 }
-// đoạn liền nhau từ frame i0 mà góc Sr còn hiện: "từ đây về sau" dừng ở lần đổi góc đã đặt sau đó
-function vwFrom(Sr, i0) { const out = []; for (let i = i0; i < S.frames.length && vwOn(S.frames[i], Sr); i++) out.push(i); return out; }
+// đoạn liền nhau từ frame i0 mà góc Sr còn hiện (hình lật ngang tính là góc khác): "từ đây về sau" dừng ở lần đổi góc đã đặt sau đó
+function vwFrom(Sr, i0) { const out = [], k = vwKindOn(S.frames[i0], Sr); for (let i = i0; i < S.frames.length && vwOn(S.frames[i], Sr) && vwKindOn(S.frames[i], Sr) === k; i++) out.push(i); return out; }
 // layer 🎯 / 🥢 đang bám vào một mảnh của góc rid ở frame f (đạo cụ trong tay, mũ trên đầu…)
 function vwHung(f, rid) {
   const mine = new Set(lyrParts(rid).map(p => p.id)), P = f.pp || {};
@@ -156,16 +153,16 @@ function vwTransfer(f, source, target, M0, hung, own) {
 // góc T thay góc Sr ở các frame trong danh sách. keep = góc đã có dáng riêng thì giữ. Trả {own: [chỉ số frame giữ dáng riêng]}.
 // Chỉ đổi dữ liệu của các frame đưa vào (dùng được cho frame nháp khi xem trước)
 function vwCarry(list, Sr, T, fl, keep) {
-  let k = null; const own = [];
+  const k = T === Sr ? 1 : vwRestH(Sr.id) / Math.max(1, vwRestH(T.id)), own = [];   // cùng chiều cao lúc đứng thẳng: đổi góc ở lần nào cũng ra 1 cỡ
   list.forEach((g, n) => {
-    const m = vwMeasure(g, Sr.id), box = vwBox(g, Sr.id), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = T === Sr ? [] : vwHung(g, Sr.id);
+    const m = vwMeasure(g, Sr.id), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = T === Sr ? [] : vwHung(g, Sr.id);
     const mine = T !== Sr && keep && vwOwn(g, T); if (mine) own.push(n);
     if (T !== Sr) {
       const l = g.lip; if (l && l.mv && (l.mv[Sr.id] || l.mv[T.id])) { const mv = { ...l.mv }; if (mv[Sr.id]) mv[T.id] = { ...mv[Sr.id] }; else delete mv[T.id]; g.lip = { ...l, mv }; }
       if (!mine && g.ppE && g.ppE[Sr.id] !== undefined) g.ppE = { ...g.ppE, [T.id]: g.ppE[Sr.id] };
     }
     if (mine) { vwPlace(g, T, m, Sr.id, stand); if (fl) g.pp[T.id].fl = true; else delete g.pp[T.id].fl; }
-    else { vwPut(g, T, m, fl, k, box); if (k == null) k = ppSv((g.pp[T.id] || {}).sx) / m.sx; }
+    else vwPut(g, T, m, fl, k, stand);
     if (T !== Sr) vwTransfer(g, Sr, T, M0, hung, mine);
     ppLayerSetKey(g, T.id, mine || key || n === 0 || n === list.length - 1);
     if (hung.length) for (const q of hung) { const rid = ppCharOf(q) || q.id; if (n === 0) ppLayerSetKey(g, rid, true); }
@@ -304,14 +301,16 @@ function vwCheck(group) {
 
 /* --- hình xem trước --- */
 // frame nháp: bản sao tư thế + lớp phủ của f (hình vẽ dùng chung), sửa thoải mái mà dự án không đổi
-const vwDraft = f => ({ ...f, id: f.id, pp: ppClone(f.pp || {}), lip: f.lip ? JSON.parse(JSON.stringify(f.lip)) : null, ppK: f.ppK ? { ...f.ppK } : undefined, ppE: f.ppE ? { ...f.ppE } : undefined, texts: f.texts });
+const vwDraft = f => ({ ...f, kind: 'draft', thumb: null, pp: ppClone(f.pp || {}), lip: f.lip ? JSON.parse(JSON.stringify(f.lip)) : null, ppK: f.ppK ? { ...f.ppK } : undefined, ppE: f.ppE ? { ...f.ppE } : undefined });
 // cả frame i như sau khi đổi sang góc kind (không ghi gì vào dự án). kind null = frame như bây giờ
 async function vwFrameShot(group, kind, i, pose, width) {
   const f = S.frames[i], b = bgOf(f); await ensureLoaded(f); if (b) await ensureLoaded(b);
   let g = f;
   if (kind) { const Sr = vwShown(f, group), A = vwAvail(group)[kind]; g = vwDraft(f); vwCarry([g], Sr, ppPart(A.rid), A.fl, pose !== 'match'); }
-  const k = Math.min(1, width / W), c = makeCanvas(Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k))), x = c.getContext('2d'); x.scale(k, k);
+  const full = makeCanvas(W, H), x = full.getContext('2d');
   drawFrameBase(x, f, b, true); if (S.showPP) drawPuppet(x, g.pp, g.lip); if (S.showVec) drawVec(x, f.vec);
+  if (width >= W) return full;
+  const c = makeCanvas(Math.max(1, Math.round(width)), Math.max(1, Math.round(H * width / W))), y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(full, 0, 0, c.width, c.height);   // vẽ đủ cỡ rồi mới thu nhỏ: nét không răng cưa
   return c;
 }
 // hình lúc nghỉ của 1 góc, có thể vẽ xương: chấm = khớp, đường = mảnh con nối về khớp mảnh cha
