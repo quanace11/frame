@@ -170,7 +170,7 @@ async function vwSetupDialog(rid) {
   const rows = Object.keys(VW_ANGLES).map(a => {
     const k = VW_ANGLES[a], q = ppPart(cur[k]);
     return `<div class="vw-manager-row" style="display:grid;grid-template-columns:48px minmax(0,1fr) 64px;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line)">
-      <b>${a}°</b><select data-vk="${k}" style="min-height:42px;width:100%">${opt(k)}</select>
+      <b>${a}°</b><div><select data-vk="${k}" style="min-height:42px;width:100%">${opt(k)}</select><small data-vw-status="${k}" class="lbl">${q ? 'Skeleton độc lập' : mirrorEnabled && cur[VW_MIRROR[k]] ? 'Ảnh lật ngang' : 'Chưa có dữ liệu'}</small></div>
       <img data-vw-thumb="${k}" alt="Ảnh xem trước ${a} độ" src="${thumb(q)}" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:var(--panel2)">
     </div>`;
   }).join('');
@@ -191,10 +191,14 @@ async function vwSetupDialog(rid) {
       out = { mapping: o, name: ov.querySelector('#vwGroupName').value.trim() || lyrName(r), mirror: ov.querySelector('#vwMirrorEnabled').checked };
     } }],
     onOpen: ov => {
-      ov.querySelectorAll('[data-vk]').forEach(s => s.addEventListener('change', () => {
-        const q = s.value && ppPart(s.value), im = ov.querySelector(`[data-vw-thumb="${s.dataset.vk}"]`);
+      const sync = () => ov.querySelectorAll('[data-vk]').forEach(s => {
+        const q = s.value && ppPart(s.value), mirror = VW_MIRROR[s.dataset.vk], opposite = mirror && Array.from(ov.querySelectorAll('[data-vk]')).find(x => x.dataset.vk === mirror)?.value;
+        const st = ov.querySelector(`[data-vw-status="${s.dataset.vk}"]`), im = ov.querySelector(`[data-vw-thumb="${s.dataset.vk}"]`);
+        if (st) st.textContent = q ? 'Skeleton độc lập' : mirrorEnabled && opposite ? 'Ảnh lật ngang' : 'Chưa có dữ liệu';
         if (im) im.src = thumb(q);
-      }));
+      });
+      ov.querySelectorAll('[data-vk]').forEach(s => s.addEventListener('change', sync));
+      sync();
     }
   });
   if (result === 'library') {
