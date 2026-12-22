@@ -44,5 +44,12 @@ async def main():
         s = await ev(SHADOW, [idx[1], B])
         ok(s['n'] > 0 and math.hypot(s['x'] - s['foot']['x'], s['y'] - s['foot']['y']) < 60, f'đá thẳng: tâm bóng cách chân trụ {math.hypot(s["x"] - s["foot"]["x"], s["y"] - s["foot"]["y"]):.0f} px')
         await ev("undo()"); await pg.wait_for_timeout(300); ok(await ev("S.frames.length") <= 13, '1 lần ↶ bỏ cả trận')
+        # té giữa trận: máy lùi ra lúc nằm, tiến vào lại khi đã đứng dậy, cả 2 người vẫn trong khung
+        beats = [{'by': 'a', 'attack': 'palm', 'reaction': 'fall'}, {'by': 'b', 'attack': 'jab', 'reaction': 'block'}]; n0 = await ev("S.frames.length")
+        r = await call('FrameStudioFight3D', 'createFight', {'fighterA': A, 'fighterB': B, 'frameId': await ev("S.frames[S.frames.length-1].id"), 'beats': beats, 'camera': 'cuts', 'backdrop': 'arena'}); ok(r['ok'], 'té rồi đứng dậy đánh tiếp')
+        hit = [await ev("id=>S.frames.findIndex(f=>f.id===id)", c['frameId']) for c in r['contacts']]; d = await ev("([a,b])=>{const v=[]; for(let i=a;i<b-5;i++) v.push(c3At(i).d); return v;}", hit)
+        ok(d[-1] < max(d) * .9 and max(d) > d[0], f'máy: lúc trúng {d[0]:.0f}, lùi ra {max(d):.0f}, đứng dậy xong tiến lại {d[-1]:.0f}')
+        x = await ev("([a,b])=>{const v=[]; for(let i=a;i<=b;i++){const st=c3StageOf(i), c=c3At(i); for(const p of c3Spots(i,S.pp.parts.filter(q=>q.vw&&vwShown(S.frames[i],vwAll().find(g=>g[0].vw.g===q.vw.g))===q).map(q=>q.id))) v.push(c3View(st,c,p.X,p.Z,0).x/W);} return [Math.min(...v),Math.max(...v),v.length];}", hit)
+        ok(x[2] >= 2 * (hit[1] - hit[0]) and x[0] > .05 and x[1] < .95, f'2 người luôn trong khung ({x[0]:.2f}…{x[1]:.2f})')
         print('ERR', errs); await b.close()
 asyncio.run(main()); srv.kill()
