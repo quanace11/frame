@@ -65,9 +65,10 @@ function sxParts(e, tau) {
     } else {
       const ang = -Math.PI / 2 + (r1 - 0.5) * 2.6 + e.dir * 0.35, sp = W * (0.12 + 0.22 * r2) * e.s * (0.6 + 0.6 * e.v), dr = 2.4, u = (1 - Math.exp(-dr * tau)) / dr;
       const fall = (e.floor - e.y + W * 0.06 * e.s) * Math.max(0, tau - 0.15) / (0.9 + 0.7 * r3), sway = Math.sin(tau * (4 + 3 * r4) + r1 * 6) * W * 0.012 * e.s;
-      const y = Math.min(e.floor, e.y + Math.sin(ang) * sp * u + fall), fade = clamp((SX_LIFE.break - tau) / 0.8, 0, 1); if (fade <= 0) continue;
-      const r = R * (1.1 + 0.8 * r3), down = y >= e.floor;   // nằm trên sàn: lá nằm ngang, mép dưới chạm sàn
-      out.push({ x: e.x + Math.cos(ang) * sp * u + (down ? 0 : sway), y: down ? e.floor - r * 0.55 : y, r, a: fade, c: r4 < 0.5 ? '#5f9a3c' : '#86b84f', f: k % 2 === 0, rot: down ? 0 : tau * (2 + 4 * r2) + r1 * 6, leaf: 1 });
+      const y = e.y + Math.sin(ang) * sp * u + fall, fade = clamp((SX_LIFE.break - tau) / 0.8, 0, 1); if (fade <= 0) continue;
+      const r = R * (1.1 + 0.8 * r3), down = y >= e.floor, rot = down ? 0 : tau * (2 + 4 * r2) + r1 * 6;   // nằm trên sàn: lá nằm ngang
+      const ext = r * Math.hypot(1.6 * Math.sin(rot), 0.55 * Math.cos(rot));   // nửa chiều cao của lá đang xoay: mép dưới chạm sàn là dừng, không lún qua sàn
+      out.push({ x: e.x + Math.cos(ang) * sp * u + (down ? 0 : sway), y: Math.min(y, e.floor - ext), r, a: fade, c: r4 < 0.5 ? '#5f9a3c' : '#86b84f', f: k % 2 === 0, rot, leaf: 1 });
     }
   }
   return out;
