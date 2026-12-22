@@ -62,7 +62,7 @@ function vwPut(g, T, m, fl, k, feet) {
   const parts = lyrParts(T.id), old = g.pp || {}; g.pp = { ...old };
   for (const p of parts) { const o = old[p.id] || {}, q = {}; if (o.v) q.v = o.v; if (o.sw) q.sw = { ...o.sw }; if (p.id !== T.id && o.h) q.h = o.h; if (Object.keys(q).length) g.pp[p.id] = q; else delete g.pp[p.id]; }
   const rq = ppQ(g, T.id); if (fl) rq.fl = true; if (m.r) rq.r = m.r; if (m.gh) rq.gh = m.gh; if (m.ce) rq.ce = m.ce;
-  if (k) { if (Math.abs(m.sx * k - 1) > 1e-4) rq.sx = m.sx * k; if (Math.abs(m.sy * k - 1) > 1e-4) rq.sy = m.sy * k; }
+  { if (Math.abs(m.sx * k - 1) > 1e-4) rq.sx = m.sx * k; if (Math.abs(m.sy * k - 1) > 1e-4) rq.sy = m.sy * k; }
   for (const role of ['torso', 'head']) { const p = parts.find(q => q.role === role && q.parent); if (p && m.rel[role]) ppQ(g, p.id).r = m.rel[role] * vwDet(ppMats(vwPose(g))[p.parent]); }
   for (const role of VW_ROLES) {   // parents first (VW_ROLES order), so a forearm is turned after its arm
     if (m.abs[role] == null) continue; const p = parts.find(q => q.role === role); if (!p) continue;
@@ -70,10 +70,7 @@ function vwPut(g, T, m, fl, k, feet) {
     const dd = wrapRad(m.abs[role] - Math.atan2(b.y - a.y, b.x - a.x)); if (Math.abs(dd) < 1e-5) continue;
     const q = ppQ(g, p.id); q.r = (q.r || 0) + dd / DEG * vwDet(M[p.id]);   // mirrored: a local turn goes the other way on screen
   }
-  if (!k && feet) {   // first frame: match the height
-    const b = vwBox(g, T.id); if (b && b.h > 1 && feet.h > 1) { const kk = feet.h / b.h; rq.sx = ppSv(rq.sx) * kk; rq.sy = ppSv(rq.sy) * kk; }
-  }
-  const b = feet && vwBox(g, T.id); if (b) { rq.dx = (rq.dx || 0) + feet.x - b.x; rq.dy = (rq.dy || 0) + feet.y - b.y; }
+  const b = feet && vwStand(g, T.id); if (b) { rq.dx = (rq.dx || 0) + feet.x - b.x; rq.dy = (rq.dy || 0) + feet.y - b.y; }
   rq.vm = vwSig(g, T.id);   // dấu: dáng này do app dựng, chưa ai sửa tay
 }
 // chữ ký dáng của góc rid ở frame g (góc, dời, cỡ, độ sâu, xương mềm): còn đúng dấu vm = app dựng, khác = người dùng đã sửa
@@ -108,8 +105,8 @@ function vwRun(Sr, i0) {
   if (mselOn && msel.size) return S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0 && vwOn(S.frames[i], Sr));
   return vwFrom(Sr, i0);
 }
-// đoạn liền nhau từ frame i0 mà góc Sr còn hiện: "từ đây về sau" dừng ở lần đổi góc đã đặt sau đó
-function vwFrom(Sr, i0) { const out = []; for (let i = i0; i < S.frames.length && vwOn(S.frames[i], Sr); i++) out.push(i); return out; }
+// đoạn liền nhau từ frame i0 mà góc Sr còn hiện (hình lật ngang tính là góc khác): "từ đây về sau" dừng ở lần đổi góc đã đặt sau đó
+function vwFrom(Sr, i0) { const out = [], k = vwKindOn(S.frames[i0], Sr); for (let i = i0; i < S.frames.length && vwOn(S.frames[i], Sr) && vwKindOn(S.frames[i], Sr) === k; i++) out.push(i); return out; }
 // layer 🎯 / 🥢 đang bám vào một mảnh của góc rid ở frame f (đạo cụ trong tay, mũ trên đầu…)
 function vwHung(f, rid) {
   const mine = new Set(lyrParts(rid).map(p => p.id)), P = f.pp || {};
@@ -156,16 +153,16 @@ function vwTransfer(f, source, target, M0, hung, own) {
 // góc T thay góc Sr ở các frame trong danh sách. keep = góc đã có dáng riêng thì giữ. Trả {own: [chỉ số frame giữ dáng riêng]}.
 // Chỉ đổi dữ liệu của các frame đưa vào (dùng được cho frame nháp khi xem trước)
 function vwCarry(list, Sr, T, fl, keep) {
-  let k = null; const own = [];
+  const k = T === Sr ? 1 : vwRestH(Sr.id) / Math.max(1, vwRestH(T.id)), own = [];   // cùng chiều cao lúc đứng thẳng: đổi góc ở lần nào cũng ra 1 cỡ
   list.forEach((g, n) => {
-    const m = vwMeasure(g, Sr.id), box = vwBox(g, Sr.id), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = T === Sr ? [] : vwHung(g, Sr.id);
+    const m = vwMeasure(g, Sr.id), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = T === Sr ? [] : vwHung(g, Sr.id);
     const mine = T !== Sr && keep && vwOwn(g, T); if (mine) own.push(n);
     if (T !== Sr) {
       const l = g.lip; if (l && l.mv && (l.mv[Sr.id] || l.mv[T.id])) { const mv = { ...l.mv }; if (mv[Sr.id]) mv[T.id] = { ...mv[Sr.id] }; else delete mv[T.id]; g.lip = { ...l, mv }; }
       if (!mine && g.ppE && g.ppE[Sr.id] !== undefined) g.ppE = { ...g.ppE, [T.id]: g.ppE[Sr.id] };
     }
     if (mine) { vwPlace(g, T, m, Sr.id, stand); if (fl) g.pp[T.id].fl = true; else delete g.pp[T.id].fl; }
-    else { vwPut(g, T, m, fl, k, box); if (k == null) k = ppSv((g.pp[T.id] || {}).sx) / m.sx; }
+    else vwPut(g, T, m, fl, k, stand);
     if (T !== Sr) vwTransfer(g, Sr, T, M0, hung, mine);
     ppLayerSetKey(g, T.id, mine || key || n === 0 || n === list.length - 1);
     if (hung.length) for (const q of hung) { const rid = ppCharOf(q) || q.id; if (n === 0) ppLayerSetKey(g, rid, true); }
@@ -304,14 +301,17 @@ function vwCheck(group) {
 
 /* --- hình xem trước --- */
 // frame nháp: bản sao tư thế + lớp phủ của f (hình vẽ dùng chung), sửa thoải mái mà dự án không đổi
-const vwDraft = f => ({ ...f, id: f.id, pp: ppClone(f.pp || {}), lip: f.lip ? JSON.parse(JSON.stringify(f.lip)) : null, ppK: f.ppK ? { ...f.ppK } : undefined, ppE: f.ppE ? { ...f.ppE } : undefined, texts: f.texts });
+// (kind 'draft' + không có thumb: các hàm sửa gọi queueThumbFor thì ảnh nhỏ của frame thật không bị vẽ lại)
+const vwDraft = f => ({ ...f, kind: 'draft', thumb: null, pp: ppClone(f.pp || {}), lip: f.lip ? JSON.parse(JSON.stringify(f.lip)) : null, ppK: f.ppK ? { ...f.ppK } : undefined, ppE: f.ppE ? { ...f.ppE } : undefined, texts: f.texts });
 // cả frame i như sau khi đổi sang góc kind (không ghi gì vào dự án). kind null = frame như bây giờ
 async function vwFrameShot(group, kind, i, pose, width) {
   const f = S.frames[i], b = bgOf(f); await ensureLoaded(f); if (b) await ensureLoaded(b);
   let g = f;
   if (kind) { const Sr = vwShown(f, group), A = vwAvail(group)[kind]; g = vwDraft(f); vwCarry([g], Sr, ppPart(A.rid), A.fl, pose !== 'match'); }
-  const k = Math.min(1, width / W), c = makeCanvas(Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k))), x = c.getContext('2d'); x.scale(k, k);
+  const full = makeCanvas(W, H), x = full.getContext('2d');
   drawFrameBase(x, f, b, true); if (S.showPP) drawPuppet(x, g.pp, g.lip); if (S.showVec) drawVec(x, f.vec);
+  if (width >= W) return full;
+  const c = makeCanvas(Math.max(1, Math.round(width)), Math.max(1, Math.round(H * width / W))), y = c.getContext('2d'); y.imageSmoothingQuality = 'high'; y.drawImage(full, 0, 0, c.width, c.height);   // vẽ đủ cỡ rồi mới thu nhỏ: nét không răng cưa
   return c;
 }
 // hình lúc nghỉ của 1 góc, có thể vẽ xương: chấm = khớp, đường = mảnh con nối về khớp mảnh cha
@@ -455,63 +455,3 @@ function vwAfterAdd(parts, label) {
   for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
   return show;
 }
-
-/* --- window.FrameStudioViews: API cho AI / công cụ ngoài (docs/rig-r1.md) ---
-   Chỉ nhận dữ liệu (id, số góc, chuỗi tên), không chạy mã. Id nhân vật = vw.g, id góc = id mảnh gốc, id frame = f.id: không đổi khi
-   đổi tên hay đổi thứ tự. Kết quả luôn là object mới: {ok: true, …} hoặc {ok: false, error: {code, message}}.
-   Lệnh ghi trả Promise, mỗi lệnh = 1 bước hoàn tác. */
-const FrameStudioViews = (() => {
-  const err = (code, message) => { const e = new Error(message); e.vwCode = code; throw e; };
-  const bad = e => { if (!e.vwCode) { console.error(e); return { ok: false, error: { code: 'INTERNAL', message: String(e.message || e) } }; } return { ok: false, error: { code: e.vwCode, message: e.message } }; };
-  const read = fn => (...a) => { try { return fn(...a); } catch (e) { return bad(e); } };
-  let queue = Promise.resolve();   // lệnh ghi chạy lần lượt: 2 lệnh gọi liền nhau không giẫm lên nhau
-  const write = fn => (...a) => { const p = queue.then(async () => { try { return await fn(...a); } catch (e) { return bad(e); } }); queue = p; return p; };
-  const groupOf = id => (typeof id === 'string' && id && S.pp && vwAll().find(g => g[0].vw.g === id)) || err('GROUP_NOT_FOUND', 'Không tìm thấy nhân vật theo groupId.');
-  const kindOf = angle => vwKindForAngle(angle) || err('INVALID_ANGLE', 'angle phải là số: 0, 45, 90, 135, 180, 225, 270 hoặc 315.');
-  const frameOf = id => { const i = S.frames.findIndex(f => f.id === id); return i >= 0 ? i : err('FRAME_NOT_FOUND', 'Không tìm thấy frame theo frameId.'); };
-  const rootOf = id => { const r = typeof id === 'string' && S.pp ? ppPart(id) : null; return r && !r.parent ? r : err('ROOT_NOT_FOUND', 'rootId không phải id mảnh gốc của một nhân vật ghép.'); };
-  const looseOf = (id, group) => { const r = rootOf(id); if (group && group.includes(r)) err('ROOT_ALREADY_ASSIGNED', 'Layer này đã là một góc của nhân vật; gỡ góc cũ trước khi đặt sang góc khác.'); if (r.vw) err('ROOT_LINKED', 'Layer này đang thuộc nhân vật khác; gỡ liên kết ở đó trước.'); return r; };
-  const nameOf = v => (typeof v === 'string' && v.trim() && v.trim().length <= 60 ? v.trim() : err('INVALID_NAME', 'Tên phải có từ 1 đến 60 ký tự.'));
-  const linkedAt = (group, kind) => group.find(r => r.vw.k === kind) || err('VIEW_MISSING', 'Nhân vật chưa có góc này với bộ xương riêng.');
-  const describe = group => {
-    const av = vwAvail(group);
-    const views = Object.entries(VW_ANGLES).map(([a, kind]) => { const v = av[kind], r = v && ppPart(v.rid); return { angle: +a, kind, label: VW_LONG[kind], type: !v ? 'missing' : v.fl ? 'mirrored' : 'independent', mirrored: !!(v && v.fl), rootId: r ? r.id : null, name: r ? lyrName(r) : null, parts: r ? lyrParts(r.id).length : 0 }; });
-    const by = t => views.filter(v => v.type === t).map(v => v.angle);
-    return { ok: true, id: group[0].vw.g, name: vwCharName(group), mirrorEnabled: vwMirrorOn(group), views, availableAngles: views.filter(v => v.rootId).map(v => v.angle), missingAngles: views.filter(v => v.type !== 'independent').map(v => v.angle), mirroredAngles: by('mirrored'),
-      legacyViews: group.filter(r => vwAngleOf(r.vw.k) == null).map(r => ({ kind: r.vw.k, rootId: r.id, name: lyrName(r), parts: lyrParts(r.id).length })), warnings: vwCheck(group) };
-  };
-  const plan = (groupId, angle, frameId, scope = 'frame', pose = 'auto') => {
-    const group = groupOf(groupId), kind = kindOf(angle), i = frameOf(frameId);
-    if (!['frame', 'from'].includes(scope)) err('INVALID_SCOPE', "scope chỉ nhận 'frame' (chỉ frame này) hoặc 'from' (từ frame này tới lần đổi góc sau).");
-    if (!['auto', 'match'].includes(pose)) err('INVALID_POSE', "pose chỉ nhận 'auto' (giữ dáng riêng nếu có) hoặc 'match' (luôn theo dáng đang hiện).");
-    const A = vwAvail(group)[kind] || err('VIEW_MISSING', 'Nhân vật chưa có góc này.'), Sr = vwShown(S.frames[i], group) || err('NO_VISIBLE_VIEW', 'Ở frame này nhân vật đang ẩn, không có góc nào để đổi.');
-    const T = ppPart(A.rid), same = T === Sr && vwKindOn(S.frames[i], Sr) === kind, fr = same ? [] : vwFrames(Sr, i, { scope }), has = new Set(lyrParts(T.id).map(p => p.role));
-    const own = T === Sr || pose === 'match' ? [] : fr.filter(j => vwOwn(S.frames[j], T));
-    return { group, kind, i, fr, Sr, out: { ok: true, groupId, frameId, scope, pose, angle, mirrored: A.fl, unchanged: same, fromRootId: Sr.id, fromAngle: vwAngleOf(vwKindOn(S.frames[i], Sr)), toRootId: T.id, affectedFrameIds: fr.map(j => S.frames[j].id), affectedFrames: fr.length, keepsOwnPoseFrameIds: own.map(j => S.frames[j].id),
-      unmappedRoles: T === Sr ? [] : [...new Set(lyrParts(Sr.id).map(p => p.role))].filter(q => q && q !== 'other' && !has.has(q)), sourcePartCount: lyrParts(Sr.id).length, targetPartCount: lyrParts(T.id).length, warning: A.fl ? 'Góc này dùng hình lật ngang: kiểm tra chữ, chi tiết bất đối xứng và tay cầm đồ.' : null } };
-  };
-  return Object.freeze({
-    version: 1, convention: VW_CONV,
-    list: read(() => (S.pp ? vwAll().map(describe) : [])),
-    // nhân vật ghép chưa thuộc nhân vật logic nào: dùng cho create / link / replace
-    candidates: read(() => vwLoose().map(r => ({ rootId: r.id, name: lyrName(r), parts: lyrParts(r.id).length }))),
-    get: read(id => describe(groupOf(id))),
-    current: read((id, frameId) => { const g = groupOf(id), f = S.frames[frameOf(frameId)], r = vwShown(f, g), k = r && vwKindOn(f, r); return { ok: true, groupId: id, frameId, visible: !!r, rootId: r ? r.id : null, kind: k, angle: k ? vwAngleOf(k) : null, mirrored: !!r && k !== r.vw.k }; }),
-    skeleton: read((id, angle) => {
-      const A = vwAvail(groupOf(id))[kindOf(angle)] || err('VIEW_MISSING', 'Nhân vật chưa có góc này.');
-      return { ok: true, groupId: id, angle, rootId: A.rid, mirrored: A.fl, parts: lyrParts(A.rid).sort((a, b) => a.z - b.z).map(p => { const t = ppTipOf(p); return { id: p.id, parentId: p.parent || null, name: p.name || '', role: p.role || '', pivot: { x: p.px, y: p.py }, tip: { x: t.x, y: t.y }, length: Math.hypot(t.x - p.px, t.y - p.py), limits: Array.isArray(p.al) ? p.al.slice() : null, z: p.z, image: p.c ? { x: p.ox, y: p.oy, w: p.c.width, h: p.c.height } : null, alternates: (p.alts || []).map((a, i) => ({ index: i + 1, name: a.name || '' })) }; }) };
-    }),
-    check: read(id => ({ ok: true, groupId: id, warnings: vwCheck(groupOf(id)) })),
-    preview: read((id, angle, frameId, scope, pose) => plan(id, angle, frameId, scope, pose).out),
-    // ảnh PNG (data URL) của frame như sau khi đổi góc; dự án không đổi
-    previewImage: write(async (id, angle, frameId, o = {}) => { const p = plan(id, angle, frameId, 'frame', (o && o.pose) || 'auto'), w = Number.isFinite(o && o.width) ? clamp(Math.round(o.width), 64, 2048) : 720; const c = await vwFrameShot(p.group, p.out.unchanged ? null : p.kind, p.i, p.out.pose, w); return { ...p.out, image: { width: c.width, height: c.height, dataUrl: c.toDataURL('image/png') } }; }),
-    switchAt: write(async (id, angle, frameId, scope, pose) => { const p = plan(id, angle, frameId, scope, pose); if (p.out.unchanged) return p.out; return await vwSwitch(p.kind, p.Sr.id, { frameIndex: p.i, frameIds: p.out.affectedFrameIds, pose: p.out.pose }) ? p.out : err('SWITCH_FAILED', 'Không đổi được góc.'); }),
-    create: write(async (name, angle, rootId) => { const n = nameOf(name), k = kindOf(angle), r = looseOf(rootId); await vwSetGroup(r.id, { [k]: r.id }, n, false); return describe(vwGroup(r.id)); }),
-    link: write(async (id, angle, rootId) => { const g = groupOf(id), k = kindOf(angle), r = looseOf(rootId, g); if (g.some(q => q.vw.k === k)) err('ANGLE_OCCUPIED', 'Góc này đã có layer; dùng replace để thay.'); await vwAssign(g, k, r.id); return { ok: true, groupId: id, angle, rootId }; }),
-    replace: write(async (id, angle, rootId) => { const g = groupOf(id), o = linkedAt(g, kindOf(angle)), r = looseOf(rootId, g); await vwReplace(o.id, r.id); return { ok: true, groupId: id, angle, rootId, detachedRootId: o.id }; }),
-    unlink: write(async (id, angle) => { const g = groupOf(id), o = linkedAt(g, kindOf(angle)); await vwUnlink(o.id); return { ok: true, groupId: id, unlinkedAngle: angle, detachedRootId: o.id, remainingViews: g.length - 1 }; }),
-    rename: write(async (id, name) => { const g = groupOf(id), n = nameOf(name); await vwMeta(g, { name: n }); return { ok: true, groupId: id, name: n }; }),
-    setMirroring: write(async (id, on) => { const g = groupOf(id); if (typeof on !== 'boolean') err('INVALID_BOOLEAN', 'enabled phải là true hoặc false.'); await vwMeta(g, { mirror: on }); return { ok: true, groupId: id, mirrorEnabled: on }; })
-  });
-})();
-window.FrameStudioViews = FrameStudioViews;

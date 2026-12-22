@@ -6,7 +6,7 @@ import asyncio, subprocess, time, base64, io, json, zipfile
 from playwright.async_api import async_playwright
 from PIL import Image, ImageChops
 # R1 bước 6: nhân vật nhiều góc qua lưu + mở lại, ZIP thật (nút Xuất ZIP), nhân bản dự án / nhân vật, xoá 1 góc, ZIP và dự án cũ
-PORT = 9951
+PORT = 9969
 srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
