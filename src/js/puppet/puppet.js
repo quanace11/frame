@@ -1009,6 +1009,7 @@ function ppLerpPose(A, B, t) {
     { const lp = ppPart(id); if (lp && lp.al && jlRange(lp) && !(a.ws || b.ws)) out[id].r = lerp(jlFold(lp, a.r || 0), jlFold(lp, b.r || 0), t); }   // 📐 bend through the allowed side, never the long way round
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
+    { const vt = t < 1 ? a.viewTarget : b.viewTarget; if (vt) out[id].viewTarget = vt; }   // 🔄 góc nhân vật: layer 🎯 đi theo / nhìn theo mảnh cùng vai trò của góc đang hiện (char-views.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually
     if (a.sw || b.sw) { out[id].sw = t < 1 ? a.sw : b.sw; const m = ppSwMix(a.sw, b.sw, t); if (m) out[id].swm = m; }   // 😀 the face picture holds until the next keyframe (〰 or changes gradually)
@@ -1360,13 +1361,13 @@ function ppOffToggle(rid) {
   // ☑ Chọn nhiều frame: hide / show on every selected frame at once (1 undo step), e.g. a hand that only comes in at the end
   const many = mselOn && msel.size ? S.frames.filter(g => msel.has(g.id)) : null;
   if (many) {
-    const on2 = !many.every(g => ppOffAt(g, rid) || ppLegacyHid(g, rid)), es = many.flatMap(g => ppOffSet(g, rid, on2 ? 1 : 0));
+    const on2 = !many.every(g => ppOffAt(g, rid) || ppLegacyHid(g, rid)), es = many.flatMap(g => [...ppOffSet(g, rid, on2 ? 1 : 0), ...(on2 ? [] : vwHideOthers(g, rid))]);
     if (es.length) { pushEntry({ multi: es, bytes: 64 * es.length }); many.forEach(markEdited); scheduleSave(); }
     ppSyncBar(); lgSync(true); requestRender();
     toast(on2 ? `🙈 Đã ẩn "${lyrName(ppPart(rid))}" ở ${many.length} frame đã chọn` : `👁 "${lyrName(ppPart(rid))}" hiện lại ở ${many.length} frame đã chọn`, 2600);
     return;
   }
-  const es = ppOffSet(f, rid, on ? 1 : 0);
+  const es = [...ppOffSet(f, rid, on ? 1 : 0), ...(on ? [] : vwHideOthers(f, rid))];
   if (!es.length) return;
   pushEntry(es.length > 1 ? { multi: es } : es[0]); markEdited(f); scheduleSave(); ppSyncBar(); lgSync(true); requestRender();
   toast(on ? `🙈 Đã ẩn "${lyrName(ppPart(rid))}" ở frame ${S.cur + 1} — các frame khác vẫn giữ. Bấm 👁 Hiện ở frame này để lấy lại` : `👁 "${lyrName(ppPart(rid))}" hiện lại ở frame ${S.cur + 1}`, 2600);
@@ -1376,7 +1377,7 @@ function ppOffToggle(rid) {
 function ppShowRange(rid, mode, a, b) {
   rid = rid || ppSelChar(); if (!rid) { toast('Chạm chọn nhân vật / hình trước'); return; }
   if (mode === 'range') { a = clamp(Math.round(a), 0, S.frames.length - 1); b = clamp(Math.round(b), 0, S.frames.length - 1); if (a > b) [a, b] = [b, a]; }
-  const es = S.frames.flatMap((g, i) => ppOffSet(g, rid, mode === 'all' ? 0 : mode === 'range' ? (i < a || i > b ? 1 : 0) : mode === 'from' ? (i < S.cur ? 1 : 0) : (i === S.cur ? 0 : 1)));
+  const es = S.frames.flatMap((g, i) => { const v = mode === 'all' ? 0 : mode === 'range' ? (i < a || i > b ? 1 : 0) : mode === 'from' ? (i < S.cur ? 1 : 0) : (i === S.cur ? 0 : 1); return [...ppOffSet(g, rid, v), ...(v ? [] : vwHideOthers(g, rid))]; });
   if (es.length) { pushEntry(es.length > 1 ? { multi: es, bytes: 64 * es.length } : es[0]); S.frames.forEach(markEdited); scheduleSave(); }
   ppSyncBar(); lgSync(true); requestRender();
   const nm = lyrName(ppPart(rid));

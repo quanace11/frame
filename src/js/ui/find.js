@@ -13,6 +13,7 @@ function fdPP(tab, at) { const t = `[data-tabs="pp"] .tabb[data-t="${tab}"]`; re
 function fdFX(tab, at) { const t = `[data-tabs="fx"] .tabb[data-t="${tab}"]`; return { run: () => { setTool('fx'); openTab('fx', tab); }, at: at ? [at, t] : t }; }
 function fdClick(sel) { return { run: () => { const b = document.querySelector(sel); if (b) b.click(); }, at: sel }; }
 const FEATURES = [
+  { id: 'views', e: '🔄', name: 'Góc nhân vật (8 hướng)', desc: 'Một nhân vật có nhiều góc nhìn, mỗi góc 1 bộ xương riêng: thêm, thay, gỡ góc, xem trước và đổi góc theo frame.', kw: 'goc nhin nhan vat da goc 8 huong chinh dien nghieng sau lung chech xoay turnaround view angle', run: () => { setTool('puppet'); vwSetupDialog(ppSelChar()); } },
   { id: 'vflip', e: '🪞', name: 'Lật khung nhìn', desc: 'Lật ngang cách nhìn để soát lỗi hình (méo, lệch); bài vẽ không đổi.', kw: 'lat khung nhin flip mirror soat loi guong', run: () => flipView(), at: '#flipBtn' },
   { id: 'refs', e: '📌', name: 'Ảnh tham khảo', desc: 'Thẻ nhỏ trên khung vẽ chứa 1–4 ảnh để nhìn theo khi vẽ, kéo và phóng được, không vào video.', kw: 'anh tham khao reference board nhin theo mau', run: () => rbToggle(true), at: '#rbCard' },
   { id: 'pfx', e: '🖌', name: 'Khoanh để tô · Miết màu · Làm mờ', desc: 'Loại bút mới: vẽ 1 vòng để tô kín vào lớp Màu, miết màu như ngón tay, làm mờ viền.', kw: 'khoanh to lasso fill miet mau smudge lam mo blur nhoe but', run: () => { setTool('brush'); brushPop(); }, at: '#brushBtn' },

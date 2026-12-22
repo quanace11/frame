@@ -1128,3 +1128,26 @@ body.light #zoomBox{background:#ffffffd0}
 .kxRow select{max-width:12em}
 .cqWarn{margin:4px 0;padding-left:1.2em;color:#ffcf6b}
 .cqCards{flex-wrap:wrap}
+/* 🔄 Góc nhân vật (char-views.js) */
+.dlg.vwDlg{max-width:min(860px,96vw)}
+.vwTop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vwTop select,.vwTop input,#vwFirst{display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:4px;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px}
+.vwOpts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.vwOpts .chip{min-height:44px}
+.vwChk{display:flex;gap:10px;align-items:center;min-height:44px}
+.vwChk input{width:22px;height:22px;flex:none}
+.vwGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px;margin-top:8px}
+.vwCard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--text);text-align:center;font:inherit}
+.vwCard.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.vwCard.none{border-style:dashed}
+.vwCard canvas{width:96px;height:96px;background:#fff;border-radius:8px}
+.vwPic{width:96px;height:96px;display:grid;place-items:center;border-radius:8px;font-size:32px;opacity:1}
+.vwCard.none .vwPic{border:1px dashed var(--line);opacity:.5}
+.vwCard small{opacity:.85}
+.vwNm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vwBtns{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto;padding-top:4px}
+.vwBtns .btn{min-width:44px;min-height:44px;padding:6px 10px}
+.vwWarn{margin-top:10px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);display:grid;gap:4px}
+.vwShots{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.vwShots figure{margin:0;text-align:center}
+.vwShots canvas{width:100%;max-height:52vh;object-fit:contain;background:#fff;border-radius:10px}

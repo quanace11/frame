@@ -143,7 +143,7 @@ async function menuRun(m) {
   else if (m === 'layers') mlPick();
   else if (m === 'prop') prOpenLib();
   else if (m === 'paper') paperPick();   // 📷 paper-photo.js
-  else if (m === 'views') { setTool('puppet'); vwSetupDialog(); }
+  else if (m === 'views') { setTool('puppet'); vwSetupDialog(ppSelChar()); }
   else if (m === 'rigstudio') rsOpen();
   else if (m === 'motionlib') { setTool('puppet'); mxDialog(); }
   else if (m === 'fight') { setTool('puppet'); fcDialog(); }
