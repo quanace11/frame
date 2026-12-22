@@ -38,9 +38,10 @@ function asUnused() {
 function asRemoveLayers(rids) {
   const ids = new Set(); for (const r of rids) for (const p of lyrParts(r)) ids.add(p.id);
   if (!ids.size) return;
+  vwFillGap(rids);   // 🔄 góc còn lại của nhóm hiện thay
   S.pp.parts = S.pp.parts.filter(p => !ids.has(p.id)); if (!S.pp.parts.length) S.pp = null;
   if (ids.has(ppSel)) ppSel = null;
-  S.frames.forEach(fr => { if (fr.pp) { fr.pp = { ...fr.pp }; ids.forEach(id => delete fr.pp[id]); } fr.ver++; queueThumbFor(fr); });
+  ppDropIds(ids); S.frames.forEach(fr => { fr.ver++; queueThumbFor(fr); });
 }
 // 1 bước undo; what = {bgs, panos, layers} (thiếu = mọi thứ không dùng)
 async function asClean(what) {

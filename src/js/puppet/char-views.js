@@ -428,7 +428,7 @@ $('#vwSetBtn').addEventListener('click', () => vwSetupDialog());
    Thêm vào dự án (`charAddRec` → `vwAfterAdd`): nhóm mới (g mới), chỉ góc Chính diện (hoặc góc đầu) hiện từ frame này,
    góc khác ẩn (`lip.off`) để 🔄 Góc đổi sang. */
 async function vwLibAsk(rid) {
-  const group = vwGroup(rid), r = vwRootOf(rid); let name = charBaseName(lyrName(r)), all = true;
+  const group = vwGroup(rid), r = vwRootOf(rid); let name = (r.vw && r.vw.name) || charBaseName(lyrName(r)), all = true;
   const inp = 'width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:16px';
   const v = await modal({ title: '💾 Lưu vào Kho nhân vật', html: `<p>Nhân vật này có <b>${group.length} góc nhìn</b> (${group.map(q => VW_LONG[q.vw.k] || '').filter(Boolean).join(', ')}). Lưu cả nhóm thì thêm vào dự án khác là đổi 🔄 Góc được ngay.</p>
 <label class="lbl">Tên nhân vật<br><input id="vwLibName" maxlength="40" value="${escHtml(name)}" style="${inp}"></label>`,
@@ -447,10 +447,10 @@ async function vwLibSave(rid, name) {
   return charLibStore(parts, name, { views: group.length, link: false, thumb: vwThumb(group) });
 }
 // after a kho record was added: its views become one new group, one view shows. Returns the shown root (null = not a group).
-function vwAfterAdd(parts) {
+function vwAfterAdd(parts, label) {
   const roots = parts.filter(q => !q.parent && q.vw && q.vw.k);
   if (roots.length < 2) { for (const q of roots) q.vw = null; return null; }
-  const g = newId(), name = roots[0].vw.name || lyrName(roots[0]), mirror = roots[0].vw.mirror !== false; for (const q of roots) q.vw = { g, k: q.vw.k, name, mirror };
+  const g = newId(), name = label || roots[0].vw.name || lyrName(roots[0]), mirror = roots[0].vw.mirror !== false; for (const q of roots) q.vw = { ...q.vw, g, name, mirror };
   const show = roots.find(q => q.vw.k === 'front') || roots[0];
   for (let i = S.cur; i < S.frames.length; i++) for (const q of roots) if (q !== show) ppOffSet(S.frames[i], q.id, 1);
   return show;
