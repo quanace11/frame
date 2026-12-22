@@ -66,8 +66,8 @@ async def main():
         ok(setup['parts'] == [15,12,10], 'independent skeletons preserve distinct 15/12/10-part structures')
         await page.click('#vwSetBtn')
         await page.wait_for_selector('.ov:last-child #vwManagerRows')
-        manager = await page.evaluate("""(()=>({angles:document.querySelectorAll('.ov:last-child [data-vk]').length,thumbs:document.querySelectorAll('.ov:last-child [data-vw-thumb]').length,name:document.querySelector('.ov:last-child #vwGroupName')?.value,mirror:document.querySelector('.ov:last-child #vwMirrorEnabled')?.checked}))()""")
-        ok(manager['angles'] == 8 and manager['thumbs'] == 8 and manager['name'] == 'R1 QA character' and manager['mirror'] is True, 'manager shows eight angle slots, thumbnails, name and enabled mirror preference')
+        manager = await page.evaluate("""(()=>{const s=[...document.querySelectorAll('.ov:last-child [data-vw-status]')].map(e=>e.textContent);return {angles:document.querySelectorAll('.ov:last-child [data-vk]').length,thumbs:document.querySelectorAll('.ov:last-child [data-vw-thumb]').length,name:document.querySelector('.ov:last-child #vwGroupName')?.value,mirror:document.querySelector('.ov:last-child #vwMirrorEnabled')?.checked,status:s};})()""")
+        ok(manager['angles'] == 8 and manager['thumbs'] == 8 and manager['name'] == 'R1 QA character' and manager['mirror'] is True and manager['status'].count('Skeleton độc lập') == 3 and manager['status'].count('Ảnh lật ngang') == 1 and manager['status'].count('Chưa có dữ liệu') == 4, 'manager distinguishes independent skeleton, mirrored image and missing direction')
         await page.locator('.ov:last-child button').filter(has_text='Huỷ').click()
         api = await page.evaluate("""(()=>{
           const api=window.FrameStudioViews;
