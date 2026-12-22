@@ -1,0 +1,40 @@
+# 🥋 Đánh nhau 3D
+
+2 nhân vật nhiều góc, có 🧊 Xương 3D, đánh nhau trong không gian 🏟 sân khấu: tự bước tới, đòn chạm đúng người kia ở mọi góc 🎥 Camera 3D.
+
+## Dùng
+1. Cần 2 nhân vật có nhiều góc hình và đã 🦴 Liên kết khớp.
+2. Menu → Nhân vật → **🥋 Đánh nhau 3D**.
+3. Chọn mẫu (Đấm – đỡ – đá · Né rồi phản đòn · Hạ gục) hoặc tự xếp lượt: ai đánh, đòn, người kia phản ứng, nhắm vào đâu.
+4. Chọn tốc độ, camera (Giữ máy · Bay quanh · Đổi góc mỗi lượt), phông, tiếng + rung + chớp.
+5. Xem xương chạy thử trong bảng (kéo ngang để xoay), bấm **✓ Dựng**. Frame mới nằm ngay sau frame đang xem; 1 lần ↶ là bỏ hết.
+
+| Đòn | 👊 Đấm thẳng · Đấm mạnh · 🤛 Đấm bụng · 🖐 Chưởng đôi · 🦵 Đá thẳng · 🌀 Đá vòng · 🦶 Đá thấp |
+|---|---|
+| Phản ứng | 💥 Trúng đòn · 🛡 Đỡ · 💨 Né (hụp, nhảy lùi hoặc nhảy lên tuỳ chỗ nhắm) · 😵 Té ngã (lượt sau tự đứng dậy) |
+
+![Bảng đánh nhau](img/camera-3d/bang-danh-nhau-ngang.jpg)
+![5 lượt, camera đổi góc mỗi lượt: trước, lúc chạm, sau](img/camera-3d/danh-nhau.jpg)
+
+## Cách hoạt động
+- Cả trận tính trong toạ độ thế giới (`f3Plan`) trước khi chiếu: tầm đánh, bước chân, IK tay chân, hông tự hạ. Bàn chân đổi chỗ thì nhấc lên, không trượt.
+- Lúc chạm, keyframe có `c = {l, g, j, r}` (khớp đánh, nhóm kia, khớp bị chạm, bán kính). `f3Touch` chỉnh tay / chân trên **hình vẽ thật** để đầu đòn nằm đúng mép hình người kia. Đổi góc máy sau đó thì tính lại.
+- Kết quả là keyframe 🧊 Xương 3D thường: mở bảng Xương 3D sửa từng dáng được.
+- Tiếng đi qua 🔊 Kho tiếng nếu dự án có, không thì dùng tiếng có sẵn.
+
+## API `window.FrameStudioFight3D`
+```js
+const { fighters } = FrameStudioFight3D.listFighters();
+await FrameStudioFight3D.createFight({
+  fighterA: fighters[0].groupId, fighterB: fighters[1].groupId,
+  beats: [{ by: 'a', attack: 'cross', reaction: 'dodge' }, { by: 'b', attack: 'body', reaction: 'fall' }],
+  camera: 'cuts', backdrop: 'arena', speed: 'normal', effects: true,
+});
+```
+`template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
+
+## Giới hạn
+- 2 người, tay không. Vũ khí và nhiều người vẫn dùng 🥋 bản 2D.
+- Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
+- Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
+- Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
