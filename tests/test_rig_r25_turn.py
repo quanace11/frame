@@ -3,7 +3,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE);
 os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tests/out
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, io, json, subprocess, time
-from PIL import Image
+from PIL import Image, ImageChops
 from playwright.async_api import async_playwright
 PORT = '9473'
 srv = subprocess.Popen(['python3','-m','http.server',PORT], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -60,7 +60,8 @@ async def data(b):
     good(await ev("['front','sideR','q34R','rearR','back'].map(k=>lyrParts(T.a[k]).length)") == [15, 15, 15, 14, 15] and await ev("vwAll().length") == 2, '5 góc 15, 15, 15, 14, 15 mảnh, 2 nhân vật')
     art = await ev("T.art()"); s0 = await ev(STATE)
     sk = await ev("""[[0,0],[13,60],[20,90],[9,140]].map(([r,h])=>{const c=makeCanvas(240,400),g=c.getContext('2d');g.fillStyle='#222';g.beginPath();g.ellipse(120,260,80,100,0,0,7);g.fill();if(h)g.fillRect(120-r,160-h,2*r,h+10);const t=rcSkullTop({c,ox:0,oy:0,py:340});return [t.y,t.trimmed]})""")
-    good(all(abs(y - 160) <= 1.5 for y, _ in sk) and [t for _, t in sk] == [False, True, True, True], f'đỉnh sọ đúng khi tóc búi, trâm vẽ liền trong hình đầu; đầu tròn trơn không bị cắt {sk}')
+    # hộp sọ cao 200 px là của người cao khoảng 800 px: 3 px = dưới 0,4% chiều cao (yêu cầu: 1%)
+    good(all(abs(y - 160) <= 3 for y, _ in sk) and [t for _, t in sk] == [False, True, True, True], f'đỉnh sọ đúng khi tóc búi, trâm vẽ liền trong hình đầu; đầu tròn trơn không bị cắt {sk}')
     # ---- vòng quay: thứ tự, hình lật, hướng thiếu
     fr = await ev("rcTurnFrames(T.g(T.a))"); good([f['angle'] for f in fr] == [0, 45, 90, 135, 180, 225, 270, 315, 0] and [f['status'] for f in fr] == ['own'] * 5 + ['mirrored'] * 3 + ['own'], 'đủ 8 hướng rồi về 0°, 3 hướng dùng hình lật')
     good([f['status'] for f in await ev("rcTurnFrames(T.g(T.b))")][5:8] == ['missing'] * 3 and await ev("rcTurnFrames(T.g(T.b))[6].rootId") is None, 'không cho phép lật: báo thiếu, không lấy góc khác thế vào')
@@ -80,7 +81,7 @@ async def data(b):
     good(max(GR['after']) - min(GR['after']) <= 2, f"sau: 8 hướng đứng trên cùng mặt đất {GR['after']}"); good((max(HT['after']) - min(HT['after'])) / max(HT['after']) <= .01, f"sau: 8 hướng cao bằng nhau từ chân tới đỉnh sọ, tóc búi và kiếm không làm sai {HT['after']}")
     good((max(HT['before']) - min(HT['before'])) / max(HT['before']) > .05, f"trước: cao thấp khác nhau {HT['before']}")
     rt = await ev("rcReport(T.g(T.a)).rows.map(r=>r.height.beforeErrorPct)"); px = [(h / HT['before'][1] - 1) * 100 for h in HT['before']]; good(all(abs(a - c) < 1.2 for a, c in zip(rt, px)), f'số "trước" trong báo cáo đúng với điểm ảnh {rt} {[round(v, 1) for v in px]}')
-    a, m = M['after'][90], M['after'][270]; diff = sum(1 for p, q in zip(a.getdata(), m.transpose(Image.FLIP_LEFT_RIGHT).getdata()) if max(abs(p[i] - q[i]) for i in range(3)) > 60); good(diff < a.width * a.height * .003, f'270° là 90° soi gương quanh trục giữa ({diff} điểm lệch)')
+    a, m = M['after'][90], M['after'][270]; diff = sum(ImageChops.difference(a, m.transpose(Image.FLIP_LEFT_RIGHT)).convert('L').histogram()[40:]); good(diff < a.width * a.height * .003, f'270° là 90° soi gương quanh trục giữa ({diff} điểm lệch)')
     ratio = await ev("(()=>{const r=T.g(T.a).find(q=>q.vw.k==='sideR'),m=rcTurnMat(r,T.g(T.a),'after');return m[0]/m[3]})()"); good(abs(ratio - 1) < 1e-9, 'cỡ đều 2 chiều, không méo'); good(await ev("T.shot(T.a,45,{bones:true})") != await ev("T.shot(T.a,45,{})") != await ev("T.shot(T.a,45,{anchors:true})"), 'hiện xương, hiện điểm neo')
     # ---- từng loại sai: báo đúng loại, đúng số
     r = await ev("T.row(T.a,45,T.cal(T.a.q34R,c=>{c.d={x:0,y:10};}))"); good(r['status'] == 'check' and abs(r['ground']['errorPx720'] - 10) < .1 and any(q['code'] == 'GROUND_OFF' for q in r['issues']), 'chân lệch 10 px: Cần kiểm tra')

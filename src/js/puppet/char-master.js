@@ -40,13 +40,14 @@ async function cmApplyRec(rootId, rec, link) {
       const d = dec.get(m.id), q = map.get(m.id);
       const body = { ...m, ox: m.ox + dx, oy: m.oy + dy, px: m.px + dx, py: m.py + dy, tip: m.tip ? { x: m.tip.x + dx, y: m.tip.y + dy } : null, asset: m.asset ? JSON.parse(JSON.stringify(m.asset)) : null,
         name: charBaseName(m.name) + suf, c: d.c, png: m.png, alts: d.alts, alpha: null, cmp: m.id, parent: m === mRoot ? null : pid.get(m.parent) || root.id,
-        clipTo: pid.get(m.clipTo) || null, fc: faRemap(m.fc, id => pid.get(id) || null), tg: tgRemap(m.tg, id => pid.get(id)) || (q && q.tg) || null, rj: rjRemap(m.rj, id => pid.get(id) || null, dx, dy) };
+        clipTo: pid.get(m.clipTo) || null, fc: faRemap(m.fc, id => pid.get(id) || null), tg: tgRemap(m.tg, id => pid.get(id)) || (q && q.tg) || null, rj: rjRemap(m.rj, id => pid.get(id) || null, dx, dy), rc: rcRemap(m.rc, id => pid.get(id) || null, dx, dy) };
       delete body.cm;
       if (q) {
         const keep = { id: q.id, z: q.z }; for (const k of ['lname', 'lh', 'lk']) if (q[k]) keep[k] = q[k];
         if (m === mRoot) {
           if (q.vw) keep.vw = q.vw;   // 🔄 views are this project's own
           if (q.rj) keep.rj = q.rj;   // 🦴 so are the joint links: piece ids stay, rjCheck reports what no longer fits
+          if (q.rc) keep.rc = q.rc; else if (q.vw) keep.rc = rcJoin(body.rc);   // 📐 and the calibration of this view
           keep.parent = q.parent || null; keep.cm = link ? { ...link } : q.cm; if (!keep.cm) delete keep.cm;
           const own = (q.sets || []).filter(s => !(m.sets || []).some(x => x.id === s.id));   // 👕😀 sets made in this project stay
           if (own.length || m.sets) keep.sets = [...(m.sets || []), ...own];
