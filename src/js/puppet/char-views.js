@@ -174,15 +174,17 @@ async function vwSetupDialog(rid) {
       <img data-vw-thumb="${k}" alt="Ảnh xem trước ${a} độ" src="${thumb(q)}" style="width:64px;height:64px;object-fit:contain;border-radius:8px;background:var(--panel2)">
     </div>`;
   }).join('');
-  let out = null;
+  let out = null, libraryKind = null;
+  const libraryOptions = Object.keys(VW_ANGLES).filter(a => !cur[VW_ANGLES[a]]).map(a => `<option value="${VW_ANGLES[a]}">${a}° · ${VW_LONG[VW_ANGLES[a]]}</option>`).join('');
   const result = await modal({ title: `🔄 Góc nhìn · ${setEsc(lyrName(r))}`,
     html: `<p class="lbl" style="margin-top:0">Một nhân vật logic có tối đa 8 hướng. Mỗi hướng là một cây xương và bộ phận độc lập; số mảnh, pivot và ảnh không cần giống nhau. Góc tăng theo chiều kim đồng hồ khi nhìn từ trên xuống.</p>
 <label class="lbl">Tên nhân vật logic<input id="vwGroupName" maxlength="60" value="${escHtml(groupName)}" style="width:100%;box-sizing:border-box;min-height:40px;margin:5px 0 10px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text)"></label>
 <label class="lbl" style="display:flex;gap:8px;align-items:center;margin:6px 0 12px"><input id="vwMirrorEnabled" type="checkbox" ${mirrorEnabled ? 'checked' : ''}> Cho phép dùng góc lật ngang khi thiếu skeleton đối diện</label>
 <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0"><b>8 góc phương vị</b><span class="lbl">Ảnh · số mảnh</span></div>
 <div id="vwManagerRows">${rows}</div>
+<label class="lbl" style="display:block;margin-top:10px">Góc mới lấy từ Kho nhân vật<select id="vwLibraryAngle" style="width:100%;min-height:40px;margin-top:4px">${libraryOptions || '<option value="">Không còn góc trống</option>'}</select></label>
 <p class="lbl" style="margin-bottom:0">Để trống hướng chưa có. Có thể dùng ảnh lật ngang từ hướng đối diện khi thiếu góc; hãy kiểm tra chi tiết bất đối xứng trước khi dùng.</p>`,
-    buttons: [{ label: 'Huỷ', value: null }, { label: '＋ Thêm từ Kho', value: 'library' }, { label: '✓ Lưu nhóm góc', primary: true, action: () => {
+    buttons: [{ label: 'Huỷ', value: null }, { label: '＋ Thêm từ Kho', value: 'library', action: () => { libraryKind = document.querySelector('.ov:last-child #vwLibraryAngle')?.value || null; if (!libraryKind) { toast('Chọn một góc còn trống trước'); return false; } } }, { label: '✓ Lưu nhóm góc', primary: true, action: () => {
       const ov = document.querySelector('.ov:last-child'), o = {}, seen = new Set();
       for (const s of ov.querySelectorAll('[data-vk]')) { if (s.value && seen.has(s.value)) { toast('Mỗi layer chỉ làm 1 góc'); return false; } if (s.value) seen.add(s.value); o[s.dataset.vk] = s.value; }
       if (seen.size < 2) { toast('Chọn ít nhất 2 góc độc lập'); return false; }
@@ -195,7 +197,21 @@ async function vwSetupDialog(rid) {
       }));
     }
   });
-  if (result === 'library') { charLibDialog(); return; }
+  if (result === 'library') {
+    charLibDialog(async idMap => {
+      const addedRoots = ppRoots().filter(q => !q.parent && Object.values(idMap || {}).includes(q.id));
+      const root = addedRoots[0]; if (!root || !libraryKind) { toast('Không tìm được root nhân vật vừa thêm'); return; }
+      if (root.vw && root.vw.g && root.vw.g !== (r.vw && r.vw.g)) {
+        const sourceGroup = vwGroup(root.id), sourceKind = root.vw.k, sourceAngle = Number(Object.keys(VW_ANGLES).find(a => VW_ANGLES[a] === sourceKind));
+        if (sourceGroup.length > 1) await FrameStudioViews.unlink(root.vw.g, sourceAngle);
+      }
+      const mapping = Object.fromEntries(vwGroup(r.id).filter(q => q.vw).map(q => [q.vw.k, q.id]));
+      mapping[libraryKind] = root.id;
+      await vwSetGroup(r.id, mapping, groupName, mirrorEnabled);
+      toast(`Đã liên kết ${VW_LONG[libraryKind]} từ Kho vào nhóm nhân vật`);
+    });
+    return;
+  }
   if (!out) return;
   await vwSetGroup(r.id, out.mapping, out.name, out.mirror);
   toast('🔄 Đã lưu nhóm góc. Tab Tạo dáng → hàng 🔄 Góc để đổi', 3000);
