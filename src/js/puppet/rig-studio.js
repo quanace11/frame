@@ -6,7 +6,9 @@
              (lasso part of a piece off into a new piece, joined where it was cut)
    🦴 Xương  drag from a piece onto another = attach it there, the joint where the drag started; drag a joint dot = move the
              joint; 🪄 Tự gắn xương attaches the loose pieces where they overlap (+ guesses head / arms / legs)
-   ✎ Vẽ     brush / eraser / fill / colour picker on the selected piece (the real brush engine, like ✎ Vẽ lại mảnh)
+   ✎ Vẽ     brush / eraser / fill / colour picker on the selected piece (the real brush engine, like ✎ Vẽ lại mảnh); the
+             other pieces are shown clear / faint / hidden (RSP, only shown: paint goes to the selected piece), a dot on
+             every joint: tap = pick it, drag the ⟳ knob = bend it (RS.bend, preview) and paint in the bent pose
    🤸 Thử    drag a piece = bend it round its joint (only a preview), 🔄 Lắc thử swings every joint
    ✓ Xong bakes each piece (position, size, turn, flip) into a part picture, the joints become pivots and the pieces a
    character (ppPushChar, one undo step) that animates like any cut character; ✏ Sửa nhân vật này opens a character that is
@@ -52,7 +54,7 @@ function rsTwinKeep() {
 const rsShift = (p, dx, dy) => { p.ax += dx; p.ay += dy; if (p.jx != null) { p.jx += dx; p.jy += dy; } p.ao = { x: p.ao.x + dx, y: p.ao.y + dy }; };
 // posed matrices (🤸 Thử): every piece turns round its own joint, children follow; elsewhere the pieces lie as placed
 function rsMats() {
-  const P = {}, by = new Map(RS.pcs.map(p => [p.id, p])), pose = RS.mode === 'pose' ? RS.pose : RS.mode === 'smart' ? smRsView() : {};
+  const P = {}, by = new Map(RS.pcs.map(p => [p.id, p])), pose = RS.mode === 'pose' ? RS.pose : RS.mode === 'paint' ? RS.bend : RS.mode === 'smart' ? smRsView() : {};
   const get = (p, g = 0) => {
     if (P[p.id]) return P[p.id];
     const q = pose[p.id], o = typeof q === 'number' ? { r: q } : q || {}, J = rsJD(p), a = (o.r || 0) * DEG, sc = o.s != null ? o.s : o.sx != null ? o.sx : 1;   // 🧠 also moves + sizes
@@ -369,7 +371,7 @@ async function rsFinish() {
 async function rsOpen(editRoot) {
   if (RS) return;
   if (playing) stopPlay(); commitFloating();
-  RS = { pcs: [], sel: null, mode: 'arrange', tool: 'brush', size: 14, white: true, split: true, kids: true, cut: false, pose: {}, undo: [], redo: [], edit: null, dirty: false, vw: null, pens: false };
+  RS = { pcs: [], sel: null, mode: 'arrange', tool: 'brush', size: 14, white: true, split: true, kids: true, cut: false, pose: {}, bend: {}, bj: null, undo: [], redo: [], edit: null, dirty: false, vw: null, pens: false };
   if (editRoot) {
     const root = ppPart(editRoot), rid = root && (ppCharOf(root) || root.id);
     if (!rid) { RS = null; toast('Chạm chọn nhân vật cần sửa trước'); return; }
@@ -529,12 +531,11 @@ function rsDraw() {
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#2a2b31'; x.fillRect(0, 0, cv.width, cv.height);
   x.setTransform(...V); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
   x.fillStyle = '#eef0f4'; const g = 40; for (let yy = 0; yy < H; yy += g) for (let xx = ((yy / g) % 2) * g; xx < W; xx += g * 2) x.fillRect(xx, yy, g, g);
-  const paintFoc = RS.mode === 'paint' && sel;
-  for (const p of [...RS.pcs].sort((a, b) => a.z - b.z)) {
+  const foc = RS.mode === 'paint' && sel;
+  for (const p of foc ? rsPaintOrder(sel) : [...RS.pcs].sort((a, b) => a.z - b.z)) {
     const im = RS.mode === 'smart' ? smRsImg(p, smRsView()[p.id]) : { c: p.c, x: 0, y: 0 };
-    x.save(); x.globalAlpha = paintFoc && p !== sel ? 0.35 : 1; x.transform(...M[p.id]); x.drawImage(im.c, im.x, im.y); x.restore();
+    x.save(); x.globalAlpha = foc && p !== sel && RSP.others === 'faint' ? 0.35 : 1; x.transform(...M[p.id]); x.drawImage(im.c, im.x, im.y); x.restore();
   }
-  if (paintFoc) { x.save(); x.transform(...M[sel.id]); x.drawImage(sel.c, 0, 0); x.restore(); }
   x.lineCap = 'round'; x.lineJoin = 'round';
   // bones: parent joint → child joint (leaf: joint → middle of the piece)
   const bones = RS.mode === 'bone' || RS.mode === 'pose' || RS.mode === 'smart', faint = RS.mode === 'arrange';
@@ -558,6 +559,7 @@ function rsDraw() {
     const cs = rsCorners(M[sel.id], sel.c); x.setLineDash([8 * px, 6 * px]); x.lineWidth = 2 * px; x.strokeStyle = RS.mode === 'paint' ? '#2f7bff' : '#ff3b9a';
     x.beginPath(); cs.forEach((q, i) => i ? x.lineTo(q.x, q.y) : x.moveTo(q.x, q.y)); x.closePath(); x.stroke(); x.setLineDash([]);
   }
+  if (RS.mode === 'paint' && RSP.dots && !(RS.act && RS.act.k === 'paint')) rsBendDraw(x, px);
   const a = RS.act;
   if (a && a.k === 'link' && a.cur) {   // 🦴 drag from the child piece to its parent
     x.strokeStyle = '#ff3b9a'; x.lineWidth = 5 * px; x.beginPath(); x.moveTo(a.p0.x, a.p0.y); x.lineTo(a.cur.x, a.cur.y); x.stroke();
@@ -580,6 +582,11 @@ function rsDown(e) {
     rsDraw(); return;
   }
   const pt = rsDoc(e), { M } = rsMats(), sel = rsPc(RS.sel), touchPan = e.pointerType === 'touch' && RS.pens && RS.mode === 'paint';
+  if (RS.mode === 'paint') {   // the joint dots + knob answer a finger too, also when fingers only move the view
+    const h = rsBendHit(pt);
+    if (h && h.knob) { const { J } = rsBendKnob(h.knob); RS.act = { k: 'bend', p: h.knob, J, a0: Math.atan2(pt.y - J.y, pt.x - J.x), b0: RS.bend[h.knob.id] || 0 }; return; }
+    if (h) { RS.act = { k: 'bdot', p: h.dot, p0: pt, s0: { x: e.clientX, y: e.clientY }, touchPan }; return; }
+  }
   if (touchPan) { RS.act = { k: 'pan', s0: { x: e.clientX, y: e.clientY }, v0: RS.vw.slice() }; return; }
   if (RS.mode === 'arrange') {
     if (RS.cut) { if (!sel) { const h = rsHit(pt); if (h) { RS.sel = h.id; rsSync(); } } RS.act = { k: 'lasso', pts: [pt] }; rsDraw(); return; }
@@ -627,6 +634,14 @@ function rsMove(e) {
   if (a.k === 'link') { a.cur = pt; rsDraw(); return; }
   if (a.k === 'smr' || a.k === 'smm') { smRsMove(a, pt); return; }
   if (a.k === 'rot') { const an = Math.atan2(pt.y - a.J.y, pt.x - a.J.x); RS.pose[a.p.id] = a.b0 + (an - a.a0) / DEG; rsDraw(); return; }
+  if (a.k === 'bend') { let d = (Math.atan2(pt.y - a.J.y, pt.x - a.J.x) - a.a0) / DEG; d = ((d + 540) % 360) - 180; rsBendSet(a.p, a.b0 + d); rsDraw(); return; }
+  if (a.k === 'bdot') {   // a stroke that starts on a dot is a normal stroke (the joint is where you draw)
+    if (Math.hypot(pt.sx - a.p0.sx, pt.sy - a.p0.sy) < 6 * DPR) return;
+    const sel = rsPc(RS.sel); RS.act = null;
+    if (a.touchPan || !sel) RS.act = { k: 'pan', s0: a.s0, v0: RS.vw.slice() };
+    else { rsPaintStart(sel, a.p0); if (RS.act) rsMove(e); }
+    return;
+  }
   if (a.k === 'lasso') { const l = a.pts[a.pts.length - 1]; if (Math.hypot(pt.sx - l.sx, pt.sy - l.sy) > 3 * DPR) a.pts.push(pt); rsDraw(); return; }
   if (a.k === 'paint') { rsPaintMove(a, pt); }
 }
@@ -640,6 +655,9 @@ function rsUp(e) {
   if (a.k === 'move' || a.k === 'joint') { if (!a.moved || (a.k === 'move' && a.moved < 3 * DPR)) { if (a.k === 'move') for (const [q, x0, y0] of a.grp) { q.x = x0; q.y = y0; } RS.undo.pop(); } rsChanged(); return; }
   if (a.k === 'knob') { rsChanged(); return; }
   if (a.k === 'rot' || a.k === 'smr' || a.k === 'smm') { rsDraw(); return; }
+  if (a.k === 'bend') { rsSync(); rsDraw(); return; }
+  if (a.k === 'bdot') { RS.bj = RS.bj === a.p.id ? null : a.p.id; rsSync(); rsDraw(); return; }
+  if (a.k === 'tap') { rsPaintTap(a.p, a.p0); return; }
   if (a.k === 'link') {
     const t = a.cur && Math.hypot(pt.sx - a.p0.sx, pt.sy - a.p0.sy) > 14 * DPR ? rsHit(pt, a.p) : null;
     if (t) rsLink(a.p, t, a.p0);
@@ -678,14 +696,59 @@ function rsCutLasso(pts) {
   toast('Đã tách thành mảnh mới, gắn vào ' + sel.name + ' ở chỗ cắt', 3000);
 }
 /* --- ✎ Vẽ on the selected piece: a new canvas with room round it, cropped when the stroke ends --- */
-function rsPaintStart(p, pt) {
-  const inv = mInv(rsA(p)), l = mApply(inv, pt.x, pt.y), tool = RS.tool;
-  if (tool === 'pick') {
-    const x = Math.floor(l.x), y = Math.floor(l.y);
-    if (x < 0 || y < 0 || x >= p.c.width || y >= p.c.height || rsAlpha(p.c)[y * p.c.width + x] < 20) { toast('Chạm vào chỗ có màu của mảnh'); return true; }
-    const d = p.c.getContext('2d').getImageData(x, y, 1, 1).data; setColor('#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('')); RS.tool = 'brush'; rsSync(); toast('Đã lấy màu', 1500); return true;
+const RSP = { others: 'clear', top: true, dots: true };   // ✎ Vẽ: the other pieces clear / faint / hide, the painted one on top, joint dots
+try { const o = JSON.parse(localStorage.getItem('fs-rspaint') || 'null'); if (o && typeof o === 'object') Object.assign(RSP, o); } catch (e) { softFail('rig-studio:rsp', e); }
+function rsPaintSet(o) { Object.assign(RSP, o); try { localStorage.setItem('fs-rspaint', JSON.stringify(RSP)); } catch (e) { softFail('rig-studio:rsp', e); } rsSync(); rsDraw(); }
+function rsPaintOrder(sel) {   // the pieces shown while painting, back → front
+  if (RSP.others === 'hide') return [sel];
+  const o = [...RS.pcs].sort((a, b) => a.z - b.z); return RSP.top ? [...o.filter(p => p !== sel), sel] : o;
+}
+const rsToPiece = (p, pt) => mApply(mInv(rsMats().M[p.id]), pt.x, pt.y);   // frame point → pixel of the piece as shown (bent too)
+/* the joints while painting: every attached piece has a dot; the picked one a ⟳ knob on the limb, 96 screen px from the joint (room to paint round the joint) */
+const rsBendList = () => RS.pcs.filter(p => p.parent && !rsFw(p) && rsPc(p.parent));
+function rsBendSet(p, v) { if (Math.abs(v) < 0.5) delete RS.bend[p.id]; else RS.bend[p.id] = v; }
+function rsBendKnob(p) {
+  const { P, M } = rsMats(), at = q => mApply(P[q.id], ...Object.values(rsJD(q))), J = at(p), kids = rsKids(p.id).filter(q => !q.fw);
+  const e = kids.length === 1 ? at(kids[0]) : mApply(M[p.id], p.c.width / 2, p.c.height / 2);
+  let dx = e.x - J.x, dy = e.y - J.y; const l = Math.hypot(dx, dy); if (l < 1) { dx = 0; dy = 1; } else { dx /= l; dy /= l; }
+  const k = 96 * DPR / RS.vw[0]; return { J, x: J.x + dx * k, y: J.y + dy * k };
+}
+function rsBendHit(pt) {   // → {knob: piece} | {dot: piece} | null
+  if (!RSP.dots) return null;
+  const px = DPR / RS.vw[0], l = rsBendList(), j = l.find(p => p.id === RS.bj);
+  if (j) { const k = rsBendKnob(j); if (Math.hypot(k.x - pt.x, k.y - pt.y) <= 24 * px) return { knob: j }; }
+  const { P } = rsMats(); let best = null, bd = 16 * px;
+  for (const p of l) { const w = mApply(P[p.id], ...Object.values(rsJD(p))), d = Math.hypot(w.x - pt.x, w.y - pt.y); if (d <= bd) { bd = d; best = p; } }
+  return best && { dot: best };
+}
+function rsBendDraw(x, px) {
+  const { P } = rsMats(), l = rsBendList(), j = l.find(p => p.id === RS.bj);
+  for (const p of l) {
+    const w = mApply(P[p.id], ...Object.values(rsJD(p)));
+    x.beginPath(); x.arc(w.x, w.y, (p === j ? 8 : 7) * px, 0, Math.PI * 2); x.fillStyle = p === j ? '#ff3b9a' : RS.bend[p.id] ? '#ffb21e' : '#2f7bff'; x.fill(); x.lineWidth = 2 * px; x.strokeStyle = '#fff'; x.stroke();
   }
-  if (tool === 'fill') { const o = ppFillCanvas(p.c, Math.floor(l.x), Math.floor(l.y)); if (o) { rsPush(); p.c = o; addRecentColor(S.color); rsChanged(); } return true; }
+  if (!j) return;
+  const k = rsBendKnob(j);
+  x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 5 * px; x.beginPath(); x.moveTo(k.J.x + (k.x - k.J.x) * 0.65, k.J.y + (k.y - k.J.y) * 0.65); x.lineTo(k.x, k.y); x.stroke(); x.strokeStyle = '#ff3b9a'; x.lineWidth = 2.5 * px; x.stroke();   // only the outer end: the joint stays clear
+  x.beginPath(); x.arc(k.x, k.y, 15 * px, 0, Math.PI * 2); x.fillStyle = '#ff3b9a'; x.fill(); x.lineWidth = 2.5 * px; x.strokeStyle = '#fff'; x.stroke();
+  x.fillStyle = '#fff'; x.font = `bold ${16 * px}px system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('⟳', k.x, k.y + px);
+}
+// 🪣 / 💧 work when the finger lifts, so the first finger of a 2-finger zoom does not fill anything
+function rsPaintTap(p, pt) {
+  if (RS.tool === 'pick') {   // the colour you see: any shown piece, the front one first
+    for (const q of rsPaintOrder(p).reverse()) {
+      const l = rsToPiece(q, pt), x = Math.floor(l.x), y = Math.floor(l.y);
+      if (x < 0 || y < 0 || x >= q.c.width || y >= q.c.height || rsAlpha(q.c)[y * q.c.width + x] < 20) continue;
+      const d = q.c.getContext('2d').getImageData(x, y, 1, 1).data; setColor('#' + [d[0], d[1], d[2]].map(v => v.toString(16).padStart(2, '0')).join('')); RS.tool = 'brush'; rsSync(); toast('Đã lấy màu', 1500); return;
+    }
+    toast('Chạm vào chỗ có màu của mảnh'); return;
+  }
+  const l = rsToPiece(p, pt), o = ppFillCanvas(p.c, Math.floor(l.x), Math.floor(l.y));
+  if (o) { rsPush(); p.c = o; addRecentColor(S.color); rsChanged(); }
+}
+function rsPaintStart(p, pt) {
+  const tool = RS.tool;
+  if (tool === 'pick' || tool === 'fill') { RS.act = { k: 'tap', p, p0: pt }; return true; }
   const erase = tool === 'erase', B = brushOf(erase ? 'eraser' : 'brush'), size = RS.size * DPR / RS.vw[0] / p.s;
   rsPush();
   const w0 = p.c.width, h0 = p.c.height, MG = Math.ceil(Math.max(120, size * 3, 0.4 * Math.max(w0, h0)));
@@ -693,8 +756,8 @@ function rsPaintStart(p, pt) {
   const bc = makeCanvas(ww, hh), ink = makeCanvas(ww, hh), out = makeCanvas(ww, hh); bc.getContext('2d').drawImage(p.c, mx, my);
   p.c = out; rsShift(p, mx, my);
   const eng = makeBrushEngine(ink.getContext('2d'), { brush: B, color: S.color, size, pressure: S.pressure, flowK: B.kind === 'dab' && !erase ? Math.max(1, ppPaintOp(false, { kind: 'line' }) / (B.op0 || 1)) : 1, smooth: S.smooth, erase });
-  RS.act = { k: 'paint', p, eng, bc, ink, out, erase, op: ppPaintOp(erase, B) };
-  const l2 = mApply(mInv(rsA(p)), pt.x, pt.y); eng.add({ x: l2.x, y: l2.y, p: pt.p }, performance.now()); rsPaintCompose(RS.act);
+  RS.act = { k: 'paint', p, snap: RS.undo[RS.undo.length - 1], eng, bc, ink, out, erase, op: ppPaintOp(erase, B) };
+  const l2 = rsToPiece(p, pt); eng.add({ x: l2.x, y: l2.y, p: pt.p }, performance.now()); rsPaintCompose(RS.act);
   if (!erase) addRecentColor(S.color);
   return true;
 }
@@ -703,7 +766,7 @@ function rsPaintCompose(a) {
   x.globalCompositeOperation = a.erase ? 'destination-out' : 'source-over'; x.globalAlpha = a.op; x.drawImage(a.ink, 0, 0); x.restore();
   rsAlphaC.delete(a.out); rsDraw();
 }
-function rsPaintMove(a, pt) { const l = mApply(mInv(rsA(a.p)), pt.x, pt.y); a.eng.add({ x: l.x, y: l.y, p: pt.p }, performance.now()); rsPaintCompose(a); }
+function rsPaintMove(a, pt) { const l = rsToPiece(a.p, pt); a.eng.add({ x: l.x, y: l.y, p: pt.p }, performance.now()); rsPaintCompose(a); }
 function rsPaintEnd(a) {
   a.eng.end(); rsPaintCompose(a);
   const t = ppPaintTrim(a.out); a.p.c = t.c; rsShift(a.p, -t.x, -t.y); rsChanged();
@@ -768,7 +831,7 @@ function rsWiggle() {
 const RS_HINT = {
   arrange: 'Kéo mảnh để ghép (mảnh đã gắn vào nó đi cùng). Nút tròn ⟳ = xoay + phóng to/thu nhỏ. 2 ngón = zoom / dời khung, chạm 2 ngón = hoàn tác.',
   bone: 'Kéo TỪ mảnh con (đặt ngón ở chỗ khớp, vd. vai) SANG mảnh cha (thân) để gắn xương. Kéo chấm xanh để dời khớp. Chấm vàng = mảnh gốc.',
-  paint: 'Vẽ lên mảnh đang chọn bằng bút + màu đang chọn (chọn mảnh ở dải dưới). Vẽ ra ngoài mép được, mảnh tự to ra.',
+  paint: 'Vẽ lên mảnh đang chọn bằng bút + màu đang chọn (chọn mảnh ở dải dưới). Vẽ ra ngoài mép được. Chạm chấm tròn ở khớp rồi kéo nút ⟳ để gập thử, thấy chỗ hở thì vẽ bù ngay ở dáng đó; chạm lại chấm để cất nút ⟳ (gập chỉ xem thử, không lưu).',
   pose: 'Kéo tay / chân để gập thử quanh khớp (chỉ xem thử, không lưu). Khớp chưa đúng thì sang 🦴 Xương kéo chấm khớp.',
   smart: 'Xương thông minh: xoay 1 mảnh (vd. cẳng tay) thì mảnh khác tự đổi theo (bắp tay phồng, áo nhăn). Làm theo 3 bước dưới. Kéo mảnh = xoay quanh khớp.'
 };
@@ -784,14 +847,18 @@ function rsSync() {
     <label class="lbl"><input type="checkbox" id="rsWhite" ${RS.white ? 'checked' : ''}> bỏ giấy trắng</label><label class="lbl"><input type="checkbox" id="rsSplit" ${RS.split ? 'checked' : ''}> mỗi khúc rời = 1 mảnh</label>${RS.edit ? '' : '<button class="chip" data-rsa="clear" title="Bỏ hết mảnh trong xưởng (hoàn tác được)">🗑 Bỏ hết</button>'}`;
   else if (M === 'bone') h = '<button class="chip on" data-rsa="auto" title="Mảnh chưa gắn tự gắn vào mảnh nó chồng lên nhiều nhất, khớp ở giữa chỗ chồng; đoán luôn Đầu / Tay / Chân">🪄 Tự gắn xương</button><button class="chip" data-rsa="unlink">🔓 Bỏ gắn mảnh này</button><button class="chip" data-rsa="unall">Bỏ hết xương</button>';
   else if (M === 'paint') h = ['brush:🖌 Bút', 'erase:⌫ Tẩy', 'fill:🪣 Đổ màu', 'pick:💧 Hút màu'].map(s => { const [k, l] = s.split(':'); return `<button class="chip${RS.tool === k ? ' on' : ''}" data-rst="${k}">${l}</button>`; }).join('') +
-    `<label class="lbl rs-col">Màu <input type="color" id="rsCol" value="${/^#[0-9a-f]{6}$/i.test(S.color) ? S.color : '#000000'}"></label><label class="lbl">Cỡ <input type="range" id="rsSize" min="1" max="80" value="${RS.size}"></label>`;
+    `<label class="lbl rs-col">Màu <input type="color" id="rsCol" value="${/^#[0-9a-f]{6}$/i.test(S.color) ? S.color : '#000000'}"></label><label class="lbl">Cỡ <input type="range" id="rsSize" min="1" max="80" value="${RS.size}"></label>
+<div class="rs-row"><span class="lbl" title="Chỉ để nhìn: nét vẽ vẫn chỉ vào mảnh đang chọn">👁 Mảnh khác</span>${[['clear', 'Rõ'], ['faint', 'Mờ'], ['hide', 'Ẩn']].map(([k, l]) => `<button class="chip${RSP.others === k ? ' on' : ''}" data-rso="${k}">${l}</button>`).join('')}${RSP.others === 'hide' ? '' : `<label class="lbl" title="Tắt để thấy đúng thứ tự trước / sau"><input type="checkbox" id="rsPTop" ${RSP.top ? 'checked' : ''}> mảnh đang vẽ lên trên</label>`}</div>
+<div class="rs-row"><label class="lbl"><input type="checkbox" id="rsPDots" ${RSP.dots ? 'checked' : ''}> chấm khớp để gập thử</label><button class="chip" data-rsa="unbend" ${Object.keys(RS.bend).length ? '' : 'disabled'}>↺ Duỗi về dáng gốc</button></div>`;
   else if (M === 'smart') { smRsTools(t); h = null; }
   else h = `<button class="chip${RS.wig ? ' on' : ''}" data-rsa="wig">🔄 Lắc thử mọi khớp</button><button class="chip" data-rsa="rest">↺ Dáng gốc</button>`;
   if (h !== null) t.innerHTML = h;
   t.querySelectorAll('[data-rsa]').forEach(b => b.addEventListener('click', () => rsAct(b.dataset.rsa)));
   t.querySelectorAll('[data-rst]').forEach(b => b.addEventListener('click', () => { RS.tool = b.dataset.rst; rsSync(); }));
+  t.querySelectorAll('[data-rso]').forEach(b => b.addEventListener('click', () => rsPaintSet({ others: b.dataset.rso })));
   const on = (id, ev, fn) => { const x = t.querySelector(id); if (x) x.addEventListener(ev, fn); };
   on('#rsKids', 'change', e => { RS.kids = e.target.checked; }); on('#rsWhite', 'change', e => { RS.white = e.target.checked; }); on('#rsSplit', 'change', e => { RS.split = e.target.checked; });
+  on('#rsPTop', 'change', e => rsPaintSet({ top: e.target.checked })); on('#rsPDots', 'change', e => rsPaintSet({ dots: e.target.checked }));
   on('#rsCol', 'input', e => setColor(e.target.value)); on('#rsSize', 'input', e => { RS.size = +e.target.value; });
   // the selected piece
   const pr = el.querySelector('#rsProps');
@@ -883,6 +950,7 @@ function rsAct(k) {
   if (k === 'unall') { rsPush(); for (const p of RS.pcs) if (!(RS.edit && p.id === RS.edit)) p.parent = RS.edit || null; rsChanged(); return; }
   if (k === 'build') { rsAssemble(); return; }
   if (k === 'qjoin') { rsQuickJoin(); return; }
+  if (k === 'unbend') { RS.bend = {}; RS.bj = null; rsSync(); rsDraw(); return; }
   if (k === 'wig') { rsWiggle(); return; }
   if (k === 'rest') { RS.wig = false; cancelAnimationFrame(RS.wigF); RS.pose = {}; rsSync(); rsDraw(); }
 }
