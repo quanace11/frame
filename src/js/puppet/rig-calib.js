@@ -102,6 +102,16 @@ function rcSetHeight(group, D, h) { const R = rcRef(group, D); if (!R) return; c
 const RC_SKULL = new WeakMap();
 // đỉnh sọ trên hình của mảnh đầu: tóc búi, mũ nhọn, trâm nhô lên trên hộp sọ không được tính. Hộp sọ coi như elip: từ hàng rộng nhất đi lên, bề
 // ngang giảm theo sqrt(1 − (y/b)²), nên mỗi hàng gần chỗ rộng cho 1 số b. Phần hình cao hơn b mà hẹp = tóc búi. {x, y, trimmed} theo hình gốc
+// đỉnh của elip khớp nhất với bề ngang các hàng y0…y1 (bình phương tối thiểu trên w² = A + B·y + C·y²), bỏ dần hàng lệch nhiều (lọn tóc, dây buộc). null = không giống elip
+function rcOvalTop(w, y0, y1) {
+  let R = []; for (let y = y0; y <= y1; y++) R.push([(y - y0) / Math.max(1, y1 - y0), w[y] * w[y]]); let c = null;
+  for (let pass = 0; pass < 4 && R.length > 5; pass++) {
+    const s = [0, 0, 0, 0, 0], t = [0, 0, 0]; for (const [x, v] of R) { let q = 1; for (let i = 0; i < 5; i++) { s[i] += q; if (i < 3) t[i] += q * v; q *= x; } }
+    const det = (a, b, d) => a[0] * (b[1] * d[2] - b[2] * d[1]) - b[0] * (a[1] * d[2] - a[2] * d[1]) + d[0] * (a[1] * b[2] - a[2] * b[1]), a = [s[0], s[1], s[2]], b = [s[1], s[2], s[3]], d = [s[2], s[3], s[4]], D = det(a, b, d); if (Math.abs(D) < 1e-9) return null;
+    c = [det(t, b, d) / D, det(a, t, d) / D, det(a, b, t) / D]; const f = c, off = q => Math.abs(f[0] + f[1] * q[0] + f[2] * q[0] * q[0] - q[1]), lim = R.map(off).sort((m, n) => m - n)[Math.floor(R.length * 0.75)] * 1.5 + 1e-6; R = R.filter(q => off(q) <= lim);
+  }
+  if (!c || c[2] >= 0) return null; const k = c[1] * c[1] - 4 * c[2] * c[0]; return k <= 0 ? null : y0 + (-c[1] + Math.sqrt(k)) / (2 * c[2]) * Math.max(1, y1 - y0);
+}
 function rcSkullTop(p) {
   if (!p || !p.c || !p.c.width) return null; const hit = RC_SKULL.get(p.c); if (hit && hit.ox === p.ox && hit.oy === p.oy && hit.py === p.py) return hit.v;
   const a = ppAlphaH(p), w = p.c.width, h = p.c.height, W1 = [], C = []; for (let y = 0; y < h; y++) { let n = 0, x0 = w, x1 = -1; for (let x = 0; x < w; x++) if (a[y * w + x] > 60) { n++; if (x < x0) x0 = x; if (x > x1) x1 = x; } W1.push(n); C.push((x0 + x1) / 2); }
@@ -112,7 +122,8 @@ function rcSkullTop(p) {
     const bs = [], bs2 = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) { bs.push((at - y) / Math.sqrt(1 - k * k)); bs2.push((at - y) / (Math.sqrt(1 - k * k) - 0.1726)); } }
     bs.sort((m, n) => m - n); const b = bs.length > 2 ? bs[bs.length >> 1] : at - top, dist = at - top, TC = 0.1726,   // hàng đầu tiên rộng 98,5% nằm trên tâm elip 0,1726·b: tính lại b từ tâm thật để đầu tròn không búi không bị cắt nhầm
       ds = bs.length > 2 ? bs2.sort((m, n) => m - n)[bs2.length >> 1] : 0, cut = ds > 0 && ds < 0.88 * (dist + TC * ds) && W1.slice(top, Math.max(top + 1, Math.round(at - b))).every(n => n < 0.72 * best);
-    v = { x: p.ox + C[at], y: p.oy + (cut ? at - b : top), trimmed: cut };
+    let y0 = at - b; if (cut) { let up = at; while (up > top && W1[up - 1] >= 0.6 * best) up--; let dn = at; while (dn < low && W1[dn + 1] >= 0.985 * best) dn++; const e = rcOvalTop(W1, up, dn); if (e !== null && Math.abs(e - (at - ds * (1 - TC))) < 0.3 * ds && e >= top) y0 = e; }
+    v = { x: p.ox + C[at], y: p.oy + (cut ? y0 : top), trimmed: cut };
   }
   RC_SKULL.set(p.c, { ox: p.ox, oy: p.oy, py: p.py, v }); return v;
 }
@@ -163,10 +174,10 @@ function rcCharToWorld(root, pt, f, cal, fl) { const M = rcWorldMat(root, f, cal
 function rcWorldToChar(root, pt, f, cal, fl) { const M = rcWorldMat(root, f, cal, fl); return M ? mApply(mInv(M), pt.x, pt.y) : null; }
 
 /* --- tự căn: chỉ tính, không ghi --- */
-// hệ số cỡ của góc có mốc m để bằng góc chuẩn R (cao đích H). Ưu tiên đỉnh sọ → mặt đất; nếu lệch hẳn so với vai / hông → đất mà đỉnh sọ chỉ là app đoán thì tin thân người
+// hệ số cỡ của góc có mốc m để bằng góc chuẩn R (cao đích H). Ưu tiên đỉnh sọ → mặt đất; nếu lệch hẳn so với vai / hông → đất mà cả 2 đỉnh sọ đều do app đoán thì tin thân người
 function rcScaleFor(m, R, H) {
   if (!m.ground || !R.ground || !H) return null; const kr = R.height ? H / R.height : 1, span = q => ['shoulder', 'hip'].filter(k => m[k] && R[k] && m.ground.y - m[k].y > 4 && R.ground.y - R[k].y > 4).map(k => (R.ground.y - R[k].y) / (m.ground.y - m[k].y) * kr * q), B = span(1), body = B.length ? B.reduce((a, b) => a + b, 0) / B.length : null, skull = m.height && R.height ? H / m.height : null;
-  const gap = skull && body ? skull / body - 1 : null, sure = m.source.skullTop === 'manual' && R.source.skullTop === 'manual';
+  const gap = skull && body ? skull / body - 1 : null, sure = m.source.skullTop === 'manual' || R.source.skullTop === 'manual';
   if (skull && (sure || gap === null || Math.abs(gap) <= 0.05)) return { s: skull, method: 'skull', gap };
   return body ? { s: body, method: 'body', gap } : skull ? { s: skull, method: 'skull', gap } : null;
 }

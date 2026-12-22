@@ -97,7 +97,7 @@ function rcWirePane(ov, cv, edit) {
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); cv.setPointerCapture(e.pointerId); const p = pos(e); pts.set(e.pointerId, p); const z = { ...RCD.zoom };
     if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z }; act = null; return; }
-    const hit = edit && cv.rc && cv.rc.marks.map(m => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) - (RCD.sel === m.id ? 6 : 0) })).filter(q => q.d < 26).sort((a, b) => a.d - b.d)[0]; act = { p, z, hit: hit && hit.m, g: cv.rc, moved: false };
+    const hit = edit && !RCD.put && cv.rc && cv.rc.marks.map(m => ({ m, d: Math.hypot(m.x - p.x, m.y - p.y) - (RCD.sel === m.id ? 6 : 0) })).filter(q => q.d < 26).sort((a, b) => a.d - b.d)[0]; act = { p, z, hit: hit && hit.m, g: cv.rc, moved: false };
   });
   cv.addEventListener('pointermove', e => {
     if (!pts.has(e.pointerId)) return; const p = pos(e); pts.set(e.pointerId, p);
