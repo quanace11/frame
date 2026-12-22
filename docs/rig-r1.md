@@ -144,3 +144,12 @@ Sau phản hồi review commit `513ce1b`:
 - Thêm `tests/test_rig_r1.py` để kiểm tra hai nhân vật logic độc lập; nhóm 3 góc có số part 15/12/10 và pivot riêng; API `FrameStudioViews`; hướng mirror/góc thiếu; link/unlink; preview; chuyển đúng một frame; undo; ZIP roundtrip và ảnh chụp viewport 16:9 + 9:16. Test này được `tests/run_all.py` tự động phát hiện theo quy ước `test_*.py`.
 
 **Trạng thái:** đây là thay đổi mã và test đã push lên nhánh; chưa có kết quả chạy CI cho tới khi Draft PR kích hoạt GitHub Actions. Không tuyên bố build/lint/Playwright PASS trước khi workflow hoàn tất.
+
+
+## Vòng sửa lỗi trước merge
+- Đồng bộ `main` vào nhánh R1 bằng merge commit hai parent; không force-push, giữ thay đổi của cả hai nhánh.
+- `FrameStudioViews.link()` từ chối root đã gán trong cùng nhóm bằng `ROOT_ALREADY_ASSIGNED`, không sửa trạng thái; test xác nhận liên kết cũ còn nguyên.
+- Tuỳ chọn lật ngang lưu theo nhóm nhân vật; dự án cũ không có trường `mirror` tiếp tục mặc định bật để tương thích. API/UI phân biệt skeleton độc lập, ảnh lật và góc chưa có dữ liệu.
+- Kho nhân vật có callback để chọn một mục rồi liên kết root đã remap ID vào góc trống; test kiểm tra cây cha-con sau khi thêm.
+- Test ảnh R1 tạo canvas dự án thật 1280×720 và 720×1280.
+- `test_vl_e9` trên `main` cũng tái hiện đúng sai lệch 0.119 ở ảnh toàn canvas 720×1280. Bản sửa đo vùng đầu/biểu cảm sau camera transform, giữ nguyên ngưỡng 0.3 và không bỏ assertion.
