@@ -264,7 +264,7 @@ async function rcDialog(rid) {
         ov.querySelectorAll('[data-rct]').forEach(b => b.addEventListener('click', () => { const k = b.dataset.rct; if (k === 'side' || k === 'over') D.mode = k; else if (k === 'in') zoom(1.4); else if (k === 'out') zoom(1 / 1.4); else if (k === 'fit') D.zoom = { k: 1, x: 0, y: 0 }; else if (k === 'undo') { const u = D.undo.pop(); if (u) D.draft = u; } else { D[k] = !D[k]; if (k === 'names' && D.names) D.bones = true; } rcSync(ov); }));
         $o('#rcOp').addEventListener('input', e => { D.op = +e.target.value; rcDraw(ov); });
         rcWirePane(ov, $o('#rcEditCv'), true); rcWirePane(ov, $o('#rcRefCv'), false); resize = new ResizeObserver(() => rcDraw(ov)); resize.observe($o('.rjPanes'));
-        esc = async e => { if (e.key !== 'Escape' || [...document.querySelectorAll('.ov')].pop() !== ov) return; e.preventDefault(); e.stopPropagation(); if (await leave()) close(null); }; document.addEventListener('keydown', esc, true); rcSync(ov);
+        esc = async e => { if ([...document.querySelectorAll('.ov')].pop() !== ov) return; if (e.key !== 'Escape') { if (!ov.contains(e.target)) e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); if (await leave()) close(null); }; document.addEventListener('keydown', esc, true); rcKeepKeys(ov); rcSync(ov);
       } });
   } finally { if (resize) resize.disconnect(); if (esc) document.removeEventListener('keydown', esc, true); RCD = null; }
 }

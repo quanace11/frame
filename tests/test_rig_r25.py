@@ -120,7 +120,7 @@ async def run(b, W, H, tag):
     good(await ev("JSON.stringify([Q.rc(),Q.line()])") == keep and await ev("R25.pics()") == pics, 'lưu, mở lại: đủ hiệu chuẩn, hình y nguyên')
     await ev("void exportZip()"); await pg.wait_for_selector('text=Lưu file ZIP', timeout=30000)
     async with pg.expect_download() as dl: await pg.click('text=Lưu file ZIP')
-    path = os.path.join(OUT, f'rig_r25_{tag}.zip'); await (await dl.value).save_as(path); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
+    path = os.path.join(OUT, f'rig_r25_bang_{tag}.zip'); await (await dl.value).save_as(path); await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
     async def imp(p): await ev("async d=>{const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0)); await importZip(new File([b],'r25.zip',{type:'application/zip'}));}", base64.b64encode(open(p, 'rb').read()).decode()); await pg.wait_for_timeout(1000)
     tj = json.loads(zipfile.ZipFile(path).read('timing.json')); rc = [p['rc'] for p in tj['puppet']['parts'] if p.get('rc')]; good(len(rc) == 10 and len(json.dumps(rc)) < 20000, f'ZIP: 10 góc có hiệu chuẩn, chỉ {len(json.dumps(rc))} ký tự'); old = await ev("curProjId"); await imp(path); good(await ev("curProjId") != old and json.loads(await ev("Q.rc()")) == json.loads(json.loads(keep)[0]) and await ev("R25.pics()") == pics, 'ZIP xuất rồi nhập lại: đủ hiệu chuẩn')
     # Kho: 2 lần thêm cùng 1 nhân vật = 2 bản hiệu chuẩn riêng
