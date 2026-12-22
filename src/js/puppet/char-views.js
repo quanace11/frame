@@ -286,6 +286,7 @@ const FrameStudioViews = Object.freeze({
     const group = vwApiGroup(groupId); if (!group) return vwApiFail('GROUP_NOT_FOUND', 'Không tìm thấy nhóm nhân vật theo groupId.');
     const kind = vwKindForAngle(angle); if (!kind) return vwApiFail('INVALID_ANGLE', 'Góc không hợp lệ.');
     const root = vwRootOf(rootId); if (!root || root.id !== rootId) return vwApiFail('ROOT_NOT_FOUND', 'rootId không phải ID root nhân vật ghép hợp lệ.');
+    if (root.vw && root.vw.g === groupId && group.some(r => r.id === root.id)) return vwApiFail('ROOT_ALREADY_ASSIGNED', 'Nhân vật này đã được gán cho một góc trong nhóm; không thể dùng cùng root làm skeleton độc lập ở góc khác.');
     if (group.some(r => r.vw.k === kind)) return vwApiFail('ANGLE_OCCUPIED', 'Góc này đã có liên kết; hãy gỡ góc cũ trước.');
     if (root.vw && root.vw.g !== groupId) return vwApiFail('ROOT_LINKED', 'Nhân vật này đang thuộc nhóm góc khác; hãy gỡ liên kết cũ trước.');
     const mapping = Object.fromEntries(group.map(r => [r.vw.k, r.id])); mapping[kind] = root.id;
