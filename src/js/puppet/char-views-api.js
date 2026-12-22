@@ -5,7 +5,7 @@
    đổi tên hay đổi thứ tự. Kết quả luôn là object mới: {ok: true, …} hoặc {ok: false, error: {code, message}}, không ném lỗi.
    - Đọc: help list candidates get current frames skeleton check viewImage
    - Thử trước, dự án không đổi: plan({command, …}) cho mọi lệnh ghi; preview / previewImage cho đổi góc
-   - Ghi (Promise, chạy lần lượt theo queue): apply({command, …}) = switchAt create createGroup link replace unlink rename setMirroring
+   - Ghi (Promise, chạy lần lượt theo queue): apply({command, …}) = switchAt show create createGroup link replace unlink rename setMirroring
    Thêm lệnh = 1 mục COMMANDS {need, opt, desc, plan(c) → {out, run}}: plan kiểm tra hết đầu vào và chỉ đọc, run mới ghi.
    tests/test_goc_api.py */
 const FrameStudioViews = (() => {
@@ -15,7 +15,7 @@ const FrameStudioViews = (() => {
     INVALID_SCOPE: "scope chỉ nhận 'frame' (chỉ frame này) hoặc 'from' (từ frame này tới lần đổi góc sau).",
     INVALID_POSE: "pose chỉ nhận 'auto' (giữ dáng riêng nếu có) hoặc 'match' (luôn theo dáng đang hiện).",
     GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', ROOT_NOT_FOUND: 'rootId không phải id mảnh gốc của một nhân vật ghép.',
-    VIEW_MISSING: 'Nhân vật chưa có góc này.', NO_VISIBLE_VIEW: 'Ở frame này nhân vật đang ẩn, không có góc nào để đổi.', ANGLE_OCCUPIED: 'Góc này đã có layer; dùng replace để thay.',
+    VIEW_MISSING: 'Nhân vật chưa có góc này.', NO_VISIBLE_VIEW: 'Ở frame này nhân vật đang ẩn, không có góc nào để đổi; dùng show trước.', ALREADY_VISIBLE: 'Ở frame này nhân vật đang hiện rồi; dùng switch để đổi góc.', ANGLE_OCCUPIED: 'Góc này đã có layer; dùng replace để thay.',
     ROOT_ALREADY_ASSIGNED: 'Layer này đã là một góc của nhân vật; gỡ góc cũ trước khi đặt sang góc khác.', ROOT_LINKED: 'Layer này đang thuộc nhân vật khác; gỡ liên kết ở đó trước.',
     BUSY: 'App đang bận (đang vẽ, kéo hoặc cắt nhân vật); thử lại sau.', SWITCH_FAILED: 'Không đổi được góc.', INTERNAL: 'Lỗi trong app.',
   };
@@ -63,6 +63,16 @@ const FrameStudioViews = (() => {
         unmappedRoles: T === Sr ? [] : [...new Set(lyrParts(Sr.id).map(p => p.role))].filter(q => q && q !== 'other' && !has.has(q)), sourcePartCount: lyrParts(Sr.id).length, targetPartCount: lyrParts(T.id).length, warning: A.fl ? 'Góc này dùng hình lật ngang: kiểm tra chữ, chi tiết bất đối xứng và tay cầm đồ.' : null },
         run: async () => { if (!same && !await vwSwitch(kind, Sr.id, { frameIndex: i, frameIds: ids, pose })) err('SWITCH_FAILED'); } };
     } },
+    show: { need: ['groupId', 'angle', 'frameId'], opt: ['scope'], desc: "Hiện nhân vật ở frame nó đang ẩn. scope 'frame' (mặc định) | 'from' = tới frame nhân vật hiện lại.", plan: c => {
+      const g = groupOf(c.groupId), r = linkedAt(g, kindOf(c.angle)), i = frameOf(c.frameId), { scope = 'frame' } = c; if (scope !== 'frame' && scope !== 'from') err('INVALID_SCOPE');
+      const none = f => !g.some(q => vwOn(f, q)); if (!none(S.frames[i])) err('ALREADY_VISIBLE');
+      let end = i + 1; if (scope === 'from') while (end < S.frames.length && none(S.frames[end])) end++;
+      const list = S.frames.slice(i, end), ids = list.map(f => f.id);
+      return { out: { groupId: c.groupId, angle: c.angle, frameId: c.frameId, scope, rootId: r.id, affectedFrameIds: ids, affectedFrames: ids.length }, run: () => ppSnapStep(() => {
+        if (r.lh) { r.lh = null; for (const f of S.frames) if (!list.includes(f)) ppOffSet(f, r.id, 1); }   // layer đang tắt 👁 cả phim: chỉ hiện ở các frame được yêu cầu
+        for (const f of list) { ppOffSet(f, r.id, 0); if (vwKindOn(f, r) !== r.vw.k) { f.pp = { ...f.pp, [r.id]: { ...f.pp[r.id] } }; delete f.pp[r.id].fl; ppLayerSetKey(f, r.id, true); } }
+      }) };
+    } },
     create: { need: ['name', 'views'], opt: ['mirror'], desc: 'Tạo nhân vật logic. views: [{angle, rootId}], ít nhất 1 góc; mirror: cho dùng hình lật ngang (mặc định false).', plan: c => {
       const name = nameOf(c.name), mirror = c.mirror === undefined ? false : boolOf(c.mirror, 'mirror'), map = {};
       if (!Array.isArray(c.views) || !c.views.length) err('INVALID_ARGUMENT', 'views phải là mảng [{angle, rootId}] có ít nhất 1 góc.');
@@ -106,7 +116,7 @@ const FrameStudioViews = (() => {
     help: () => ({ ok: true, version: 1, convention: VW_CONV, angles: Object.entries(VW_ANGLES).map(([a, k]) => ({ angle: +a, kind: k, label: VW_LONG[k] })), commands: Object.entries(COMMANDS).map(([command, s]) => ({ command, required: s.need.slice(), optional: s.opt.slice(), description: s.desc })), errors: { ...ERRORS } }),
     list: read(() => (S.pp ? vwAll().map(describe) : [])),
     // nhân vật ghép chưa thuộc nhân vật logic nào: dùng cho create / link / replace
-    candidates: read(() => (S.pp ? vwLoose().map(r => ({ rootId: r.id, name: lyrName(r), parts: lyrParts(r.id).length })) : [])),
+    candidates: read(() => (S.pp ? vwLoose().map(r => ({ rootId: r.id, name: lyrName(r), parts: lyrParts(r.id).length, visibleFrames: S.frames.filter(f => vwOn(f, r)).length })) : [])),
     get: read(id => describe(groupOf(id))),
     current: read((id, frameId) => { const g = groupOf(id); return { ok: true, frameId, ...currentOf(g, S.frames[frameOf(frameId)]) }; }),
     // cả dòng thời gian: id từng frame + góc đang hiện của mọi nhân vật logic (hoặc chỉ 1)
@@ -133,6 +143,7 @@ const FrameStudioViews = (() => {
     }),
     apply,
     switchAt: (...a) => apply(turn(...a)),
+    show: (groupId, angle, frameId, scope = 'frame') => apply({ command: 'show', groupId, angle, frameId, scope }),
     create: (name, angle, rootId) => apply({ command: 'create', name, views: [{ angle, rootId }] }),
     createGroup: (name, views, mirror) => apply({ command: 'create', name, views, ...(mirror === undefined ? {} : { mirror }) }),
     link: (groupId, angle, rootId) => apply({ command: 'link', groupId, angle, rootId }),
