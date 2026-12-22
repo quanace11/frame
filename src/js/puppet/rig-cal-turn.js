@@ -115,6 +115,8 @@ function rcTurnSync(ov) {
   ov.querySelector('#rcDir').textContent = RCT.dir > 0 ? '↻ Quay sang phải' : '↺ Quay sang trái'; ov.querySelector('#rcSecV').textContent = P.sec + ' giây/vòng';
   rcTurnDraw(ov);
 }
+// phím mũi tên trong bảng (thanh trượt) không được đổi frame phía sau; chạm vào chỗ trống của bảng thì bảng vẫn giữ phím
+function rcKeepKeys(ov) { const d = ov.querySelector('.dlg'); d.tabIndex = -1; d.style.outline = 'none'; d.focus({ preventScroll: true }); ov.addEventListener('keydown', e => e.stopPropagation()); }
 async function rcTurnOpen(gid, o = {}) {
   const group = vwAll().find(g => g[0].vw.g === gid); if (!group) { toast('Nhân vật này chưa có góc nhìn'); return null; }
   const drafts = o.drafts || null, av = i => rcTurnView(group, i); if (playing) stopPlay();
@@ -126,11 +128,11 @@ async function rcTurnOpen(gid, o = {}) {
 <div class="rcNow" id="rcNow" aria-live="off"></div>
 <div class="r3Yaw"><input type="range" id="rcAng" min="0" max="360" step="45" value="0" aria-label="Góc quay của nhân vật"><output id="rcAngV"></output></div>
 <div class="rcDirs">${RC_ANG.map(a => { const q = av(a); return `<button class="chip${q.status === 'missing' ? ' none' : ''}" data-rca="${a}" title="${VW_LONG[q.kind]}: ${RC_SRC[q.status]}">${a}°${q.status === 'mirrored' ? ' ⇋' : q.status === 'missing' ? ' ?' : ''}</button>`; }).join('')}</div>
-<div class="rjBtns rcPlayRow"><button class="btn" id="rcPrev" aria-label="Góc trước">◀</button><button class="btn primary" id="rcPlay">▶ Quay</button><button class="btn" id="rcNext" aria-label="Góc sau">▶</button><button class="btn" id="rcDir" title="Đảo chiều quay"></button><label class="rcSec">Tốc độ<input type="range" id="rcSec" min="${RC_SPEEDS.min}" max="${RC_SPEEDS.max}" step="1" value="${RC_SPEEDS.min + RC_SPEEDS.max - RCT_PREF.sec}"><output id="rcSecV"></output></label></div>
+<div class="rjBtns rcPlayRow"><button class="btn" id="rcPrev" title="Lùi 1 góc">−45°</button><button class="btn primary" id="rcPlay">▶ Quay</button><button class="btn" id="rcNext" title="Tới 1 góc">+45°</button><button class="btn" id="rcDir" title="Đảo chiều quay"></button><label class="rcSec">Tốc độ<input type="range" id="rcSec" min="${RC_SPEEDS.min}" max="${RC_SPEEDS.max}" step="1" value="${RC_SPEEDS.min + RC_SPEEDS.max - RCT_PREF.sec}"><output id="rcSecV"></output></label></div>
 <p class="lbl"><span class="rcKey" style="color:#2fae63">━</span> mặt đất · <span class="rcKey" style="color:#ff6b7f">┅</span> chiều cao chuẩn · chỉ để xem, dự án không đổi</p>`,
     buttons: [{ label: '📊 Báo cáo', value: 'report' }, { label: '💾 Lưu ảnh 8 hướng', action: async () => { const c = rcTurnSheet(group, { mode: RCT_PREF.mode === 'before' ? 'before' : 'after', scale: 2, bones: RCT_PREF.bones, anchors: RCT_PREF.anchors, drafts }); await deliverFile(await toBlob(c), mboxSlug(vwCharName(group)) + '-8-huong.png'); return false; } }, { label: 'Đóng', value: null, primary: true }],
     onOpen: ov => {
-      const $o = q => ov.querySelector(q), on = (q, fn) => $o(q).addEventListener('click', fn), go = n => { rcTurnStop(ov); D.n = n; rcTurnDraw(ov); }; $o('.dlg').classList.add('rjDlg', 'rcDlg');
+      const $o = q => ov.querySelector(q), on = (q, fn) => $o(q).addEventListener('click', fn), go = n => { rcTurnStop(ov); D.n = n; rcTurnDraw(ov); }; $o('.dlg').classList.add('rjDlg', 'rcDlg'); rcKeepKeys(ov);
       ov.querySelectorAll('[data-rcm]').forEach(b => b.addEventListener('click', () => { RCT_PREF.mode = b.dataset.rcm; rcTurnSync(ov); }));
       ov.querySelectorAll('[data-rca]').forEach(b => b.addEventListener('click', () => go(RC_ANG.indexOf(+b.dataset.rca))));
       on('#rcBones', () => { RCT_PREF.bones = !RCT_PREF.bones; rcTurnSync(ov); }); on('#rcAnch', () => { RCT_PREF.anchors = !RCT_PREF.anchors; rcTurnSync(ov); });

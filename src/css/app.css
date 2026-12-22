@@ -1221,7 +1221,7 @@ body.light #zoomBox{background:#ffffffd0}
 .rcuSheet{margin:0 0 8px}.rcuSheet canvas{width:100%;height:auto;display:block;border-radius:10px;border:1px solid var(--line);background:#fff}.rcuSheet figcaption{font-size:14px;text-align:center;padding-top:2px}
 /* 🔄 Xoay thử 360° + 📊 báo cáo (rig-cal-turn.js, rig-cal-report.js) */
 .dlg.rcDlg{max-width:min(980px,97vw)}
-.rcPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(46vh,560px)}
+.rcPanes{display:grid;grid-template-columns:1fr 1fr;gap:8px;height:min(42vh,560px)}
 .rcPanes.one{grid-template-columns:1fr}
 .rcPanes figure{margin:0;display:flex;flex-direction:column;min-width:0;min-height:0}
 .rcPanes figure[hidden]{display:none}

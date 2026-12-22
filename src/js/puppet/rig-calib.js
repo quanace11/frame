@@ -119,10 +119,11 @@ function rcSkullTop(p) {
   if (top >= 0) {
     // hàng rộng nhất ở nửa trên cổ (tóc dài xoã dưới cằm không tính); lấy hàng cao nhất trong các hàng rộng gần bằng nhau
     let best = 0; for (let y = top; y <= low; y++) best = Math.max(best, W1[y]); let at = top; while (at < low && W1[at] < 0.985 * best) at++;
-    const bs = [], bs2 = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) { bs.push((at - y) / Math.sqrt(1 - k * k)); bs2.push((at - y) / (Math.sqrt(1 - k * k) - 0.1726)); } }
-    bs.sort((m, n) => m - n); const b = bs.length > 2 ? bs[bs.length >> 1] : at - top, dist = at - top, TC = 0.1726,   // hàng đầu tiên rộng 98,5% nằm trên tâm elip 0,1726·b: tính lại b từ tâm thật để đầu tròn không búi không bị cắt nhầm
-      ds = bs.length > 2 ? bs2.sort((m, n) => m - n)[bs2.length >> 1] : 0, cut = ds > 0 && ds < 0.88 * (dist + TC * ds) && W1.slice(top, Math.max(top + 1, Math.round(at - b))).every(n => n < 0.72 * best);
-    let y0 = at - b; if (cut) { let up = at; while (up > top && W1[up - 1] >= 0.6 * best) up--; let dn = at; while (dn < low && W1[dn + 1] >= 0.985 * best) dn++; const e = rcOvalTop(W1, up, dn); if (e !== null && Math.abs(e - (at - ds * (1 - TC))) < 0.3 * ds && e >= top) y0 = e; }
+    // `at` (hàng đầu tiên rộng 98,5%) nằm trên tâm elip 0,1726·b, nên đo b từ tâm thật: đầu tròn trơn không bị cắt nhầm, đầu có búi không bị hụt đỉnh
+    const TC = 0.1726, bs = []; for (let y = at - 1; y > top; y--) { const k = W1[y] / best; if (k < 0.6) break; if (k <= 0.96) bs.push((at - y) / (Math.sqrt(1 - k * k) - TC)); }
+    const b = bs.length > 2 ? bs.sort((m, n) => m - n)[bs.length >> 1] : 0, dome = at - (1 - TC) * b, cut = b > 0 && b < 0.88 * (at - top + TC * b) && W1.slice(top, Math.max(top + 1, Math.round(dome))).every(n => n < 0.72 * best);
+    // có búi: khớp 1 elip qua mọi hàng của hộp sọ cho chắc hơn (chỉ nhận khi gần với ước lượng trên)
+    let y0 = dome; if (cut) { let up = at; while (up > top && W1[up - 1] >= 0.6 * best) up--; let dn = at; while (dn < low && W1[dn + 1] >= 0.985 * best) dn++; const e = rcOvalTop(W1, up, dn); if (e !== null && Math.abs(e - dome) < 0.3 * b && e >= top) y0 = e; }
     v = { x: p.ox + C[at], y: p.oy + (cut ? y0 : top), trimmed: cut };
   }
   RC_SKULL.set(p.c, { ox: p.ox, oy: p.oy, py: p.py, v }); return v;

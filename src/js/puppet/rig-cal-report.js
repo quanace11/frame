@@ -94,6 +94,6 @@ ${r.issues.map(q => `<div class="rjMsg" data-lv="${q.level === 'error' ? 'error'
 async function rcReportDialog(gid, o = {}) {
   const group = vwAll().find(g => g[0].vw.g === gid); if (!group) { toast('Nhân vật này chưa có góc nhìn'); return null; } const R = rcReport(group, o);
   await modal({ title: `📊 Báo cáo hiệu chuẩn: ${R.name}${R.draft ? ' (bản nháp)' : ''}`, html: `<div class="rcReport">${rcReportHtml(R)}</div>`,
-    buttons: [{ label: '💾 Lưu báo cáo', action: async () => { await deliverFile(new Blob([rcReportText(R)], { type: 'text/plain;charset=utf-8' }), mboxSlug(R.name) + '-bao-cao-hieu-chuan.txt'); return false; } }, { label: 'Đóng', value: null, primary: true }], onOpen: ov => ov.querySelector('.dlg').classList.add('vwDlg', 'rcRpDlg') });
+    buttons: [{ label: '💾 Lưu báo cáo', action: async () => { await deliverFile(new Blob([rcReportText(R)], { type: 'text/plain;charset=utf-8' }), mboxSlug(R.name) + '-bao-cao-hieu-chuan.txt'); return false; } }, { label: 'Đóng', value: null, primary: true }], onOpen: ov => { ov.querySelector('.dlg').classList.add('vwDlg', 'rcRpDlg'); rcKeepKeys(ov); } });
   return R;
 }
