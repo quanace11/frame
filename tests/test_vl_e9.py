@@ -498,9 +498,11 @@ async def scene(b, w, h, key, vp):
     async def shots(): return await pg.evaluate(SHOT, [t for _, t in MOMENTS])
     pre = await shots()
     DIAG = f"""(() => {{ const t = 20.3, T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t) i++; const tIn = t - T[i], live = ppSmoothOn();
-      const P = live ? ppPoseAt(i, tIn) : ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'), cam = camAt(i, tIn), M = ppMats(P), hp = M[h.id] ? mApply(M[h.id], h.px, h.py) : null;
-      return {{ i, tIn: Math.round(tIn * 1000), live, v: P[h.id] && P[h.id].v, fs: P['{ids['b']}'] && P['{ids['b']}'].fs, cam: [cam.z, Math.round(cam.x), Math.round(cam.y)], head: hp && [Math.round(hp.x), Math.round(hp.y)], hid: !!(P[h.id] && P[h.id].h), off: !!(S.frames[i].lip && S.frames[i].lip.off && S.frames[i].lip.off['{ids['b']}']) }}; }})()"""
-    print('cận mặt trước', await pg.evaluate(DIAG))
+      const P = live ? ppPoseAt(i, tIn) : ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'), cam = camAt(i, tIn), M = ppMats(P), hp = M[h.id] ? mApply(M[h.id], h.px, h.py) : null, im = ppImg(h, P[h.id]), corners = M[h.id] ? [[im.x,im.y],[im.x+im.c.width,im.y],[im.x,im.y+im.c.height],[im.x+im.c.width,im.y+im.c.height]].map(([x,y])=>mApply(M[h.id],x,y)) : [];
+      const headBox = corners.length ? [Math.min(...corners.map(p=>p.x)),Math.min(...corners.map(p=>p.y)),Math.max(...corners.map(p=>p.x)),Math.max(...corners.map(p=>p.y))] : null;
+      return {{ i, tIn: Math.round(tIn * 1000), live, v: P[h.id] && P[h.id].v, fs: P['{ids['b']}'] && P['{ids['b']}'].fs, cam: [cam.z, Math.round(cam.x), Math.round(cam.y)], camFull: [cam.z,cam.x,cam.y], head: hp && [Math.round(hp.x), Math.round(hp.y)], headBox, hid: !!(P[h.id] && P[h.id].h), off: !!(S.frames[i].lip && S.frames[i].lip.off && S.frames[i].lip.off['{ids['b']}']) }}; }})()"""
+    face_before = await pg.evaluate(DIAG)
+    print('cận mặt trước', face_before)
     SIG = """() => ({ face: JSON.stringify(S.frames.map(f => Object.entries(f.pp || {}).filter(([k, q]) => q && q.fs).map(([k, q]) => k + ':' + q.fs))), sound: JSON.stringify((S.audio.kit || {}).g || {}), leaves: (ppRoots().find(r => r.em) || {}).em?.n })"""
     sig0 = await pg.evaluate(SIG)
     # (1) chỉ thay biểu cảm của Bạch lúc cận mặt: Sửng sốt → Hoảng
@@ -523,7 +525,8 @@ async def scene(b, w, h, key, vp):
     # hình biểu cảm của đầu nạp lười sau khi mở lại: chờ có đủ rồi mới chụp (máy CI chậm có lúc chụp khi hình mới chưa giải mã)
     await pg.wait_for_function(f"(ppPart('{ids['bHead']}').alts || []).every(a => a.c && a.c.width)", timeout=15000)
     post = await shots()
-    print('cận mặt sau', await pg.evaluate(DIAG))
+    face_after = await pg.evaluate(DIAG)
+    print('cận mặt sau', face_after)
     tw = 320 if w > h else 180; th = round(tw * h / w)
     sheet = Image.new('RGB', (len(MOMENTS) * (tw + 6) + 6, 2 * (th + 6) + 26), (30, 30, 30)); dd = ImageDraw.Draw(sheet)
     for k, (name, t) in enumerate(MOMENTS):
@@ -532,7 +535,24 @@ async def scene(b, w, h, key, vp):
             sheet.paste(im, (6 + k * (tw + 6), 20 + r * (th + 6)))
         dd.text((8 + k * (tw + 6), 4), f'{name} {t:.2f}s', fill=(255, 255, 255))
     sheet.save(os.path.join(EV, f'vl-e9-{tag}-truoc-sau.png'))
-    diff = [sum(abs(a - b) for a, b in zip(Image.open(__import__('io').BytesIO(base64.b64decode(pre[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes(), Image.open(__import__('io').BytesIO(base64.b64decode(post[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes())) / 4096 for k in range(len(MOMENTS))]
+    def face_pixels(data, diag):
+        im = Image.open(__import__('io').BytesIO(base64.b64decode(data.split(',')[1]))).convert('L')
+        box, cam = diag.get('headBox'), diag.get('camFull')
+        if not box or not cam: raise AssertionError('Không xác định được vùng đầu để so sánh biểu cảm')
+        z, cx, cy = cam
+        sx = [w / 2 + (x - cx) * z for x in (box[0], box[2])]
+        sy = [h / 2 + (y - cy) * z for y in (box[1], box[3])]
+        x0, x1, y0, y1 = min(sx), max(sx), min(sy), max(sy)
+        pad = max(12, max(x1 - x0, y1 - y0) * 0.35)
+        crop = im.crop((max(0, int(x0-pad)), max(0, int(y0-pad)), min(w, int(x1+pad)), min(h, int(y1+pad))))
+        return crop.resize((64, 64)).tobytes()
+    diff = []
+    for k in range(len(MOMENTS)):
+        before = Image.open(__import__('io').BytesIO(base64.b64decode(pre[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes()
+        after = Image.open(__import__('io').BytesIO(base64.b64decode(post[k].split(',')[1]))).convert('L').resize((64, 64)).tobytes()
+        if k == 4:
+            before, after = face_pixels(pre[k], face_before), face_pixels(post[k], face_before)
+        diff.append(sum(abs(a - b) for a, b in zip(before, after)) / 4096)
     print('trước/sau (độ khác trung bình)', dict(zip([m for m, _ in MOMENTS], [round(d, 2) for d in diff])))
     hv = await pg.evaluate(f"(() => {{ const T = frameStartTimes(); let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= 21) i++; const P = ppPoseFor0(S.frames[i]), h = ppPart('{ids['bHead']}'); return [i, P['{ids['b']}'] && P['{ids['b']}'].fs, P[h.id] && P[h.id].v, (h.alts || []).map(a => !!(a.c && a.c.width))]; }})()")
     ok(diff[4] > 0.3, 'ảnh trước/sau: lúc cận mặt khác (biểu cảm mới)', [diff, hv])
