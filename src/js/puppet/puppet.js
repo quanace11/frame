@@ -955,6 +955,7 @@ function ppMove(p) {
     const q = ppQ(f, a.part.id), par = a.part.parent && ppPart(a.part.parent);
     let dx = p.x - a.last.x, dy = p.y - a.last.y;
     if (par) { const Mi = mInv(ppMats(ppPoseFor(f))[par.id]); const o = mApply(Mi, 0, 0), v = mApply(Mi, dx, dy); dx = v.x - o.x; dy = v.y - o.y; }
+    else { const ref = c3RefFoot(f, a.part.id); if (ref) ({ dx, dy } = c3Drag(f, a.part.id, ref, dx, dy)); }   // 🎥 (camera3d.js)
     q.dx = (q.dx || 0) + dx; q.dy = (q.dy || 0) + dy; a.last = p;
   } else if (a.kind === 'pppivot') {
     const sel = ppPart(ppSel); if (!sel) return; const Mi = mInv(ppMats(ppPoseFor(f))[sel.id]);

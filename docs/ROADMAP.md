@@ -602,3 +602,8 @@ Mỗi việc 1 PR, làm từ trên xuống.
 - [ ] Tween hình dạng trực tiếp.
 - [ ] Keyframe từng thuộc tính + bảng đồ thị (graph editor).
 - [x] Nhép miệng tự động từ giọng nói — ✓ `audio/voice-lip.js` (🗣 Tự nhép miệng → 👄 5 hình theo âm: formant F1/F2 từ LPC, lặng/m/b/p = ngậm, âm gió = E; vẫn còn 🔉 3 mức cũ; `tests/test_nhep_mieng_giong.py`).
+
+### Nhân vật nhiều góc và 3D
+- [x] R1 góc nhân vật, R2 liên kết khớp, R3 xương 3D (`docs/rig-r1.md`, `docs/rig-r2.md`, `docs/rig-r3.md`).
+- [x] 🎥 Camera 3D (`docs/camera-3d.md`) và 🥋 Đánh nhau 3D (`docs/danh-nhau-3d.md`).
+- [ ] Vũ khí và nhiều người trong 🥋 Đánh nhau 3D; 🔮 chưởng và 💥 trúc gãy tính theo 🎥 Camera 3D.

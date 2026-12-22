@@ -35,9 +35,10 @@ function stgFoot(rid, M, pose) {
 }
 // ma trận đưa nhân vật lên sân khấu: co quanh bàn chân theo độ xa, rồi nâng lên H
 function stgMatOf(st, rid, M, pose) {
-  const ft = stgFoot(rid, M, pose); if (!ft) return null;
-  const s = stgInv(st, ft.x, ft.y).s, q = (pose && pose[rid]) || {}, h = Math.max(0, q.gh || 0), up = h * s;
-  return { G: [s, 0, 0, s, ft.x - s * ft.x, ft.y - s * ft.y - up], ft, s, h };
+  const q = (pose && pose[rid]) || {}, A = c3Anchor(st, rid, q) || stgFoot(rid, M, pose); if (!A) return null;   // 🧊 nhân vật 3D: điểm đứng = hông trên mặt đất (camera3d.js)
+  const P = c3Scr(st, A.x, A.y), s = P.s, h = Math.max(0, q.gh || 0), up = h * s;   // 🎥 camera 3D: chỗ + cỡ nhìn từ máy; không có camera = đứng yên tại chỗ
+  if (P.near) return { G: [0.01, 0, 0, 0.01, -1e5, -1e5], ft: { x: -1e5, y: -1e5 }, s: 0.01, h: 0, st };   // sát hoặc sau lưng máy
+  return { G: [s, 0, 0, s, P.x - s * A.x, P.y - s * A.y - up], ft: { x: P.x, y: P.y }, s, h: h + (A.h || 0), st: st.c ? { ...st, hy: P.hy } : st };
 }
 // cuối ppMats: mọi mảnh của nhân vật đứng trên sân khấu nhân thêm ma trận đó (pose = tư thế đã gắn tag)
 function stgApply(M, tag, pose) {
@@ -46,15 +47,15 @@ function stgApply(M, tag, pose) {
   for (const rid in tag.on) {
     const r = ppPart(rid); if (!r || r.parent) continue;
     const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
-    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) M[p.id] = mMul(g.G, M[p.id]);
+    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) { M[p.id] = mMul(g.G, M[p.id]); ldPre(M, p.id, g.G); }   // 🧊 bàn tay / chân đang chĩa ra trước đi cùng
     gs.set(rid, g.G);
-    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: tag });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
+    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: g.st });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
   }
   // 🥢 đạo cụ / layer đang 🔗 gắn vào người đứng trên sàn (q.tgh hoặc p.tg) đi theo cùng phép chiếu của người đó
   if (done.size) for (const r of S.pp.parts) {
     if (r.parent || done.has(r.id) || typeof tgOf !== 'function' || !tgOn(r, pose)) continue;
     const tg = tgOf(r, pose), tp = ppPart(tg.id), cid = tp && (ppCharOf(tp) || tp.id), g = cid && gs.get(cid); if (!g) continue;
-    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === r.id && M[p.id]) M[p.id] = mMul(g, M[p.id]);
+    for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === r.id && M[p.id]) { M[p.id] = mMul(g, M[p.id]); ldPre(M, p.id, g); }
   }
   if (done.size) STG_ON.set(M, done);
 }
@@ -169,5 +170,5 @@ async function stgDialog(rid0) {
 // đặt sân khấu cho mọi frame của cảnh đang xem (null = tắt), 1 bước hoàn tác
 function stgSet(st, frames) {
   const fr = frames || stgScene();
-  return ppSnapStep(() => { stgPut(fr, () => (st && stgOk(st) ? { hy: st.hy, ry: st.ry, on: { ...(st.on || {}) }, ...(st.sd === 0 ? { sd: 0 } : {}), ...(st.ns && Object.keys(st.ns).length ? { ns: { ...st.ns } } : {}) } : null)); fr.forEach(queueThumbFor); });
+  return ppSnapStep(() => { stgPut(fr, old => (st && stgOk(st) ? { ...(old && old.c ? { c: old.c } : {}), ...(old && old.an ? { an: old.an } : {}), ...(old && old.bk ? { bk: old.bk } : {}), hy: st.hy, ry: st.ry, on: { ...(st.on || {}) }, ...(st.sd === 0 ? { sd: 0 } : {}), ...(st.ns && Object.keys(st.ns).length ? { ns: { ...st.ns } } : {}) } : null)); fr.forEach(queueThumbFor); });
 }

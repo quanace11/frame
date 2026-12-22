@@ -39,15 +39,16 @@ function panoRefresh(id, quiet) {
   for (const f of S.frames) if (f.pan && (!id || f.pan.id === id)) { f.playKey = ''; queueThumbFor(f); }
   requestRender(); if (!quiet) lookSync();
 }
-const panoKey = f => { const P = panoOf(f); return P ? 'n' + f.pan.x + (f.pan.lp ? 'l' : '') + P.w + P.layers.map(l => l.id + '.' + panoKOf(l) + (PN_CV.has(l.id) ? '' : '?')).join(',') : ''; };
+const panoKey = f => { const P = panoOf(f); return c3BackKey(f) + (P ? 'n' + f.pan.x + (f.pan.lp ? 'l' : '') + P.w + P.layers.map(l => l.id + '.' + panoKOf(l) + (PN_CV.has(l.id) ? '' : '?')).join(',') : ''); };
 // draws frame f's view of its pano (w × h = size of the target, default W × H)
 function drawPano(ctx, f, w, h) {
+  c3Back(ctx, f, w, h);   // 🎥 phông 3D (camera3d.js)
   const P = panoOf(f); if (!P) return;
-  const sx = (w || W) / W, sy = (h || H) / H, pw = P.w;
+  const rx = c3PanX(f), lp = f.pan.lp || rx !== 0, sx = (w || W) / W, sy = (h || H) / H, pw = P.w;
   for (const L of P.layers) {
     const c = panoCv(L); if (!c || !c.width) continue;
-    let ox = f.pan.x * panoKOf(L);
-    if (f.pan.lp) {
+    let ox = f.pan.x * panoKOf(L) + rx;
+    if (lp) {
       ox = ((ox % pw) + pw) % pw; const a = Math.min(W, pw - ox);
       ctx.drawImage(c, ox, 0, a, H, 0, 0, a * sx + (a < W ? 0.5 : 0), H * sy);
       if (a < W) ctx.drawImage(c, 0, 0, W - a, H, a * sx, 0, (W - a) * sx, H * sy);

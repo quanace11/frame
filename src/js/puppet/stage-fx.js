@@ -29,7 +29,7 @@ function sxEvents() {
       const p = ppPart(rid); if (!p || p.ob || p.parent || p.lh) continue;
       const h0 = (a.pp && a.pp[rid] && a.pp[rid].gh) || 0, h1 = (b.pp && b.pp[rid] && b.pp[rid].gh) || 0; if (!(h0 > 2 && h1 <= 0.5)) continue;
       const P = zcPose(T[i]), g = STG_ON.get(P.M), ft = g && g.get(rid); if (!ft) continue;
-      out.push({ k: 'land', t: T[i], x: ft.x, y: ft.y, s: stgInv(st, ft.x, ft.y).s, seed: sxHash(rid + b.id), scene: sxSceneOf(i), id: rid, v: clamp(h0 / Math.max(1, st.ry - st.hy) * 3, 0.4, 1) });
+      out.push({ k: 'land', t: T[i], x: ft.x, y: ft.y, s: ft.s, seed: sxHash(rid + b.id), scene: sxSceneOf(i), id: rid, v: clamp(h0 / Math.max(1, st.ry - st.hy) * 3, 0.4, 1) });
     }
   }
   // 🎋 gãy trúc
@@ -37,7 +37,7 @@ function sxEvents() {
     if (!p.brk || !p.ob || p.lh) continue; const t0 = bkStart(p); if (t0 == null) continue;
     const P = zcPose(t0), M = P.M[p.id], st = stgOf(P.f), g = STG_ON.get(P.M), ft = g && g.get(p.id); if (!M || !st || !ft) continue;
     const G = bkGeo(p), c = mApply(M, p.ox + G.cu, p.oy + p.brk.y);
-    out.push({ k: 'break', t: t0, x: c.x, y: c.y, floor: ft.y, s: stgInv(st, ft.x, ft.y).s, dir: p.brk.dir || 1, seed: sxHash(p.id + (p.brk.ev || '')), scene: sxSceneOf(P.i), id: p.id, v: p.brk.v == null ? 0.7 : p.brk.v });
+    out.push({ k: 'break', t: t0, x: c.x, y: c.y, floor: ft.y, s: ft.s, dir: p.brk.dir || 1, seed: sxHash(p.id + (p.brk.ev || '')), scene: sxSceneOf(P.i), id: p.id, v: p.brk.v == null ? 0.7 : p.brk.v });
   }
   // 🔮 trúng / đỡ
   for (const e of zcEvents()) if (e.kind === 'hit' || e.kind === 'block') { const z = zcAll().find(o => o.z.id === e.blast), t0 = z && zcT0(z.z); if (t0 == null) continue; const t = t0 + e.tau;
