@@ -18,7 +18,7 @@ const FrameStudioCalib = (() => {
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const write = fn => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || (typeof RCD !== 'undefined' && RCD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || (typeof RCD !== 'undefined' && RCD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });   // eslint-disable-line no-undef
   };
 
   /* --- kiểm tra đầu vào --- */
@@ -108,7 +108,8 @@ const FrameStudioCalib = (() => {
   const draftsFor = (g, o) => (o === undefined ? undefined : draft(g, o).D);
   // đặt mốc xong: góc đã hiệu chuẩn thì tính lại; góc chuẩn đổi chiều cao thì mọi góc đã hiệu chuẩn tính lại theo
   function again(g, D, root, only) { if (!rcDone(D.get(root.id))) return { D, recalculated: [] }; const roots = rcRefRoot(g, D) === root ? g.filter(r => rcDone(D.get(r.id))) : [root], R = rcAuto(g, { drafts: D, only, roots: roots.map(r => r.id) }); return { D: R.drafts, recalculated: roots.map(angOf) }; }
-  const png = c => ({ width: c.width, height: c.height, dataUrl: c.toDataURL('image/png') });
+  // ảnh 1 hướng. view: điểm ảnh (u, v) = điểm ((u − view.x) / view.scale, (v − view.y) / view.scale) trong hệ nhân vật
+  function shoot(g, angle, shot, drafts) { const w = shot.width || 480, h = shot.height || 720, fit = rcTurnFit(g, w, h, drafts), c = rcTurnShot(g, angle, { ...shot, width: w, height: h, drafts, fit }); return { width: c.width, height: c.height, view: { scale: fit.k, x: fit.x, y: fit.y }, dataUrl: c.toDataURL('image/png') }; }
   const SHOT = ['mode', 'bones', 'anchors', 'width', 'height', 'calibration'];
   const shotOf = o => { const px = (v, what) => (v === undefined ? {} : { [what]: Math.round(num(v, what, 64, 2160)) }); return { mode: o.mode === undefined ? 'after' : pick(o.mode, 'mode', ['before', 'after']), bones: flag(o.bones, 'bones'), anchors: flag(o.anchors, 'anchors'), ...px(o.width, 'width'), ...px(o.height, 'height') }; };
 
@@ -118,7 +119,7 @@ const FrameStudioCalib = (() => {
     data: 'Hiệu chuẩn chỉ thêm số cạnh hình: không sửa ảnh, khớp, dáng hay keyframe.',
   };
   const SIGN = {
-    help: '()', getSchema: '()', listCharacters: '()', getCalibration: '(groupId, angle)', previewCalibration: '(groupId, options?)', getNormalizedSkeleton: '(groupId, angle, {calibration}?)', convertPoint: '(groupId, angle, {from, to, point, partId?, frameId?})', getCalibrationReport: '(groupId, {calibration}?)',
+    help: '()', getSchema: '()', listCharacters: '()', getCalibration: '(groupId, angle)', previewCalibration: '(groupId, options?)', getNormalizedSkeleton: '(groupId, angle, {calibration}?)', convertPoint: '(groupId, angle, {from, to, point, partId?, frameId?, calibration?})', getCalibrationReport: '(groupId, {calibration}?)',
     previewTurntable: '(groupId, {from, direction, turns, images, mode, bones, anchors, width, height, calibration}?)', renderViewPreview: '(groupId, angle, {mode, bones, anchors, width, height, calibration}?)',
     applyCalibration: '(groupId, options?)', setReferenceView: '(groupId, angle)', setHeightReference: '(groupId, angle, {skullTop, ground, height})', setGroundAnchor: "(groupId, angle, 'L' | 'R' | 'center', point | null)", fixRotations: "(groupId, angle, 'rest' | 'frames')", resetCalibration: '(groupId, angle?)',
   };
@@ -134,7 +135,7 @@ const FrameStudioCalib = (() => {
     getNormalizedSkeleton: read((id, a, o = {}) => { const g = groupOf(id), V = viewOf(g, a), D = draftsFor(g, obj(o, 'options', ['calibration']).calibration), s = rcSkeleton(V.root, rcCal(V.root, D), V.fl) || err('NOT_CALIBRATED'); return { ...V.head, space: 'character', ...s, reference: refOut(g, D) }; }),
     // đổi 1 điểm giữa hệ hình gốc, hệ nhân vật và khung hình
     convertPoint: read((id, a, o) => {
-      const V = viewOf(groupOf(id), a), c = rcOf(V.root); obj(o, 'options', ['from', 'to', 'point', 'partId', 'frameId']); pick(o.from, 'from', SPACES); pick(o.to, 'to', SPACES); const p = xy(obj(o.point, 'point', ['x', 'y']), 'point'); if (!rcDone(c)) err('NOT_CALIBRATED');
+      const g = groupOf(id), V = viewOf(g, a), c = rcCal(V.root, draftsFor(g, obj(o, 'options', ['from', 'to', 'point', 'partId', 'frameId', 'calibration']).calibration)); pick(o.from, 'from', SPACES); pick(o.to, 'to', SPACES); const p = xy(obj(o.point, 'point', ['x', 'y']), 'point'); if (!rcDone(c)) err('NOT_CALIBRATED');
       const has = k => o.from === k || o.to === k, f = has('world') ? frameOf(o.frameId) : null; if (has('local') && !lyrParts(V.root.id).some(q => q.id === o.partId)) err('PART_NOT_FOUND');
       const mid = o.from === 'local' ? rcLocalToChar(V.root, o.partId, p, c, V.fl) : o.from === 'world' ? rcWorldToChar(V.root, p, f, c, V.fl) : p, q = mid && (o.to === 'local' ? rcCharToLocal(V.root, o.partId, mid, c, V.fl) : o.to === 'world' ? rcCharToWorld(V.root, mid, f, c, V.fl) : mid);
       return { ...V.head, from: o.from, to: o.to, point: q || err('NO_POSITION') };
@@ -143,10 +144,10 @@ const FrameStudioCalib = (() => {
     // bàn xoay: thứ tự các hướng, hướng nào thiếu hình; images: kèm PNG từng hướng. Không tạo keyframe
     previewTurntable: read((id, o = {}) => {
       const g = groupOf(id); obj(o, 'options', ['from', 'direction', 'turns', 'images', ...SHOT]); const from = o.from === undefined ? 0 : vwAngleOf(kindOf(o.from)) ?? err('INVALID_ANGLE'), direction = o.direction === undefined ? 1 : pick(o.direction, 'direction', [1, -1]), turns = o.turns === undefined ? 1 : num(o.turns, 'turns', 1, 20); if (!Number.isInteger(turns)) err('INVALID_ARGUMENT', 'turns là số nguyên.');
-      const shot = shotOf(o), drafts = draftsFor(g, o.calibration), steps = rcTurnFrames(g, { from, direction, turns }), pics = {}; if (flag(o.images, 'images')) for (const q of steps) if (q.status !== 'missing' && !pics[q.angle]) { const c = rcTurnShot(g, q.angle, { ...shot, drafts }); if (c) pics[q.angle] = png(c); }
+      const shot = shotOf(o), drafts = draftsFor(g, o.calibration), steps = rcTurnFrames(g, { from, direction, turns }), pics = {}; if (flag(o.images, 'images')) for (const q of steps) if (q.status !== 'missing' && !pics[q.angle]) pics[q.angle] = shoot(g, q.angle, shot, drafts);
       return { groupId: id, mode: shot.mode, steps, missingAngles: [...new Set(steps.filter(q => q.status === 'missing').map(q => q.angle))], ...(o.images ? { images: pics } : {}) };
     }),
-    renderViewPreview: read((id, a, o = {}) => { const g = groupOf(id), V = viewOf(g, a); obj(o, 'options', SHOT); const shot = shotOf(o), drafts = draftsFor(g, o.calibration); if (shot.mode === 'after' && !rcDone(rcCal(V.root, drafts))) err('NOT_CALIBRATED', "Dùng mode 'before' hoặc truyền calibration."); return { ...V.head, mode: shot.mode, image: png(rcTurnShot(g, a, { ...shot, drafts }) || err('NO_POSITION')) }; }),
+    renderViewPreview: read((id, a, o = {}) => { const g = groupOf(id), V = viewOf(g, a); obj(o, 'options', SHOT); const shot = shotOf(o), drafts = draftsFor(g, o.calibration); if (shot.mode === 'after' && !rcDone(rcCal(V.root, drafts))) err('NOT_CALIBRATED', "Dùng mode 'before' hoặc truyền calibration."); return { ...V.head, mode: shot.mode, image: shoot(g, vwAngleOf(kindOf(a)) ?? err('INVALID_ANGLE'), shot, drafts) }; }),
 
     applyCalibration: write(async (id, o) => { const g = groupOf(id), { D, items } = draft(g, o); return wrote(g, D, { auto: itemsOut(items), incomplete: itemsOut(items).filter(q => q.missing.length).map(q => ({ angle: q.angle, missing: q.missing })) }); }),
     // tỉ lệ giữa các góc giữ nguyên, chỉ đổi đơn vị chung sang pixel của góc chuẩn mới
