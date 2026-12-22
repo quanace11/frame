@@ -194,10 +194,11 @@ async function vwSetupDialog(rid) {
       const sync = () => ov.querySelectorAll('[data-vk]').forEach(s => {
         const q = s.value && ppPart(s.value), mirror = VW_MIRROR[s.dataset.vk], opposite = mirror && Array.from(ov.querySelectorAll('[data-vk]')).find(x => x.dataset.vk === mirror)?.value;
         const st = ov.querySelector(`[data-vw-status="${s.dataset.vk}"]`), im = ov.querySelector(`[data-vw-thumb="${s.dataset.vk}"]`);
-        if (st) st.textContent = q ? 'Skeleton độc lập' : mirrorEnabled && opposite ? 'Ảnh lật ngang' : 'Chưa có dữ liệu';
+        if (st) st.textContent = q ? 'Skeleton độc lập' : ov.querySelector('#vwMirrorEnabled')?.checked && opposite ? 'Ảnh lật ngang' : 'Chưa có dữ liệu';
         if (im) im.src = thumb(q);
       });
       ov.querySelectorAll('[data-vk]').forEach(s => s.addEventListener('change', sync));
+      ov.querySelector('#vwMirrorEnabled')?.addEventListener('change', sync);
       sync();
     }
   });
