@@ -17,6 +17,18 @@ function asLayers() {
     return { id: r.id, name: lyrName(r), parts: parts.length, alts, frames: n, px, linked };
   });
 }
+// 🧾 phim này sửa riêng được những gì: nhân vật (nhiều góc tính 1), đạo cụ, mốc tư thế, âm thanh. flat = mỗi hình là 1 ảnh kín khung ghép sẵn (nền riêng từng frame, hoặc lớp vẽ đặc cả 4 góc), không có khớp
+function asFilm() {
+  const roots = S.pp ? ppRoots() : [], chars = roots.filter(r => !r.prop && lyrParts(r.id).length > 1), props = roots.filter(r => r.prop), A = asAudio();
+  const names = new Set(chars.map(r => (r.vw && r.vw.g) || r.id)), keys = S.frames.filter(f => chars.some(r => asShown(f, r.id) && ppLayerKey(f, r.id))).length, sounds = A.music + A.voice + A.sfx;
+  const c = curFrame().canvas, x = c && c.getContext('2d'), solid = !!x && [[0, 0], [W - 1, 0], [0, H - 1], [W - 1, H - 1]].every(([a, b]) => x.getImageData(a, b, 1, 1).data[3] > 250);
+  const full = solid || new Set(S.frames.map(f => f.bgId)).size > S.frames.length / 2;
+  return { chars: names.size, views: chars.length, props: props.length, keys, sounds, marks: (S.marks || []).length, flat: !chars.length && full && S.frames.length > 1 };
+}
+function asFilmText(q = asFilm()) {
+  if (q.flat) return `Phim này là ảnh ghép phẳng${q.sounds ? ` + ${q.sounds} âm thanh` : ''}: không có khớp nên không đổi riêng tư thế được`;
+  return [q.chars && `${q.chars} nhân vật${q.views > q.chars ? ` (${q.views} góc)` : ''}`, q.props && `${q.props} đạo cụ`, q.keys && `${q.keys} mốc tư thế`, q.sounds && `${q.sounds} âm thanh`].filter(Boolean).join(' · ');
+}
 function asBgs() { return S.bgs.map((b, i) => ({ id: b.id, name: 'Nền ' + (i + 1), frames: S.frames.filter(f => f.bgId === b.id).length, has: !!(b.png || (b.canvas && b.ver)) })); }
 function asPanos() { return (S.panos || []).map(P => ({ id: P.id, name: P.name || 'Nền dài', layers: P.layers.length, frames: S.frames.filter(f => f.pan && f.pan.id === P.id).length })); }
 function asAudio() {
@@ -78,7 +90,8 @@ async function asDialog() {
   const brows = B.map(b => row('🖼', b.name, b.frames ? `${b.frames} frame dùng` : '<i class="asOff">không frame nào dùng</i>', U.bgs.includes(b.id) ? `<button class="chip small" data-asdb="${b.id}">🗑</button>` : '')).join('');
   const prows = P.map(p => row('🌄', p.name, `${p.layers} lớp · ${p.frames ? `${p.frames} frame dùng` : '<i class="asOff">không frame nào dùng</i>'}`, p.frames ? '' : `<button class="chip small" data-asdp="${p.id}">🗑</button>`)).join('');
   const nU = U.bgs.length + U.panos.length + U.layers.length;
-  const html = `<div class="asTop"><span>${S.frames.length} frame · ${L.length} layer · ${B.length} nền${P.length ? ` · ${P.length} nền dài` : ''}</span>`
+  const film = asFilm(), ft = asFilmText(film);
+  const html = (ft ? `<p class="lbl" id="asFilm">${film.flat ? '⚠ ' : '🧾 Sửa riêng được: '}${ft}</p>` : '') + `<div class="asTop"><span>${S.frames.length} frame · ${L.length} layer · ${B.length} nền${P.length ? ` · ${P.length} nền dài` : ''}</span>`
     + `<span class="${red ? 'asRed' : yel ? 'asYel' : 'asOk'}">${pf ? (red ? `🔴 ${red} lỗi cần sửa trước khi xuất` : yel ? `🟡 ${yel} điều nên xem trước khi xuất` : '✅ Sẵn sàng xuất') : ''}</span></div>`
     + `<div class="menu-grid"><button class="btn" id="asClean"${nU ? '' : ' disabled'}>🧹 Dọn thứ không dùng${nU ? ` (${nU})` : ''}</button><button class="btn" id="asBackup">🕘 Sao lưu ngay</button><button class="btn" id="asHist">🕘 Bản trước…</button>${pf ? '<button class="btn" id="asPf">✅ Kiểm tra trước khi xuất</button>' : ''}</div>`
     + `<h4 class="asH">🧍 Layer / nhân vật</h4><div class="asList">${lrows || '<p class="lbl">Chưa có layer</p>'}</div>`

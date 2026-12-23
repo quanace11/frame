@@ -57,7 +57,8 @@ async def main():
         await pg.evaluate("(()=>{const b=%s, arm=S.pp.parts.find(p=>ppCharOf(p)===b.id&&p.role==='armR'), f=S.frames[3]; ppLayerSetKey(f,b.id,true); ppQ(f,arm.id).r=(ppQ(f,arm.id).r||0)-50; ppRetween();})()" % B)
         a3 = await pg.evaluate(ARM % (3,B))
         await pg.click('#vwRow [data-vw=q34L]'); await pg.wait_for_timeout(700)
-        ok(abs(await pg.evaluate(ARM % (3,B)) - a3) < 0.02, 'flipped view keeps the arm screen angle')
+        # hình lật ngang: tay phải của nhân vật giờ là mảnh vẽ tay kia, nên góc giơ nằm ở mảnh đó
+        ok(abs(await pg.evaluate((ARM % (3,B)).replace('armR','armL')) - a3) < 0.02, 'flipped view: the same body arm keeps its screen angle')
         ok(await pg.evaluate(f"!(S.frames[2].pp[{B}.id]||{{}}).fl && S.frames[3].pp[{B}.id].fl && S.frames[4].pp[{B}.id].fl && {ON % (3,B)}"), '◀ 3/4 = the same layer flipped, from frame 4 on')
         await pg.evaluate("undo()"); await pg.wait_for_timeout(500)
         ok(await pg.evaluate(f"!(S.frames[3].pp[{B}.id]||{{}}).fl"), 'one undo removes the flip')
