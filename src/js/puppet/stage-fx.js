@@ -17,6 +17,11 @@ const sxHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h =
 const sxSceneOf = i => { const s = sceneList().find(x => x.a <= i && i <= x.b); return s ? s.a : 0; };
 // mọi sự kiện sinh hạt / ánh sáng: {k, t, x, y, s, seed, scene, ...}
 let SX_MEMO = null;
+// độ cao trên sàn: gh của nhân vật 2D, hoặc h của keyframe 3D có khoá chân (🕊 Không chiến)
+const sxKey = (f, p) => { const k = p.vw && r3KeyOf(f, p.vw.g); return k && k.g ? k : null; };
+function sxUp(f, p) { const q = f.pp && f.pp[p.id], k = q && q.gh ? null : sxKey(f, p); return k ? k.h * k.s : (q && q.gh) || 0; }
+// nhân vật 3D: đỉnh của cú bay vừa xong, theo chiều cao người; bước lướt sát đất thì không tung bụi
+function sxHop(i, p) { let top = 0; for (let j = i - 1; j >= 0; j--) { const k = sxKey(S.frames[j], p); if (!k || k.h <= 0) break; top = Math.max(top, k.h); } return top; }
 function sxEvents() {
   if (!S.pp || !S.pp.parts.length) return [];
   const sg = zcSig() + '|' + S.frames.map(f => f.scene || '').join(',') + '|' + S.pp.parts.map(p => (p.brk ? p.id + ':' + JSON.stringify(p.brk) : '') + (p.zc ? JSON.stringify(p.zc) : '')).join('');
@@ -27,9 +32,10 @@ function sxEvents() {
     const a = S.frames[i - 1], b = S.frames[i], st = stgOf(b); if (!st || !st.on) continue;
     for (const rid in st.on) {
       const p = ppPart(rid); if (!p || p.ob || p.parent || p.lh) continue;
-      const h0 = (a.pp && a.pp[rid] && a.pp[rid].gh) || 0, h1 = (b.pp && b.pp[rid] && b.pp[rid].gh) || 0; if (!(h0 > 2 && h1 <= 0.5)) continue;
+      const h0 = sxUp(a, p), h1 = sxUp(b, p); if (!(h0 > 2 && h1 <= 0.5)) continue;
+      const k3 = sxKey(b, p), hop = k3 ? sxHop(i, p) : 0; if (k3 && hop < 0.15) continue;
       const P = zcPose(T[i]), g = STG_ON.get(P.M), ft = g && g.get(rid); if (!ft) continue;
-      out.push({ k: 'land', t: T[i], x: ft.x, y: ft.y, s: ft.s, seed: sxHash(rid + b.id), scene: sxSceneOf(i), id: rid, v: clamp(h0 / Math.max(1, st.ry - st.hy) * 3, 0.4, 1) });
+      out.push({ k: 'land', t: T[i], x: ft.x, y: ft.y, s: k3 ? ft.s * k3.s / (W * 0.75) : ft.s, seed: sxHash(rid + b.id), scene: sxSceneOf(i), id: rid, v: k3 ? clamp(hop * 1.6, 0.4, 1) : clamp(h0 / Math.max(1, st.ry - st.hy) * 3, 0.4, 1) });
     }
   }
   // 🎋 gãy trúc
