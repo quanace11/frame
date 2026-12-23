@@ -17,18 +17,12 @@ function c3View(st, c, X, Z, H) {
   const D = stgD(), C = st.ry - st.hy, k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), dx = X - c.x, dz = Z - c.z, dep = c.d - dx * n + dz * k, s = D / Math.max(D * 0.02, dep), hy = st.hy + C * D / (D + c.z) - C * c.h * D / c.d + c.v;
   return { x: W / 2 + (c.o + dx * k + dz * n) * s, y: hy + (C * c.h - (H || 0)) * s, s, hy, dep, near: dep < D * C3_NEAR };
 }
-// Chiếu điểm thế giới qua camera nếu có, nếu không giữ phép chiếu sân khấu cũ.
-function c3ProjectWorld(st, X, Z, H) { return c3Ok(st && st.c) ? c3View(st, st.c, X, Z, H) : stgProj(st, X, Z, H); }
-// Khôi phục X/H từ điểm màn hình khi đã biết Z (dùng cho điểm tay gắn trên nhân vật).
-function c3WorldAtScreenZ(st, x, y, Z) {
-  const D = stgD(), C = st.ry - st.hy, c = st.c;
-  if (!c3Ok(c)) { const s = D / Math.max(D * STG_MIN, D + Z); return { X: (x - W / 2) / s, Z, H: C - (y - st.hy) / s, s }; }
-  const k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), dz = Z - c.z, A = (x - W / 2) / D, den = k + A * n;
-  if (Math.abs(den) < 1e-7) return null;
-  const dx = (A * (c.d + dz * k) - c.o - dz * n) / den, dep = c.d - dx * n + dz * k;
-  if (!(dep > D * 0.02)) return null;
-  const s = D / dep, hy = st.hy + C * D / (D + c.z) - C * c.h * D / c.d + c.v;
-  return { X: c.x + dx, Z, H: C * c.h - (y - hy) / s, s };
+// điểm thế giới → khung ở frame có sân khấu st, có hay không có camera 3D (không có = đúng phép chiếu sân khấu cũ). dep = độ xa tính theo hướng nhìn
+function c3World(st, X, Z, H) { if (c3Ok(st.c)) return c3View(st, st.c, X, Z, H); const q = stgProj(st, X, Z, H); return { ...q, dep: stgD() / q.s }; }
+// ngược lại: điểm (x, y) trên khung ở độ xa dep (theo hướng nhìn của máy, nên đúng ở mọi góc, kể cả 90°) → thế giới
+function c3Unview(st, x, y, dep) {
+  const c = c3Ok(st.c) ? st.c : c3Base(0, 0), s = stgD() / dep, k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), u = (x - W / 2) / s - c.o, w = dep - c.d, q = c3View(st, c, c.x, c.z, 0);
+  return { X: c.x + u * k - w * n, Z: c.z + u * n + w * k, H: (st.ry - st.hy) * c.h - (y - q.hy) / s, s, dep };
 }
 // chỗ trên khung của 1 điểm mặt sàn → X, Z (null = trên chân trời)
 function c3Ground(st, c, x, y) {
@@ -82,7 +76,7 @@ function c3Bake(i, opt = {}) {
   const [a, b] = c3Scene(i), keys = c3Keys(i), res = { kept: [], frames: 0 };
   for (let j = a; j <= b; j++) { const f = S.frames[j], c = c3At(j, keys); if (!stgOf(f)) continue; stgPut([f], s => { if (c) s.c = { ...c }; else delete s.c; return s; }); markEdited(f); queueThumbFor(f); res.frames++; }
   for (const g of vwAll()) if (r3Keys(g[0].vw.g).some(j => j >= a && j <= b)) res.kept.push(...r3Bake(g, a, b, { force: opt.force }).kept);
-  f3Touch(a, b); return res;
+  f3Touch(a, b); zcRebreak(a, b); return res;   // 🔮 chưởng phóng trong cảnh: máy đổi thì tính lại cây nào gãy, gãy lúc nào
 }
 // đặt / bỏ nhiều keyframe camera, 1 bước hoàn tác. list = [[frame, key | null]]; add = {at, n} thêm frame trước khi đặt
 async function c3Write(i, list, opt = {}) {

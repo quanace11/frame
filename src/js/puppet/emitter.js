@@ -32,7 +32,7 @@ function emBlasts() {
   for (const { rid, z } of zcAll()) {
     const t0 = zcT0(z), r = t0 == null ? null : zcSolve(rid, z); if (!r) continue;
     const P = r.path, end = r.stop ? r.stop.tau : P.dur, R = Math.max(4, z.r || W * 0.03), pts = [];
-    for (let tau = 0; tau <= end + 1e-9; tau += EM_DT) { const a = zcAt(P, tau / P.dur), q = stgProj(P.st, a.X, a.Z, a.H); pts.push({ t: t0 + tau, x: q.x, y: q.y, r: R * q.s }); }
+    for (let tau = 0; tau <= end + 1e-9; tau += EM_DT) { const a = zcAt(P, tau / P.dur), q = c3World(stgOf(S.frames[zcIdx(t0 + tau).i]) || P.st, a.X, a.Z, a.H); if (!q.near) pts.push({ t: t0 + tau, x: q.x, y: q.y, r: R * q.s }); }
     if (pts.length > 1) out.push({ t0, pts });
   }
   EM_BL = { sg, v: out }; return out;

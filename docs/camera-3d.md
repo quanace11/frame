@@ -53,7 +53,8 @@ await FrameStudioCamera3D.move(frameId, { kind: 'orbit', frames: 24, degrees: 18
 
 ## Giới hạn
 - Nền vẽ tay là tranh phẳng nên không xoay theo máy (bảng có cảnh báo); 🌄 Nền dài thì trôi ngang. Nét vẽ tay trên frame cũng không xoay.
-- 🔮 Chưởng lực, 💥 trúc gãy và 🥋 Đánh nhau 2D cũ vẫn tính ở khung gốc, chưa tính theo máy bay.
+- 🥋 Đánh nhau 2D cũ vẫn tính ở khung gốc, chưa tính theo máy bay.
+- 🔮 Chưởng lực và 💥 trúc gãy bay trong không gian 3D và nhìn qua máy; đổi góc máy thì app tính lại cây nào gãy. Quả chưởng luôn vẽ trên cùng, kể cả khi bay sau lưng một người. Ngọn trúc đã gãy là hình phẳng: máy bay vòng ra phía sau thì vẫn đổ về cùng một phía của khung.
 - Nhân vật có ít góc hình thì đổi góc giật hơn. Đủ 8 góc là đẹp nhất.
 - Máy không nghiêng và không chúc lên xuống: hình 2D không có góc nhìn từ trên.
 

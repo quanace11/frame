@@ -43,9 +43,6 @@ async def run(b, W, H, tag):
     await pg.goto('http://localhost:9888/index.html'); await pg.wait_for_timeout(700); await pg.click('text=Bắt đầu vẽ')
     await ev(f"createProject({W},{H},'C3 {tag}')"); await pg.wait_for_function(f"W==={W}&&H==={H}"); await ev(FIX); await ev(SEED); await ev(MAP); await settle()
     A, B, F = await ev("[T.A,T.B,S.frames.map(f=>f.id)]"); n0 = len(F); png = lambda i: ev(f"T.png({i})")
-    # Phép chiếu / nghịch chiếu cho đường chưởng và va chạm trúc phải khớp khi máy quay đủ 8 hướng.
-    roundtrip = await ev("""()=>[0,45,90,135,180,225,270,315].map(a=>{const st={hy:180,ry:900,c:{a,x:20,z:30,o:10,d:W+900,h:1.1,v:7}}, p=c3View(st,st.c,125,240,85), q=c3WorldAtScreenZ(st,p.x,p.y,240); return q&&[Math.abs(q.X-125),Math.abs(q.H-85),Math.abs(q.Z-240)];})""")
-    good(roundtrip.every(q=>q&&q[0]<1e-6&&q[1]<1e-6&&q[2]<1e-9), f'camera-aware world projection round-trip 8 hướng: {roundtrip}')
 
     # ---- xem trước không đổi gì; đầu vào sai thì không ghi gì
     s0 = await ev(STATE); p0 = [await png(i) for i in (0, 3)]

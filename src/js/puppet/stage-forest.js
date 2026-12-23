@@ -139,7 +139,9 @@ function bfObjects(f, t) {
     const cut = typeof bkCut === 'function' ? bkCut(p, t) : null, [x0, y00, x1, y1] = ob.hb, y0 = cut == null ? y00 : Math.max(y00, cut);   // 💥 cây đã gãy: chỉ còn gốc
     const c = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]].map(([u, v]) => mApply(M[p.id], p.ox + u, p.oy + v));
     const xs = c.map(q => q.x), ys = c.map(q => q.y), g = d && d.get(p.id), st = stgOf(f);
-    out.push({ id: p.id, n: ob.n, k: ob.k, name: lyrName(p), hb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], Z: g && st ? ((c3Of(f) && c3Ground(st, c3Of(f), g.x, g.y)) || stgInv(st, g.x, g.y)).Z : null, foot: g ? { x: g.x, y: g.y } : null });
+    if (g && g.x < -5e4) continue;   // 🎥 ở sát hoặc sau lưng máy: không vẽ nên không va chạm
+    const dep = g && st ? stgD() / g.s : null;   // độ xa theo hướng nhìn
+    out.push({ id: p.id, n: ob.n, k: ob.k, name: lyrName(p), hb: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], Z: dep ? c3Unview(st, g.x, g.y, dep).Z : null, dep, foot: g ? { x: g.x, y: g.y } : null });
   }
   return out;
 }
