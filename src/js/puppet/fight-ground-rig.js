@@ -48,6 +48,7 @@ function fgWpOrder(order, pose) {
   for (const p of order) { const h = !p.parent && pose[p.id] && !pose[p.id].tgo && pose[p.id].tgh, by = h && h.z && !h.bk && ppPart(h.id); if (!by) continue; const rid = root(by), mine = out.filter(q => root(q) === p.id), rest = out.filter(q => root(q) !== p.id), at = rest.map(q => root(q) === rid); const i = h.z < 0 ? at.indexOf(true) : at.lastIndexOf(true) + 1; if (at.includes(true)) out = [...rest.slice(0, i), ...mine, ...rest.slice(i)]; }
   return out;
 }
+const FG_GRIP = 0.45;   // chỗ nắm nằm bao xa từ đầu ngón tay về cổ tay
 /* --- 🗡 đạo cụ đang cầm: chỗ nắm nằm ở bàn tay VẼ, thân chĩa đúng hướng 3D key.wp.dir nhìn từ góc máy này. Chỉ ngắn lại theo trục khi chĩa về phía / ra xa máy,
    không kéo dài, không đổi bề ngang. Ghi bằng q.tgh (🥢 người cầm theo frame) của đúng góc hình đang hiện --- */
 const fgWpOk = w => rjObj(w) && typeof w.id === 'string' && Array.isArray(w.dir) && w.dir.length === 3 && w.dir.every(Number.isFinite) && w.len > 0;
@@ -58,9 +59,10 @@ function fgAimWeapon(f, group, T, key, L, map) {
   // 2 đầu đoạn nắm → chỗ chạm trong không gian, chiếu qua máy của frame này
   const t = fgTOk(key.t) && key.t.limb === 'hand' + s && key.t.wc ? key.t : null, w = stgInv(st, key.x, key.y), P = c3Scr(st, key.x, key.y), c = t ? t.wc : 1, l = key.wp.len * key.s * c, d = key.wp.dir;
   const h3 = t ? { X: t.X + t.o[0], Z: t.Z + t.o[1], H: t.H + t.o[2] } : f3Out({ X: w.X, Z: w.Z, yaw: key.yaw, s: key.s }, r3Fk(L, key.p).J['hand' + s], key.g.hp), e3 = t || { X: h3.X + d[0] * l, Z: h3.Z + d[1] * l, H: h3.H + d[2] * l };
-  const pr = v => (c3Ok(st.c) ? c3View(st, st.c, v.X, v.Z, v.H) : stgProj(st, v.X, v.Z, v.H)), a = pr(h3), b = pr(e3), x = (b.x - a.x) / P.s / c, y = (b.y - a.y) / P.s / c, far = Math.hypot(x, y); if (![x, y].every(Number.isFinite)) return;
+  const pr = v => (c3Ok(st.c) ? c3View(st, st.c, v.X, v.Z, v.H) : stgProj(st, v.X, v.Z, v.H)), a = pr(h3), b = pr(e3), wr = rjHas(map.joints, 'wrist' + s) && rjAt(map.joints['wrist' + s], M), grip = wr ? { x: lerp(hand.x, wr.x, FG_GRIP), y: lerp(hand.y, wr.y, FG_GRIP) } : hand;   // khớp bàn tay ở đầu ngón: nắm trong lòng bàn tay
+  const x = (hand.x + (b.x - a.x) / P.s - grip.x) / c, y = (hand.y + (b.y - a.y) / P.s - grip.y) / c, far = Math.hypot(x, y); if (![x, y].every(Number.isFinite)) return;
   const sh = kcShaft(p), gx = sh.b.x - sh.g.x, gy = sh.b.y - sh.g.y, n = Math.hypot(gx, gy), k = key.wp.len * key.s / n, th = far > 1e-3 ? Math.atan2(y, x) : -Math.PI / 2, ax = Math.atan2(gy, gx), D = f3Dir((Number.isFinite(key.vy) ? key.vy : key.yaw) - c3A(f)), mir = D.X < 0 ? -1 : 1;   // quay mặt sang trái: lưỡi đao cũng lật theo
-  const want = mMul(mMul(mMul(mT(hand.x, hand.y), mR(th)), mS(Math.max(0.004, far / (key.wp.len * key.s)) * k, k * mir)), mMul(mR(-ax), mT(-sh.g.x, -sh.g.y)));
+  const want = mMul(mMul(mMul(mT(grip.x, grip.y), mR(th)), mS(Math.max(0.004, far / (key.wp.len * key.s)) * k, k * mir)), mMul(mR(-ax), mT(-sh.g.x, -sh.g.y)));
   // lớp: đi cùng người cầm; nửa thân vũ khí nằm sâu hơn ngực thì vẽ sau lưng họ (nhìn từ phía sau người đang đâm), không thì vẽ trước
   const see = c3See(f, key), J = r3Fk(L, key.p).J, v = c3A(f) * DEG, z = r3Proj(J['hand' + s], see.yaw).z - r3Proj(J.chest, see.yaw).z + 0.5 * key.wp.len * (d[0] * Math.sin(v) - d[1] * Math.cos(v));
   const q = { ...((f.pp || {})[p.id] || {}), tgh: { id: fore.id, rel: mMul(mInv(M[fore.id]), want), z: z < -0.15 ? -1 : 1 } }; delete q.viewTarget; f.pp[p.id] = q;

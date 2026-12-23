@@ -37,7 +37,7 @@ Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và kho
 ### Đòn vũ khí trong Camera 3D
 - Ba đòn `thrust` (đâm), `slash` (chém) và `sweep` (quét gậy) dùng đạo cụ đang được cầm ở tay tại frame bắt đầu. Không cầm gì thì API trả `WEAPON_REQUIRED`, bảng khoá nút Dựng; không chèn frame.
 - Mỗi hình của người đang cầm có `key.wp = {id, dir: [X, Z, H], len}` = vũ khí chĩa hướng nào trong không gian, dài bao nhiêu từ chỗ nắm tới mũi (phần chiều cao). `FG_ATK[đòn].dirs` = hướng lúc lấy đà / chạm / theo đà, `c` = chỗ chạm trên vũ khí (`t.wc`, 1 = mũi). Bàn tay đứng lùi lại đúng đoạn đó nên chỗ chạm của vũ khí rơi vào điểm chạm.
-- `fgAimWeapon` (cuối `fgPlant`) chiếu hướng đó qua góc máy của frame rồi ghi `f.pp[đạo cụ].tgh` (🥢 người cầm theo frame): nắm ở bàn tay vẽ của góc hình đang hiện, chỉ ngắn lại khi chĩa về phía / ra xa máy, không kéo dài. Đổi góc máy là tính lại. Đã buông hoặc đưa người khác ở frame nào thì frame đó để nguyên.
+- `fgAimWeapon` (cuối `fgPlant`) chiếu hướng đó qua góc máy của frame rồi ghi `f.pp[đạo cụ].tgh` (🥢 người cầm theo frame): nắm ở bàn tay vẽ của góc hình đang hiện, chỉ ngắn lại khi chĩa về phía / ra xa máy, không kéo dài (lệch tối đa vài % vì nắm trong lòng bàn tay, `FG_GRIP`). Đổi góc máy là tính lại. Đã buông hoặc đưa người khác ở frame nào thì frame đó để nguyên.
 - `tgh.z` = 1 / −1: vẽ ngay trước / ngay sau người cầm (`fgWpOrder`), nên nhìn từ sau lưng thì vũ khí nằm sau người, và người đứng gần che được vũ khí của người đứng xa.
 - Người đỡ (`block`) đang cầm vũ khí thì dựng nó lên trước mặt để đỡ, tay nắm ngay dưới chỗ chạm. Sự kiện ghi `partId` và `targetPartId` để nhận biết hai đạo cụ.
 - `measure().contact` đo điểm trên HÌNH VẼ của vũ khí, không đo bàn tay.
