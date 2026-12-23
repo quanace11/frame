@@ -209,16 +209,16 @@ function kcBackWorld(p, T, M, s) {
 }
 const kcScaleOf = Mx => Math.hypot(Mx[0], Mx[1]) || 1;
 const kcTorso = cid => kcRole(cid, 'torso') || ppPart(cid);
-// K2: 2 đầu thân đạo cụ (toạ độ mảnh): điểm có hình xa nhất về 2 phía theo trục đi qua chỗ cầm. {g: chỗ cầm, b: mũi, e: đuôi}
-const KC_SHAFT = new WeakMap();
+// K2: 2 đầu thân đạo cụ (toạ độ mảnh): điểm có hình xa nhất về 2 phía theo trục đi qua chỗ cầm (hoặc mũi tự đặt p.prop.t). {g: chỗ cầm, b: mũi, e: đuôi}
+const KC_SHAFT = new WeakMap();   // hình → {k: dấu 2 mốc, r}: đổi mốc (kiếm và va chạm) thì tính lại
 function kcShaft(p) {
-  const c = p.c; if (KC_SHAFT.has(c)) return KC_SHAFT.get(c);
-  const m = prOf(p) || { g: { x: 0.5, y: 0.5 }, a: -90 }, ax = (m.a ?? -90) * DEG, ux = Math.cos(ax), uy = Math.sin(ax), wd = c.width, ht = c.height;
+  const c = p.c, m = prOf(p) || { g: { x: 0.5, y: 0.5 }, a: -90 }, sig = [m.g.x, m.g.y, m.a, m.t && m.t.x, m.t && m.t.y, p.ox, p.oy].join(), had = KC_SHAFT.get(c); if (had && had.k === sig) return had.r;
+  const ax = (m.a ?? -90) * DEG, ux = Math.cos(ax), uy = Math.sin(ax), wd = c.width, ht = c.height;
   const g = { x: m.g.x * wd, y: m.g.y * ht }, D = c.getContext('2d').getImageData(0, 0, wd, ht).data;
   let lo = 0, hi = 0;
   for (let y = 0; y < ht; y += 2) for (let x = 0; x < wd; x += 2) { if (D[(y * wd + x) * 4 + 3] < 40) continue; const t = (x - g.x) * ux + (y - g.y) * uy; if (t < lo) lo = t; if (t > hi) hi = t; }
-  const L = t => ({ x: p.ox + g.x + ux * t, y: p.oy + g.y + uy * t }), r = { g: L(0), b: L(hi), e: L(lo) };
-  KC_SHAFT.set(c, r); return r;
+  const L = t => ({ x: p.ox + g.x + ux * t, y: p.oy + g.y + uy * t }), r = { g: L(0), b: m.t ? { x: p.ox + m.t.x * wd, y: p.oy + m.t.y * ht } : L(hi), e: L(lo) };   // m.t = mũi người dùng đặt (blade-contact.js)
+  KC_SHAFT.set(c, { k: sig, r }); return r;
 }
 // K2: chỗ trên thân đạo cụ gần điểm w (màn hình) nhất, bỏ 12% mỗi đầu (toạ độ mảnh)
 function kcShaftNear(p, M, w) {
@@ -234,10 +234,12 @@ function kcRelSlide(A, B, u, L, G) {
   return [R[0], R[1], R[2], R[3], R[4] + h.x - q.x, R[5] + h.y - q.y];
 }
 // rel giữa 2 ma trận: dời + xoay + cỡ trôi dần (u 0..1)
-function kcRelLerp(A, B, u) {
-  const d = M => ({ x: M[4], y: M[5], a: Math.atan2(M[1], M[0]), s: Math.hypot(M[0], M[1]), k: (M[0] * M[3] - M[1] * M[2]) / Math.max(1e-9, M[0] * M[0] + M[1] * M[1]) });
-  const a = d(A), b = d(B), an = a.a + wrapRad(b.a - a.a) * u, s = a.s + (b.s - a.s) * u, k = a.k + (b.k - a.k) * u, c = Math.cos(an) * s, sn = Math.sin(an) * s;
-  return [c, sn, -sn * k, c * k, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u];
+// g = điểm của đạo cụ nằm yên trong tay (chuôi): đi thẳng giữa 2 chỗ. h = độ xiên: cẳng tay ngắn lại theo phối cảnh (🧊 pz, 🎥 3D) làm rel bị xiên,
+// bỏ mất thì giữa 2 hình đạo cụ văng khỏi tay
+function kcRelLerp(A, B, u, g = { x: 0, y: 0 }) {
+  const d = M => { const p = mApply(M, g.x, g.y), s = Math.hypot(M[0], M[1]) || 1e-9; return { x: p.x, y: p.y, a: Math.atan2(M[1], M[0]), s, h: (M[0] * M[2] + M[1] * M[3]) / s, v: (M[0] * M[3] - M[1] * M[2]) / s }; };
+  const a = d(A), b = d(B), an = a.a + wrapRad(b.a - a.a) * u, s = lerp(a.s, b.s, u), h = lerp(a.h, b.h, u), v = lerp(a.v, b.v, u), c = Math.cos(an), n = Math.sin(an), m = [c * s, n * s, c * h - n * v, n * h + c * v];
+  return [...m, lerp(a.x, b.x, u) - m[0] * g.x - m[2] * g.y, lerp(a.y, b.y, u) - m[1] * g.x - m[3] * g.y];
 }
 // 🎒 đeo lên lưng người cid từ frame đang xem (không có cảnh với tay)
 async function kcBack(rid, cid) {

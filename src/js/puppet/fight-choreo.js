@@ -6,7 +6,7 @@
    shake/flash, sounds) is 1 undo step (ppSnapStep). Opened from 🥋 in the Cử chỉ row, Menu → Nhân vật, / Tìm. */
 const FC_ATK = { punch: ['👊 Đấm', 1, 0], kick: ['🦵 Đá', 1, 0], slash: ['⚔ Chém', 1, 1], thrust: ['🤺 Đâm', 1, 1], flykick: ['🦶 Phi cước', 2, 0], palm: ['🖐 Chưởng', 1, 0] };
 // reaction: [label, gesture, key index = contact, shake, sound (fist), sound (blade)]
-const FC_RE = { block: ['🛡 Đỡ', 'block', 1, 6, 'slap', 'crash'], dodge: ['💨 Né', 'dodge', 0, 0, 'whoosh', 'whoosh'], hit: ['💥 Trúng đòn', 'startle', 0, 16, 'punch', 'punch'], fall: ['😵 Té ngửa', 'fall', 0, 22, 'punch', 'punch'] };
+const FC_RE = { block: ['🛡 Đỡ', 'block', 1, 6, 'slap'], dodge: ['💨 Né', 'dodge', 0, 0, 'whoosh'], hit: ['💥 Trúng đòn', 'startle', 0, 16, 'punch'], fall: ['😵 Té ngửa', 'fall', 0, 22, 'punch'] };
 // H2 🎯 chỗ nhắm của lượt (bt.tg): vai trò mảnh đích của người kia, thử lần lượt (guard = tay / chân phía trước của người kia)
 const FC_TG = { auto: ['🎯 Tự chọn'], head: ['🎯 Mặt', () => ['head', 'torso']], torso: ['🎯 Thân', () => ['torso']], legs: ['🎯 Chân', g => ['leg' + g, 'shin' + g, 'leg' + (g === 'L' ? 'R' : 'L'), 'torso']] };
 const FC_LEAD = [0, 1, 2, 3];   // H2 né / đỡ sớm: người kia tới dáng né / đỡ trước lúc chạm bao nhiêu hình
@@ -555,6 +555,7 @@ async function fcApply(o) {
     }
     ppLayerSetKey(S.frames[i0], A, true); ppLayerSetKey(S.frames[i0], B, true);
     if (o.duo) fcCamera(S.frames.slice(i0 + 1, at + 1),A,B,new Set(hits.filter(h=>h.re!=='dodge'&&h.re!=='miss').map(h=>h.i-i0-1)),restore);
+    const clang = new Set();   // tiếng đỡ thường, nhường chỗ cho tiếng kim loại khi hai lưỡi chạm thật
     if (o.fx && kxFight([...out.events, ...cues])) { /* 🔊 Kho tiếng: 1 clip mỗi va chạm = tiếng + rung + tia lửa (sound-kit.js) */ } else if (o.fx) {
       S.audio = S.audio || {}; S.audio.sfx = [...(S.audio.sfx || [])];
       for (const h of hits) {
@@ -562,10 +563,11 @@ async function fcApply(o) {
         if (h.re === 'miss') { if (SFX.whoosh) S.audio.sfx.push({ id: newId(), frameId: f.id, kind: 'whoosh', vol: 0.9 }); continue; }   // A2: hụt = chỉ tiếng gió
         for (let k = 0; k < 3 && R[3]; k++) { const g = S.frames[h.i + k]; if (g && h.i+k<=at) g.shake = Math.max(g.shake || 0, Math.round(R[3] / (k + 1))); }
         if (h.re === 'hit' || h.re === 'fall') f.flash = true;
-        const kind = R[h.blade ? 5 : 4]; if (SFX[kind]) S.audio.sfx.push({ id: newId(), frameId: f.id, kind, vol: 0.9 });
+        const kind = R[4], id = newId(); if (SFX[kind]) S.audio.sfx.push({ id, frameId: f.id, kind, vol: 0.9 }); if (h.blade && h.re === 'block') clang.add(id);
       }
     }
     { const n = await fcWeaponSmooth(A, B, i0, at, dur); at += n; total += n; if (n) addedFrames.splice(0, addedFrames.length, ...S.frames.slice(i0 + 1, at + 1)); }   // K2: vũ khí không quét nửa vòng trong 1 hình; hình chèn thêm cũng là frame của trận
+    { const ev = [...out.events, ...cues].filter(e => e.blade); if (o.fx) kbFight(ev, i0 + 1, at, clang); else kbDeclare(ev); }   // 🗡 blade-contact.js
     if (!o.raw || o.fcId) {   // H2: đánh dấu frame của trận này để 🔄 Tính lại sau khi dời người
       const id = out.id = o.fcId || newId(), d = fcRec(o);
       S.frames.slice(i0 + 1, at + 1).forEach((f, k) => { f.fc = k ? { id } : { id, d }; });

@@ -12,11 +12,13 @@ const WT_DT = 1 / 60, WT_LENS = [[0.08, 'Ngắn'], [0.16, 'Vừa'], [0.3, 'Dài'
 const WT_MEMO = new Map(); let wtSigNow = '';
 const wtOn = p => !!(p && p.wt && p.wt.on && p.c);
 // 2 đầu mặc định: mũi = điểm có hình xa chỗ cầm nhất theo trục đạo cụ, gốc vệt = 45% từ chỗ cầm tới mũi
+// có 2 mốc chuôi / mũi (blade-contact.js) thì vệt theo đúng mũi đó
 function wtGuess(p) {
   const m = prOf(p) || { g: { x: 0.5, y: 0.9 }, a: -90 }, w = p.c.width, h = p.c.height, ax = (m.a ?? -90) * DEG, ux = Math.cos(ax), uy = Math.sin(ax);
   const g = { x: m.g.x * w, y: m.g.y * h }, d = p.c.getContext('2d').getImageData(0, 0, w, h).data;
   let best = -Infinity, tip = { x: g.x + ux * h * 0.4, y: g.y + uy * h * 0.4 };
   for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { if (d[(y * w + x) * 4 + 3] < 40) continue; const s = (x - g.x) * ux + (y - g.y) * uy; if (s > best) { best = s; tip = { x, y }; } }
+  if (m.t) tip = { x: m.t.x * w, y: m.t.y * h };
   const a = { x: g.x + (tip.x - g.x) * 0.45, y: g.y + (tip.y - g.y) * 0.45 };
   return { a: [a.x / w, a.y / h], b: [tip.x / w, tip.y / h] };
 }
