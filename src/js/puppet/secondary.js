@@ -12,8 +12,8 @@
    pose (nothing accumulates). A jump of the hinge > FOL_JUMP × the short side of the frame (or a flip / > 120° turn of the
    parent in one step) restarts the spring there instead of jolting (E7 kinds only: the old 1/2/3 level keeps its old
    behaviour exactly).
-   🔄 Nhân vật nhiều góc: only the angle on screen swings. When the angle changes, the piece with the same name in the new
-   angle takes over the swing (angle and speed as seen on screen) and measures the motion afresh, so hair neither jumps to
+   🔄 Nhân vật nhiều góc: only the angle on screen swings. When the angle changes, the matching piece in the new angle
+   (its only piece of that kind, else the same name) takes over the swing (angle and speed as seen on screen) and measures the motion afresh, so hair neither jumps to
    rest nor is thrown by the stale poses of an angle that was hidden (folSwap).
    Only while ▶ Phát mượt / exporting (dynAt is set by ppLiveOver), so the frame being edited keeps the exact pose. */
 const FOL_LV = [[1, 'Ít', 0.35], [2, 'Vừa', 0.65], [3, 'Nhiều', 1]];
@@ -55,9 +55,11 @@ function folTimes(w) {
   if (w.i === 0 || S.frames[w.i].scene) tS = t;
   return { T: t + Math.max(0, w.tIn), tS };
 }
-// 🔄 nhóm góc: {id mảnh: {root, key}}, key = cùng mảnh ở mọi góc (tên, không có tên thì vai trò); null = nhân vật 1 góc
+// 🔄 nhóm góc: {id mảnh: {root, key}}, key giống nhau = cùng 1 món ở mọi góc: góc chỉ có 1 mảnh loại đó (1 mảnh tóc) thì theo loại,
+// nhiều mảnh thì theo tên, không tên thì vai trò. Nhân vật 1 góc không có trong bảng
 function folSwap(ps) {
-  const out = {}; for (const p of ps) { const r = ppPart(ppCharOf(p)), n = r && r.vw && r.vw.g ? libNorm(p.name || '').trim() || p.role : ''; if (n) out[p.id] = { root: r.id, key: r.vw.g + '|' + n }; } return out;
+  const out = {}, rootOf = p => ppPart(ppCharOf(p)), kind = p => (p.fol && p.fol.k) || '';
+  for (const p of ps) { const r = rootOf(p); if (!r || !r.vw || !r.vw.g) continue; const one = kind(p) && ps.filter(q => rootOf(q) === r && kind(q) === kind(p)).length === 1, n = one ? '#' + kind(p) : libNorm(p.name || '').trim() || p.role; if (n) out[p.id] = { root: r.id, key: r.vw.g + '|' + n }; } return out;
 }
 // {partId: degrees added to r} at frame w.i + w.tIn s
 function folOffsets(w) {

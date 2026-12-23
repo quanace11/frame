@@ -29,7 +29,7 @@ Hiệu ứng chỉ thêm lên trên động tác, không sửa dáng, không đ�
 - **Soi khung hình cả phim** chỉ ra ai bị cắt khỏi khung, ở frame nào, bao nhiêu px. Rung không tính vào phép soi.
 
 ## Chuyển động phụ
-Tóc, dây, tà áo dùng 🎐 Chuyển động phụ đã có (trễ, giới hạn góc, tắt dần, chỉ mảnh được gán). Phần thêm: nhân vật nhiều góc đổi góc giữa lúc lắc thì mảnh **cùng tên** ở góc mới nối tiếp độ lắc. Mảnh phải tách rời; tóc vẽ dính vào đầu thì không lắc được.
+Tóc, dây, tà áo dùng 🎐 Chuyển động phụ đã có (trễ, giới hạn góc, tắt dần, chỉ mảnh được gán). Phần thêm: nhân vật nhiều góc đổi góc giữa lúc lắc thì mảnh tương ứng ở góc mới nối tiếp độ lắc (góc chỉ có 1 mảnh loại đó thì theo loại, nhiều mảnh thì theo **tên giống nhau**). Mảnh phải tách rời; tóc vẽ dính vào đầu thì không lắc được.
 
 ## API
 ```js
