@@ -159,6 +159,7 @@ function f3TouchOne(f, group, key, foeKey) {
 }
 // các frame a…b có điểm chạm (bỏ frame người dùng đã sửa tay). Trả {frame: {err, x, y, size}}
 function f3Touch(a, b) {
+  fgSettle(a, b);   // 🦶 đoạn võ thuật có trọng lượng
   const out = {}, all = vwAll(); for (let i = Math.max(0, a); i <= Math.min(b, S.frames.length - 1); i++) { const f = S.frames[i]; if (!f.r3) continue;
     for (const g of all) { const key = r3KeyOf(f, g[0].vw.g); if (!key || !f3COk(key.c)) continue; const T = vwShown(f, g); if (!T || (f.pp[T.id] || {}).vm !== vwSig(f, T.id)) continue; const R = f3TouchOne(f, g, key, r3At(key.c.g, i)); if (R) { out[i] = R; f.ver++; } } }
   return out;
