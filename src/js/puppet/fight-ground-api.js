@@ -4,7 +4,7 @@
 const FrameStudioFight3D = (() => {
   const { ERRORS, FSIGN, err, read, later, obj, num, flag, one, frameOf, fighter } = F3_API_KIT, LR = { L: 1, R: 1, auto: 1 }, BASIC = { stagger: 1, horse: 1, bow: 1, empty: 1 };
   Object.assign(ERRORS, { WEAPON_REQUIRED: 'Đòn vũ khí cần đạo cụ đang được cầm ở tay tại frame bắt đầu.', SEGMENT_HERE: 'Frame này nằm giữa một đoạn đã dựng. Chọn frame khác, dùng replaceFrameId để dựng lại, hoặc allowInside: true.', SEGMENT_NOT_FOUND: 'Frame này không thuộc đoạn võ thuật nào.' });
-  Object.assign(FSIGN, { getContacts: '({fromFrameId?, toFrameId?}?)', measure: '({fromFrameId?, toFrameId?}?)', getStance: '(groupId)', setStance: '(groupId, stance, values | null)', getSegment: '(frameId?)' });
+  Object.assign(FSIGN, { getContacts: '({fromFrameId?, toFrameId?}?)', measure: '({fromFrameId?, toFrameId?}?)', getStance: '(groupId, view?)', setStance: '(groupId, stance, values | null, view?)', getSegment: '(frameId?)' });
   const tuneIn = t => { if (t === undefined) return {}; obj(t, 'tune', Object.keys(FG_CH)); for (const c in t) { obj(t[c], `tune.${c}`, Object.keys(FG_TUNE)); for (const k in t[c]) num(t[c][k], `tune.${c}.${k}`, FG_TUNE[k][1], FG_TUNE[k][2]); } return fgTuneClean(t); };
   const sideIn = (q, w) => { if (q === undefined) return {}; obj(q, w, ['lead', 'stance', 'guard']); const o = { lead: one(q.lead, LR, w + '.lead'), stance: one(q.stance, BASIC, w + '.stance'), guard: one(q.guard, FG_GUARDS, w + '.guard') }; for (const k in o) if (o[k] === undefined) delete o[k]; return o; };
   function plan(o) {
