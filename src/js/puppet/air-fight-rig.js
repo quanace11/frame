@@ -2,8 +2,8 @@
    Ghi = chèn frame sau frame đang xem, mỗi hình 1 keyframe 3D ở f.r3 của từng nhóm (cùng dạng với đánh nhau dưới đất: ph, g, t, ev, sg).
    Đoạn dựng xong nhớ công thức ở key.sg.d của frame đầu (d.k = 'air') nên mở lại sửa được, kể cả sau khi mở ZIP. Tất cả = 1 bước hoàn tác. */
 const afRecipe = id => { const d = id && fgSegData(id); return d && d.k === 'air' ? d : null; };
-// chỗ sẽ chèn có vấn đề gì: {from, to, lost} = các keyframe 3D của 2 người nằm sau chỗ chèn sẽ bị nối cứng
-function afWhere(i0, replace) { const seg = fgInside(i0); return { inside: seg && seg !== replace ? seg : null }; }
+// frame i nằm giữa một đoạn đã dựng (chèn vào sẽ cắt đôi nó) → id đoạn đó
+const afWhere = i => fgInside(i) || null;
 const afMen = (ga, gb, i0, o) => { c3Stage(i0); const st = stgOf(S.frames[i0]); return { st, A: fgMan(ga, i0, st, o.a), B: fgMan(gb, i0, st, o.b) }; };
 function afCut(id) { const L = fgSegFrames(id); if (!L.length) return null; const set = new Set(L), gone = new Set(S.frames.filter((_, i) => set.has(i)).map(f => f.id)); S.frames = S.frames.filter(f => !gone.has(f.id)); if (S.audio && S.audio.sfx) S.audio.sfx = S.audio.sfx.filter(c => !gone.has(c.frameId)); const i0 = Math.max(0, L[0] - 1); S.cur = clamp(i0, 0, S.frames.length - 1); return i0; }
 async function afApply(ga, gb, o0 = {}) {

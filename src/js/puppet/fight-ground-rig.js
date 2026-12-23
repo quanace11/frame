@@ -21,22 +21,27 @@ function fgSoleOf(r, map, s) {
 // bộ xương để TÍNH: dài đúng bằng tay chân VẼ ở góc nghiêng (góc dùng nhiều nhất khi đánh nhau), nên dáng 3D luôn vẽ ra được mà không kéo xương
 function fgLen(group) {
   return fgMemo('L' + group[0].vw.g, group.map(fgMark).join('#'), () => {
-    const L = r3Skel(group).len, side = group.filter(r => vwAngleOf(r.vw.k) != null && Math.abs(Math.sin(vwAngleOf(r.vw.k) * DEG)) > 0.9), use = side.length ? side : group.filter(r => vwAngleOf(r.vw.k) != null), out = { ...L }, cut = {}; let sole = null;
-    for (const r of use) { const map = fgMapOf(r, false), J = rjMeasure(r, map, {}).joints, h = vwRestH(r.id), far = (a, b) => (J[a] && J[b] ? Math.hypot(J[a].x - J[b].x, J[a].y - J[b].y) / h : 0), M = ppMats({});
+    const L = r3Skel(group).len, side = group.filter(r => vwAngleOf(r.vw.k) != null && Math.abs(Math.sin(vwAngleOf(r.vw.k) * DEG)) > 0.9), use = side.length ? side : group.filter(r => vwAngleOf(r.vw.k) != null), out = { ...L }, cut = {}, off = {}, arm = {}, F0 = r3Fk(L, r3Clean({})).J; let sole = null;
+    for (const r of use) { const map = fgMapOf(r, false), J = rjMeasure(r, map, {}).joints, h = vwRestH(r.id), far = (a, b) => (J[a] && J[b] ? Math.hypot(J[a].x - J[b].x, J[a].y - J[b].y) / h : 0), M = ppMats({}), dir = Math.sign(Math.sin(vwAngleOf(r.vw.k) * DEG));
+      // khớp vai, ngực trên hình lệch bao nhiêu so với xương 3D (ra trước, lên trên; phần chiều cao). near / far = vai gần / xa người xem: hình góc kia là hình lật nên không theo trái phải
+      if (side.length && J.hipL && J.hipR) for (const n of ['shoulderL', 'shoulderR', 'chest']) if (J[n]) { const m = n === 'chest' ? n : (dir > 0) === (n === 'shoulderR') ? 'near' : 'far'; (off[m] = off[m] || []).push({ f: dir * (J[n].x - (J.hipL.x + J.hipR.x) / 2) / h - F0[n].f, u: ((J.hipL.y + J.hipR.y) / 2 - J[n].y) / h - F0[n].u }); }
+      for (const s of side.length ? ['L', 'R'] : []) { const v = far('shoulder' + s, 'elbow' + s) + far('elbow' + s, 'wrist' + s), m = (dir > 0) === (s === 'R') ? 'near' : 'far'; if (far('shoulder' + s, 'elbow' + s) > 0.01 && far('elbow' + s, 'wrist' + s) > 0.01) arm[m] = { a: Math.min(arm[m] ? arm[m].a : 9, v), h: Math.min(arm[m] ? arm[m].h : 9, far('wrist' + s, 'hand' + s) || L.hand) }; }
       for (const s of ['L', 'R']) { for (const [k, a, b] of [['upperArm', 'shoulder', 'elbow'], ['foreArm', 'elbow', 'wrist'], ['hand', 'wrist', 'hand'], ['thigh', 'hip', 'knee'], ['shin', 'knee', 'ankle'], ['foot', 'ankle', 'foot']]) { const v = far(a + s, b + s); if (v > 0.01) cut[k] = Math.min(cut[k] || 9, v); }
         const q = fgSoleOf(r, map, s), an = rjHas(map.joints, 'ankle' + s) && rjAt(map.joints['ankle' + s], M); if (q && an) { const v = (mApply(M[q.p.id], q.x, q.y).y - an.y) / h; if (v > 0) sole = Math.max(sole || 0, v); } } }
-    for (const k in cut) out[k] = clamp(cut[k], 0.6 * L[k], L[k]); out.sole = clamp(sole === null ? 0.04 : sole, 0.005, 0.12); return out;
+    for (const k in cut) out[k] = clamp(cut[k], 0.6 * L[k], L[k]); out.sole = clamp(sole === null ? 0.04 : sole, 0.005, 0.12); if (arm.near && arm.far) out.arm = arm; out.off = {}; for (const n in off) out.off[n] = { f: clamp(off[n].reduce((v, q) => v + q.f, 0) / off[n].length, -0.1, 0.1), u: clamp(off[n].reduce((v, q) => v + q.u, 0) / off[n].length, -0.1, 0.1) }; return out;
   });
 }
 const FG_KLIMB = { arm: ['shoulder', 'elbow', 'wrist'], leg: ['hip', 'knee', 'ankle'] };
 function fgPlant(f, group, T, key) {
-  if (!fgGOk(key.g)) return null; const all = S.pp.parts, mine = lyrParts(T.id); fgLen(group); fgMapOf(T, !!((f.pp || {})[T.id] || {}).fl);
-  S.pp.parts = mine; try { return fgPlant0(f, group, T, key); } finally { S.pp.parts = all; }   // chỉ tính ma trận của góc đang dựng: nhanh hơn nhiều lần
+  if (!fgGOk(key.g)) return null; const all = S.pp.parts, mine = lyrParts(T.id), L = fgLen(group), map = fgMapOf(T, !!((f.pp || {})[T.id] || {}).fl);
+  S.pp.parts = mine; try { return fgPlant0(f, T, key, L, map); } finally { S.pp.parts = all; }   // chỉ tính ma trận của góc đang dựng: nhanh hơn nhiều lần
 }
-function fgPlant0(f, group, T, key) {
+function fgPlant0(f, T, key, L, map) {
   const st = stgOf(f), rq = f.pp && f.pp[T.id]; if (!st || !stgOk(st) || !st.on || !st.on[T.id] || !rq || !fgGOk(key.g)) return null;
-  const map = fgMapOf(T, !!rq.fl), L = fgLen(group), see = c3See(f, key), J = r3Fk(L, key.p).J, pr = v => r3Proj(v, see.yaw), P = c3Scr(st, key.x, key.y); if (P.near) return null;
-  const rest = vwRestH(T.id), k = key.s / Math.max(1, rest), parts = lyrParts(T.id), at = id => { const b = rjHas(map.joints, id) && map.joints[id]; return b && rjLocal(b) ? b : null; }, segs = r3Segs(T, map), mats = () => ppMats(vwPose(f)), Q = p => ppQ(f, p.id), ang = v => Math.atan2(v.y, v.x);
+  const see = c3See(f, key), J = r3Fk(L, key.p).J, pr = v => r3Proj(v, see.yaw), P = c3Scr(st, key.x, key.y); if (P.near) return null;
+  const rest = vwRestH(T.id), k = key.s / Math.max(1, rest), parts = lyrParts(T.id), segs = r3Segs(T, map), at0 = id => { const b = rjHas(map.joints, id) && map.joints[id]; return b && rjLocal(b) ? b : null; },
+    // vai, khuỷu, hông, gối: lấy đúng TÂM XOAY của mảnh (khớp R2 có thể lệch vài px so với tâm xoay, tính theo khớp thì IK không bao giờ khít)
+    at = id => { const b = at0(id); if (!b || !/^(shoulder|elbow|hip|knee)/.test(id)) return b; const q = segs.find(v => v.a === id); return q && q.p.parent ? { type: 'point', partId: q.p.id, x: q.p.px, y: q.p.py } : b; }, mats = () => ppMats(vwPose(f)), Q = p => ppQ(f, p.id), ang = v => Math.atan2(v.y, v.x);
   const drawn = ppMats({ [T.id]: { ...(rq.fl ? { fl: true } : {}) } }), far = (M, a, b) => { const x = rjAt(at(a), M), y = rjAt(at(b), M); return { x: y.x - x.x, y: y.y - x.y }; }, own = (a, b) => { const v = far(drawn, a, b); return Math.hypot(v.x, v.y) * k; };
   const turn = (p, d) => { if (Math.abs(d) > 1e-7) { const q = Q(p); q.r = (q.r || 0) + d / DEG * (p.parent ? vwDet(mats()[p.parent]) : 1); } };
   // người dùng dời key (x, y) sau khi dựng: cả bàn chân đi theo
@@ -46,7 +51,7 @@ function fgPlant0(f, group, T, key) {
   rq.jx = 1; const shift = (dx, dy) => { rq.dx = (rq.dx || 0) + dx; rq.dy = (rq.dy || 0) + dy; }, res = { drop: 0, short: [] };
   // vai: thân 1 mảnh không vặn được trên hình nên dời khớp vai theo phần xoay hông + thân, có giới hạn
   const J0 = r3Fk(L, { ...key.p, turn: 0 }).J, vy = Number.isFinite(key.vy) ? key.vy - (key.yaw - see.yaw) : see.yaw; for (const s of ['L', 'R']) { const p = (segs.find(q => q.a === 'shoulder' + s) || {}).p, par = p && p.parent && ppPart(p.parent); if (!par || !parts.includes(par)) continue;
-    const dx = clamp((pr(J['shoulder' + s]).x - r3Proj(J0['shoulder' + s], vy).x) * key.s * 0.6, -0.035 * key.s, 0.035 * key.s), m = mInv(mats()[par.id]), q = Q(p); q.dx = (q.dx || 0) + m[0] * dx; q.dy = (q.dy || 0) + m[1] * dx; }
+    const dx = clamp((pr(J['shoulder' + s]).x - r3Proj(J0['shoulder' + s], vy).x) * key.s * 0.6, -FG_SHOULDER * key.s, FG_SHOULDER * key.s), m = mInv(mats()[par.id]), q = Q(p); q.dx = (q.dx || 0) + m[0] * dx; q.dy = (q.dy || 0) + m[1] * dx; }
   // hông
   { const M = mats(), hs = ['hipL', 'hipR'].map(at).filter(Boolean).map(b => rjAt(b, M)), b = at('pelvis'), h = hs.length === 2 ? { x: (hs[0].x + hs[1].x) / 2, y: (hs[0].y + hs[1].y) / 2 } : b ? rjAt(b, M) : mApply(M[T.id], T.px, T.py); shift(key.x - h.x, key.y - key.g.hp * key.s - h.y); }
   // bị trúng: chỗ bị chạm trên thân nằm đúng điểm chạm, chân tự nhún theo
@@ -59,11 +64,11 @@ function fgPlant0(f, group, T, key) {
     const v1 = pr(r3Add(J[b], J[a], -1)), v2 = pr(r3Add(J[c], J[b], -1)), all = { x: v1.x + v2.x, y: v1.y + v2.y }, o1 = own(a, b), o2 = own(b, c), turnTo = wrapRad(ang(v1) - ang(all)); let sg = Math.sign(turnTo) || 1;
     if (kind === 'leg' && Math.abs(turnTo) < 0.03 && key.g[s]) { const x = Math.sin((key.g[s].yaw - c3A(f)) * DEG); if (Math.abs(x) > 0.2) sg = -Math.sign(x) * (all.y >= 0 ? 1 : -1); }
     let e1 = Math.min(o1, Math.hypot(v1.x, v1.y) * key.s), e2 = Math.min(o2, Math.hypot(v2.x, v2.y) * key.s); const p1 = S1.p, p2 = S2.p, z1 = Math.sign(v1.z) || 1, z2 = Math.sign(v2.z) || 1;
-    for (let n = 0; n < 7; n++) {
+    for (let n = 0; n < 9; n++) {
       let M = mats(); const A = rjAt(at(a), M), d = Math.hypot(tgt.x - A.x, tgt.y - A.y), lack = d * 1.0015 - e1 - e2; if (lack > 0) { const room = o1 + o2 - e1 - e2, u = room > 1e-6 ? Math.min(1, lack / room) : 1; e1 += (o1 - e1) * u; e2 += (o2 - e2) * u; }
       for (const [p, x, y, e, z] of [[p1, a, b, e1, z1], [p2, b, c, e2, z2]]) { const v = far(M, x, y), l = Math.hypot(v.x, v.y), q = Q(p), cs = clamp(Math.cos((q.pz || 0) * DEG) * e / Math.max(1e-6, l), Math.cos(LD_MAX * DEG), 1), ph = Math.acos(cs) / DEG; if (ph < 0.6) delete q.pz; else q.pz = z * ph; M = mats(); }
-      const l1 = (v => Math.hypot(v.x, v.y))(far(M, a, b)), l2 = (v => Math.hypot(v.x, v.y))(far(M, b, c)); { const more = d * 1.0015 - l1 - l2; if (more > 0) { e1 = Math.min(o1, e1 + more); e2 = Math.min(o2, e2 + more); } }   // phối cảnh 🧊 làm đoạn dưới nhỏ đi: bớt chĩa ra xa
-      const B0 = rjAt(at(a), M), to = { x: tgt.x - B0.x, y: tgt.y - B0.y }, dd = clamp(Math.hypot(to.x, to.y), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
+      const l1 = (v => Math.hypot(v.x, v.y))(far(M, a, b)), l2 = (v => Math.hypot(v.x, v.y))(far(M, b, c)), B0 = rjAt(at(a), M), to = { x: tgt.x - B0.x, y: tgt.y - B0.y }, miss = Math.hypot(to.x, to.y) - l1 - l2, dd = clamp(Math.hypot(to.x, to.y), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
+      if (miss > 0) { e1 = Math.min(o1, e1 + miss + 0.3); e2 = Math.min(o2, e2 + miss + 0.3); }   // đoạn trên chĩa ra xa máy làm đoạn dưới nhỏ đi: duỗi thêm
       turn(p1, wrapRad(ang(to) + sg * al - ang(far(M, a, b)))); M = mats(); const K = rjAt(at(b), M); turn(p2, wrapRad(ang({ x: tgt.x - K.x, y: tgt.y - K.y }) - ang(far(M, b, c)))); const C = rjAt(at(c), mats()); if (Math.hypot(C.x - tgt.x, C.y - tgt.y) < 0.04) return true;
     } return Math.hypot(rjAt(at(c), mats()).x - tgt.x, rjAt(at(c), mats()).y - tgt.y) < 0.6;
   };
@@ -71,18 +76,20 @@ function fgPlant0(f, group, T, key) {
   // chân: góc bàn chân trên hình = góc vẽ sẵn + độ nhấc gót (nhìn thấy được khi bàn chân nằm ngang màn hình)
   const legs = ['L', 'R'].map(s => { const F = key.g[s], so = fgSoleOf(T, map, s); if (!so || !at('ankle' + s) || !at('hip' + s)) return null; const y = (F.yaw - c3A(f)) * DEG, x = Math.sin(y), rot = (F.pitch || 0) * DEG * Math.sign(x) * clamp((Math.abs(x) - 0.15) / 0.35, 0, 1), sep = so.p !== (segs.find(q => q.b === 'ankle' + s) || {}).p, D0 = drawn[so.p.id];
     return { s, so, goal: lay(F), rot, sep, base: Math.atan2(D0[1], D0[0]) }; }).filter(Boolean);
-  const pose = g => { if (!g.sep) return; const m = mats()[g.so.p.id]; turn(g.so.p, wrapRad(g.base + g.rot - Math.atan2(m[1], m[0]))); }, ankT = g => { const M = mats(), c = mApply(M[g.so.p.id], g.so.x, g.so.y), a = rjAt(at('ankle' + g.s), M); return { x: g.goal.x - c.x + a.x, y: g.goal.y - c.y + a.y }; };
+  // bàn chân nằm trên sàn: luôn đúng cỡ vẽ (đùi / ống chân chĩa gần xa làm nó phồng xẹp theo)
+  const pose = g => { if (!g.sep) return; const u = Q(g.so.p); delete u.pz; const m0 = mats()[g.so.p.id], z = Math.hypot(drawn[g.so.p.id][0], drawn[g.so.p.id][1]) * k / Math.max(1e-6, Math.hypot(m0[0], m0[1])); u.sx = (u.sx === undefined ? 1 : u.sx) * z; u.sy = (u.sy === undefined ? 1 : u.sy) * z; const m = mats()[g.so.p.id]; turn(g.so.p, wrapRad(g.base + g.rot - Math.atan2(m[1], m[0]))); }, ankT = g => { const M = mats(), c = mApply(M[g.so.p.id], g.so.x, g.so.y), a = rjAt(at('ankle' + g.s), M); return { x: g.goal.x - c.x + a.x, y: g.goal.y - c.y + a.y }; };
   // chưa với tới thì hạ hông vừa đủ (2 chân cùng lúc)
   for (const g of legs) pose(g);
   for (let n = 0; n < 3; n++) { let low = 0; const M = mats(); for (const g of legs) { if (key.g[g.s].m === 'air') continue; const h = rjAt(at('hip' + g.s), M), t = ankT(g), r = (own('hip' + g.s, 'knee' + g.s) + own('knee' + g.s, 'ankle' + g.s)) * 0.9985, dx = t.x - h.x; low = Math.max(low, t.y - Math.sqrt(Math.max(0, r * r - dx * dx)) - h.y); if (Math.abs(dx) > r) res.short.push(g.s); } if (low <= 0.01) break; shift(0, Math.min(low, 0.2 * key.s)); res.drop += low; }
   for (const g of legs) for (let n = 0; n < 4; n++) { solve('leg', g.s, ankT(g)); pose(g); const c = mApply(mats()[g.so.p.id], g.so.x, g.so.y); if (Math.hypot(c.x - g.goal.x, c.y - g.goal.y) < 0.08) break; }
   // tay chạm đúng điểm chung
-  if (tt && !/^(chest|foot)/.test(tt.limb)) {   // đòn chân: bàn chân đã nằm đúng key.g
-    const s = tt.limb.slice(-1), pt = () => fgTouchPt(map, mats(), tt.limb); let w = at('wrist' + s) && rjAt(at('wrist' + s), mats()), q = pt();
-    if (w && q) for (let n = 0; n < 24; n++) { const u0 = n < 5 ? 1 : 0.55, ex = (bone.x - q.x) * u0, ey = (bone.y - q.y) * u0; if (Math.hypot(ex, ey) < 0.1 * u0) break; w = { x: w.x + ex, y: w.y + ey }; const ok = solve('arm', s, w); q = pt();
-      if (!ok && n < 23) { const p = segs.find(g => g.a === 'shoulder' + s).p, par = ppPart(p.parent), m = mInv(mats()[par.id]), dx = clamp(bone.x - q.x, -0.012 * key.s, 0.012 * key.s), dy = clamp(bone.y - q.y, -0.012 * key.s, 0.012 * key.s), u = Q(p); u.dx = (u.dx || 0) + m[0] * dx + m[2] * dy; u.dy = (u.dy || 0) + m[1] * dx + m[3] * dy; w = rjAt(at('wrist' + s), mats()); q = pt(); } }   // hết tầm: vai với thêm một chút
+  const soft = !moved && !tt && key.rt && fgTOk({ o: [0, 0, 0], ...key.rt }) ? key.rt : null, go = tt && !/^(chest|foot)/.test(tt.limb) ? tt : soft, far1 = (soft ? 0.008 : 0.012) * key.s;   // đòn chân: bàn chân đã nằm đúng key.g
+  if (go) {
+    const tt = go, goal = soft && lay(soft), s = tt.limb.slice(-1), pt = () => fgTouchPt(map, mats(), tt.limb); let w = at('wrist' + s) && rjAt(at('wrist' + s), mats()), q = pt(); const end = soft && q ? { x: q.x + (goal.x - q.x) * soft.w, y: q.y + (goal.y - q.y) * soft.w } : bone;
+    if (w && q) for (let n = 0; n < 24; n++) { const ex = end.x - q.x, ey = end.y - q.y; if (Math.hypot(ex, ey) < 0.1) break; const u0 = n < 5 ? 1 : 0.55; w = { x: w.x + ex * u0, y: w.y + ey * u0 }; const ok = solve('arm', s, w); q = pt();
+      if (!ok && n < (soft ? 2 : 23)) { const p = segs.find(g => g.a === 'shoulder' + s).p, par = ppPart(p.parent), m = mInv(mats()[par.id]), dx = clamp(end.x - q.x, -far1, far1), dy = clamp(end.y - q.y, -far1, far1), u = Q(p); u.dx = (u.dx || 0) + m[0] * dx + m[2] * dy; u.dy = (u.dy || 0) + m[1] * dx + m[3] * dy; w = rjAt(at('wrist' + s), mats()); q = pt(); } }   // hết tầm: vai với thêm một chút
   }
-  for (const p of parts) { const q = f.pp[p.id]; if (q) for (const n of ['r', 'dx', 'dy', 'pz']) if (q[n] !== undefined) { q[n] = Math.round(q[n] * 1e4) / 1e4; } }
+  for (const p of parts) { const q = f.pp[p.id]; if (q) for (const n of ['r', 'dx', 'dy', 'pz', 'sx', 'sy']) if (q[n] !== undefined) { q[n] = Math.round(q[n] * 1e4) / 1e4; } }
   if (T.vw) rq.vm = vwSig(f, T.id); return res;
 }
 // điểm trên hình ứng với limb của key.t
@@ -92,8 +99,8 @@ function fgTouchPt(map, M, limb) {
 const fgFOk = q => rjObj(q) && ['X', 'Z', 'H', 'yaw'].every(k => Number.isFinite(q[k])), fgGOk = g => rjObj(g) && fgFOk(g.L) && fgFOk(g.R) && Number.isFinite(g.hp);
 const fgTOk = t => rjObj(t) && typeof t.limb === 'string' && ['X', 'Z', 'H'].every(k => Number.isFinite(t[k])) && Array.isArray(t.o) && t.o.length === 3 && t.o.every(Number.isFinite);
 // các trường thêm của key được giữ khi ghi (r3Norm gọi)
-const FG_KEEP = ['ph', 'g', 't', 'vy', 'ev', 'sg'];
-function fgKeep(k) { const r = v => (typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r) : rjObj(v) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, a === 'u' || a === 'hp' ? Math.round(b * 1e4) / 1e4 : a === 'd' ? b : r(b)])) : v), o = {}; for (const n of FG_KEEP) if (k[n] !== undefined && k[n] !== null) o[n] = r(k[n]); return o; }
+const FG_KEEP = ['ph', 'g', 't', 'rt', 'vy', 'ev', 'sg'];
+function fgKeep(k) { const r = v => (typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r) : rjObj(v) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, a === 'u' || a === 'w' || a === 'hp' ? Math.round(b * 1e4) / 1e4 : a === 'd' ? b : r(b)])) : v), o = {}; for (const n of FG_KEEP) if (k[n] !== undefined && k[n] !== null) o[n] = r(k[n]); return o; }
 
 /* --- thế riêng của nhân vật: p.st = {v: 1, <thế>: {width, …}} trên mọi mảnh gốc của nhóm (qua ppPartMeta) --- */
 const fgTab = group => { const r = group.find(q => rjObj(q.st)), o = {}; if (r) for (const id in FG_STANCES) if (rjObj(r.st[id])) { o[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(r.st[id][k])) o[id][k] = clamp(r.st[id][k], ...FG_ST_RANGE[k]); } return o; };
@@ -134,7 +141,7 @@ async function fgApply(ga, gb, beats, o = {}) {
   const sh = vwShown(curFrame(), ga); if (sh) ppSel = sh.id; ppSyncBar(); lyrSync(); requestRender(); return out;
 }
 // 1 hình của kế hoạch → key 3D
-function fgKey(st, q, o = {}) { const g = stgProj(st, q.a.X, q.a.Z, 0); return { yaw: q.a.yaw, x: g.x, y: g.y, h: q.h, s: q.a.s, p: q.p, e: o.e || 'linear', end: o.end, ph: q.ph, g: { L: q.g.L, R: q.g.R, hp: q.g.hp, o: [g.x, g.y], ...(o.lead ? { lead: o.lead } : {}) }, vy: q.vy, ...(q.t ? { t: q.t } : {}), ...(q.ev ? { ev: { ...q.ev, g: o.g, ...(q.ev.from !== undefined && o.frame ? { from: o.frame(q.ev.from) } : {}) } } : {}), ...(o.sg ? { sg: o.sg } : {}) }; }
+function fgKey(st, q, o = {}) { const g = stgProj(st, q.a.X, q.a.Z, 0); return { yaw: q.a.yaw, x: g.x, y: g.y, h: q.h, s: q.a.s, p: q.p, e: o.e || 'linear', end: o.end, ph: q.ph, g: { L: q.g.L, R: q.g.R, hp: q.g.hp, o: [g.x, g.y], ...(o.lead ? { lead: o.lead } : {}) }, vy: q.vy, ...(q.t ? { t: q.t } : {}), ...(q.rt ? { rt: q.rt } : {}), ...(q.ev ? { ev: { ...q.ev, g: o.g, ...(q.ev.from !== undefined && o.frame ? { from: o.frame(q.ev.from) } : {}) } } : {}), ...(o.sg ? { sg: o.sg } : {}) }; }
 const fgSideOf = P => { const a = P.keys.a[0].a, b = P.keys.b[0].a, base = Math.atan2(b.Z - a.Z, b.X - a.X) / DEG; return ((base + 90) % 180 + 180) % 180 - 90; };
 function fgEvents(i0, P, ga, gb) {
   return P.events.map(e => { const f = S.frames[i0 + e.t], me = e.by === 'a' ? ga : gb, foe = me === ga ? gb : ga, st = stgOf(f), v = e.W && st && (c3Ok(st.c) ? c3View(st, st.c, e.W.X, e.W.Z, e.W.H) : stgProj(st, e.W.X, e.W.Z, e.W.H)); return { version: 1, id: e.id || newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, move: e.move, ...(e.limb ? { limb: e.limb } : {}), ...(e.reason ? { reason: e.reason } : {}), ...(e.launch !== undefined && e.launch !== null ? { ranged: true, launchFrameId: S.frames[i0 + e.launch].id } : {}), ...(e.W ? { world: { X: e.W.X, Z: e.W.Z, H: e.W.H } } : {}), ...(v ? { x: v.x, y: v.y } : {}) }; });

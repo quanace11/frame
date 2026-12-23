@@ -1206,7 +1206,10 @@ body.light #zoomBox{background:#ffffffd0}
 .c3View{display:flex;justify-content:center;background:#20242e;border-radius:10px;overflow:hidden}
 .c3View canvas{display:block;aspect-ratio:var(--ar);height:min(54vh,560px,calc((min(97vw,1180px) - 430px) / var(--ar)));max-width:100%;touch-action:none;cursor:grab}
 .f3Beat{display:grid;grid-template-columns:24px minmax(0,1fr) 44px 44px;gap:6px;align-items:center;padding:6px;margin:4px 0;border-radius:10px;border:1px solid var(--line)}.f3Beat.on{border-color:var(--accent)}.f3Beat .rjF{margin:0}
-.r3Dlg :is(#r3Body,#c3Body,#f3Body){height:min(62vh,640px);overflow:auto}
+.afBeat{padding:6px 8px;margin:4px 0;border-radius:10px;border:1px solid var(--line)}.afBeat.on{border-color:var(--accent)}
+.fgRg{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;font-size:13px;margin:4px 0}.fgRg input{grid-column:1/-1;width:100%;height:36px;margin:0}.fgRg output{font-variant-numeric:tabular-nums}
+#fgBody details{margin:8px 0}#fgBody summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}#fgSeen .rjMsg,#fgMsg .rjMsg{margin-top:4px}
+.r3Dlg :is(#r3Body,#c3Body,#f3Body,#fgBody){height:min(62vh,640px);overflow:auto}
 .r3Dlg h4{margin:12px 0 2px}
 .rjPrev{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.rjPrev figure{margin:0}.rjPrev canvas{width:100%;height:40vh;border-radius:10px;background:#fff}
 /* 📐 Hiệu chuẩn đa góc (rig-calib-ui.js) */
@@ -1246,7 +1249,7 @@ body.light #zoomBox{background:#ffffffd0}
 .rcRpDlg .btns .btn{min-height:44px}
 @media (max-width:640px){.rcDirs{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:899px){
-  .r3Dlg :is(#r3Body,#c3Body,#f3Body){height:auto;overflow:visible}
+  .r3Dlg :is(#r3Body,#c3Body,#f3Body,#fgBody){height:auto;overflow:visible}
   .c3View canvas{height:min(34vh,400px,calc((97vw - 60px) / var(--ar)))}
   .f3Beat{grid-template-columns:20px minmax(0,1fr) 44px}.f3Beat [data-f3x]{grid-column:3}
   #rcBody{height:auto;overflow:visible}
