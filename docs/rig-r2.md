@@ -52,6 +52,10 @@ Vì liên kết nằm trên chính góc đó nên: gỡ góc thì layer mang the
 - Tư thế nghỉ đo trong **hệ nhân vật**: gốc ở khớp mảnh gốc, chưa tính dời, xoay, cỡ, lật của cả người.
 - 🦴 Xưởng ghép xương vẽ lại hình mảnh thì `rjMovePoints` dời điểm tự đặt đi theo hình.
 
+### 🏷 Nhãn khớp / lớp (R11)
+
+Nút 🏷 dưới hình (mặc định tắt, chỉ để xem, không lưu): xương trái xanh, phải đỏ, nhãn `id khớp #lớp`, và bảng mảnh: thứ tự lớp, bên giải phẫu, gần / xa người xem, id, mảnh nào lẫn bên. Chọn "Frame" thì có thêm chân dẫn và chân trụ (đoạn dựng bằng 🦶). Dữ liệu lấy từ `rjDebug`, API: `FrameStudioRig.getDebug`.
+
 ### Trái / phải
 
 `L` / `R` là trái / phải **của nhân vật**, không đổi khi quay góc. Hướng bên phải của nhân vật ở góc a: trên màn hình x = −cos a, về phía người xem = sin a.
