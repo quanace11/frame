@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 srv = subprocess.Popen(['python3', '-m', 'http.server', '9854'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
-# [Frame VL H5] 🕊 Khinh công nâng cao: 8 kiểu bay (KC_KINDS) trên kcJump. Mỗi kiểu: điểm xuất phát / đỉnh / điểm đáp đúng,
+# [Frame VL H5] 🕊 Khinh công nâng cao: các kiểu bay (KC_KINDS; 🦅 🌀 ☁️ đo riêng ở test_r15_qinggong_moves.py) trên kcJump. Mỗi kiểu: điểm xuất phát / đỉnh / điểm đáp đúng,
 # độ cao + thời gian bay chỉnh được, bóng ở sàn (q.gh > 0 khi bay), hạ người lấy đà + khuỵu gối khi đáp (không "thang máy"),
 # chân co khi bay, tay giang lên khi bay; lộn = 1 vòng, tung cước = chân trước duỗi ra; đáp rồi trượt; 🎥 camera theo không
 # cắt đầu / chân; 1 bước hoàn tác.
@@ -19,7 +19,7 @@ RUN = r"""async ([k, o]) => {
   const st = { hip: hipY(f0), leg: legLen(f0), arm: armUp(f0), foot: kcFoot(f0, rid), r: (ppQ(f0, rid).r || 0) };
   const r = await kcJump(rid, { k, ...o }); histFlush();
   const fr = r.addedFrames, ph = r.plan.map(p => p.ph);
-  const rows = fr.map((f, j) => ({ ph: ph[j], gh: (f.pp[rid] || {}).gh || 0, hip: hipY(f) - st.hip, leg: legLen(f) / st.leg, arm: Math.min(...armUp(f)) / tall, r: (f.pp[rid] || {}).r || 0,
+  const rows = fr.map((f, j) => ({ ph: ph[j], gh: (f.pp[rid] || {}).gh || 0, up: r.plan[j].gh, hip: hipY(f) - st.hip, leg: legLen(f) / st.leg, arm: Math.min(...armUp(f)) / tall, r: (f.pp[rid] || {}).r || 0,
     foot: (ft => ({ x: ft.x, y: ft.y }))(kcFoot(f, rid)), pf: r.plan[j].foot }));
   const kick = k === 'kick' ? Math.max(...fr.map(f => { const M = kcM(f), sh = kcShins(rid).map(s => kcTip(f, s, M)); const R = ppPart(rid), h = mApply(M[rid], R.px, R.py); return Math.max(...sh.map(t => (t.x - h.x) * (o.dir || 1))); })) / st.leg : 0;
   let cam = null;
@@ -47,15 +47,15 @@ async def main():
             print(k, json.dumps({'n': x['n'], 'gh': [round(r['gh']) for r in rows], 'hip': [round(r['hip']) for r in rows], 'leg': [round(r['leg'], 2) for r in rows], 'arm': [round(r['arm'], 2) for r in rows], 'r': [round(r['r']) for r in rows]}))
             ok(x['du'] == 1 and x['back'], f'{k}: 1 bước hoàn tác, ↶ trả lại')
             ok(all(r['gh'] > 0 for r in air) and all(r['gh'] == 0 for r in rows if r['ph'] != 'air'), f'{k}: bay = có độ cao trên sàn (bóng ở sàn), nhún/đáp = trên sàn')
-            pk = max(range(len(air)), key=lambda j: air[j]['gh'])
-            ok(abs(pk - (len(air) - 1) / 2) <= 1, f'{k}: đỉnh ở giữa lúc bay ({pk}/{len(air)})')
+            pk = max(range(len(air)), key=lambda j: air[j]['up'])   # đỉnh của đường bay (q.gh = độ cao bàn chân, lộn ngược thì chân cao hơn)
+            if k != 'dive': ok(abs(pk - (len(air) - 1) / 2) <= 1, f'{k}: đỉnh ở giữa lúc bay ({pk}/{len(air)})')
             land = next(r for r in rows if r['ph'] == 'land')
             ok(abs(land['foot']['x'] - land['pf']['x']) < 2 and abs(land['foot']['y'] - land['pf']['y']) < 2, f'{k}: chân đáp đúng chỗ (≤ 2 px)')
             crouch = [r for r in rows if r['ph'] == 'crouch']
             ok(crouch[-1]['hip'] > 0.04 * x['tall'] and land['hip'] > 0.04 * x['tall'], f'{k}: hạ người lấy đà + khuỵu khi đáp (không thang máy) {crouch[-1]["hip"]:.1f}/{land["hip"]:.1f}')
             mid = air[pk]
-            if k != 'flip': ok(mid['leg'] < 0.97 or k == 'kick', f'{k}: chân co khi bay ({mid["leg"]:.2f})')
-            if k not in ('flip',): ok(mid['arm'] < min(x['st']['arm']) / x['tall'] - 0.1, f'{k}: tay giang lên khi bay ({mid["arm"]:.2f})')
+            if k not in ('flip', 'spin'): ok(mid['leg'] < 0.97 or k == 'kick', f'{k}: chân co khi bay ({mid["leg"]:.2f})')
+            if k not in ('flip', 'spin', 'hover'): ok(mid['arm'] < min(x['st']['arm']) / x['tall'] - 0.1, f'{k}: tay giang lên khi bay ({mid["arm"]:.2f})')
             ok(rows[-1]['hip'] < 0.01 * x['tall'] + 0.5, f'{k}: đứng lên lại cuối')
         # hướng + quãng
         ok(R['up']['rows'][-1]['foot']['x'] - R['up']['st']['foot']['x'] == 0 or abs(R['up']['rows'][-1]['foot']['x'] - R['up']['st']['foot']['x']) < 2, '⬆ thẳng lên: đáp tại chỗ')
