@@ -124,6 +124,7 @@ function camFx(i, tIn = 0) {
     out.sh+=power*14;
     if(!e.kx)out.spark=Math.max(out.spark||0,Math.min(1,power));   // 🔊 Kho tiếng draws its own sparks at the contact point
   }
+  out.sh += fvShake(tau, T);   // 🐉 nội lực (fight-vfx.js)
   let hh = null;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c || T[k] > tau) return;
@@ -135,7 +136,7 @@ function camFx(i, tIn = 0) {
 }
 // the moments a GIF must split a frame into small steps so camera moves show (pushes, crash zooms, shakes, handheld)
 function camWins(T) {
-  const out = window.FrameFightDirector.windows(T), n = S.frames.length;
+  const out = [...window.FrameFightDirector.windows(T), ...fvWins(T)], n = S.frames.length;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c) return;
     let e = k + 1; while (e < n && !S.frames[e].cam) e++;
@@ -455,12 +456,13 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   duck = auDuckSpans(T, dec);
   for (const [b, c] of ms) clip(b, c, 'music', c.vol ?? 0.6);
   const dv = kxDlgVol(); if (dv > 0) for (const [b, c] of vs) clip(b, c, 'voice', (c.vol ?? 1) * dv);   // 🔊 Kho tiếng: nhóm Thoại
-  await each(A.sfx || [], async x => {
+  const noSfx = fvOff('sd');   // công tắc Tiếng động (fight-vfx.js)
+  await each(noSfx ? [] : A.sfx || [], async x => {
     if (clipStart(x, 'sfx', T) == null) return;
     if (x.kx && kxOn()) { const k = await kxClip(ac, x); if (k) clip(k.b, x, 'sfx', k.vol, k.pan, k.sh); return; }   // 🔊 tiếng của bộ (sound-kit.js)
     if (!SFX[x.kind]) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9);
   });
-  await each([0], () => kxBeds(ac, jobs, T, offsetSec, totalSec, dec));   // 🌲🌬 nền lặp suốt phim, hạ dưới thoại
+  await each(noSfx ? [] : [0], () => kxBeds(ac, jobs, T, offsetSec, totalSec, dec));   // 🌲🌬 nền lặp suốt phim, hạ dưới thoại
   // 🎞 the sound of each piece on the video row (a file without sound is skipped)
   await each(vtList(), async o => {
     const vol = o.c.vol ?? 1, src = vtSrc(o.c.s); if (vol <= 0.001 || !src || !src.buf || vtNoSound.has(src.buf)) return;

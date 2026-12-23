@@ -70,6 +70,7 @@ const MENU_GROUPS = [
     ['rig3d', 'bone', 'Xương 3D'],
     ['cam3d', 'camera', 'Camera 3D'],
     ['fight3d', 'parts', 'Đánh nhau 3D'],
+    ['fightfx', 'play', 'Nội lực và máy quay'],
     ['airfight', 'parts', 'Không chiến 3D'],
     ['poseswap', 'image', 'Hình thay theo động tác'],
     ['fightg', 'parts', 'Võ thuật có trọng lượng'],
@@ -154,6 +155,7 @@ async function menuRun(m) {
   else if (m === 'rig3d') { setTool('puppet'); r3Dialog(ppSelChar()); }
   else if (m === 'cam3d') { setTool('puppet'); c3Dialog(); }
   else if (m === 'fight3d') { setTool('puppet'); f3Dialog(ppSelChar()); }
+  else if (m === 'fightfx') { setTool('puppet'); fvDialog(ppSelChar()); }
   else if (m === 'airfight') { setTool('puppet'); afDialog(ppSelChar()); }
   else if (m === 'poseswap') { setTool('puppet'); psDialog(ppSelChar()); }
   else if (m === 'fightg') { setTool('puppet'); fgDialog(ppSelChar()); }
