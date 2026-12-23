@@ -1271,3 +1271,14 @@ body.light #zoomBox{background:#ffffffd0}
 .psNeed{padding:8px 0;border-top:1px solid var(--line)}
 @media (max-width:899px){#psBody{height:auto;overflow:visible}}
 .rjF .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
+/* 🥋 Bảng chọn thế (stance-panel-ui.js) */
+#bthBody{height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
+.bthGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:8px 0}
+.bthCell{position:relative;min-width:0}
+.bthCell .psPic{width:100%;height:100%;box-sizing:border-box}
+.bthCell canvas{width:88px;height:88px;border-radius:6px;background:#fff}
+.bthPin{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:none;font-size:22px;line-height:44px;color:#5a6070;text-shadow:0 0 3px #fff,0 0 3px #fff;cursor:pointer}
+.bthPin.on{color:#b86e00}
+.bthBar{align-items:center;justify-content:center}.bthBar #bthAt{min-width:5.5em;text-align:center}
+.bthWrap .c3View{background:#fff}.bthWrap .c3View canvas{cursor:default;touch-action:auto}
+@media (max-width:899px){#bthBody{height:auto;overflow:visible}.bthWrap .c3View canvas{height:min(38vh,440px,calc((97vw - 60px) / var(--ar)))}}

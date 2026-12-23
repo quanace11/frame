@@ -76,7 +76,7 @@ function r3Sole(T, map, M) {
 
 /* --- keyframe 3D bắt đầu từ chỗ nhân vật đang đứng: dáng đứng thẳng, hướng = góc đang hiện --- */
 function r3Start(group, i) {
-  const f = S.frames[i], old = r3At(group[0].vw.g, i); if (old) return { ...old, p: r3Clean(old.p) }; const Sr = vwShown(f, group); if (!Sr) return null;
+  const f = S.frames[i], old = r3At(group[0].vw.g, i); if (old) return { ...old, sid: undefined, p: r3Clean(old.p) }; const Sr = vwShown(f, group); if (!Sr) return null;
   const { map } = r3Map(Sr, vwKindOn(f, Sr) !== Sr.vw.k), M = ppMats(vwPose(f)), b = rjHas(map.joints, 'pelvis') && rjAt(map.joints.pelvis, M), st = vwStand(f, Sr.id), a = vwAngleOf(vwKindOn(f, Sr)) || 0;
   const near = r3Keys(group[0].vw.g).filter(j => j < i).pop(), prev = near !== undefined && r3KeyOf(S.frames[near], group[0].vw.g), yaw = prev ? a + c3A(f) + 360 * Math.round((prev.yaw - a - c3A(f)) / 360) : a;
   return { v: 1, yaw: yaw + (prev ? 0 : c3A(f)), x: b ? b.x : st.x, y: st.y, h: 0, s: Math.abs(ppSv((f.pp[Sr.id] || {}).sy)) * vwRestH(Sr.id), p: {}, e: 'inout' };
@@ -123,7 +123,7 @@ function r3AnchorAt(f, group, T, key) {
   an[T.id] = [key.x - (q.dx || 0) - m.x, key.y - (q.dy || 0) - m.y, key.h * key.s]; f.lip = { ...f.lip, stg: { ...st, an } };
 }
 const r3Put = (f, g, key) => { const o = { ...(f.r3 || {}) }; if (key) o[g] = key; else delete o[g]; if (Object.keys(o).length) f.r3 = o; else delete f.r3; };
-const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}), ...fgKeep(k) });
+const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}), ...(typeof k.sid === 'string' ? { sid: k.sid } : {}), ...fgKeep(k) });   // sid = đặt từ thế nào (stance-panel.js)
 // đoạn bị ảnh hưởng khi các keyframe ở idx đổi: tới keyframe liền trước và liền sau
 function r3Span(g, idx) { const K = r3Keys(g), a = Math.min(...idx), b = Math.max(...idx); return [Math.max(...K.filter(i => i < a), -1) + 1 || a, (K.find(i => i > b) ?? b + 1) - 1].map((v, n) => (n ? Math.max(v, b) : Math.min(v, a))); }
 // đặt nhiều keyframe 3D một lượt: list = [[chỉ số frame, key]]; add = số frame thêm vào trước khi đặt ({at, n}); 1 bước hoàn tác
