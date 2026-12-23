@@ -10,7 +10,7 @@
 const R3_DOF = (() => {
   const mid = [['hipLean', 'Cả người ngả tới trước', -180, 180], ['hipSide', 'Cả người nghiêng sang phải', -180, 180], ['lean', 'Lưng cúi tới trước', -60, 100], ['side', 'Lưng nghiêng sang phải', -60, 60], ['turn', 'Vặn thân', -80, 80], ['headNod', 'Đầu cúi', -60, 60], ['headSide', 'Đầu nghiêng sang phải', -50, 50]];
   const one = [['armFwd', 'Tay đưa ra trước', -120, 200], ['armOut', 'Tay dang ngang', -60, 90], ['armTwist', 'Xoay bắp tay ra ngoài', -180, 180], ['elbow', 'Gập khuỷu', 0, 155], ['hand', 'Gập bàn tay', -80, 80],
-    ['legFwd', 'Chân đưa ra trước', -90, 140], ['legOut', 'Chân dang ngang', -45, 90], ['legTwist', 'Xoay đùi ra ngoài', -180, 180], ['knee', 'Gập gối', 0, 155], ['foot', 'Mũi chân chúi xuống', -60, 90]];
+    ['legFwd', 'Chân đưa ra trước', -90, 165], ['legOut', 'Chân dang ngang', -45, 90], ['legTwist', 'Xoay đùi ra ngoài', -180, 180], ['knee', 'Gập gối', 0, 155], ['foot', 'Mũi chân chúi xuống', -60, 90]];
   return [...mid.map(([id, name, min, max]) => ({ id, name, min, max, side: null })), ...['L', 'R'].flatMap(s => one.map(([id, name, min, max]) => ({ id: id + s, name: `${name} (${s === 'L' ? 'trái' : 'phải'})`, min, max, side: s })))];
 })();
 const R3_D = new Map(R3_DOF.map(d => [d.id, d]));
@@ -44,7 +44,9 @@ function r3Fk(L, p) {
     const T = r3Mul(P, r3Mul(r3Fwd(g('legFwd' + s)), r3Mul(r3Out(g('legOut' + s), k), r3Yaw(-k * g('legTwist' + s))))), K = r3Mul(T, r3Fwd(-g('knee' + s)));
     J['hip' + s] = r3Ap(P, r3V(k * L.hip, 0, 0)); J['knee' + s] = r3Add(J['hip' + s], r3Ap(T, down), L.thigh); J['ankle' + s] = r3Add(J['knee' + s], r3Ap(K, down), L.shin);
     // bàn chân: hướng mũi theo gối (nhìn từ trên), độ chúi đo so với MẶT ĐẤT nên gối gập mà bàn chân vẫn phẳng
-    let d = r3Ap(T, r3V(0, 0, 1)), h = Math.hypot(d.r, d.f); if (h < 0.05) { d = r3Ap(T, down); h = Math.hypot(d.r, d.f) || 1; } const c = Math.cos(g('foot' + s) * DEG);
+    // hướng mũi = vuông góc với trục ngang của gối (nằm ngang ở mọi độ nhấc chân); trục "trước đùi" chỉ góp khi cùng phía: đùi nhấc quá ngang thì trục đó quay ra sau lưng
+    const ax = r3Ap(T, r3V(1, 0, 0)), fr = r3Ap(T, r3V(0, 0, 1)), same = fr.f * ax.r - fr.r * ax.f > -0.02 ? 1 : 0;
+    let d = r3V(-ax.f + fr.r * same, 0, ax.r + fr.f * same), h = Math.hypot(d.r, d.f); if (h < 0.05) { d = r3Ap(T, down); h = Math.hypot(d.r, d.f) || 1; } const c = Math.cos(g('foot' + s) * DEG);
     J['foot' + s] = r3Add(J['ankle' + s], r3V(d.r / h * c, -Math.sin(g('foot' + s) * DEG), d.f / h * c), L.foot);
   }
   return { J, P, C, D };
@@ -61,6 +63,12 @@ function r3Ik(L, p, limb, t, pole) {
   // hướng gập: từ dáng đang có (hoặc pole), thẳng quá thì khuỷu ra sau, gối ra trước
   const side = v => r3Add(v, u, -r3Dot(v, u)); let n = pole ? side(r3Add(pole, a, -1)) : side(r3Add(m, a, -1));
   if (r3Len(n) < (pole ? 1e-4 : 0.02)) { const line = r3Add(e, a, -1), bent = p[(arm ? 'elbow' : 'knee') + s] || 0; n = side(r3Ap(B, r3V(arm ? k * 0.25 : k * 0.1, arm ? -0.3 : 0, arm ? -1 : 1))); if (bent > 3 && r3Len(line) > 0.02) n = r3Add(n, side(r3Add(m, a, -1)), 20); if (r3Len(n) < 1e-3) n = side(r3Ap(B, r3V(0, 1, 0))); }
+  // chân: gối luôn gập về phía trước đùi. Lấy hướng "trước đùi" đang có (chân thẳng thì theo hông) rồi quay theo chân từ hướng cũ sang hướng mới;
+  // đo bằng chỗ đầu gối thẳng như tay thì chân bước ra trước bị gập ngược ra sau
+  if (!arm && !pole) {
+    const g0 = r3Unit(r3Add(e, a, -1)), T = r3Mul(B, r3Mul(r3Fwd(p['legFwd' + s] || 0), r3Mul(r3Out(p['legOut' + s] || 0, k), r3Yaw(-k * (p['legTwist' + s] || 0))))), v = r3Unit(r3Ap(T, r3V((p['knee' + s] || 0) > 3 ? 0 : k * 0.1, 0, 1))), sum = r3Add(g0, u), w = 1 + r3Dot(g0, u);
+    if (w > 0.02) { const q = side(r3Add(r3Add(v, sum, -r3Dot(sum, v) / w), u, 2 * r3Dot(g0, v))); if (r3Len(q) > 1e-3) n = q; }
+  }
   n = r3Unit(n); const c = (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), h = Math.sqrt(Math.max(0, 1 - c * c)), d1 = r3Unit(r3Add(r3V(u.r * c, u.u * c, u.f * c), n, h)), d2 = r3Unit(r3Add(r3V(u.r * d, u.u * d, u.f * d), d1, -l1));
   // hướng 2 xương → góc có tên, đo trong khung ngực / hông
   const q = r3Ap(r3T(B), d1), out = Math.asin(clamp(k * q.r, -1, 1)) / DEG, fwd = Math.hypot(q.f, q.u) < 1e-4 ? p[(arm ? 'armFwd' : 'legFwd') + s] || 0 : Math.atan2(q.f, -q.u) / DEG, w = r3Ap(r3T(r3Mul(B, r3Mul(r3Fwd(fwd), r3Out(out, k)))), d2), bend = Math.acos(clamp(-w.u, -1, 1)) / DEG;
