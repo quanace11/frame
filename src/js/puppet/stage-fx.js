@@ -133,3 +133,30 @@ ${chk('sxOn', 'Bật lá, bụi, ánh sáng', SX.on)}${chk('sxLite', '🪶 Chế
     },
     buttons: [{ label: 'Xong', value: 'ok', primary: true }] });
 }
+
+
+// ===== API cho AI / công cụ dựng: cấu hình FX cục bộ, không phát sinh dịch vụ ngoài =====
+window.FrameStudioStageFX = Object.freeze({
+  version: 1,
+  getSchema() {
+    return { version: 1, options: {
+      enabled: 'boolean — bật/tắt hiệu ứng sân khấu',
+      lite: 'boolean — giảm mật độ hạt',
+      noFlash: 'boolean — tắt ánh viền/chớp sáng'
+    }, events: ['land', 'break', 'hit', 'block'], methods: ['getOptions', 'setOptions', 'getEvents', 'measure'] };
+  },
+  getOptions() { return { enabled: !!SX.on, lite: !!SX.lite, noFlash: !!SX.nf }; },
+  setOptions(options) {
+    if (!options || typeof options !== 'object' || Array.isArray(options)) return { ok: false, error: 'options phải là object.' };
+    const keys = { enabled: 'on', lite: 'lite', noFlash: 'nf' };
+    for (const k of Object.keys(options)) if (!(k in keys) || typeof options[k] !== 'boolean') return { ok: false, error: 'Chỉ nhận enabled, lite, noFlash dạng boolean.' };
+    for (const [k, v] of Object.entries(options)) SX[keys[k]] = v ? 1 : 0;
+    sxSave(); S.frames.forEach(f => { f.ver++; f.playKey = ''; }); requestRender();
+    return { ok: true, options: this.getOptions() };
+  },
+  getEvents() { return sxEvents().map(e => ({ kind: e.k, time: e.t, x: e.x, y: e.y, scene: e.scene, sourceId: e.id, strength: e.v })); },
+  measure(rounds = 2) {
+    if (!Number.isInteger(rounds) || rounds < 1 || rounds > 5) return { ok: false, error: 'rounds phải từ 1 đến 5.' };
+    return { ok: true, ...sxCost(rounds) };
+  }
+});
