@@ -153,11 +153,18 @@ async function fvMuteSet(m) { const o = {}; for (const k in FV_MUTE) if (m[k]) o
 function fvScan(a = 0, b = S.frames.length - 1) {
   const out = [], T = frameStartTimes(), add = (i, e) => out.push({ i, e: fvNorm({ seed: sxHash(S.frames[i].id + e.k + (e.g || '')) % 99999, ...e }) });
   const foot = (i, id, s) => { const k = S.frames[i] && S.frames[i].r3 && S.frames[i].r3[id]; return (k && rjObj(k.g) && rjObj(k.g[s]) && k.g[s].m) || ''; }, L = fvPeople().filter(q => q.group);
+  // 🦶 võ thuật có trọng lượng (nếu bản này có): hỏi thẳng danh sách va chạm, đúng điểm chạm trong thế giới; trượt / né thì không có tia va chạm
+  const api = window.FrameStudioFight3D, R = api && api.getContacts ? api.getContacts({ fromFrameId: S.frames[a].id, toFrameId: S.frames[b].id }) : null, hits = R && R.ok ? R.contacts : [], seen = new Set();
+  for (const c of hits) {
+    const i = c.frameIndex, hit = c.kind === 'hit' || c.kind === 'block', p = c.world, j = /^(hand|foot|elbow|knee)[LR]$/.test(c.limb) ? c.limb : 'handR'; seen.add(i + c.actorGroupId);
+    if (c.ranged) { const from = S.frames.findIndex(f => f.id === c.launchFrameId); if (from >= 0 && from < i) add(from, { k: 'beam', g: c.actorGroupId, to: c.targetGroupId, j, p, d: T[i] - T[from], sh: hit ? 5 : 0 }); }
+    else if (hit) add(i, { k: 'spark', g: c.actorGroupId, to: c.targetGroupId, j, p, a: clamp(0.5 + 0.7 * c.strength, 0.5, 1.2), sh: Math.round(3 + 6 * c.strength) });
+  }
   for (const P of L) for (let i = Math.max(1, a); i <= b; i++) {
     const f = S.frames[i], k = r3KeyOf(f, P.id), k0 = r3At(P.id, i - 1), k1 = k || r3At(P.id, i); if (!k1 || !k0 || f.scene) continue;
     if (k0.h > 0.02 && k1.h <= 0.005) add(i, { k: 'dust', g: P.id, a: clamp(k0.h * 6, 0.5, 1.4), sh: 4 });
     for (const s of ['L', 'R']) if (foot(i, P.id, s) === 'slide' && foot(i - 1, P.id, s) !== 'slide') { let j = i; while (j < b && foot(j + 1, P.id, s) === 'slide') j++; add(i, { k: 'dust', g: P.id, j: 'foot' + s, d: Math.max(0.1, T[j + 1] - T[i]), a: 0.8 }); }
-    if (k && rjObj(k.c) && typeof k.c.l === 'string') add(i, { k: 'spark', g: P.id, j: k.c.l, ...(typeof k.c.g === 'string' ? { to: k.c.g } : {}), sh: 7 });
+    if (k && !seen.has(i + P.id) && rjObj(k.c) && typeof k.c.l === 'string') add(i, { k: 'spark', g: P.id, j: k.c.l, ...(typeof k.c.g === 'string' ? { to: k.c.g } : {}), sh: 7 });
   }
   return out.sort((x, y) => x.i - y.i);
 }
