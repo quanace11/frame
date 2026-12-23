@@ -53,8 +53,12 @@ function gwIdle(i, j, rid, foe, st, others) {
 // o = {rows: [{a, b, atk, re}], idle (mặc định bật), dur, lock}
 async function gwApply(o) {
   GW_OUT = null;
-  const rows = (o.rows || []).filter(r => r.a && r.b && r.a !== r.b && ppPart(r.a) && ppPart(r.b) && FC_ATK[r.atk] && FC_RE[r.re]);
-  if (!rows.length) { toast('👥 Thêm ít nhất 1 lượt: người đánh, người bị đánh, đòn, phản ứng'); return null; }
+  const input = Array.isArray(o.rows) ? o.rows : [];
+  const valid = r => !!(r && typeof r.a === 'string' && typeof r.b === 'string' && r.a !== r.b && ppPart(r.a) && ppPart(r.b) && FC_ATK[r.atk] && FC_RE[r.re]);
+  // Không âm thầm bỏ lượt sai: nếu làm vậy, trận được tạo có thể khác hẳn danh sách người dùng vừa cấu hình.
+  if (!input.length) { toast('👥 Thêm ít nhất 1 lượt: người đánh, người bị đánh, đòn, phản ứng'); return null; }
+  if (!input.every(valid)) { toast('👥 Có lượt không hợp lệ: kiểm tra người đánh, người bị đánh, đòn và phản ứng. Không tạo trận nào.'); return null; }
+  const rows = input;
   const ids = [...new Set(rows.flatMap(r => [r.a, r.b]))], i0 = S.cur, out = { spans: [], ids, i0 };
   await ppSnapStep(async () => {
     // 🏟 sân khấu cho mọi người trong trận (độ sâu → trước / sau)
