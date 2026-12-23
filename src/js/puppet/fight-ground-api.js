@@ -21,10 +21,39 @@ const FrameStudioFight3D = (() => {
   const contactOut = c => ({ contactId: c.id, frameId: c.frameId, frameIndex: c.i, kind: c.kind, attack: c.move, limb: c.limb, strength: c.strength, actorGroupId: c.actorG, targetGroupId: c.targetG, actorLayerId: c.actorId, targetLayerId: c.targetId, world: c.world, x: c.x, y: c.y, ranged: c.ranged, launchFrameId: c.launchFrameId, ...(c.reason ? { reason: c.reason } : {}) });
   const isG = o => rjObj(o) && o.motion === 'grounded', check = o => { if (rjObj(o) && o.motion !== undefined && o.motion !== 'classic' && o.motion !== 'grounded') err('INVALID_ARGUMENT', 'motion: classic, grounded.'); };
   const old = o => { if (!rjObj(o) || o.motion !== 'classic') return o; const q = { ...o }; delete q.motion; return q; };
+  Object.assign(FSIGN, { createGroupFight: '( {fighters: [groupId, …], beats: [{by: groupId, target: groupId, attack, reaction, aim?}], frameId?, speed?, camera?, backdrop?, effects?} )' });
+  const groupPlan = o => {
+    obj(o, 'groupFight', ['fighters', 'beats', 'frameId', 'speed', 'camera', 'backdrop', 'effects']);
+    if (!Array.isArray(o.fighters) || o.fighters.length < 3 || o.fighters.length > 6 || new Set(o.fighters).size !== o.fighters.length) err('INVALID_ARGUMENT', 'fighters phải có 3–6 groupId khác nhau.');
+    const groups = o.fighters.map(fighter), i = frameOf(o.frameId);
+    for (const [n, q] of groups.entries()) if (!vwShown(S.frames[i], q)) err('NOT_VISIBLE', `fighters[${n}] đang ẩn.`);
+    if (!Array.isArray(o.beats) || !o.beats.length || o.beats.length > 60) err('INVALID_ARGUMENT', 'beats phải có 1–60 lượt.');
+    const beats = o.beats.map((q, n) => { const w = `beats[${n}]`; obj(q, w, ['by', 'target', 'attack', 'reaction', 'aim']);
+      for (const k of ['by', 'target', 'attack', 'reaction']) if (q[k] === undefined) err('INVALID_ARGUMENT', `${w}.${k} là bắt buộc.`);
+      if (!o.fighters.includes(q.by) || !o.fighters.includes(q.target) || q.by === q.target) err('INVALID_ARGUMENT', `${w}: by và target phải là hai người khác nhau trong fighters.`);
+      return { by: q.by, target: q.target, atk: one(q.attack, F3_ATK, w + '.attack'), re: one(q.reaction, F3_RE, w + '.reaction'), aim: one(q.aim, F3_AIM, w + '.aim', 'auto') };
+    });
+    const bk = o.backdrop === undefined ? undefined : one(o.backdrop, C3_BK, 'backdrop');
+    return { groups, i, beats, opt: { speed: one(o.speed, F3_SPD, 'speed', 'normal'), cam: one(o.camera, F3_CAM, 'camera', 'none'), fx: flag(o.effects, 'effects', true), ...(bk === undefined ? {} : { bk }) } };
+  };
+  const createGroupFight = later(async o => {
+    const q = groupPlan(o), result = { addedFrameIds: [], segments: [], contacts: [] }; let at = q.i;
+    await ppSnapStep(async () => {
+      for (let n = 0; n < q.beats.length; n++) {
+        const beat = q.beats[n], a = fighter(beat.by), b = fighter(beat.target);
+        const R = await f3Apply(a, b, [{ by: 'a', atk: beat.atk, re: beat.re, aim: beat.aim }], { ...q.opt, at, raw: true });
+        result.addedFrameIds.push(...R.frames);
+        result.segments.push({ beat: n, actorGroupId: beat.by, targetGroupId: beat.target, frameIds: R.frames });
+        result.contacts.push(...R.contacts.map(c => ({ ...c, groupBeat: n })));
+        at += R.frames.length;
+      }
+    });
+    return result;
+  }, true);
   const gSchema = () => ({ use: "createFight({motion: 'grounded', …}) / preview({motion: 'grounded', …})", fields: '{fighterA, fighterB, frameId? | replaceFrameId?, template | beats: [{by, attack, reaction?, hand?, ranged?, speed?, holdMs?, distance?}], fps?, speed?, camera?, effects?, stepIn?, start?, tune?, a?, b? (lead: auto|L|R), leadFrames?, tailFrames?, allowInside?}', attacks: Object.entries(FG_ATK).map(([id, q]) => ({ id, name: q.name, solo: !!q.solo, both: !!q.solo && id !== 'swap' })), reactions: Object.entries(FG_RE).map(([id, name]) => ({ id, name })), stances: Object.entries(FG_STANCES).map(([id, q]) => ({ id, name: q.name, selectable: !!BASIC[id] })), stanceValues: Object.entries(FG_ST_RANGE).map(([id, [min, max]]) => ({ id, name: FG_ST_NAMES[id], min, max })), guards: Object.entries(FG_GUARDS).map(([id, q]) => ({ id, name: q.name })), channels: Object.keys(FG_CH), tune: Object.entries(FG_TUNE).map(([id, [name, min, max, , def]]) => ({ id, name, min, max, default: def })), phases: Object.entries(FG_PH).map(([id, name]) => ({ id, name })), templates: Object.entries(FG_TPL).map(([id, [name, L]]) => ({ id, name, beats: beatsOut(L.map(fgRow)) })), cameras: Object.keys(FG_CAMS) });
   return Object.freeze({
-    ...F3_API, version: 1,
-    getSchema: read(() => { const { ok, ...s } = F3_API.getSchema(); return ok ? { ...s, motions: ['classic', 'grounded'], grounded: gSchema() } : err('INTERNAL'); }),
+    ...F3_API, version: 1, createGroupFight,
+    getSchema: read(() => { const { ok, ...s } = F3_API.getSchema(); return ok ? { ...s, motions: ['classic', 'grounded'], groupFight: { function: 'createGroupFight', participants: '3–6 fighters', beats: '{by: groupId, target: groupId, attack, reaction, aim?}', note: 'Các lượt chạy nối tiếp; người không nằm trong lượt giữ dáng hiện tại.' }, grounded: gSchema() } : err('INTERNAL'); }),
     preview: o => { const c = read(check)(o); if (!c.ok) return c; if (!isG(o)) return F3_API.preview(old(o)); return read(q => { const p = plan(q), st = c3StageOf(p.i); if (p.opt.cam === 'fit') delete st.c; const P = fgPlan(fgMan(p.a, p.i, st, p.opt.a), fgMan(p.b, p.i, st, p.opt.b), p.beats, p.opt); return { motion: 'grounded', frames: P.n, fps: P.fps, durationMs: P.n * 1000 / P.fps, beats: marksOut(P, n => n).map((m, n) => ({ ...beatsOut([p.beats[n]])[0], ...m })), contacts: P.contacts.map(e => ({ at: e.t, by: e.by, kind: e.kind, world: { X: e.X, Z: e.Z, H: e.H } })), notes: notesOut(P.notes), warnings: notesOut(fgNeeds([p.a, p.b], p.beats)) }; })(o); },
     createFight: o => { const c = read(check)(o); if (!c.ok) return Promise.resolve(c); if (!isG(o)) return F3_API.createFight(old(o)); return later(async q => { const p = plan(q), R = await fgApply(p.a, p.b, p.beats, p.opt), P = R.plan, id = n => S.frames[R.from - 1 + n].id; return { motion: 'grounded', segmentId: R.uid, addedFrameIds: R.frames, beats: marksOut(P, id).map((m, n) => ({ ...beatsOut([p.beats[n]])[0], ...m })), contacts: fgContacts(R.from, R.to).map(contactOut), notes: notesOut(P.notes), warnings: notesOut(fgNeeds([p.a, p.b], p.beats)) }; }, true)(o); },
     getContacts: read(o => ({ contacts: fgContacts(...span(o)).map(contactOut) })),
