@@ -22,6 +22,7 @@
 - Kết quả là keyframe 🧊 Xương 3D thường: mở bảng Xương 3D sửa từng dáng được.
 - **Đổi góc mỗi lượt**: máy đứng về phía người đánh, lệch dưới 22,5° nên lưng không che chỗ chạm. Lượt té ngã: máy gần tới lúc trúng đòn, lùi ra, rồi tiến lại trong lúc người đó đứng dậy. Có 🔄 Bay quanh ngay trước trận thì vòng bay được giữ nguyên.
 - Bóng dưới sân khấu nằm về phía chân đang đứng, kể cả khi đá.
+- Gối luôn gập về phía trước người, mũi chân không quay ra sau. Mỗi bước dồn dài nhất 0,18 chiều cao; né đòn vào thân thì nhảy lùi cả 2 chân, nên không bị xoạc chân.
 - Tiếng đi qua 🔊 Kho tiếng nếu dự án có, không thì dùng tiếng có sẵn.
 
 ## API `window.FrameStudioFight3D`
@@ -42,4 +43,4 @@ await FrameStudioFight3D.createFight({
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
 
 ## Kiểm thử
-`tests/test_camera_danh_nhau_3d.py`, `tests/test_camera_danh_nhau_3d_ui.py`, `tests/test_danh_nhau_3d_dung_phim.py` (góc máy, sàn, bóng).
+`tests/test_camera_danh_nhau_3d.py`, `tests/test_camera_danh_nhau_3d_ui.py`, `tests/test_danh_nhau_3d_dung_phim.py` (góc máy, sàn, bóng), `tests/test_chan_danh_nhau_3d.py` (gối, mũi chân, bước).
