@@ -56,7 +56,7 @@ function afPlan(A0, B0, o0 = {}) {
   const ground = (m, t0, F, kx, ky, v0) => { const g = { mode: 'ground', t0, F, steps: [], kx, ky, v0: v0 || {}, end: F && { L: F.L, R: F.R } }; m.seg.push(g); return g; }, step = (g, s, t0, t1, to, lift = 0.035) => { g.steps.push({ s, t0, t1, to, lift }); g.end = { ...g.end, [s]: to }; };
   const air = (m, t0, t1, x0, x1, y0, y1, g) => { const a = { mode: 'air', t0, t1, x0, x1, y0, y1, g }; m.seg.push(a); return a; };
   const footAt = (m, g, s, t) => { let f = g.F[s], lift = 0, md = 'lock'; for (const k of g.steps) { if (k.s !== s || t <= k.t0) continue; const u = clamp((t - k.t0) / (k.t1 - k.t0), 0, 1), e = fgStep01(u); f = { X: lerp(f.X, k.to.X, e), Z: lerp(f.Z, k.to.Z, e), H: (f.H || 0) * (1 - e), yaw: lerp(f3Near(f.yaw, k.to.yaw), k.to.yaw, e) }; lift = u < 1 ? Math.sin(Math.PI * e) * k.lift : 0; md = u < 1 ? 'step' : 'lock'; }
-    const pitch = clamp(Math.max(0, fgVal(m.C['p' + s], t)) + lift * 420, 0, 55); return { X: f.X, Z: f.Z, H: (f.H || 0) + lift * m.s, yaw: f.yaw, pitch, m: md === 'lock' && pitch > 0.5 ? 'pivot' : md }; };
+    const pitch = clamp(Math.max(0, fgVal(m.C['p' + s], t)) + lift * 420, 0, 55); return { X: f.X, Z: f.Z, H: (f.H || 0) + lift * m.s, yaw: f.yaw, pitch, m: md !== 'lock' ? md : (f.H || 0) > 0.5 ? 'step' : pitch > 0.5 ? 'pivot' : md }; };   // chưa đặt hẳn xuống thì chưa khoá
   const posAt = (m, t) => { let g = m.seg[0]; for (const k of m.seg) if (t >= k.t0 - 1e-6) g = k; return g.mode === 'air' ? { g, f: lerp(g.x0, g.x1, clamp((t - g.t0) / (g.t1 - g.t0), 0, 1)), y: afThrow(g, clamp(t, g.t0, g.t1)) } : { g, f: afCurve(g.kx, t, g.v0.x), y: afCurve(g.ky, t, g.v0.y) }; };
 
   /* 1. giữ thế: bước vào thế thủ (đang ở cuối một đoạn dựng sẵn thì đứng tiếp đúng chỗ đó) */
