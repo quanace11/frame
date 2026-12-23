@@ -1018,7 +1018,7 @@ function ppLerpPose(A, B, t) {
     { const lp = ppPart(id); if (lp && lp.al && jlRange(lp) && !(a.ws || b.ws)) out[id].r = lerp(jlFold(lp, a.r || 0), jlFold(lp, b.r || 0), t); }   // 📐 bend through the allowed side, never the long way round
     if (a.tgo || b.tgo) out[id].tgo = t < 1 ? a.tgo : b.tgo;   // 🎯 off stretch held until the next keyframe
     if (a.tgh || b.tgh) { const h = t < 1 ? a.tgh : b.tgh; if (h) out[id].tgh = h; }   // 🥢 người cầm theo frame (qinggong.js)
-    for (const k of ['pv', 'ph', 'pm', 'pf', 'nb']) { const x = t < 1 ? a[k] : b[k]; if (x) out[id][k] = x; }   // 🎭 hình thay, 🥋 thứ tự trước / sau lúc đánh (fight-ground-rig.js): giữ tới keyframe sau, không nội suy
+    for (const k of ['pv', 'ph', 'pm', 'pf', 'nb', 'lf']) { const x = t < 1 ? a[k] : b[k]; if (x) out[id][k] = x; }   // 🎭 hình thay, 🥋 thứ tự trước / sau lúc đánh (fight-ground-rig.js): giữ tới keyframe sau, không nội suy
     { const vt = t < 1 ? a.viewTarget : b.viewTarget; if (vt) out[id].viewTarget = vt; }   // 🔄 góc nhân vật: layer 🎯 đi theo / nhìn theo mảnh cùng vai trò của góc đang hiện (char-views.js)
     const sb = skLerpB(a, b, t); if (sb) out[id].b = sb;
     { const ce = ceLerp(a.ce, b.ce, t); if (ce) out[id].ce = ce; }   // 🎨 colour effect changes gradually

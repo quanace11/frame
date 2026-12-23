@@ -73,7 +73,7 @@ const rjR = v => Math.round(v * 1000) / 1000;
 const rjPt = p => ({ x: rjR(p.x), y: rjR(p.y) });
 
 /* --- tư thế nghỉ: của riêng từng góc, đo trong hệ toạ độ nhân vật --- */
-const RJ_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'b'];   // phần dáng của tư thế mảnh; không gồm hình thay thế, ẩn, đồ gắn theo
+const RJ_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'lf', 'b'];   // phần dáng của tư thế mảnh; không gồm hình thay thế, ẩn, đồ gắn theo
 function rjPoseOf(root, pp) {
   const out = {};
   for (const p of rjParts(root.id)) {

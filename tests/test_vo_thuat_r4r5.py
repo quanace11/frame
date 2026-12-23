@@ -24,6 +24,8 @@ SHOE = """async ([g,from,to])=>{const run={}; let worst=0, at=-1, n=0; const c=m
     const q=[X+x0,X+x1,Y+y1], key=[k.g[s].X,k.g[s].Z].map(Math.round).join(); if(!run[s]||run[s].key!==key){run[s]={key,q};continue;} n++; const e=Math.max(...q.map((v,j)=>Math.abs(v-run[s].q[j]))); if(e>worst){worst=e;at=i;}}} return {worst,at,n};}"""
 # hông người bị đánh (px, + = lùi ra xa người đánh) quanh lúc chạm: [frame chạm, frame rời tay, dời lúc chạm, dời tới rời + 1, dời sau 12 hình]
 REACT = """([c,A,B])=>{const i=c.frameIndex, a=c.actorGroupId, b=c.targetGroupId, x=j=>r3KeyOf(S.frames[j],b).x, sg=Math.sign(x(i)-r3KeyOf(S.frames[i],a).x), ph=(j,g)=>r3KeyOf(S.frames[j],g).ph.k; let r=i; while(r3KeyOf(S.frames[r],a).t) r++; const v=j=>sg*(x(j)-x(j-1)); let s=i; while(v(s)<.4&&s<i+30) s++; return {hit:i,rel:r,start:s,before:sg*(x(i)-x(i-4)),far:sg*(x(Math.min(S.frames.length-1,r+12))-x(i)),ph:[ph(i,b),ph(r+1,b)]};}"""
+# số lần ống chân trái / phải đổi thứ tự trước - sau trong lúc cùng một góc hình đang hiện
+LEGS = """gs=>gs.map(g=>{let last='',n=0,seen=0; S.frames.forEach(f=>{const k=r3KeyOf(f,g); if(!k||!k.g) return; const T=vwShown(f,vwAll().find(q=>q[0].vw.g===g)), map=fgMapOf(T,!!(f.pp[T.id]||{}).fl), o=ldOrder([...S.pp.parts].sort((a,b)=>a.z-b.z),ppMats(ppPoseFor0(f))).map(p=>p.id), at=s=>o.indexOf(map.joints['knee'+s].partId), now=T.id+(at('L')>at('R')?'L':'R'); seen++; if(last&&last!==now&&last.slice(0,-1)===T.id) n++; last=now;}); return [n,seen];})"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 1280, 'height': 800}); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
@@ -71,6 +73,9 @@ async def main():
         # máy quay ra phía sau (180°): trên hình 2 người đổi bên nên chân dẫn cũng đổi; đoạn sau đứng tiếp thì giữ chân đang dẫn
         LEAD = "([i,A,B])=>[A,B].map(g=>r3KeyOf(S.frames.at(i),g).g.lead)"; one = {'start': 'guard', 'beats': [{'by': 'b', 'attack': 'finger', 'reaction': 'miss'}]}
         await ev("async id=>{const i=S.frames.findIndex(f=>f.id===id), c=c3Fit(i,vwAll().map(g=>vwShown(S.frames[i],g).id),180,1,0,i); await ppSnapStep(()=>{c3Stage(i); S.frames[i].c3=c3Norm(c,'hold'); c3Bake(i,{force:true});});}", F0); r = await fight('createFight', {**base, **one}); q = await ev(LEAD, [-1, A, B]); ok(r['ok'] and q == ['L', 'R'], f'máy ở phía sau: chân dẫn theo hướng nhìn thấy trên hình {q}'); await back(2)
+        # hai chân không đổi lớp trước / sau qua lại khi đánh: nhìn ngang và nhìn từ trước / sau lưng
+        for az in (0, 90):
+            await ev("async ([id,az])=>{const i=S.frames.findIndex(f=>f.id===id), c=c3Fit(i,vwAll().map(g=>vwShown(S.frames[i],g).id),az,1,0,i); await ppSnapStep(()=>{c3Stage(i); S.frames[i].c3=c3Norm(c,'hold'); c3Bake(i,{force:true});});}", [F0, az]); r = await fight('createFight', {**base, 'beats': T}); q = await ev(LEGS, [A, B]); ok(r['ok'] and all(n <= 1 and seen > 90 for n, seen in q), f'máy {az}°: 2 chân đổi lớp trước / sau {[n for n, _ in q]} lần'); await back(2)
         r = await fight('createFight', {**base, **one, 'a': {'lead': 'L'}, 'b': {'lead': 'R'}}); last = r['addedFrameIds'][-1]; got = []
         for lead in ({}, {'a': {'lead': 'auto'}, 'b': {'lead': 'auto'}}): r = await fight('createFight', {**base, **one, **lead, 'frameId': last}); got.append(await ev(LEAD, [-1, A, B]) if r['ok'] else r); await back()
         ok(got == [['L', 'R']] * 2, f'đánh tiếp đoạn trước: giữ chân đang dẫn {got}'); await back()
