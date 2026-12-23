@@ -19,7 +19,7 @@ SETUP = r"""async () => {
   for (const fp of KIT_FIGHTERS) await kitAdd({ ...kitOpt, c: fp.c, fighter: true });
   const [a, b] = ppRoots().map(p => p.id); await prAdd('sword'); const f0 = curFrame(), sw = ppRoots().find(r => r.prop).id;
   for (const id of [a, b, sw]) ppOffSet(f0, id, 0);
-  fcShift(f0, a, W / 2 - 150 - fcX(f0, a), 0); fcShift(f0, b, W / 2 + 150 - fcX(f0, b), 0); await prHold(sw, fcRole(a, 'foreR').id);
+  fcShift(f0, a, W / 2 - 300 - fcX(f0, a), 0); fcShift(f0, b, W / 2 + 300 - fcX(f0, b), 0); await prHold(sw, fcRole(a, 'foreR').id);
   for (let k = 1; k < 10; k++) { await ensureLoaded(S.frames[S.frames.length - 1]); S.frames.push(frameCopyOf(S.frames[0], true)); }
   S.frames.forEach(f => { f.pp = ppClone(f.pp || {}); for (const id of [a, b, sw]) ppLayerSetKey(f, id, true); });
   ppRetween(); buildStrip(); updateFrameUI(); selectFrame(0); histRebase(); return [a, b, sw];
@@ -70,6 +70,9 @@ async def main():
         old = await ev("typeof window.kbThrough")
         await ev("([a, b, sw]) => { window.CK0 = window.kbThrough; window.kbThrough = idx => [2, 5].filter(i => idx.includes(i)).map(i => ({ i, propId: sw, targetRootId: b, targetPartId: fcRole(b, 'head').id, kind: 'head', x: 640, y: 300, msg: 'Kiếm đi qua đầu', ok: i === 5 })); }", [a, b, sw])
         L = [e for e in await find() if e['kind'] == 'pierce']; ok(len(L) == 1 and L[0]['i'] == 2 and L[0]['at'] == {'x': 640, 'y': 300}, f'xuyên người: báo frame 3, bỏ qua chỗ đã đánh dấu cố ý (kbThrough thật: {old})'); await ev("() => { window.kbThrough = window.CK0; }")
+        if old == 'function':   # có 🗡 Kiếm và va chạm (blade-contact.js): đưa người kia vào giữa lưỡi kiếm ở frame 9
+            await ev("([b, sw]) => { const f = S.frames[8], t = CK.data.pts[8].props[sw]; fcShift(f, b, t.x - 30 - fcX(f, b), 0); f.ver++; }", [b, sw]); L = [e for e in await find() if e['kind'] == 'pierce']; ok([e['i'] for e in L] == [8] and L[0]['rid'] == b, f"kiếm xuyên người thật: chỉ báo frame 9 {[(e['i'] + 1, e['msg']) for e in L]}")
+            await ev("([b]) => { S.frames[8].pp[b] = { ...S.frames[7].pp[b] }; S.frames[8].ver++; }", [b]); ok(not [e for e in await find() if e['kind'] == 'pierce'], 'dời người ra: hết báo')
         # ---- nhảy: giữa đường bay không phải tiếp đất ----
         await ev("""async a => { S.frames.forEach((f, i) => { const q = ppQ(f, a); if (i === 3) q.dx -= 40; f.ver++; }); await ppSnapStep(() => { [4, 5, 6].forEach((i, k) => { fcShift(S.frames[i], a, 0, [-60, -90, -60][k]); }); }); await ckSet(true); }""", a); await pg.wait_for_function("CK.data")
         f = await ev("() => CK.data.pts.map(q => q.men[0].foot.L.on)"); ok(f == [True] * 4 + [False] * 3 + [True] * 3, f'nhảy ở frame 5–7: chỉ tính tiếp đất trước và sau {f}')

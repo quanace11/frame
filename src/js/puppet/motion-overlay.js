@@ -62,7 +62,7 @@ function ckGap(cx) {   // 🔗 đầu mảnh rời khỏi khớp của mảnh ch
 // 🗡 đạo cụ đi qua đầu / thân: phép đo nằm ở blade-contact.js (`kbThrough`); chưa có file đó thì bỏ qua
 function ckPierce(cx) {
   if (typeof window.kbThrough !== 'function') return [];
-  return window.kbThrough(cx.idx).filter(w => !w.ok).map(w => ({ i: w.i, rid: w.targetRootId, pid: w.targetPartId, kind: 'pierce', sev: 'red', msg: w.msg, fix: 'mở Kiếm và va chạm để chỉnh tay, hoặc ✓ Cố ý', at: { x: w.x, y: w.y }, can: 0, kb: w }));
+  return window.kbThrough(cx.idx).filter(w => !w.ok).map(w => ({ i: w.i, rid: w.targetRootId, pid: w.targetPartId, kind: 'pierce', sev: w.own ? 'yel' : 'red', msg: w.msg, fix: 'mở Kiếm và va chạm để chỉnh tay, hoặc ✓ Cố ý', at: { x: w.x, y: w.y }, can: 0, kb: w }));
 }
 MC_RULES.push(ckSole, ckGap, ckPierce);
 
