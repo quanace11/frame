@@ -1,7 +1,7 @@
 /* ===== 🤖 window.FrameStudioCamera3D + window.FrameStudioFight3D: API cho AI / công cụ ngoài (docs/camera-3d.md, docs/danh-nhau-3d.md) =====
    Cùng quy ước với FrameStudio3D: groupId, frameId, layerId (mảnh gốc); trả bản sao {ok: true, …} | {ok: false, error: {code, message}}.
    Đọc không đổi gì. Ghi là Promise, xếp hàng chung vwApiTurn, kiểm tra hết đầu vào rồi mới ghi, 1 lệnh = 1 bước hoàn tác. */
-const [FrameStudioCamera3D, FrameStudioFight3D] = (() => {
+const [FrameStudioCamera3D, F3_API, F3_API_KIT] = (() => {   // fight-ground-api.js ghép thêm rồi mới thành FrameStudioFight3D
   const ERRORS = {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', LAYER_NOT_FOUND: 'Không tìm thấy layer theo layerId.', GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', OUT_OF_RANGE: 'Số nằm ngoài giới hạn.',
     NO_CAMERA: 'Cảnh này chưa có camera 3D.', KEY_NOT_FOUND: 'Frame đó không có keyframe camera 3D.', NOTHING_TO_FRAME: 'Không có nhân vật nào để ngắm ở frame đó.', NOT_READY: 'Nhân vật chưa dùng được xương 3D (FrameStudio3D.validate).', NOT_VISIBLE: 'Nhân vật đang ẩn ở frame đó.',
@@ -10,7 +10,7 @@ const [FrameStudioCamera3D, FrameStudioFight3D] = (() => {
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.c3Code = code; throw e; };
   const bad = e => { if (!e.c3Code) console.error(e); return { ok: false, error: { code: e.c3Code || 'INTERNAL', message: String(e.message || e) } }; };
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
-  const later = (fn, busy) => (...a) => { let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); } return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D || RCD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } }); };
+  const later = (fn, busy) => (...a) => { let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); } return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D || FGD || RCD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } }); };
   const obj = (o, what, keys) => { if (!rjObj(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ').slice(0, 80)}.`); return o; };
   const num = (v, what, a, b, int) => { if (typeof v !== 'number' || !Number.isFinite(v) || (int && !Number.isInteger(v))) err('INVALID_ARGUMENT', `${what} phải là số${int ? ' nguyên' : ''}.`); if (v < a || v > b) err('OUT_OF_RANGE', `(${what}: ${a} đến ${b})`); return v; };
   const flag = (v, what, d) => (v === undefined ? d : typeof v === 'boolean' ? v : err('INVALID_ARGUMENT', `${what} là true hoặc false.`));
@@ -69,6 +69,6 @@ const [FrameStudioCamera3D, FrameStudioFight3D] = (() => {
     preview: read(o => { const q = plan(o), st = c3StageOf(q.i), P = f3Plan(f3Man(q.a, q.i, st), f3Man(q.b, q.i, st), q.beats); return { frames: P.n, durationMs: P.n * F3_SPD[q.opt.speed][1], beats: P.marks.map((m, n) => ({ ...beatsOut([q.beats[n]])[0], from: m.from, contactAt: m.at, to: m.to, zone: P.contacts[n].zone, distance: P.contacts[n].dist3d, reached: !P.notes.includes(n) })) }; }),
     createFight: later(async o => { const q = plan(o), R = await f3Apply(q.a, q.b, q.beats, q.opt); return { addedFrameIds: R.frames, contacts: R.contacts.map(c => ({ beat: c.beat, by: c.by, kind: c.kind, zone: c.zone, frameId: c.frameId, error: c.error2d })), beats: beatsOut(q.beats) }; }, true),
   });
-  return [cam, fight];
+  return [cam, fight, { ERRORS, FSIGN, err, read, later, obj, num, flag, one, frameOf, fighter }];
 })();
-window.FrameStudioCamera3D = FrameStudioCamera3D; window.FrameStudioFight3D = FrameStudioFight3D;
+window.FrameStudioCamera3D = FrameStudioCamera3D;

@@ -47,7 +47,7 @@ function ldApply(M, pose) {
     const Ms = [a * ux * ux + b * uy * uy, (a - b) * ux * uy, (a - b) * ux * uy, a * uy * uy + b * ux * ux, 0, 0];
     const Ap = mMul(mT(pv.x, pv.y), mMul(Ms, mT(-piv.x, -piv.y)));
     M[p.id] = mMul(Ap, M0); A[p.id] = Ap; Z[p.id] = { z, x: piv.x, y: piv.y, ux, uy, s: s * (L ? 1 : 0) };
-    const rt = rootOf(p), zm = z + 0.5 * L * s; info.z[p.id] = zm / Hm[rt.id];
+    const rt = rootOf(p), zm = z + 0.5 * L * s; info.z[p.id] = q.nb ? Math.max(0, zm / Hm[rt.id]) : zm / Hm[rt.id];   // q.nb: tay ở vai gần máy, vòng qua trước ngực vẫn vẽ trước thân (fight-ground-rig.js)
     // the hand / foot at the end of a limb pointing at the camera is not squashed flat: the last part of the piece keeps
     // its shape (only the perspective size), drawn from where the shortened limb ends (ldDrawEnd)
     if (ph && L > 4 && p.c && LOWER[p.role] && !parts.some(c => c.parent === p.id && c.c)) {
