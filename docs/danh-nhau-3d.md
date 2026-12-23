@@ -63,6 +63,26 @@ await FrameStudioFight3D.createGroupFight({
 
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
+## API `window.FrameStudioFightDirector` (1 cửa cho AI)
+Không cần nhớ API nào làm kiểu nào: gửi 1 `input`, app tự chọn đường. Tham số bên trong giữ nguyên như API gốc của từng đường.
+
+| `input` có | Đường (`route`) | `plan` gọi | `render` gọi |
+|---|---|---|---|
+| `fighterA`, `fighterB` (không `motion`, hoặc `classic`) | `classic` | `FrameStudioFight3D.preview` | `createFight` |
+| … + `motion: 'grounded'` | `grounded` | `FrameStudioFight3D.preview` | `createFight` |
+| … + `motion: 'air'` | `air` | `FrameStudioAirFight.preview` | `create` |
+| `fighters` (3–6 `groupId`) | `group` | `FrameStudioFight3D.previewGroupFight` | `createGroupFight` |
+
+```js
+const [a, b] = FrameStudioFight3D.listFighters().fighters.map(f => f.groupId);
+const input = { motion: 'air', fighterA: a, fighterB: b, finish: 'kick' };
+const p = FrameStudioFightDirector.plan(input);              // không đổi dự án
+if (p.ok) await FrameStudioFightDirector.render(input);      // 1 bước hoàn tác
+```
+Kết quả là của API gốc, thêm `route`. Lỗi: `{ok: false, error: {code, message}}`. Đánh nhóm chưa có `grounded` / `air`. `getSchema()` trả mọi đường và mã lựa chọn.
+
+Đây là phần đầu của R17: chưa có `createScene`, chuỗi nhiều đoạn, tự chọn góc / thân pháp, kiểm tra lỗi chung, sửa đoạn, lưu và xuất video qua API.
+
 ## Giới hạn
 - `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Bảng 👥 Đánh nhóm báo trước số frame nhưng chưa xem thử bằng xương như bảng 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
 - Vũ khí 3D (`thrust`, `slash`, `sweep`, đỡ bằng đạo cụ) chỉ có ở `motion: 'grounded'` (🦶, `docs/vo-thuat-r4-r5.md`); `classic` và trận nhóm chưa có.
@@ -71,4 +91,4 @@ await FrameStudioFight3D.createGroupFight({
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
 
 ## Kiểm thử
-`tests/test_camera_danh_nhau_3d.py`, `tests/test_camera_danh_nhau_3d_ui.py`, `tests/test_danh_nhau_3d_dung_phim.py` (góc máy, sàn, bóng), `tests/test_chan_danh_nhau_3d.py` (gối, mũi chân, bước).
+`tests/test_dao_dien_danh_nhau.py` (1 cửa cho AI), `tests/test_camera_danh_nhau_3d.py`, `tests/test_camera_danh_nhau_3d_ui.py`, `tests/test_danh_nhau_3d_dung_phim.py` (góc máy, sàn, bóng), `tests/test_chan_danh_nhau_3d.py` (gối, mũi chân, bước).
