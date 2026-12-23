@@ -32,7 +32,7 @@ Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và kho
 - **Chân dẫn (R11).** `lead: 'auto'` (mặc định, cả 🦶 và 🕊): nhìn từ máy, quay phải (90°) thì chân phải trước, quay trái (270°) thì chân trái trước, nên chân dẫn luôn là chân gần máy. Tính theo góc máy ở frame xuất phát. Đánh tiếp ngay sau một đoạn thì giữ chân đang dẫn. `'L'` / `'R'` = tự chọn.
 - **R5.** Hông, thân, vai, khuỷu, cổ tay, đầu có đường chuyển động riêng. Chưởng 45 hình ở 30 fps: hạ tấn 0–7, thu tay 8–17, chuyển hông 18–22, vai rồi khuỷu 23–25, chạm 25, giữ 26–27, thu thế 33–44. Đổi fps thì giữ nguyên thời gian.
 - **R8 tối thiểu.** 1 sự kiện chạm chung cho cả hai. Đỡ: khuỷu nhún, hông lùi, chân sau chống. Né hoặc hụt: không có phản ứng. Bắn từ xa: phản ứng khi khí tới nơi.
-- **Trước / sau.** Người đang ra đòn vẽ trước (`q.pf`); tay ở vai gần máy không chui ra sau thân mình (`q.nb`).
+- **Trước / sau.** Người đang ra đòn vẽ trước (`q.pf`); tay ở vai gần máy không chui ra sau thân mình (`q.nb`). Hai chân: chân gần máy hơn (trung bình độ sâu hông, gối, cổ chân) luôn vẽ trên cả chân kia (`q.lf` = 1 / −1), nên hai chân đi ngang qua nhau không đổi lớp.
 
 ## API chạy được ngay
 ```js
