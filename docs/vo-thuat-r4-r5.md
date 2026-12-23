@@ -1,0 +1,59 @@
+# 🦶 Võ thuật có trọng lượng (R4 thế chân + R5 phát lực + phản ứng va chạm tối thiểu của R8)
+
+Mở: Menu → Nhân vật → **Võ thuật có trọng lượng**, hoặc 🔎 gõ "võ thuật". AI ngoài gọi `FrameStudioFight3D.createFight({motion: 'grounded', …})`.
+
+## Nền và phần kế thừa
+- Commit nền: `cc6dda7` (main, sau PR 359).
+- Dùng lại: xương R3 (`rig3d.js`), dựng xuống hình (`rig3d-apply.js`), khớp R2, hiệu chuẩn R2.5, 🏟 sân khấu, 🎥 Camera 3D, API `FrameStudioFight3D`.
+- Đường cũ (`motion: 'classic'` hoặc không ghi `motion`) giữ nguyên: `f3Plan`, `f3Apply`, bảng 🥋 Đánh nhau 3D.
+
+## Vì sao trước đây hai bàn chân bị chụm
+Đo hông, gối, cổ chân, đế và điểm chạm ở từng lớp, trên cùng thế thủ của bản cũ:
+
+| Lớp | Kết quả |
+|---|---|
+| Trong không gian (trước chiếu) | 2 đế cách nhau 0,366 chiều cao: **không** chụm |
+| Sau chiếu, máy ở 135° / 0° | còn 0,145 / 0,135 chiều cao: che nhau do góc nhìn |
+| Người quay trái | chỉ 0,257: thế thủ không đối xứng khi lật |
+| Vẽ mảnh lên khung | đế lệch khỏi điểm neo, tay lệch điểm chạm khoảng 13 px, vì chỉ căn theo hông |
+| Chuyển động | không có chuyển trọng lượng, chân trụ và thân không liên quan |
+
+Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và khoá đế **trên hình** sau khi chiếu.
+
+## Cách làm
+| File | Việc |
+|---|---|
+| `fight-ground.js` | `fgPlan`: tính 1 dòng thời gian, chưa đụng dự án. Thế đứng, bước, trọng tâm, chuỗi phát lực, sự kiện chạm |
+| `fight-ground-rig.js` | `fgPlant`: đặt đế, gối, hông, tay lên hình; `fgSettle`: tay đánh theo đúng chỗ chạm đã vẽ; `fgMeasure`: đo |
+| `fight-ground-ui.js` | bảng `fgDialog` |
+| `fight-ground-api.js` | phần `motion: 'grounded'` của `FrameStudioFight3D` |
+
+- **R4.** Thế: thủ so le, mã bộ, cung bộ, hư bộ, tụ lực, trên không, tiếp đất. Mỗi thế có dài, rộng, hạ hông, tỉ lệ trọng lượng, hướng mũi 2 bàn chân (đơn vị = chiều cao nhân vật), lưu riêng cho từng nhân vật. Chân có 4 kiểu: `lock` khoá, `step` nhấc theo cung, `pivot` xoay trên mũi, `slide` cố ý trượt. Với không tới thì **hạ hông hoặc thêm bước**, không kéo dài xương, không dời riêng chiếc giày.
+- **R5.** Hông, thân, vai, khuỷu, cổ tay, đầu có đường chuyển động riêng. Chưởng 45 hình ở 30 fps: hạ tấn 0–7, thu tay 8–17, chuyển hông 18–22, vai rồi khuỷu 23–25, chạm 25, giữ 26–27, thu thế 33–44. Đổi fps thì giữ nguyên thời gian.
+- **R8 tối thiểu.** 1 sự kiện chạm chung cho cả hai. Đỡ: khuỷu nhún, hông lùi, chân sau chống. Né hoặc hụt: không có phản ứng. Bắn từ xa: phản ứng khi khí tới nơi.
+- **Trước / sau.** Người đang ra đòn vẽ trước (`q.pf`); tay ở vai gần máy không chui ra sau thân mình (`q.nb`).
+
+## API chạy được ngay
+```js
+const [a, b] = FrameStudioFight3D.listFighters().map(f => f.groupId);
+const o = { motion: 'grounded', fighterA: a, fighterB: b, fps: 30, beats: [
+  { by: 'a', attack: 'palm', reaction: 'block' },
+  { by: 'b', attack: 'finger', reaction: 'dodge' } ] };
+FrameStudioFight3D.preview(o);                       // không đổi dự án
+const r = await FrameStudioFight3D.createFight(o);   // 1 bước hoàn tác
+FrameStudioFight3D.measure();                        // px: soleLock, soleEdge, contact
+```
+Lượt cho cả hai: `{ by: 'both', attack: 'charge' }`, `{ by: 'both', attack: 'clash', holdMs: 1000, distance: 1.6 }` (trả `contactAt` lúc đẩy, `recoilAt` lúc dội). `speed` 0,25–4 cho từng lượt. Chèn vào giữa đoạn đã dựng thì báo `SEGMENT_HERE`, không ghi đè. Mọi trường: `FrameStudioFight3D.getSchema()`.
+
+## Test
+```bash
+python3 tools/build.py --check && node tools/lint/lint.mjs
+python3 tests/run_all.py test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui
+```
+
+## Giới hạn
+- Thân 1 mảnh: xoay thân trên hình = xoay + dời khớp vai có giới hạn. Muốn thấy vặn thân rõ cần thêm hình thân góc 3/4.
+- Chưa có hình bàn tay mở / 1 ngón: app cảnh báo `NO_PALM_DRAWING`, `NO_FINGER_DRAWING` và dùng bàn tay sẵn có. Hình tay thay ở PR 2.
+- Tay nhân vật đầu to rất ngắn nên lúc chạm hai người đứng sát nhau.
+- Ở một số góc máy 2 bàn chân che nhau do phép chiếu. App không dời chân, chỉ báo và gợi ý góc rõ hơn.
+- Dựng khoảng 40 ms mỗi frame: đoạn 6 giây mất khoảng 7 giây trên máy thử.
