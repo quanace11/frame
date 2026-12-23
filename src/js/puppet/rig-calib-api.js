@@ -18,7 +18,7 @@ const FrameStudioCalib = (() => {
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const write = fn => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || RCD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
 
   /* --- kiểm tra đầu vào --- */

@@ -49,7 +49,7 @@ function stgApply(M, tag, pose) {
     const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
     for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) { M[p.id] = mMul(g.G, M[p.id]); ldPre(M, p.id, g.G); }   // 🧊 bàn tay / chân đang chĩa ra trước đi cùng
     gs.set(rid, g.G);
-    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: g.st });   // chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
+    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: g.st, f: pose && pose[rid] && pose[rid].pf ? 3 : 0 });   // f: đang ra đòn thì vẽ trước người đứng cùng làn (pose-swap.js); chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
   }
   // 🥢 đạo cụ / layer đang 🔗 gắn vào người đứng trên sàn (q.tgh hoặc p.tg) đi theo cùng phép chiếu của người đó
   if (done.size) for (const r of S.pp.parts) {
@@ -68,7 +68,7 @@ function stgOrder(order, M) {
   const rootOf = p => ppCharOf(p) || p.id, blocks = [], at = new Map();
   for (const p of order) { const r = rootOf(p); if (d.has(r)) { if (!at.has(r)) { at.set(r, blocks.length); blocks.push({ r, ps: [] }); } blocks[at.get(r)].ps.push(p); } else blocks.push({ ps: [p] }); }
   const slots = blocks.map((b, i) => (b.r ? i : -1)).filter(i => i >= 0);
-  const staged = slots.map((i, k) => ({ b: blocks[i], k })).sort((a, b) => (d.get(a.b.r).y - d.get(b.b.r).y) || (a.k - b.k));
+  const staged = slots.map((i, k) => ({ b: blocks[i], k })).sort((a, b) => (d.get(a.b.r).y + (d.get(a.b.r).f || 0) - d.get(b.b.r).y - (d.get(b.b.r).f || 0)) || (a.k - b.k));
   slots.forEach((i, k) => { blocks[i] = staged[k].b; });
   return blocks.flatMap(b => b.ps);
 }

@@ -85,7 +85,7 @@ function r3Mirror(p) { const o = {}; for (const k in p) { const s = /[LR]$/.test
 
 /* --- keyframe --- */
 const R3_KEYS = ['yaw', 'x', 'y', 'h', 's'];
-function r3Lerp(A, B, t) { const o = { v: 1, p: {}, e: A.e }; for (const k of R3_KEYS) o[k] = A[k] + (B[k] - A[k]) * t; for (const d of R3_DOF) { const v = lerp(A.p[d.id] || 0, B.p[d.id] || 0, t); if (Math.abs(v) > 1e-6) o.p[d.id] = v; } return o; }
+function r3Lerp(A, B, t) { const o = { v: 1, p: {}, e: A.e, ...(A.ph ? { ph: A.ph } : {}) }; for (const k of R3_KEYS) o[k] = A[k] + (B[k] - A[k]) * t; for (const d of R3_DOF) { const v = lerp(A.p[d.id] || 0, B.p[d.id] || 0, t); if (Math.abs(v) > 1e-6) o.p[d.id] = v; } return o; }
 const r3KeyOf = (f, g) => { const k = f && f.r3 && f.r3[g]; return k && R3_KEYS.every(q => Number.isFinite(k[q])) && rjObj(k.p) ? { ...k, p: r3Clean(k.p) } : null; };   // file hỏng: bỏ qua keyframe đó
 const r3Keys = g => S.frames.map((f, i) => (r3KeyOf(f, g) ? i : -1)).filter(i => i >= 0);
 // dáng 3D ở frame i: keyframe, hoặc nội suy giữa 2 keyframe liền nhau theo ease của keyframe trước ('hold' = giữ tới keyframe sau).

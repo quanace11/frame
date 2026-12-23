@@ -142,7 +142,7 @@ function f3Plan(A0, B0, beats, o = {}) {
 const R3_DOF_ARM = Object.fromEntries(R3_DOF.filter(d => /^(arm|elbow|hand)/.test(d.id)).map(d => [d.id, 1]));
 
 /* --- chạm thật trên hình 2D: đầu đòn (khớp key.c.l) tới mép hình quanh khớp key.c.j của nhân vật key.c.g, nhìn từ máy của frame đó --- */
-function f3Joint(f, group, id) { const r = vwShown(f, group); if (!r) return null; const { map } = r3Map(r, vwKindOn(f, r) !== r.vw.k), M = ppMats(ppPoseFor0(f)), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), s = id.slice(-1); return at(id) || (id.startsWith('hand') ? at('wrist' + s) : id === 'spine' || id === 'chest' ? at('pelvis') : null); }
+function f3Joint(f, group, id) { const r = vwShown(f, group); if (!r) return null; const { map } = r3Map(r, vwKindOn(f, r) !== r.vw.k), M = ppMats(ppPoseFor0(f)), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), s = id.slice(-1); return (/^hand[LR]$/.test(id) && psHitAt(map.joints[id], M, ppPoseFor0(f))) || at(id) || (id.startsWith('hand') ? at('wrist' + s) : id === 'spine' || id === 'chest' ? at('pelvis') : null); }
 const f3Size = (f, r, key) => { const st = stgOf(f); return key.s * (st && st.on && st.on[r.id] ? c3Scr(st, key.x, key.y).s : 1); };
 function f3TouchOne(f, group, key, foeKey) {
   const c = key.c, foe = vwAll().find(g => g[0].vw.g === c.g), T = vwShown(f, group), F = foe && vwShown(f, foe); if (!T || !F || !foeKey) return null; const see = c3See(f, key), fl = vwKindOn(f, T) !== T.vw.k, L = r3Skel(group).len, sA = f3Size(f, T, key), s = c.l.slice(-1), leg = c.l.startsWith('ankle');
@@ -159,6 +159,7 @@ function f3TouchOne(f, group, key, foeKey) {
 }
 // các frame a…b có điểm chạm (bỏ frame người dùng đã sửa tay). Trả {frame: {err, x, y, size}}
 function f3Touch(a, b) {
+  fgSettle(a, b);   // 🦶 đoạn võ thuật có trọng lượng
   const out = {}, all = vwAll(); for (let i = Math.max(0, a); i <= Math.min(b, S.frames.length - 1); i++) { const f = S.frames[i]; if (!f.r3) continue;
     for (const g of all) { const key = r3KeyOf(f, g[0].vw.g); if (!key || !f3COk(key.c)) continue; const T = vwShown(f, g); if (!T || (f.pp[T.id] || {}).vm !== vwSig(f, T.id)) continue; const R = f3TouchOne(f, g, key, r3At(key.c.g, i)); if (R) { out[i] = R; f.ver++; } } }
   return out;

@@ -326,7 +326,7 @@ async function rsFinish() {
       rootId = RS.edit;
       const old = S.pp.parts.filter(q => (ppCharOf(q) || q.id) === RS.edit), keep = new Set(RS.pcs.map(p => p.id));
       const zs = old.map(q => q.z).sort((a, b) => a - b), z0 = zs[0] || 0, span = (zs[zs.length - 1] || 0) - z0 + 1;
-      S.pp.parts = S.pp.parts.filter(q => !old.includes(q) || keep.has(q.id)); const moved = new Map();
+      S.pp.parts = S.pp.parts.filter(q => !old.includes(q) || q.psh || keep.has(q.id)); const moved = new Map();
       for (let i = 0; i < order.length; i++) {
         const p = order[i], o = mk(p), z = z0 + span * i / order.length, part = S.pp.parts.find(q => q.id === p.id);
         if (part) {
@@ -377,7 +377,7 @@ async function rsOpen(editRoot) {
     const root = ppPart(editRoot), rid = root && (ppCharOf(root) || root.id);
     if (!rid) { RS = null; toast('Chạm chọn nhân vật cần sửa trước'); return; }
     RS.edit = rid;
-    for (const q of S.pp.parts.filter(p => (ppCharOf(p) || p.id) === rid).sort((a, b) => a.z - b.z)) {
+    for (const q of S.pp.parts.filter(p => !p.psh && (ppCharOf(p) || p.id) === rid).sort((a, b) => a.z - b.z)) {
       RS.pcs.push({ id: q.id, name: q.name, role: q.role || '', c: q.c, x: q.ox + q.c.width / 2, y: q.oy + q.c.height / 2, ax: q.c.width / 2, ay: q.c.height / 2, s: 1, r: 0, fl: false,
         parent: q.parent, fw: q.fw || null, jx: q.px - q.ox, jy: q.py - q.oy, z: q.z, src: q.id, ao: { x: 0, y: 0 }, alts: q.alts && q.alts.length ? q.alts : null });
     }

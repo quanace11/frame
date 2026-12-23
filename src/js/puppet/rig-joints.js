@@ -31,6 +31,7 @@ const RJ_ANCHORS = [['rootOrigin', 'Gốc nhân vật'], ['groundL', 'Chân trá
   ['fistL', 'Nắm đấm trái'], ['fistR', 'Nắm đấm phải'], ['headCenter', 'Tâm đầu'], ['chestCenter', 'Tâm ngực'], ['pelvisCenter', 'Tâm hông'], ['eyeCenter', 'Tâm mắt'], ['mouthCenter', 'Tâm miệng']].map(([id, name]) => ({ id, name, side: /[LR]$/.test(id) ? id.slice(-1) : null }));
 const RJ_J = new Map(RJ_JOINTS.map(j => [j.id, j])), RJ_B = new Map(RJ_BONES.map(b => [b.id, b])), RJ_A = new Map(RJ_ANCHORS.map(a => [a.id, a]));
 const RJ_ID = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;   // id điểm neo tự thêm
+const rjParts = id => lyrParts(id).filter(p => !p.psh);   // 🎭 mảnh giữ chỗ cho hình thay không thuộc bộ xương
 const rjHas = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const rjFlipId = id => (/[LR]$/.test(id) && (RJ_J.has(id) || RJ_B.has(id) || RJ_A.has(id)) ? id.slice(0, -1) + (id.endsWith('L') ? 'R' : 'L') : id);
 const rjEmpty = kind => ({ v: 1, k: kind || null, joints: {}, bones: {}, anchors: {}, rest: null });
@@ -72,10 +73,10 @@ const rjR = v => Math.round(v * 1000) / 1000;
 const rjPt = p => ({ x: rjR(p.x), y: rjR(p.y) });
 
 /* --- tư thế nghỉ: của riêng từng góc, đo trong hệ toạ độ nhân vật --- */
-const RJ_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'b'];   // phần dáng của tư thế mảnh; không gồm hình thay thế, ẩn, đồ gắn theo
+const RJ_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'b'];   // phần dáng của tư thế mảnh; không gồm hình thay thế, ẩn, đồ gắn theo
 function rjPoseOf(root, pp) {
   const out = {};
-  for (const p of lyrParts(root.id)) {
+  for (const p of rjParts(root.id)) {
     const q = pp && pp[p.id], o = {}; if (!q) continue;
     for (const k of p.id === root.id ? ['r'] : RJ_POSE) if (q[k] !== undefined && q[k] !== null) o[k] = rjCopy(q[k]);
     if (p.id === root.id && q.fl && o.r) o.r = -o.r;   // đang lật ngang: nghiêng ghi theo hình gốc
@@ -89,9 +90,9 @@ function rjMeasure(root, map, pose) {
   for (const j of RJ_JOINTS) { const w = rjHas(map.joints, j.id) && rjAt(map.joints[j.id], M); if (w) joints[j.id] = rjPt(rjToChar(root, M, w)); }
   for (const b of RJ_BONES) { const a = joints[b.from], c = joints[b.to]; if (a && c) bones[b.id] = { length: rjR(Math.hypot(c.x - a.x, c.y - a.y)), angle: rjR(Math.atan2(c.y - a.y, c.x - a.x) / DEG) }; }
   // pivot so với khớp mảnh gốc, tip so với pivot: cả nhân vật dời chỗ (🧍 Kho, khung cỡ khác) thì số không đổi
-  for (const p of lyrParts(root.id)) { const t = rjTip(p), q = pose[p.id] || {}; parts[p.id] = { parentId: p.parent || null, pivot: rjPt({ x: p.px - root.px, y: p.py - root.py }), tip: rjPt({ x: t.x - p.px, y: t.y - p.py }), rotation: rjR(q.r || 0) }; }
+  for (const p of rjParts(root.id)) { const t = rjTip(p), q = pose[p.id] || {}; parts[p.id] = { parentId: p.parent || null, pivot: rjPt({ x: p.px - root.px, y: p.py - root.py }), tip: rjPt({ x: t.x - p.px, y: t.y - p.py }), rotation: rjR(q.r || 0) }; }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (const p of lyrParts(root.id)) if (p.c && !p.tg) for (const [x, y] of [[p.ox, p.oy], [p.ox + p.c.width, p.oy], [p.ox, p.oy + p.c.height], [p.ox + p.c.width, p.oy + p.c.height]]) { const c = rjToChar(root, M, mApply(M[p.id], x, y)); x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x); y1 = Math.max(y1, c.y); }
+  for (const p of rjParts(root.id)) if (p.c && !p.tg) for (const [x, y] of [[p.ox, p.oy], [p.ox + p.c.width, p.oy], [p.ox, p.oy + p.c.height], [p.ox + p.c.width, p.oy + p.c.height]]) { const c = rjToChar(root, M, mApply(M[p.id], x, y)); x0 = Math.min(x0, c.x); y0 = Math.min(y0, c.y); x1 = Math.max(x1, c.x); y1 = Math.max(y1, c.y); }
   return { joints, bones, parts, size: x1 >= x0 ? { width: rjR(x1 - x0), height: rjR(y1 - y0) } : { width: 0, height: 0 } };
 }
 // f = frame lấy dáng; null = dáng lúc cắt / ghép (mọi mảnh chưa xoay)
@@ -100,7 +101,7 @@ function rjRestMake(root, map, f) { const pose = f ? rjPoseOf(root, f.pp) : {}; 
 function rjRestAgain(root, map) { const old = map.rest || {}, pose = Object.fromEntries(Object.entries(old.pose || {}).filter(([id]) => { const p = ppPart(id); return p && (ppCharOf(p) || p.id) === root.id; })); return { v: 1, frameId: old.frameId || null, pose, ...rjMeasure(root, map, pose) }; }
 // vì sao tư thế nghỉ không còn khớp với bộ xương bây giờ: [{code, text, partId?, jointId?}]
 function rjRestDiff(root, map) {
-  const R = map.rest; if (!R) return []; const out = [], now = lyrParts(root.id), ids = new Set(now.map(p => p.id)), was = R.parts || {}, off = (a, b, d) => !a || !b || Math.hypot(a.x - b.x, a.y - b.y) > d;
+  const R = map.rest; if (!R) return []; const out = [], now = rjParts(root.id), ids = new Set(now.map(p => p.id)), was = R.parts || {}, off = (a, b, d) => !a || !b || Math.hypot(a.x - b.x, a.y - b.y) > d;
   const gone = Object.keys(was).filter(id => !ids.has(id)).length + (R.lost || 0); if (gone) out.push({ code: 'REST_PART_GONE', text: `${gone} mảnh có lúc đặt tư thế nghỉ nay không còn` });
   const cur = rjMeasure(root, map, rjRestAgain(root, map).pose);
   for (const p of now) {
@@ -117,7 +118,7 @@ async function rjRestApply(root, rest, fr) {
   await ppSnapStep(() => vwGuard(fr, [root.id], root, () => {
     for (const f of list) {
       const stand = vwStand(f, root.id); f.pp = { ...(f.pp || {}) };
-      for (const p of lyrParts(root.id)) {
+      for (const p of rjParts(root.id)) {
         const q = { ...(f.pp[p.id] || {}) }, n = (rest.pose || {})[p.id] || {};
         if (p.id === root.id) { const r = (n.r || 0) * (q.fl ? -1 : 1); if (r) q.r = r; else delete q.r; } else { for (const k of RJ_POSE) delete q[k]; Object.assign(q, rjCopy(n)); }
         if (Object.keys(q).length) f.pp[p.id] = q; else delete f.pp[p.id];
