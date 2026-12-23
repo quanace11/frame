@@ -51,6 +51,13 @@ function f3Reach(a, p, hh, limb, w) {
 }
 const f3Rad = (b, z) => (z === 'head' ? b.L.head * F3_R.head : F3_R[z]) * b.s;
 
+// đánh nhóm: chỗ đứng đánh vướng người thứ ba (avoid = chỗ đứng của họ) thì vòng sang bên, ít nhất có thể. null = không vướng
+function f3Clear(a, foe, want, avoid) {
+  if (!avoid || !avoid.length) return null; const base = f3Face(a, foe), off = (p, q) => Math.hypot(p.X - q.X, p.Z - q.Z) / a.s, way = (p, q) => { const dx = p.X - a.X, dz = p.Z - a.Z, t = clamp(((q.X - a.X) * dx + (q.Z - a.Z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return off({ X: a.X + dx * t, Z: a.Z + dz * t }, q); };
+  let best = null; for (let n = 0; n <= 20; n++) { const deg = Math.ceil(n / 2) * 12 * (n % 2 ? 1 : -1), D = f3Dir(base + deg), p = { X: foe.X - D.X * want, Z: foe.Z - D.Z * want }, room = Math.min(...avoid.map(q => Math.min(off(p, q) / 0.42, Math.max(way(p, q), off(a, q) < 0.2 ? 0.2 : 0) / 0.2)), n ? way(p, foe) / 0.3 : 9); if (room >= 1) return n ? p : null; if (!best || room > best.room + 1e-6) best = { room, p, n }; }
+  return best.n ? best.p : null;
+}
+
 /* --- dựng cả trận: trả {n, keys: {a: [], b: []}, events, contacts, beats} (thời gian = số frame tính từ frame đang đứng) --- */
 function f3Plan(A0, B0, beats, o = {}) {
   const T = { a: { ...A0 }, b: { ...B0 } }, keys = { a: [], b: [] }, events = [], contacts = [], marks = [], notes = []; let t = 0; const other = k => (k === 'a' ? 'b' : 'a');
@@ -61,12 +68,12 @@ function f3Plan(A0, B0, beats, o = {}) {
   // nhảy lùi né đòn: 2 chân rời đất cùng lúc (bước từng chân thì quãng dài làm xoạc chân)
   const hop = (F, G, u) => ({ X: lerp(F.X, G.X, f3Ease(u)), Z: lerp(F.Z, G.Z, f3Ease(u)), H: Math.sin(Math.PI * u) * 0.07 * T.a.s, pitch: Math.sin(Math.PI * u) * 20 });
   const guard = (k, u) => ({ ...F3_GUARD, lean: F3_GUARD.lean + 1.5 * Math.sin((t + (k === 'a' ? 0 : 3)) * 0.7), ...u });
-  for (const k of ['a', 'b']) { const S0 = T[k]; S0.feet = { L: f3Out(S0, r3V(-S0.L.hip, 0, 0), 0), R: f3Out(S0, r3V(S0.L.hip, 0, 0), 0) }; S0.hh = (S0.L.thigh + S0.L.shin) * 0.995; }
+  for (const k of ['a', 'b']) { const S0 = T[k]; if (S0.feet) continue;   /* nối tiếp đoạn trước (f3Chain): giữ bàn chân đang đứng */ S0.feet = { L: f3Out(S0, r3V(-S0.L.hip, 0, 0), 0), R: f3Out(S0, r3V(S0.L.hip, 0, 0), 0) }; S0.hh = (S0.L.thigh + S0.L.shin) * 0.995; }
   const lenAt = (k, x, z) => Math.hypot(T[other(k)].X - x, T[other(k)].Z - z);
   if (Math.hypot(T.a.X - T.b.X, T.a.Z - T.b.Z) < 0.2 * T.a.s) { T.b.X += 0.5 * T.a.s; }   // đứng trùng chỗ: tách ra cho có hướng
   // vào thế: quay mặt vào nhau, 5 frame
-  { const st = {}; for (const k of ['a', 'b']) st[k] = { ...T[k] }; const to = {}; for (const k of ['a', 'b']) { const a = { ...T[k] }; a.yaw = f3Near(f3Face(T[k], T[other(k)]), T[k].yaw); a.feet = feetOf(a); to[k] = a; }
-    for (let i = 0; i <= 5; i++, t++) for (const k of ['a', 'b']) { const u = f3Ease(i / 5), a = { ...T[k], yaw: lerp(st[k].yaw, to[k].yaw, u) }; if (!i) { rec(k, a, r3Clean(st[k].p || {}), a.hh); continue; } const R = f3Stand(a, f3PMix(st[k].p || {}, guard(k), u), step(st[k].feet, to[k].feet, i / 5, 'L')); rec(k, a, R.p, R.hh); }
+  { const st = {}; for (const k of ['a', 'b']) st[k] = { ...T[k] }; const to = {}; for (const k of ['a', 'b']) { const a = { ...T[k] }; if (!a.down) { a.yaw = f3Near(f3Face(T[k], T[other(k)]), T[k].yaw); a.feet = feetOf(a); } to[k] = a; }
+    for (let i = 0; i <= 5; i++, t++) for (const k of ['a', 'b']) { const u = f3Ease(i / 5), a = { ...T[k], yaw: lerp(st[k].yaw, to[k].yaw, u) }; if (!i || a.down) { rec(k, a, r3Clean(st[k].p || {}), a.hh); continue; } const R = f3Stand(a, f3PMix(st[k].p || {}, guard(k), u), step(st[k].feet, to[k].feet, i / 5, 'L')); rec(k, a, R.p, R.hh); }
     for (const k of ['a', 'b']) T[k] = { ...T[k], yaw: to[k].yaw, feet: to[k].feet }; }
   // nhân vật k dời tới (X, Z), quay mặt vào người kia, trong n frame; mỗi bước dài nhất 0,18 chiều cao (dài hơn thì giữa bước 2 chân xoạc quá rộng)
   const hold = (k, i) => { const a = T[k]; if (a.down) { rec(k, a, r3Clean(F3_LIE), 0); return; } const R = f3Stand(a, guard(k), a.feet, 0.008 * (1 + Math.sin((t + i) * 0.7))); rec(k, a, R.p, R.hh); };
@@ -76,8 +83,8 @@ function f3Plan(A0, B0, beats, o = {}) {
       for (let i = 1; i <= per; i++, t++) { const u = i / per, a = { ...s0, X: lerp(s0.X, a1.X, u), Z: lerp(s0.Z, a1.Z, u), yaw: lerp(s0.yaw, a1.yaw, u) }, R = f3Stand(a, guard(k), step(s0.feet, a1.feet, u, lead), 0.02); rec(k, a, R.p, R.hh); hold(d, i); }
       T[k] = a1; }
   };
-  const rise = k => { const a = T[k]; a.down = false; a.yaw = f3Near(f3Face(a, T[other(k)]), a.yaw); a.feet = feetOf(a); const G = f3Stand(a, guard(k), a.feet), low = r3Low(r3Fk(a.L, F3_LIE).J), K = { hipLean: 10, lean: 40, armFwdL: 40, armFwdR: 30, elbowL: 40, elbowR: 40, legFwdL: 95, kneeL: 110, legFwdR: 15, kneeR: 105, footR: 60 };
-    for (let i = 1; i <= 8; i++, t++) { const u = i / 8, p = u < 0.5 ? f3PMix(F3_LIE, K, f3Ease(u * 2)) : f3PMix(K, G.p, f3Ease(u * 2 - 1)); rec(k, a, p, i === 8 ? G.hh : -r3Low(r3Fk(a.L, p).J)); hold(other(k), i); } T[k].hh = low; const m = marks[marks.length - 1]; if (m) m.up = t - 1; };
+  const rise = k => { const a = T[k], y0 = a.yaw; a.down = false; a.yaw = f3Near(f3Face(a, T[other(k)]), a.yaw); a.feet = feetOf(a); const G = f3Stand(a, guard(k), a.feet), low = r3Low(r3Fk(a.L, F3_LIE).J), K = { hipLean: 10, lean: 40, armFwdL: 40, armFwdR: 30, elbowL: 40, elbowR: 40, legFwdL: 95, kneeL: 110, legFwdR: 15, kneeR: 105, footR: 60 };
+    for (let i = 1; i <= 8; i++, t++) { const u = i / 8, p = u < 0.5 ? f3PMix(F3_LIE, K, f3Ease(u * 2)) : f3PMix(K, G.p, f3Ease(u * 2 - 1)); rec(k, { ...a, yaw: lerp(y0, a.yaw, f3Ease(u)) }, p, i === 8 ? G.hh : -r3Low(r3Fk(a.L, p).J)); hold(other(k), i); } T[k].hh = low; const m = marks[marks.length - 1]; if (m) m.up = t - 1; };
 
   beats.forEach((bt, n) => {
     const k = bt.by === 'b' ? 'b' : 'a', d = other(k), M = F3_ATK[bt.atk], leg = M.limb.startsWith('ankle'), re = bt.re; let zone = !bt.aim || bt.aim === 'auto' ? M.aim : bt.aim;
@@ -95,7 +102,7 @@ function f3Plan(A0, B0, beats, o = {}) {
       return { side, w: { X: sp.X - dir.X * 0.13 * f0.s, Z: sp.Z - dir.Z * 0.13 * f0.s, H: sp.H + (zone === 'head' ? -0.02 : 0.03) * f0.s }, j: 'wrist' + side }; };
     // người kia cao hơn hẳn mà đòn không với tới từ chỗ đứng hợp lý: nhắm thấp xuống
     const room = (leg ? 0.36 : 0.3) * Math.max(foe.s, T[k].s), full = (leg ? 0.87 : 0.94) * (T[k].reach ? T[k].reach[!leg ? 'arm' : M.dyaw ? 'leg' : 'legS'] : 1), LOWER = ['head', 'chest', 'belly', 'leg']; while (reachAt(room) > full && zone !== 'leg' && !(zone === 'belly' && !leg)) zone = LOWER[LOWER.indexOf(zone) + 1];
-    let lo = room, hi = 1.6 * foe.s; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (reachAt(m) > full) hi = m; else lo = m; } const want = lo, now = lenAt(k, T[k].X, T[k].Z), gap = now - want;
+    let lo = room, hi = 1.6 * foe.s; for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (reachAt(m) > full) hi = m; else lo = m; } const want = lo, way = f3Clear(T[k], foe, want, o.avoid); if (way) walk(k, way.X, way.Z); const now = lenAt(k, T[k].X, T[k].Z), gap = now - want;
     if (Math.abs(gap) > 0.2 * T[k].s) { const D = f3Dir(f3Face(T[k], foe)), w = gap - Math.sign(gap) * 0.12 * T[k].s; walk(k, T[k].X + D.X * w, T[k].Z + D.Z * w); }
     // vị trí chân người đánh sau bước dồn cuối (trong lúc lấy đà)
     const s0 = T[k], D = f3Dir(f3Face(s0, foe)), a1 = { ...s0, X: foe.X - D.X * want, Z: foe.Z - D.Z * want, yaw: f3Near(f3Face(s0, foe), s0.yaw) }; a1.feet = feetOf(a1); const moved = Math.hypot(a1.X - s0.X, a1.Z - s0.Z) / s0.s > 0.02, lead = (a1.X - s0.X) * D.X + (a1.Z - s0.Z) * D.Z >= 0 ? 'L' : 'R';
@@ -179,35 +186,66 @@ const f3Man = (g, i, st) => { const k = r3Start(g, i); if (!k) return null; cons
 
 /* --- ghi vào dự án sau frame i (1 bước hoàn tác) --- */
 const f3Clean = b => (rjObj(b) && F3_ATK[b.atk] && F3_RE[b.re] ? { by: b.by === 'b' ? 'b' : 'a', atk: b.atk, re: b.re, aim: F3_AIM[b.aim] ? b.aim : 'auto' } : null);
-const f3Groups = () => vwAll().filter(g => !r3Issues(g).some(q => q.code === 'NO_VIEW' || q.code === 'MAPPING_ERROR'));
-async function f3Apply(ga, gb, beats, o = {}) {
-  const i0 = o.at === undefined ? S.cur : o.at, dur = (F3_SPD[o.speed] || F3_SPD.normal)[1], out = { events: [], contacts: [], frames: [], notes: [] };
-  const apply = async () => {
-    const had = r3At(ga[0].vw.g, i0) || r3At(gb[0].vw.g, i0); c3Stage(i0); const st = stgOf(S.frames[i0]), man = g => f3Man(g, i0, st);
-    const P = f3Plan(man(ga), man(gb), beats, o), src = S.frames[i0]; await ensureLoaded(src); const added = []; for (let n = 0; n < P.n; n++) { const f = frameCopyOf(src, true); f.cam = null; f.shake = 0; f.flash = false; delete f.fc; delete f.c3; f.dur = dur; added.push(f); }
-    S.frames.splice(i0 + 1, 0, ...added); loaded.push(...added); const id = { a: ga[0].vw.g, b: gb[0].vw.g };
-    for (const k of ['a', 'b']) P.keys[k].forEach((q, n) => { const g = stgProj(st, q.a.X, q.a.Z, 0); r3Put(S.frames[i0 + n], id[k], r3Norm({ yaw: q.a.yaw, x: g.x, y: g.y, h: q.h, s: q.a.s, p: q.p, e: 'linear', end: n === P.n ? 1 : 0, ...(q.c ? { c: { ...q.c, g: id[q.c.g] } } : {}) })); });
-    // máy quay
-    const cam = o.cam || 'none', ids = [ga[0].id, gb[0].id]; if (o.bk !== undefined) { const [a, b] = c3Scene(i0); stgPut(S.frames.slice(a, b + 1), s => { if (s) { if (o.bk) s.bk = o.bk; else delete s.bk; } return s; }); }
-    if (cam !== 'none') {
-      const c0 = c3At(i0), a0 = c0 ? c0.a : 0; for (const j of c3Keys(i0)) if (j >= i0 && j <= i0 + P.n) delete S.frames[j].c3; const w = c3Spots(i0, ids), base = Math.atan2(w[1].Z - w[0].Z, w[1].X - w[0].X) / DEG, side = f3Near(((base + 90) % 180 + 180) % 180 - 90, a0),   // cùng vòng với góc máy đang có: cú bay quanh ngay trước trận không bị mất
-        put = (n, a, tight, e, to = n) => { const c = c3Fit(i0 + n, ids, a, tight, 0, i0 + to); if (c) S.frames[i0 + n].c3 = c3Norm(c, e); };
-      if (cam === 'orbit') { const m = P.marks, end = P.n; [0, 0.33, 0.66, 1].forEach((u, j) => put(Math.round(u * end), side - 38 + 76 * u, 1, 'linear')); if (m.length > 2) { const h = m[m.length - 1].at; put(Math.min(end - 1, h), side - 38 + 76 * h / end, 1.12, 'linear'); } }
-      else { put(0, side, 1, 'hold');   // lệch ít hơn nửa khoảng giữa 2 góc hình (22,5°): người đánh đứng gần máy hơn mà lưng không che chỗ chạm
-        const A = [20, 21, 17, 14, 18, 12], near = Math.cos((base - side) * DEG) >= 0 ? -1 : 1; P.marks.forEach((m, n) => { const a = side + (m.re === 'fall' ? 0.6 : 1) * A[n % A.length] * (m.by === 'a' ? near : -near), next = n + 1 < P.marks.length ? P.marks[n + 1].from - 1 : P.n;
-        if (m.re !== 'fall') { put(m.from, a, m.pow >= 0.9 ? 1.2 : 1.12, 'hold', next); return; }
-        put(m.from, a, 1.04, 'hold', m.at); put(m.at, a, 1.04, 'inout', m.at); if (m.up > m.to && m.up < next) { put(m.to, a, 1, 'inout', m.to); put(m.up, a, 1.12, 'hold', next); } else put(m.to, a, 1, 'hold', next); }); }   // té ngã: gần tới lúc trúng đòn, lùi ra theo người ngã, tiến vào lại trong lúc đứng dậy
-    }
-    const [a, b] = c3Scene(i0); if (c3Keys(i0).length || o.bk !== undefined || !had) c3Bake(i0, { force: true });
-    for (const g of [ga, gb]) out.kept = r3Bake(g, i0, i0 + P.n, { force: true }).kept;
+const f3Ready = g => !r3Issues(g).some(q => q.code === 'NO_VIEW' || q.code === 'MAPPING_ERROR'), f3Groups = () => vwAll().filter(f3Ready);
+// nhiều đoạn nối nhau, mỗi đoạn 2 người (segs = [{a, b, beats}], a / b = nhóm góc): chỉ tính. Ai đã đánh ở đoạn trước thì vào đoạn sau từ đúng chỗ, dáng, bàn chân cuối (đang nằm thì đứng dậy)
+function f3Chain(segs, i0, st, all = []) {
+  const men = new Map(), man = g => { const id = g[0].vw.g; if (!men.has(id)) men.set(id, f3Man(g, i0, st)); return men.get(id); };
+  return segs.map(q => { const P = f3Plan(man(q.a), man(q.b), q.beats, { avoid: all.filter(g => g !== q.a && g !== q.b).map(man).filter(Boolean) }); for (const [k, g] of [['a', q.a], ['b', q.b]]) { const e = P.keys[k][P.n]; men.set(g[0].vw.g, { ...P.end[k], yaw: e.a.yaw, p: e.p, hh: e.hh, last: null }); } return P; });
+}
+const f3Apply = (ga, gb, beats, o = {}) => f3Run([{ a: ga, b: gb, beats }], o);
+// ghi các đoạn của f3Chain. o.all = mọi người của trận đánh nhóm: ai không ở trong đoạn thì giữ dáng 3D (có keyframe nên máy quay đổi góc thì hình của họ cũng đổi góc)
+async function f3Run(segs, o = {}) {
+  const i0 = o.at === undefined ? S.cur : o.at, dur = (F3_SPD[o.speed] || F3_SPD.normal)[1], cam = o.cam || 'none', all = o.all || [segs[0].a, segs[0].b], gid = g => g[0].vw.g, out = { events: [], contacts: [], frames: [], notes: [], segs: [] };
+  await ppSnapStep(async () => {
+    const had = all.some(g => r3At(gid(g), i0)); c3Stage(i0); const st = stgOf(S.frames[i0]), plans = f3Chain(segs, i0, st, o.all), src = S.frames[i0], added = []; await ensureLoaded(src);
+    for (const P of plans) for (let n = 0; n < P.n; n++) { const f = frameCopyOf(src, true); f.cam = null; f.shake = 0; f.flash = false; delete f.fc; delete f.c3; f.dur = dur; added.push(f); }
+    S.frames.splice(i0 + 1, 0, ...added); loaded.push(...added); if (o.bk !== undefined) { const [a, b] = c3Scene(i0); stgPut(S.frames.slice(a, b + 1), s => { if (s) { if (o.bk) s.bk = o.bk; else delete s.bk; } return s; }); }
+    let at = i0; const spans = plans.map((P, n) => { const q = segs[n], from = at; at += P.n; f3Lay(q, P, from, st, all.filter(g => g !== q.a && g !== q.b), o); if (cam !== 'orbit' || !o.all) f3Cam(cam, q, P, from, n, all.filter(g => g !== q.a && g !== q.b)); return { q, P, from }; }); if (cam === 'orbit' && o.all) f3Orbit(all, i0, at);
+    const [a, b] = c3Scene(i0); if (c3Keys(i0).length || o.bk !== undefined || !had) out.kept = c3Bake(i0, { force: true }).kept;   // dựng lại cả cảnh
+    else for (const g of all) out.kept = r3Bake(g, i0, at, { force: true }).kept;
     const hits = f3Touch(a, b);
-    for (const e of P.events) { const f = S.frames[i0 + e.t], R = hits[i0 + e.t], me = e.by === 'a' ? ga : gb, foe = me === ga ? gb : ga; if (e.kind !== 'swing' && e.kind !== 'dodge') f.dur = Math.round(dur * (1 + 1.2 * e.pow)); out.events.push({ version: 1, id: newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, ...(R ? { x: R.x, y: R.y } : {}) }); }
-    out.contacts = P.contacts.map(c => { const R = hits[i0 + c.t]; return { ...c, frameId: S.frames[i0 + c.t].id, error2d: R ? R.err / R.size : null }; }); out.notes = P.notes; out.frames = added.map(f => f.id);
+    for (const [n, { q, P, from }] of spans.entries()) {
+      const more = segs.length > 1 ? { seg: n } : {};
+      for (const e of P.events) { const f = S.frames[from + e.t], R = hits[from + e.t], me = e.by === 'a' ? q.a : q.b, foe = me === q.a ? q.b : q.a; if (e.kind !== 'swing' && e.kind !== 'dodge') f.dur = Math.round(dur * (1 + 1.2 * e.pow)); out.events.push({ version: 1, id: newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, ...more, ...(R ? { x: R.x, y: R.y } : {}) }); }
+      out.contacts.push(...P.contacts.map(c => { const R = hits[from + c.t]; return { ...c, ...more, frameId: S.frames[from + c.t].id, error2d: R ? R.err / R.size : null }; })); out.notes.push(...P.notes); out.segs.push(S.frames.slice(from + 1, from + P.n + 1).map(f => f.id));
+    }
+    out.frames = added.map(f => f.id);
     if (o.fx !== false) f3Fx(out.events);
     return { addedFrames: added };
-  };
-  await (o.raw ? apply() : ppSnapStep(apply));
-  const sh = vwShown(curFrame(), ga); if (sh) ppSel = sh.id; ppSyncBar(); lyrSync(); requestRender(); return out;
+  });
+  const sh = vwShown(curFrame(), segs[0].a); if (sh) ppSel = sh.id; ppSyncBar(); lyrSync(); requestRender(); return out;
+}
+// keyframe 3D của 1 đoạn bắt đầu ở frame `from`; idle = người đứng ngoài
+function f3Lay(q, P, from, st, idle, o) {
+  const id = { a: q.a[0].vw.g, b: q.b[0].vw.g };
+  for (const g of idle) { const own = r3At(g[0].vw.g, from), k = own || ((o.cam && o.cam !== 'none') || c3Keys(from).length ? r3Start(g, from) : null); if (!k) continue; const hold = { ...k }, end = k.end; for (const x of ['c', 'end', 'ev', 't', 'rt', 'sg']) delete hold[x]; r3Put(S.frames[from], g[0].vw.g, r3Norm({ ...hold, e: 'linear' })); r3Put(S.frames[from + P.n], g[0].vw.g, r3Norm({ ...hold, e: own ? own.e : 'inout', end: own ? end : 1 })); }
+  for (const k of ['a', 'b']) P.keys[k].forEach((q2, n) => { const g = stgProj(st, q2.a.X, q2.a.Z, 0); r3Put(S.frames[from + n], id[k], r3Norm({ yaw: q2.a.yaw, x: g.x, y: g.y, h: q2.h, s: q2.a.s, p: q2.p, e: 'linear', end: n === P.n ? 1 : 0, ...(q2.c ? { c: { ...q2.c, g: id[q2.c.g] } } : {}) })); });
+}
+// máy quay của 1 đoạn
+// đánh nhóm + 🔄 Bay quanh: một vòng cung liền qua mọi lượt, vừa khung cả nhóm
+function f3Orbit(all, a, b) {
+  const c0 = c3At(a), mid = c0 ? c0.a : 0, ids = all.map(g => g[0].id), n = clamp(Math.round((b - a) / 12), 3, 24), L = []; for (const j of c3Keys(a)) if (j >= a && j <= b) delete S.frames[j].c3;
+  for (let j = 0; j <= n; j++) { const i = Math.round(lerp(a, b, j / n)); L.push([i, c3Fit(i, ids, mid - 38 + 76 * j / n, 1, 0, Math.round(lerp(a, b, Math.min(1, (j + 1) / n))))]); }
+  for (const [i, c] of L) if (c) S.frames[i].c3 = c3Norm(c, 'linear');
+}
+// người đứng ngoài che 2 người đang đánh bao nhiêu khi máy ở góc a (0 = không che): đứng gần máy hơn và nằm trong bề ngang của 2 người
+function f3Hide(pair, idle, a) {
+  const c = Math.cos(a * DEG), s = Math.sin(a * DEG), at = p => ({ u: p.X * c + p.Z * s, v: p.Z * c - p.X * s }), A = pair.map(at), lo = Math.min(...A.map(p => p.u)), hi = Math.max(...A.map(p => p.u)), near = Math.max(...A.map(p => p.v));
+  return idle.reduce((n, p) => { const q = at(p), k = p.s; return n + (q.v < near - 0.05 * k ? clamp(1 - Math.max(lo - q.u, q.u - hi, 0) / (0.32 * k), 0, 1) : 0); }, 0);
+}
+function f3Cam(cam, q, P, from, nth = 0, idle = []) {
+  if (cam === 'none') return; const ids = [q.a[0].id, q.b[0].id];
+  const c0 = c3At(from), a0 = c0 ? c0.a : 0; for (const j of c3Keys(from)) if (j >= from && j <= from + P.n) delete S.frames[j].c3; const w = c3Spots(from, ids), base = Math.atan2(w[1].Z - w[0].Z, w[1].X - w[0].X) / DEG, side = f3Near(((base + 90) % 180 + 180) % 180 - 90, a0),   // cùng vòng với góc máy đang có: cú bay quanh ngay trước trận không bị mất
+    put = (n, a, tight, e, to = n) => { const c = c3Fit(from + n, ids, a, tight, 0, from + to); if (c) S.frames[from + n].c3 = c3Norm(c, e); };
+  if (cam === 'orbit') { const m = P.marks, end = P.n; [0, 0.33, 0.66, 1].forEach((u, j) => put(Math.round(u * end), side - 38 + 76 * u, 1, 'linear')); if (m.length > 2) { const h = m[m.length - 1].at; put(Math.min(end - 1, h), side - 38 + 76 * h / end, 1.12, 'linear'); } }
+  else { const A = [20, 21, 17, 14, 18, 12], turn = (sd, bs, n, m) => sd + (m.re === 'fall' ? 0.6 : 1) * A[(n + nth) % A.length] * ((m.by === 'a') === (Math.cos((bs - sd) * DEG) >= 0) ? -1 : 1);   // lệch ít hơn nửa khoảng giữa 2 góc hình (22,5°): người đánh đứng gần máy hơn mà lưng không che chỗ chạm
+    // có người đứng ngoài: thử cả 2 phía và máy ít lệch hơn, lấy góc mà họ ít che nhất (tính theo chỗ đứng lúc chạm và lúc mở lượt)
+    const shot = (n, m) => { if (!idle.length) return turn(side, base, n, m); const out = idle.map(g => g[0].id), T = [m.at, 0].map(t => [c3Spots(from + t, ids), c3Spots(from + t, out)]), [p, r] = T[0][0], bs = Math.atan2(r.Z - p.Z, r.X - p.X) / DEG, sd = f3Near(((bs + 90) % 180 + 180) % 180 - 90, a0); let best = null;
+      for (const [k, x] of [sd, f3Near(sd + 180, sd)].entries()) { const a1 = turn(x, bs, n, m); for (const [j, a] of [a1, x, 2 * x - a1].entries()) { const v = 2 * f3Hide(...T[0], a) + f3Hide(...T[1], a) + 0.12 * k + 0.1 * j; if (!best || v < best.v) best = { v, a }; } } return best.a; };
+    if (idle.length && P.marks.length) put(0, shot(0, P.marks[0]), 1, 'hold', P.marks[0].from); else put(0, side, 1, 'hold');
+    P.marks.forEach((m, n) => { const a = shot(n, m), next = n + 1 < P.marks.length ? P.marks[n + 1].from - 1 : P.n;
+    if (m.re !== 'fall') { put(m.from, a, m.pow >= 0.9 ? 1.2 : 1.12, 'hold', next); return; }
+    put(m.from, a, 1.04, 'hold', m.at); put(m.at, a, 1.04, 'inout', m.at); if (m.up > m.to && m.up < next) { put(m.to, a, 1, 'inout', m.to); put(m.up, a, 1.12, 'hold', next); } else put(m.to, a, 1, 'hold', next); }); }   // té ngã: gần tới lúc trúng đòn, lùi ra theo người ngã, tiến vào lại trong lúc đứng dậy
 }
 // tiếng + rung + chớp: có 🔊 Kho tiếng thì 1 clip mỗi va chạm, không thì tiếng có sẵn
 function f3Fx(events) {
