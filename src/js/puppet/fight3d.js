@@ -182,7 +182,7 @@ const f3Clean = b => (rjObj(b) && F3_ATK[b.atk] && F3_RE[b.re] ? { by: b.by === 
 const f3Groups = () => vwAll().filter(g => !r3Issues(g).some(q => q.code === 'NO_VIEW' || q.code === 'MAPPING_ERROR'));
 async function f3Apply(ga, gb, beats, o = {}) {
   const i0 = o.at === undefined ? S.cur : o.at, dur = (F3_SPD[o.speed] || F3_SPD.normal)[1], out = { events: [], contacts: [], frames: [], notes: [] };
-  await ppSnapStep(async () => {
+  const apply = async () => {
     const had = r3At(ga[0].vw.g, i0) || r3At(gb[0].vw.g, i0); c3Stage(i0); const st = stgOf(S.frames[i0]), man = g => f3Man(g, i0, st);
     const P = f3Plan(man(ga), man(gb), beats, o), src = S.frames[i0]; await ensureLoaded(src); const added = []; for (let n = 0; n < P.n; n++) { const f = frameCopyOf(src, true); f.cam = null; f.shake = 0; f.flash = false; delete f.fc; delete f.c3; f.dur = dur; added.push(f); }
     S.frames.splice(i0 + 1, 0, ...added); loaded.push(...added); const id = { a: ga[0].vw.g, b: gb[0].vw.g };
@@ -205,7 +205,8 @@ async function f3Apply(ga, gb, beats, o = {}) {
     out.contacts = P.contacts.map(c => { const R = hits[i0 + c.t]; return { ...c, frameId: S.frames[i0 + c.t].id, error2d: R ? R.err / R.size : null }; }); out.notes = P.notes; out.frames = added.map(f => f.id);
     if (o.fx !== false) f3Fx(out.events);
     return { addedFrames: added };
-  });
+  };
+  await (o.raw ? apply() : ppSnapStep(apply));
   const sh = vwShown(curFrame(), ga); if (sh) ppSel = sh.id; ppSyncBar(); lyrSync(); requestRender(); return out;
 }
 // tiếng + rung + chớp: có 🔊 Kho tiếng thì 1 clip mỗi va chạm, không thì tiếng có sẵn
