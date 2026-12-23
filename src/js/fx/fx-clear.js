@@ -6,6 +6,7 @@ const FXC_KINDS = [
   ['bw', '🫠 Uốn mềm cả người', f => !!(f.lip && f.lip.bw), f => fxcLip(f, 'bw')],
   ['cam', '🎥 Camera (zoom, lia)', f => !!f.cam, f => { f.cam = null; }],
   ['shake', '📳 Rung màn hình', f => !!f.shake, f => { f.shake = 0; }],
+  ['fv', '🐉 Nội lực (rồng, khí, nổ, bụi)', f => !!f.fv, f => { const ids = f.fv.map(e => e.id); delete f.fv; if (S.audio && S.audio.sfx) S.audio.sfx = S.audio.sfx.filter(x => !ids.includes(x.fv)); }],
   ['flash', '⚡ Chớp sáng', f => !!f.flash, f => { f.flash = false; }],
   ['tr', '🎞 Chuyển cảnh', f => !!(f.tr || f.tre), f => { delete f.tr; delete f.tre; }],
   ['ghost', '👻 Bóng mờ lướt', f => !!f.ghost, f => { delete f.ghost; }],

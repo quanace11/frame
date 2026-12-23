@@ -21,7 +21,7 @@ function bgsOff(i) {   // [x, y] shift of the background on frame i (doc pixels)
   }
   return [Math.round(ox), Math.round(oy)];
 }
-const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return glKey(i) + bbKey(i) + cwKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
+const lookKey = i => { const f = S.frames[i], o = bgsOff(i); return fvKey() + glKey(i) + bbKey(i) + cwKey(i) + (o ? 'b' + o.join(',') : '') + panoKey(f) + (f.sl && f.sl.k !== 'focus' ? 's' + f.sl.k + f.sl.c : '') + ':'; };
 function drawBgImg(ctx, i, img, w, h) {
   img = bbImg(i, img);   // 🌫 Mờ nền (bg-blur.js)
   const o = bgsOff(i); if (!o || (!o[0] && !o[1])) { if (w) ctx.drawImage(img, 0, 0, w, h); else ctx.drawImage(img, 0, 0); return; }
@@ -141,14 +141,16 @@ function drawFrameFx(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   drawLogo(ctx);   // 🏷 Logo kênh on top of everything
 }
 function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
-  const f = S.frames[i], cam = camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0);
-  ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy, r: cam.r }, (f.shake || 0) + cf.sh, tsec, i);
+  const f = S.frames[i], cam = fvOff('zm') ? { z: 1, x: W / 2, y: H / 2, r: 0 } : camAt(i, tInFrame || 0), cf = camFx(i, tInFrame || 0), noFx = fvOff('fx');   // công tắc S.fvm (fight-vfx.js)
+  const shk = fvOff('sh') ? 0 : (f.shake || 0) + cf.sh;
+  if (shk > 0.5 && !XA && !S.bgVideo) { ctx.save(); camApply(ctx, cam, 0, tsec, i); ctx.drawImage(baseImg, 0, 0, W, H); ctx.restore(); }   // rung: mép khung lộ ra vẫn là cảnh, không phải viền trắng
+  ctx.save(); camApply(ctx, { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy, r: cam.r }, shk, tsec, i);
   if (S.bgVideo && !XA) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
-  ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); zcDraw(ctx, i, tInFrame || 0); kxDraw(ctx, i, tInFrame || 0); ctx.restore();
+  ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); if (!noFx) zcDraw(ctx, i, tInFrame || 0); kxDraw(ctx, i, tInFrame || 0); ctx.restore();
   drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); if (!XA) drawFilter(ctx, f);
-  window.FrameFightDirector.draw(ctx,cf.spark); kxFlash(ctx, i, tInFrame || 0);
+  if (!noFx) { window.FrameFightDirector.draw(ctx,cf.spark); kxFlash(ctx, i, tInFrame || 0); }
   pipDraw(ctx, tsec);   // 📺 Hình trong hình: outside the camera, under the texts (pip.js)
   igDraw(ctx, f, i, tInFrame);   // 📊 Đồ hoạ thông tin (infographics.js)
   drawTexts(ctx, f, null, i, tInFrame);
-  if (f.flash) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }
+  if (f.flash && !noFx) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }
 }

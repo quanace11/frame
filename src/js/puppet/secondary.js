@@ -12,6 +12,9 @@
    pose (nothing accumulates). A jump of the hinge > FOL_JUMP × the short side of the frame (or a flip / > 120° turn of the
    parent in one step) restarts the spring there instead of jolting (E7 kinds only: the old 1/2/3 level keeps its old
    behaviour exactly).
+   🔄 Nhân vật nhiều góc: only the angle on screen swings. When the angle changes, the piece with the same name in the new
+   angle takes over the swing (angle and speed as seen on screen) and measures the motion afresh, so hair neither jumps to
+   rest nor is thrown by the stale poses of an angle that was hidden (folSwap).
    Only while ▶ Phát mượt / exporting (dynAt is set by ppLiveOver), so the frame being edited keeps the exact pose. */
 const FOL_LV = [[1, 'Ít', 0.35], [2, 'Vừa', 0.65], [3, 'Nhiều', 1]];
 // [k, tên, tần số Hz, tắt dần, giới hạn °, trễ ms, quán tính, từ khoá tên mảnh (không dấu)]
@@ -52,6 +55,10 @@ function folTimes(w) {
   if (w.i === 0 || S.frames[w.i].scene) tS = t;
   return { T: t + Math.max(0, w.tIn), tS };
 }
+// 🔄 nhóm góc: {id mảnh: {root, key}}, key = cùng mảnh ở mọi góc (tên, không có tên thì vai trò); null = nhân vật 1 góc
+function folSwap(ps) {
+  const out = {}; for (const p of ps) { const r = ppPart(ppCharOf(p)), n = r && r.vw && r.vw.g ? libNorm(p.name || '').trim() || p.role : ''; if (n) out[p.id] = { root: r.id, key: r.vw.g + '|' + n }; } return out;
+}
 // {partId: degrees added to r} at frame w.i + w.tIn s
 function folOffsets(w) {
   const ps = folParts();
@@ -64,20 +71,23 @@ function folOffsets(w) {
   const key = T.toFixed(4) + '|' + tS.toFixed(4) + '|' + rev + '|' + ps.map(p => p.id + JSON.stringify(cfg[p.id])).join(',');
   if (folMemo && folMemo.key === key) return folMemo.off;
   const dt = 1 / 30, dMax = Math.max(0, ...ps.map(p => cfg[p.id].d)) / 1000, N = 36 + Math.ceil(dMax / dt), st = {};
-  const jump = FOL_JUMP * Math.min(W, H);
+  const jump = FOL_JUMP * Math.min(W, H), swap = folSwap(ps), carry = {};
   for (const p of ps) st[p.id] = { off: 0, v: 0, tg: null, tv: null, h: null, hv: null, fl: 0, buf: [] };
   for (let s = Math.min(N, Math.floor((T - tS) / dt + 1e-6)); s >= 0; s--) {
+    const lip = S.frames[zcIdx(Math.max(0, T - s * dt)).i].lip, hid = (lip && lip.off) || {};
     const P0 = dynPoseAt(T - s * dt); if (!P0 || typeof P0 !== 'object') continue;
     const P = { ...P0 }; for (const p of ps) { const q = P[p.id] || {}; P[p.id] = { ...q, r: (q.r || 0) + st[p.id].off }; }
     const M = ppMats(P); if (!M) continue;
     for (const p of ps) {
-      const o = st[p.id], c = cfg[p.id], PM = M[p.parent], MM = M[p.id]; if (!PM || !MM) continue;
+      const o = st[p.id], c = cfg[p.id], PM = M[p.parent], MM = M[p.id], sw = swap[p.id]; if (!PM || !MM) continue;
+      if (sw && hid[sw.root]) { o.tg = null; o.away = 1; o.off = o.v = 0; o.buf.length = 0; continue; }
       const flip = folFlip(PM), tg = flip * folAng(PM), h = mApply(MM, p.px, p.py);
       if (!Number.isFinite(tg) || !Number.isFinite(h.x) || !Number.isFinite(h.y)) continue;
       const tip = p.tip || { x: p.px, y: p.py + 40 }, e = mApply(MM, tip.x, tip.y), len = Math.max(8, Math.hypot(e.x - h.x, e.y - h.y));
       // first sample, a teleport or a flip: (re)start the drive here, keep the swing already going
       if (o.tg == null || (!c.old && (flip !== o.fl || Math.hypot(h.x - o.h.x, h.y - o.h.y) > jump || Math.abs(skDegWrap(tg - o.tg)) > 120))) {
-        o.tg = tg; o.h = h; o.fl = flip; o.tv = null; o.hv = null; continue;
+        if (o.away && carry[sw.key]) { o.off = clamp(carry[sw.key].off * flip, c.lo, c.hi); o.v = carry[sw.key].v * flip; }
+        o.away = 0; o.tg = tg; o.h = h; o.fl = flip; o.tv = null; o.hv = null; continue;
       }
       const tv = skDegWrap(tg - o.tg) / dt, hv = { x: (h.x - o.h.x) / dt, y: (h.y - o.h.y) / dt };
       let drive = 0;
@@ -95,7 +105,7 @@ function folOffsets(w) {
       if (!Number.isFinite(acc)) acc = 0;
       o.v += acc * dt; if (!Number.isFinite(o.v)) o.v = 0;
       o.off = clamp(o.off + o.v * dt, c.lo, c.hi); if (o.off <= c.lo || o.off >= c.hi) o.v = 0;
-      o.tg = tg; o.tv = tv; o.h = h; o.hv = hv;
+      o.tg = tg; o.tv = tv; o.h = h; o.hv = hv; if (sw) carry[sw.key] = { off: o.off * flip, v: o.v * flip };
     }
   }
   const off = {}; let any = false;

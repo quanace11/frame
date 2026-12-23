@@ -227,10 +227,11 @@ function drawPuppet(ctx, pose, lip) {
   const bwOf = rid => { const bo = lip && lip.bw && lip.bw[rid]; return bo && bo.p && bo.p.length ? bo : null; };
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   const sxT = SX.on && !ppOnlyRoot && !ppPaintFocus ? bkTime(pose0, lip) : null; if (sxT != null) sxDraw(ctx, 'back', sxT);   // 🍃 lá, bụi phía sau (stage-fx.js)
+  const fvT = !ppOnlyRoot && !ppPaintFocus ? bkTime(pose0, lip) : null, fvL = fvPlan(fvT, M);   // 🐉 nội lực: món nào xa hơn người sắp vẽ thì vẽ trước (fight-vfx.js)
   for (const p of order) {
     if (!shown(p)) continue;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
-    if (!sdDone.has(rid)) { sdDone.add(rid); stgShadow(ctx, rid, M, pose, lip); }   // 🏟 bóng trên sàn (stage.js)
+    if (!sdDone.has(rid)) { sdDone.add(rid); fvUpTo(ctx, fvL, fvT, fvDep(M, rid)); stgShadow(ctx, rid, M, pose, lip); }   // 🏟 bóng trên sàn (stage.js)
     if (lip && lip.nb && lip.nb[rid] && !nbDone.has(rid)) { nbDone.add(rid); const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid); nbDraw(ctx, rid, mine.map(x => x.id), pose, M, lip, cx => drawChar(cx, rid, mine)); }   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo], blM = blOf(byId[rid]);
     if (blM) {   // 🔀 Kiểu hoà trộn (blend.js): cả layer vẽ riêng rồi trộn với những gì bên dưới
@@ -260,6 +261,7 @@ function drawPuppet(ctx, pose, lip) {
     drawOne(ctx, p);
   }
   if (sxT != null) { sxRim(ctx, sxT, (cx, rid) => drawChar(cx, rid, order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid))); sxDraw(ctx, 'front', sxT); }   // 🍃 ánh viền + lá, bụi phía trước
+  fvUpTo(ctx, fvL, fvT);
   if (foc) ctx.globalAlpha = 1;
 }
 function ppHit(pt, pose, skipLocked) {
