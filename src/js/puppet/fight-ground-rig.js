@@ -154,10 +154,21 @@ const fgStance = (group, id) => fgStanceIn(fgTab(group), id);
 async function fgSetStance(group, id, vals) { const tab = fgTab(group); if (vals) { tab[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(vals[k]) && Math.abs(vals[k] - FG_STANCES[id][k]) > 1e-6) tab[id][k] = Math.round(clamp(vals[k], ...FG_ST_RANGE[k]) * 1e4) / 1e4; if (!Object.keys(tab[id]).length) delete tab[id]; } else delete tab[id]; const any = Object.keys(tab).length; await ppSnapStep(() => group.forEach(r => { r.st = any ? { v: 1, ...JSON.parse(JSON.stringify(tab)) } : null; })); }
 
 /* --- ghi --- */
+// Vũ khí đang được cầm thật ở frame bắt đầu; độ dài quy về chiều cao người để tính tầm với trong không gian.
+function fgWeaponOf(g, i) {
+  const f = S.frames[i], rid = g[0].vw.g, M = kcM(f), tall = Math.max(1, kcTall(f, rid));
+  for (const p of S.pp.parts) {
+    if (p.parent || !p.prop || !p.c || !M[p.id]) continue;
+    const h = kcHolder(f, p.id), hp = h && !h.bk && ppPart(h.id); if (!hp || !/^fore[LR]$/.test(hp.role) || (ppCharOf(hp) || hp.id) !== rid) continue;
+    const shaft = kcShaft(p), a = mApply(M[p.id], shaft.g.x, shaft.g.y), b = mApply(M[p.id], shaft.b.x, shaft.b.y), length = Math.hypot(b.x - a.x, b.y - a.y) / tall;
+    if (Number.isFinite(length) && length > 0.04) return { id: p.id, side: hp.role.slice(-1), length, kind: p.prop.k || 'weapon' };
+  }
+  return null;
+}
 // nhân vật lúc bắt đầu, trong toạ độ sân khấu
 function fgMan(g, i, st, o = {}) {
   const k = r3Start(g, i); if (!k) return null; const w = stgInv(st, k.x, k.y), own = r3KeyOf(S.frames[i], g[0].vw.g), on = own && fgGOk(own.g) && (!own.g.o || Math.hypot(own.g.o[0] - own.x, own.g.o[1] - own.y) < 1), lead = o.lead === 'L' || o.lead === 'R' ? o.lead : on && own.g.lead ? own.g.lead : null;   // không chọn / 'auto': đứng tiếp đoạn trước thì giữ chân đang dẫn, không thì để fgPlan chọn theo hướng nhìn
-  return { L: fgLen(g), s: k.s, X: w.X, Z: w.Z, yaw: k.yaw, cam: c3A(S.frames[i]), p: k.p, g: on ? { L: { ...own.g.L }, R: { ...own.g.R } } : null, lead, guard: rjHas(FG_GUARDS, o.guard) ? o.guard : 'high', stance: rjHas(FG_STANCES, o.stance) && !/^(air|land|load)$/.test(o.stance) ? o.stance : 'stagger', tab: fgTab(g) };
+  return { L: fgLen(g), s: k.s, X: w.X, Z: w.Z, yaw: k.yaw, cam: c3A(S.frames[i]), p: k.p, weapon: fgWeaponOf(g, i), g: on ? { L: { ...own.g.L }, R: { ...own.g.R } } : null, lead, guard: rjHas(FG_GUARDS, o.guard) ? o.guard : 'high', stance: rjHas(FG_STANCES, o.stance) && !/^(air|land|load)$/.test(o.stance) ? o.stance : 'stagger', tab: fgTab(g) };
 }
 const fgSegOf = i => { const f = S.frames[i]; if (!f || !f.r3) return null; for (const g in f.r3) { const k = r3KeyOf(f, g); if (k && k.sg && typeof k.sg.id === 'string') return k.sg.id; } return null; };
 const fgSegFrames = id => S.frames.map((f, i) => (fgSegOf(i) === id ? i : -1)).filter(i => i >= 0);
@@ -165,9 +176,10 @@ const fgSegData = id => { for (const i of fgSegFrames(id)) for (const g in S.fra
 // lý do nên hỏi trước khi chèn sau frame i: đang đứng giữa một đoạn đã dựng
 const fgInside = i => { const a = fgSegOf(i); return a && fgSegOf(i + 1) === a ? a : null; };
 // thiếu hình tay: [{groupId, name, need}]
-function fgNeeds(groups, beats) {
+function fgNeeds(groups, beats, frameIndex = S.cur) {
   const out = [], names = g => g.flatMap(r => lyrParts(r.id)).flatMap(p => (p.alts || []).map(a => libNorm(a.name || ''))), miss = (g, re) => !names(g).some(n => re.test(n));
   for (const [k, g] of [['a', groups[0]], ['b', groups[1]]]) { const mine = beats.filter(b => b.by === k); if (mine.some(b => /^palm/.test(b.atk)) && miss(g, /chuong|xoe|palm/)) out.push({ code: 'NO_PALM_DRAWING', groupId: g[0].vw.g, text: `${vwCharName(g)}: chưa có hình bàn tay xoè (chưởng), đang dùng bàn tay vẽ sẵn. Thêm hình tay tên "Chưởng" để đúng thế` }); if (mine.some(b => b.atk === 'finger') && miss(g, /chi luc|ngon|finger|chi tay/)) out.push({ code: 'NO_FINGER_DRAWING', groupId: g[0].vw.g, text: `${vwCharName(g)}: chưa có hình tay chỉ 1 ngón, đang dùng bàn tay vẽ sẵn. Thêm hình tay tên "Chỉ lực" để đúng thế` }); }
+  for (const [k, g] of [['a', groups[0]], ['b', groups[1]]]) if (beats.some(b => b.by === k && FG_ATK[b.atk] && FG_ATK[b.atk].weapon) && !fgWeaponOf(g, frameIndex)) out.push({ code: 'NO_WEAPON', groupId: g[0].vw.g, text: `${vwCharName(g)}: đòn vũ khí cần một đạo cụ đang được cầm ở tay tại frame bắt đầu.` });
   for (const g of groups) { const chest = g.some(r => { const m = fgMapOf(r, false).joints, id = q => m[q] && m[q].partId; return id('chest') && id('pelvis') && id('chest') !== id('pelvis'); }); if (!chest) out.push({ code: 'ONE_PIECE_TORSO', groupId: g[0].vw.g, text: `${vwCharName(g)}: thân là 1 mảnh nên hông và vai không vặn riêng được trên hình; app dùng độ nghiêng thân và dời khớp vai có giới hạn. Muốn thấy vặn eo cần vẽ tách Hông và Ngực` }); }
   return out;
 }
@@ -181,7 +193,7 @@ async function fgApply(ga, gb, beats, o = {}) {
     for (const k of ['a', 'b']) P.keys[k].forEach((q, n) => { if (!n) return; r3Put(S.frames[i0 + n], id[k], r3Norm(fgKey(st, q, { e: 'linear', end: n === P.n ? 1 : 0, lead: P.lead[k], sg: { id: out.uid, ...(n === 1 && k === 'a' ? { d: recipe } : {}) }, g: id[k === 'a' ? 'b' : 'a'], frame: j => S.frames[i0 + j].id }))); });
     if (o.cam === 'fit') { for (const j of c3Keys(i0)) if (j >= i0 && j <= i0 + P.n) delete S.frames[j].c3; const c = c3Fit(i0 + 1, [ga[0].id, gb[0].id], fgSideOf(P), 1, 0, i0 + P.n); if (c) S.frames[i0 + 1].c3 = c3Norm(c, 'hold'); }
     if (c3Keys(i0).length) c3Bake(i0, { force: true }); else { for (const g of [ga, gb]) r3Bake(g, i0 + 1, i0 + P.n, { force: true }); fgSettle(i0 + 1, i0 + P.n); }
-    out.plan = P; out.frames = added.map(f => f.id); out.notes = [...P.notes, ...fgNeeds([ga, gb], beats)]; out.from = i0 + 1; out.to = i0 + P.n; out.events = fgEvents(i0, P, ga, gb); out.contacts = fgContacts(i0 + 1, i0 + P.n);
+    out.plan = P; out.frames = added.map(f => f.id); out.notes = [...P.notes, ...fgNeeds([ga, gb], beats, i0)]; out.from = i0 + 1; out.to = i0 + P.n; out.events = fgEvents(i0, P, ga, gb); out.contacts = fgContacts(i0 + 1, i0 + P.n);
     if (o.fx) f3Fx(out.events.filter(e => /^(swing|hit|block|dodge|miss)$/.test(e.kind))); return { addedFrames: added };
   });
   const sh = vwShown(curFrame(), ga); if (sh) ppSel = sh.id; ppSyncBar(); lyrSync(); requestRender(); return out;
@@ -190,11 +202,11 @@ async function fgApply(ga, gb, beats, o = {}) {
 function fgKey(st, q, o = {}) { const g = stgProj(st, q.a.X, q.a.Z, 0); return { yaw: q.a.yaw, x: g.x, y: g.y, h: q.h, s: q.a.s, p: q.p, e: o.e || 'linear', end: o.end, ph: q.ph, g: { L: q.g.L, R: q.g.R, hp: q.g.hp, o: [g.x, g.y], ...(o.lead ? { lead: o.lead } : {}) }, vy: q.vy, ...(q.t ? { t: q.t } : {}), ...(q.rt ? { rt: q.rt } : {}), ...(q.ev ? { ev: { ...q.ev, g: o.g, ...(q.ev.from !== undefined && o.frame ? { from: o.frame(q.ev.from) } : {}) } } : {}), ...(o.sg ? { sg: o.sg } : {}) }; }
 const fgSideOf = P => { const a = P.keys.a[0].a, b = P.keys.b[0].a, base = Math.atan2(b.Z - a.Z, b.X - a.X) / DEG; return ((base + 90) % 180 + 180) % 180 - 90; };
 function fgEvents(i0, P, ga, gb) {
-  return P.events.map(e => { const f = S.frames[i0 + e.t], me = e.by === 'a' ? ga : gb, foe = me === ga ? gb : ga, st = stgOf(f), v = e.W && st && (c3Ok(st.c) ? c3View(st, st.c, e.W.X, e.W.Z, e.W.H) : stgProj(st, e.W.X, e.W.Z, e.W.H)); return { version: 1, id: e.id || newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, move: e.move, ...(e.limb ? { limb: e.limb } : {}), ...(e.reason ? { reason: e.reason } : {}), ...(e.launch !== undefined && e.launch !== null ? { ranged: true, launchFrameId: S.frames[i0 + e.launch].id } : {}), ...(e.W ? { world: { X: e.W.X, Z: e.W.Z, H: e.W.H } } : {}), ...(v ? { x: v.x, y: v.y } : {}) }; });
+  return P.events.map(e => { const f = S.frames[i0 + e.t], me = e.by === 'a' ? ga : gb, foe = me === ga ? gb : ga, st = stgOf(f), v = e.W && st && (c3Ok(st.c) ? c3View(st, st.c, e.W.X, e.W.Z, e.W.H) : stgProj(st, e.W.X, e.W.Z, e.W.H)); return { version: 1, id: e.id || newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: e.weaponId || null, targetPartId: e.targetWeaponId || null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, move: e.move, ...(e.limb ? { limb: e.limb } : {}), ...(e.reason ? { reason: e.reason } : {}), ...(e.launch !== undefined && e.launch !== null ? { ranged: true, launchFrameId: S.frames[i0 + e.launch].id } : {}), ...(e.W ? { world: { X: e.W.X, Z: e.W.Z, H: e.W.H } } : {}), ...(v ? { x: v.x, y: v.y } : {}) }; });
 }
 // sự kiện va chạm chung, đọc lại từ các frame đã lưu (mở lại dự án vẫn đủ)
 function fgContacts(a = 0, b = S.frames.length - 1) {
-  const out = [], all = vwAll(); for (let i = Math.max(0, a); i <= Math.min(b, S.frames.length - 1); i++) { const f = S.frames[i]; if (!f.r3) continue; for (const g of all) { const k = r3KeyOf(f, g[0].vw.g), e = k && k.ev; if (!rjObj(e) || !['X', 'Z', 'H'].every(q => Number.isFinite(e[q]))) continue; const foe = all.find(q => q[0].vw.g === e.g), st = stgOf(f), v = st && (c3Ok(st.c) ? c3View(st, st.c, e.X, e.Z, e.H) : stgProj(st, e.X, e.Z, e.H)); out.push({ id: e.id, frameId: f.id, i, kind: e.kind, move: e.move, actorG: g[0].vw.g, targetG: e.g, actorId: (vwShown(f, g) || g[0]).id, targetId: foe ? (vwShown(f, foe) || foe[0]).id : null, limb: e.limb, strength: e.st, world: { X: e.X, Z: e.Z, H: e.H }, x: v ? v.x : null, y: v ? v.y : null, ranged: !!e.ranged, launchFrameId: e.from || null, ...(e.why ? { reason: e.why } : {}) }); } } return out;
+  const out = [], all = vwAll(); for (let i = Math.max(0, a); i <= Math.min(b, S.frames.length - 1); i++) { const f = S.frames[i]; if (!f.r3) continue; for (const g of all) { const k = r3KeyOf(f, g[0].vw.g), e = k && k.ev; if (!rjObj(e) || !['X', 'Z', 'H'].every(q => Number.isFinite(e[q]))) continue; const foe = all.find(q => q[0].vw.g === e.g), st = stgOf(f), v = st && (c3Ok(st.c) ? c3View(st, st.c, e.X, e.Z, e.H) : stgProj(st, e.X, e.Z, e.H)); out.push({ id: e.id, frameId: f.id, i, kind: e.kind, move: e.move, actorG: g[0].vw.g, targetG: e.g, actorId: (vwShown(f, g) || g[0]).id, targetId: foe ? (vwShown(f, foe) || foe[0]).id : null, limb: e.limb, strength: e.st, weaponId: e.weaponId || null, targetWeaponId: e.targetWeaponId || null, world: { X: e.X, Z: e.Z, H: e.H }, x: v ? v.x : null, y: v ? v.y : null, ranged: !!e.ranged, launchFrameId: e.from || null, ...(e.why ? { reason: e.why } : {}) }); } } return out;
 }
 
 /* --- đo trên hình đã dựng (px của khung). Mỗi pha khoá: 3 điểm của đế giày (mũi chạm đất, 2 mép đế) so với chỗ chiếu của điểm khoá,

@@ -34,6 +34,11 @@ Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và kho
 - **R8 tối thiểu.** 1 sự kiện chạm chung cho cả hai. Đỡ: khuỷu nhún, hông lùi, chân sau chống. Né hoặc hụt: không có phản ứng. Bắn từ xa: phản ứng khi khí tới nơi.
 - **Trước / sau.** Người đang ra đòn vẽ trước (`q.pf`); tay ở vai gần máy không chui ra sau thân mình (`q.nb`).
 
+### Đòn vũ khí trong Camera 3D
+- Hai đòn `thrust` (đâm) và `slash` (chém) dùng đạo cụ đang được nhân vật cầm ở frame bắt đầu. Độ dài mũi vũ khí được đo theo chiều cao nhân vật và cộng vào tầm với; bàn tay được đặt lùi tương ứng để mũi vũ khí tới điểm chạm.
+- Khi người phòng thủ đang cầm vũ khí và chọn `block`, tay cầm vũ khí được đưa vào điểm chạm; sự kiện ghi `partId` và `targetPartId` để nhận biết hai đạo cụ.
+- Nếu người đánh không cầm đạo cụ ở frame bắt đầu, API trả `WEAPON_REQUIRED` và không chèn frame.
+
 ## API chạy được ngay
 ```js
 const [a, b] = FrameStudioFight3D.listFighters().fighters.map(f => f.groupId);
