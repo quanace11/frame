@@ -37,6 +37,10 @@ const FG_ATK = {
   hold: { name: '⏸ Đứng thủ', solo: 1, stance: 'stagger', pow: 0, tm: { load: 6, end: 24 } },
   swap: { name: '🔁 Đổi chân trước', solo: 1, stance: 'stagger', pow: 0, tm: { load: 5, end: 22 } },
 };
+// Đòn vũ khí: mũi vũ khí được tính nối dài từ bàn tay; vũ khí phải đang cầm ở frame bắt đầu.
+FG_ATK.thrust = { ...FG_ATK.finger, name: '🗡 Đâm vũ khí', weapon: 1, pow: 0.88, push: 0.018 };
+FG_ATK.slash = { ...FG_ATK.palm, name: '⚔ Chém vũ khí', weapon: 1, pow: 0.95, push: 0.022, hit: { ...FG_ATK.palm.hit, turn: 46, lean: 10, f: 80, o: 16, e: 18 } };
+FG_ATK.sweep = { ...FG_ATK.palm, name: '🪵 Quét gậy', weapon: 1, pow: 0.9, push: 0.02, hit: { ...FG_ATK.palm.hit, turn: -38, lean: 14, f: 72, o: 26, e: 34 } };
 const FG_RE = { block: '🛡 Đỡ', hit: '💥 Trúng', dodge: '💨 Né', miss: '⭕ Đánh hụt' };
 const FG_PH = { guard: 'Thủ', step: 'Bước', load: 'Hạ tấn', coil: 'Thu tay, xoay thân', drive: 'Đạp chân, chuyển hông', strike: 'Vai dẫn, duỗi khuỷu', contact: 'Chạm', hold: 'Giữ tiếp xúc', recover: 'Thu về thủ', brace: 'Đưa tay đỡ', absorb: 'Khuỷu nhún', knock: 'Hông lùi', settle: 'Lấy lại thế', dodge: 'Né' };
 const FG_CH = { hip: 'Hông', torso: 'Thân', shoulder: 'Vai', elbow: 'Khuỷu', wrist: 'Cổ tay', head: 'Đầu' };   // tune = {kênh: {phase: hình, amp: hệ số, speed: hệ số}}
@@ -151,10 +155,10 @@ function fgPlan(A0, B0, beats, o = {}) {
   };
   // dáng lúc chạm của người đánh, để biết tay với xa bao nhiêu (đo từ hông, theo hướng mặt)
   const hitPose = (k, M, s) => { const q = M.hit, g = guardCh(k), z = fgSg(s), r = fgOther(s); return { hy: z * q.hy, p: r3Clean({ turn: z * q.turn, lean: q.lean, ['armFwd' + s]: q.f, ['armOut' + s]: q.o, ['elbow' + s]: q.e, ['armFwd' + r]: q.f2, ['elbow' + r]: q.e2, headNod: g.nod }) }; };
-  const reachOf = (k, M, s, Hw, wt, feet) => { const P = hitPose(k, M, s), a = { ...T[k], X: 0, Z: 0, yaw: T[k].face + P.hy }, D = dirOf(k), m = mid(k, wt, feet), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, feet), fgStand(a.L) - stOf(k, M.stance).drop), sh = fgShoulder({ ...a, vy: T[k].face }, P.p, s, hh, D), ar = fgArm(a.L, D, s), R = (ar.a * FG_ARM + ar.h * 0.92) * a.s, dh = clamp(Hw - sh.H, -0.62 * R, 0.62 * R); return { fwd: sh.fwd + Math.sqrt(R * R - dh * dh), H: sh.H + dh, hh, shH: sh.H }; };
+  const reachOf = (k, M, s, Hw, wt, feet) => { const P = hitPose(k, M, s), a = { ...T[k], X: 0, Z: 0, yaw: T[k].face + P.hy }, D = dirOf(k), m = mid(k, wt, feet), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, feet), fgStand(a.L) - stOf(k, M.stance).drop), sh = fgShoulder({ ...a, vy: T[k].face }, P.p, s, hh, D), ar = fgArm(a.L, D, s), R = (ar.a * FG_ARM + ar.h * 0.92) * a.s, dh = clamp(Hw - sh.H, -0.62 * R, 0.62 * R); return { fwd: sh.fwd + Math.sqrt(R * R - dh * dh) + (M.weapon && T[k].weapon ? T[k].weapon.length * a.s : 0), H: sh.H + dh, hh, shH: sh.H }; };
   // chỗ bị nhắm trên người đỡ: trả {fwd: cách hông theo hướng mặt của họ, H, o: từ điểm chạm vào xương}
   const spotOf = (d, re, wt) => { const g = guardCh(d), a = { ...T[d], X: 0, Z: 0, yaw: T[d].face + g.hy }, m = mid(d, wt), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, fin[d]), fgStand(a.L) - g.drop - (re === 'block' ? 0.025 : 0)), J = r3Fk(a.L, r3Clean({ turn: g.turn, lean: g.lean })).J, D = dirOf(d), at = v => f3Out(a, v, hh);
-    if (re === 'block') { const s = T[d].lead, p = r3Clean({ turn: g.turn, lean: FG_BRACE.lean, ['armFwd' + s]: FG_BRACE.f, ['elbow' + s]: FG_BRACE.e }), Q = r3Fk(a.L, p).J, w = at(r3Add(Q['elbow' + s], r3Add(Q['wrist' + s], Q['elbow' + s], -1), FG_FORE)), sh = fgShoulder({ ...a, vy: T[d].face }, p, s, hh, D); return { fwd: fgDot(w, D) - fgDot(at(Q['shoulder' + s]), D) + sh.fwd - 0.035 * a.s, H: w.H - at(Q['shoulder' + s]).H + sh.H, r: 0.02 * a.s }; }
+    if (re === 'block') { const s = T[d].weapon ? T[d].weapon.side : T[d].lead, p = r3Clean({ turn: g.turn, lean: FG_BRACE.lean, ['armFwd' + s]: FG_BRACE.f, ['elbow' + s]: FG_BRACE.e }), Q = r3Fk(a.L, p).J, w = at(r3Add(Q['elbow' + s], r3Add(Q['wrist' + s], Q['elbow' + s], -1), FG_FORE)), sh = fgShoulder({ ...a, vy: T[d].face }, p, s, hh, D); return { fwd: fgDot(w, D) - fgDot(at(Q['shoulder' + s]), D) + sh.fwd - 0.035 * a.s, H: w.H - at(Q['shoulder' + s]).H + sh.H, r: 0.02 * a.s }; }
     const c = at(J.chest), e = (a.L.off && a.L.off.chest) || FG_NO; return { fwd: fgDot(c, D) + (e.f + 0.095) * a.s, H: c.H + (e.u - 0.02) * a.s, r: 0.095 * a.s }; };
 
   // đòn 1 người tự làm; trả thời điểm xong
@@ -195,7 +199,7 @@ function fgPlan(A0, B0, beats, o = {}) {
     if (M.solo) {
       const t0 = t; let end = t0; for (const w of bt.by === 'both' ? ['a', 'b'] : [k]) end = Math.max(end, solo(w, bt, n, t0)); t = end; marks.push({ beat: n, by: bt.by, atk: bt.atk, re: null, from: grid(t0), at: null, to: grid(t) }); return;
     }
-    const s = bt.hand === 'L' || bt.hand === 'R' ? bt.hand : fgOther(T[k].lead), s2 = fgOther(s), z = fgSg(s), D = dirOf(k), l = T[k].lead, r = fgOther(l), g = guardCh(k), bow = stOf(k, M.stance), ld = stOf(k, M.load), ranged = !!bt.ranged && bt.atk === 'finger'; let re = bt.re;
+    let re = bt.re; const actorWeapon = M.weapon ? T[k].weapon : null, defenderWeapon = re === 'block' ? T[d].weapon : null, s = actorWeapon ? actorWeapon.side : bt.hand === 'L' || bt.hand === 'R' ? bt.hand : fgOther(T[k].lead), s2 = fgOther(s), z = fgSg(s), D = dirOf(k), l = T[k].lead, r = fgOther(l), g = guardCh(k), bow = stOf(k, M.stance), ld = stOf(k, M.load), ranged = !!bt.ranged && bt.atk === 'finger', weaponExt = actorWeapon ? actorWeapon.length * T[k].s : 0, weaponHandOffset = [-D.X * weaponExt, -D.Z * weaponExt, 0];
     const wHit = bt.atk === 'finger' ? 0.6 : bow.weight, wB = re === 'block' ? 0.42 : re === 'dodge' ? stOf(d, T[d].stance).weight : 0.42, sp0 = spotOf(d, re === 'miss' ? 'hit' : re, wl(d, wB)), len = fgDot(fin[k][l], D) - fgDot(fin[k][r], D), addMax = clamp((bow.length + 0.02) * T[k].s - len, 0, 0.17 * T[k].s);
     // khoảng cách: chân trước bước thêm x trong lúc lấy đà, còn thiếu bao nhiêu thì bước vào trước
     const mB = mid(d, wl(d, wB)), Wf = fgDot(mB, D) - sp0.fwd, need = x => { const ft = { ...fin[k], [l]: fgMove(fin[k][l], D, x) }, R = reachOf(k, M, s, sp0.H, wl(k, wHit), ft); return { gap: Wf - (fgDot(mid(k, wl(k, wHit), ft), D) + R.fwd), R }; };
@@ -226,20 +230,20 @@ function fgPlan(A0, B0, beats, o = {}) {
     set(k, at(q.rec), at(q.rec + 6), { ['p' + r]: 0 }); pivot(k, r, at(q.rec), at(q.rec + 6), ry);
     act(k, tl, at(q.rec - 1), at(q.end), { ...g, w: wl(k, 0.16) }); const stay = Math.abs(fgDot(ft[l], D) - fgDot(ft[r], D) - stOf(k, T[k].stance).length * T[k].s) < 0.02 * T[k].s;
     if (stay && !(!nx && re === 'dodge')) fgTo(C[k].w, at(q.rec - 1), at(q.end), g.w); else { fgTo(C[k].w, at(q.rec), at(q.rec + 4), wl(k, 0.12)); const tight = Math.hypot(mid(k, 0.5).X - mid(d, 0.5).X, mid(k, 0.5).Z - mid(d, 0.5).Z) < 0.72 * T[k].s && !nx, e = back(k, at(q.rec + 3), tight ? 0.08 * T[k].s : 0, tight); fgTo(C[k].w, e, e + F(4), g.w); }
-    IK[k].push({ limb: 'hand' + s, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id, free: !!miss || ranged || re === 'dodge' }); if (M.both) IK[k].push({ limb: 'hand' + s2, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id: id + 'x', free: true });
-    const ev = (kk, tt, extra) => { const e = { id, t: tt, by: k, kind: kk, pow: M.pow, beat: n, move: bt.atk, limb: 'hand' + s, W: ranged && kk !== 'release' ? Wg : W0, ranged, ...extra }; EV.push(e); return e; };
-    EV.push({ id: id + 's', t: grid(at(q.strike)), by: k, kind: 'swing', pow: 0.4, beat: n, move: bt.atk, limb: 'hand' + s }); if (ranged) ev('release', tl, { id: id + 'r' }); if (heel) EV.push({ id: id + 'p', t: grid(at(q.coil + 2)), by: k, kind: 'push', pow: 0.4, beat: n, move: bt.atk, limb: 'foot' + r });
+    IK[k].push({ limb: 'hand' + s, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id, o: weaponHandOffset, ...(actorWeapon ? { weaponId: actorWeapon.id } : {}), free: !!miss || ranged || re === 'dodge' }); if (M.both) IK[k].push({ limb: 'hand' + s2, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id: id + 'x', free: true });
+    const ev = (kk, tt, extra) => { const e = { id, t: tt, by: k, kind: kk, pow: M.pow, beat: n, move: bt.atk, limb: 'hand' + s, W: ranged && kk !== 'release' ? Wg : W0, ranged, ...(actorWeapon ? { weaponId: actorWeapon.id } : {}), ...(defenderWeapon ? { targetWeaponId: defenderWeapon.id } : {}), ...extra }; EV.push(e); return e; };
+    EV.push({ id: id + 's', t: grid(at(q.strike)), by: k, kind: 'swing', pow: 0.4, beat: n, move: bt.atk, limb: 'hand' + s, ...(actorWeapon ? { weaponId: actorWeapon.id } : {}) }); if (ranged) ev('release', tl, { id: id + 'r' }); if (heel) EV.push({ id: id + 'p', t: grid(at(q.coil + 2)), by: k, kind: 'push', pow: 0.4, beat: n, move: bt.atk, limb: 'foot' + r });
     ev(re === 'miss' ? 'miss' : re, tc, { reason: miss, launch: ranged ? tl : null }); CP[n] = { t: tc };
 
     /* người kia */
-    const gB = guardCh(d), lB = T[d].lead, rB = fgOther(lB), DB = dirOf(d), bk = { X: -DB.X, Z: -DB.Z }, c = f => tc + F(f), counter = nx && !FG_ATK[nx.atk].solo && (nx.by === 'b' ? 'b' : 'a') === d, pw = M.pow, off = r1 => [bk.X * r1, bk.Z * r1, 0]; let done = tc;
+    const gB = guardCh(d), lB = defenderWeapon ? defenderWeapon.side : T[d].lead, rB = fgOther(lB), DB = dirOf(d), bk = { X: -DB.X, Z: -DB.Z }, c = f => tc + F(f), counter = nx && !FG_ATK[nx.atk].solo && (nx.by === 'b' ? 'b' : 'a') === d, pw = M.pow, off = r1 => [bk.X * r1, bk.Z * r1, 0]; let done = tc;
     const em = stOf(d, 'empty');
     if (re === 'block') {
       const hd = F(q.hold - q.hit), e = f => rel + F(f); phase(d, 'block', 'brace', c(-11), tc, lB, 1); phase(d, 'block', 'absorb', tc, rel, lB, 1); phase(d, 'block', 'knock', rel, e(5), lB, 1); phase(d, 'block', 'settle', e(5), e(18), lB, 1); phase(d, 'guard', 'guard', e(18), 1e9, lB);
       set(d, c(-12), c(-3), { drop: gB.drop + 0.025, lean: FG_BRACE.lean, nod: -5, w: wl(d, 0.42), ['f' + lB]: FG_BRACE.f, ['e' + lB]: FG_BRACE.e, ['o' + lB]: 0, ['f' + rB]: -8, ['e' + rB]: 96 });
       set(d, tc, rel, { lean: 4, drop: gB.drop + 0.035 }); set(d, rel, e(5), { w: wl(d, -0.06 * pw - 0.02), lean: -16 * pw, nod: 15 * pw, drop: em.drop + 0.012, ['f' + lB]: 86, ['e' + lB]: 58, ['f' + rB]: 16, ['o' + rB]: 30 });   // khuỷu nhún trước (rel), rồi hông mới lùi
       set(d, e(5), e(11), { lean: 6, nod: -4, w: wl(d, 0.02) }); const dn = back(d, e(5), 0.12 * T[d].s, false); done = dn; set(d, e(9), e(18), { ...gB, w: wl(d, 0.05) }); fgTo(C[d].w, dn, dn + F(5), gB.w);
-      IK[d].push({ limb: 'fore' + lB, t0: c(-10), tc: c(-1), t1: rel, t2: e(3), W: u => Wt(Math.max(u, tl)), id, o: off(sp0.r), carry: rel }); void hd;
+      const defExt = defenderWeapon ? defenderWeapon.length * T[d].s : 0, defOff = defenderWeapon ? [D.X * defExt, D.Z * defExt, 0] : off(sp0.r); IK[d].push({ limb: defenderWeapon ? 'hand' + lB : 'fore' + lB, t0: c(-10), tc: c(-1), t1: rel, t2: e(3), W: u => Wt(Math.max(u, tl)), id, o: defOff, ...(defenderWeapon ? { weaponId: defenderWeapon.id } : {}), carry: rel }); void hd;
     } else if (re === 'hit') {
       const e = f => rel + F(f); phase(d, 'hit', 'absorb', tc, rel, lB, 1); phase(d, 'hit', 'knock', rel, e(6), lB, 1); phase(d, 'hit', 'settle', e(6), e(24), lB, 1); phase(d, 'guard', 'guard', e(24), 1e9, lB);
       set(d, c(-4), tc, { w: wl(d, 0.42) }); set(d, tc, rel, { w: wl(d, 0.3), lean: gB.lean + 5 }); set(d, rel, e(5), { w: wl(d, 0.04), lean: -16 * pw, nod: 22 * pw, side: 6 * pw, drop: gB.drop + 0.03, fL: gB.fL + 26, fR: gB.fR + 30, oL: 26, oR: 30, eL: 40, eR: 46 });
@@ -249,7 +253,7 @@ function fgPlan(A0, B0, beats, o = {}) {
       set(d, c(-8), c(-1), { w: wl(d, 0.04), lean: -15, side: 9 * u, nod: 9, drop: em.drop + 0.018, turn: gB.turn - 14 * u, ['f' + lB]: 52, ['e' + lB]: 84, ['o' + lB]: 14 }); set(d, c(3), c(14), gB); done = c(12);
     }
     const end = at(q.end); marks.push({ beat: n, by: k, atk: bt.atk, re, hand: s, from: grid(t00), start: grid(t0), at: tc, launch: tl, release: grid(rel), to: grid(end), reach: { fwd: R.fwd / T[k].s } });
-    contacts.push({ id, beat: n, by: k, kind: re === 'miss' ? 'miss' : re, reason: miss, t: tc, X: (ranged ? Wg : W0).X, Z: (ranged ? Wg : W0).Z, H: (ranged ? Wg : W0).H });
+    contacts.push({ id, beat: n, by: k, kind: re === 'miss' ? 'miss' : re, reason: miss, t: tc, X: (ranged ? Wg : W0).X, Z: (ranged ? Wg : W0).Z, H: (ranged ? Wg : W0).H, ...(actorWeapon ? { weaponId: actorWeapon.id } : {}), ...(defenderWeapon ? { targetWeaponId: defenderWeapon.id } : {}) });
     t = counter ? Math.max(done + F(1), tc + F(14)) : Math.max(end + F(2), done + F(6));
   });
   sp = pace; const tEnd = Math.max(t, ...['a', 'b'].flatMap(k => [...MV[k].L, ...MV[k].R].map(m => m.t1))) + F(o.tail === undefined ? 14 : o.tail), n = Math.max(1, Math.round(tEnd * fps));
@@ -282,7 +286,7 @@ function fgPlan(A0, B0, beats, o = {}) {
   // điểm chạm chỉ ghi khi CẢ 2 người đang chạm (người đỡ giơ tay sớm hơn 1 hình thì chưa tính)
   for (let i = 0; i <= n; i++) for (const k of ['a', 'b']) { const q = keys[k][i], o2 = keys[other(k)][i]; if (q.t && !(o2.t && o2.t.id === q.t.id)) delete q.t; }
   const events = EV.map(e => ({ ...e, t: clamp(Math.round(e.t * fps), 0, n), ...(e.launch === null || e.launch === undefined ? {} : { launch: Math.round(e.launch * fps) }) })).sort((a, b) => a.t - b.t);
-  for (const e of events) if (/^(block|hit|dodge|miss)$/.test(e.kind)) keys[e.by][e.t].ev = { id: e.id, kind: e.kind, move: e.move, limb: e.limb, st: e.pow, X: e.W.X, Z: e.W.Z, H: e.W.H, ...(e.reason ? { why: e.reason } : {}), ...(e.ranged ? { ranged: 1, from: e.launch } : {}) };
+  for (const e of events) if (/^(block|hit|dodge|miss)$/.test(e.kind)) keys[e.by][e.t].ev = { id: e.id, kind: e.kind, move: e.move, limb: e.limb, st: e.pow, ...(e.weaponId ? { weaponId: e.weaponId } : {}), ...(e.targetWeaponId ? { targetWeaponId: e.targetWeaponId } : {}), X: e.W.X, Z: e.W.Z, H: e.W.H, ...(e.reason ? { why: e.reason } : {}), ...(e.ranged ? { ranged: 1, from: e.launch } : {}) };
   const fr = v => (v === null || v === undefined ? null : clamp(Math.round(v * fps), 0, n)); for (const m of marks) for (const q of ['from', 'start', 'at', 'launch', 'recoil', 'release', 'to']) if (q in m) m[q] = fr(m[q]); for (const c of contacts) c.t = fr(c.t);
   return { n, fps, keys, events, contacts, marks, notes, lead: { a: T.a.lead, b: T.b.lead } };
 }
