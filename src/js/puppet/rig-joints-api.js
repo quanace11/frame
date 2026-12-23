@@ -2,7 +2,7 @@
    Lớp ngoài của rig-joints.js, KHÔNG giữ dữ liệu riêng. Cùng quy ước với FrameStudioViews: id ổn định (groupId = vw.g, angle = số góc,
    jointId / anchorId trong getSchema, partId, frameId), kết quả luôn là bản sao {ok: true, …} | {ok: false, error: {code, message}}.
    - Đọc (chạy ngay, không đổi gì): help getSchema listGroups getMapping getJoint getJointWorld getAnchors getAnchorWorld getRestPose
-     previewAutoMap validate compareViews exportDescriptor
+     previewAutoMap validate compareViews getDebug exportDescriptor
    - Ghi (Promise, xếp hàng chung vwApiTurn): applyMapping setJoint removeJoint setAnchor removeAnchor captureRestPose applyRestPose.
      Kiểm tra hết đầu vào rồi mới ghi, 1 lệnh = 1 bước hoàn tác, sai 1 chỗ thì không ghi chỗ nào.
    Góc lật ngang: đọc được (theo bộ xương gốc), không ghi được. tests/test_rig_r2_api.py */
@@ -100,7 +100,7 @@ const FrameStudioRig = (() => {
   const SIGN = {
     help: '()', getSchema: '()', listGroups: '()', getMapping: '(groupId, angle)', getJoint: '(groupId, angle, jointId)', getJointWorld: '(groupId, angle, jointId, frameId?)', getAnchors: '(groupId, angle)', getAnchorWorld: '(groupId, angle, anchorId, frameId?)', previewAutoMap: "(groupId, angle, {side: 'same' | 'swap'}?)",
     applyMapping: '(groupId, angle, {joints, bones, anchors, side, mirrorSwap, replace})', setJoint: '(groupId, angle, jointId, binding)', removeJoint: '(groupId, angle, jointId)', setAnchor: '(groupId, angle, anchorId, binding)', removeAnchor: '(groupId, angle, anchorId)',
-    captureRestPose: '(groupId, angle, frameId | null)', getRestPose: '(groupId, angle)', applyRestPose: "(groupId, angle, frameId, 'frame' | 'from')", validate: '(groupId, angle?, mapping?)', compareViews: '(groupId, angleA, angleB)', exportDescriptor: '(groupId)',
+    captureRestPose: '(groupId, angle, frameId | null)', getRestPose: '(groupId, angle)', applyRestPose: "(groupId, angle, frameId, 'frame' | 'from')", validate: '(groupId, angle?, mapping?)', compareViews: '(groupId, angleA, angleB)', getDebug: '(groupId, angle, frameId?)', exportDescriptor: '(groupId)',
   };
   const schema = () => ({ version: 1, conventions: CONV, angles: Object.entries(VW_ANGLES).map(([a, k]) => ({ angle: +a, kind: k, label: VW_LONG[k] })), joints: RJ_JOINTS.map(({ id, name, parent, side }) => ({ id, name, parentId: parent, side })), bones: RJ_BONES.map(b => ({ ...b })), anchors: RJ_ANCHORS.map(a => ({ ...a })),
     types: Object.entries(RJ_TYPES).map(([id, name]) => ({ id, name, needsPart: id !== 'none' && id !== 'hidden', needsPoint: id === 'point' || id === 'virtual', anchors: ['pivot', 'tip', 'point'].includes(id) })), statuses: ['ok', 'confirm', 'error', 'hidden', 'none', 'unset'], methods: { ...RJ_METHODS } });
@@ -136,6 +136,8 @@ const FrameStudioRig = (() => {
       return { groupId: g, angleA: a, angleB: b, rootA: V[0].root.id, rootB: V[1].root.id, joints, bones: RJ_BONES.map(d => { const f = m => (m.bones[d.id] ? { length2D: m.bones[d.id].length, angle: m.bones[d.id].angle } : null); return { boneId: d.id, name: d.name, a: f(ms[0]), b: f(ms[1]) }; }),
         summary: { comparable: ids(j => j.comparable), onlyA: ids(j => j.a.position && !j.b.position), onlyB: ids(j => !j.a.position && j.b.position), needsConfirm: ids(j => j.a.status === 'confirm' || j.b.status === 'confirm') }, note: CONV.length };
     }),
+    // bên giải phẫu, gần / xa, thứ tự lớp từng mảnh; có frameId (null = hình gốc) thì thêm chân dẫn, chân trụ của frame đó
+    getDebug: read((g, a, frameId) => { const V = viewOf(g, a), i = frameId === null ? null : frameOf(frameId); return { ...V.head, frameId: i === null ? null : S.frames[i].id, visible: i !== null && vwOn(S.frames[i], V.root), ...rjDebug(V.root, V.own, i, V.fl) }; }),
     // cả nhân vật cho AI bên ngoài: chỉ số và chữ, không có ảnh
     exportDescriptor: read(g => {
       const G = groupOf(g), sc = schema();
