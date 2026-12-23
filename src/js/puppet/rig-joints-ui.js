@@ -41,6 +41,19 @@ function rjPaint(cv, id, map, o = {}) {
   }
   if (RJD.anch) for (const a of Object.keys(map.anchors)) { const p = at(map.anchors[a]); if (p) marks.push({ id: a, a: true, ...p, st: rjStatus(map, issues, a, true), side: null }); }
   const sel = q => RJD.sel && RJD.sel.id === q.id && RJD.sel.a === q.a;
+  if (RJD.labels) {
+    x.save(); x.font = '10px ui-monospace, monospace'; x.textBaseline = 'middle';
+    for (const q of marks) {
+      const b = (q.a ? map.anchors : map.joints)[q.id];
+      const part = b && b.partId ? ppPart(b.partId) : null;
+      const label = part ? `${q.id} · ${part.id}` : q.id;
+      const lx = Math.min(w - x.measureText(label).width - 3, q.x + 9), ly = Math.max(8, q.y - 10);
+      x.lineWidth = 3; x.strokeStyle = '#fff'; x.strokeText(label, lx, ly);
+      x.fillStyle = q.a ? '#6b4f00' : (q.side === 'L' ? '#1459bd' : q.side === 'R' ? '#a31360' : '#222');
+      x.fillText(label, lx, ly);
+    }
+    x.restore();
+  }
   for (const q of marks.filter(m => !sel(m)).concat(marks.filter(sel))) {
     const big = sel(q), R = big ? 9 : 6; x.setLineDash([]); x.beginPath(); if (q.a) { x.moveTo(q.x, q.y - R - 1); x.lineTo(q.x + R + 1, q.y); x.lineTo(q.x, q.y + R + 1); x.lineTo(q.x - R - 1, q.y); x.closePath(); } else x.arc(q.x, q.y, R, 0, 7);
     x.fillStyle = RJ_COL[q.st]; x.fill(); x.lineWidth = 2; x.strokeStyle = '#fff'; x.stroke(); if (big) { x.beginPath(); x.arc(q.x, q.y, R + 5, 0, 7); x.lineWidth = 2.5; x.strokeStyle = '#111'; x.stroke(); }
@@ -212,7 +225,7 @@ async function rjDialog(rid) {
   const group = vwGroup(rid || ppSel).filter(r => r.vw), use = group.length ? group : vwAll()[0]; if (!use) { toast('Tạo nhân vật nhiều góc trước (🔄 Góc nhân vật), rồi mở 🦴 Liên kết khớp', 3500); return vwSetupDialog(rid); }
   if (playing) stopPlay();
   const ids = use.slice().sort((a, b) => (vwAngleOf(a.vw.k) ?? 999) - (vwAngleOf(b.vw.k) ?? 999)).map(r => r.id), start = vwRootOf(rid || ppSel), edit = start && ids.includes(start.id) ? start.id : ids[0];
-  RJD = { ids, edit, ref: ids.find(i => i !== edit) || null, draft: new Map(ids.map(i => [i, rjOf(ppPart(i))])), base: new Map(ids.map(i => [i, rjBaseOf(ppPart(i))])), tab: 'joints', sel: null, pose: 'draw', bones: true, anch: false, pane: 'edit', zoom: new Map(), auto: null };
+  RJD = { ids, edit, ref: ids.find(i => i !== edit) || null, draft: new Map(ids.map(i => [i, rjOf(ppPart(i))])), base: new Map(ids.map(i => [i, rjBaseOf(ppPart(i))])), tab: 'joints', sel: null, pose: 'draw', bones: true, anch: false, labels: false, pane: 'edit', zoom: new Map(), auto: null };
   const zoom = (ov, k) => { const id = RJD.pane === 'ref' && matchMedia('(max-width:899px)').matches && RJD.ref ? RJD.ref : RJD.edit, v = RJD.zoom.get(id) || { k: 1, x: 0, y: 0 }, n = k ? clamp(v.k * k, 0.5, 8) : 1; RJD.zoom.set(id, k ? { k: n, x: v.x * n / v.k, y: v.y * n / v.k } : { k: 1, x: 0, y: 0 }); rjDraw(ov); };
   // bỏ các nháp chưa áp dụng thì hỏi
   const leave = async () => { if (!rjDirtyIds().length && !RJD.auto) return true; const v = await modal({ title: 'Có thay đổi chưa áp dụng', html: '<p>Đóng bảng thì các liên kết vừa sửa sẽ mất.</p>', buttons: [{ label: 'Quay lại', value: null }, { label: 'Bỏ thay đổi', value: 'drop' }, { label: '✓ Áp dụng rồi đóng', primary: true, value: 'go' }] }); if (v === 'go') await rjApplyDrafts(); return !!v; };
@@ -222,7 +235,7 @@ async function rjDialog(rid) {
       html: `<div class="rjTop"><div class="rjScroll" id="rjViews" role="group" aria-label="Góc đang chỉnh"></div><label>So với<select id="rjRefSel"></select></label><button class="btn" id="rjSwapView" title="Đổi chỗ góc đang chỉnh và góc tham chiếu">⇆ Đổi góc</button></div>
 <div class="rjWrap"><div class="rjStage"><div class="rjPaneTabs rjBtns"><button class="chip" data-rjp="edit">✎ Góc đang chỉnh</button><button class="chip" data-rjp="ref">👁 Góc tham chiếu</button></div>
 <div class="rjPanes"><figure class="rjPaneE"><canvas id="rjEditCv"></canvas><figcaption id="rjEditCap"></figcaption></figure><figure class="rjPaneR"><canvas id="rjRefCv"></canvas><figcaption id="rjRefCap"></figcaption></figure></div>
-<div class="rjBtns"><button class="chip" id="rjBones">🦴 Xương</button><button class="chip" id="rjAnch">📍 Điểm neo</button><button class="chip" data-rjpose="draw">Hình gốc</button><button class="chip" data-rjpose="rest">Tư thế nghỉ</button><button class="chip" data-rjpose="frame">Frame ${S.cur + 1}</button><button class="chip" id="rjOut" aria-label="Thu nhỏ">−</button><button class="chip" id="rjIn" aria-label="Phóng to">+</button><button class="chip" id="rjFit">Vừa khung</button></div>
+<div class="rjBtns"><button class="chip" id="rjBones">🦴 Xương</button><button class="chip" id="rjAnch">📍 Điểm neo</button><button class="chip" id="rjLabels">🏷 Nhãn khớp/layer</button><button class="chip" data-rjpose="draw">Hình gốc</button><button class="chip" data-rjpose="rest">Tư thế nghỉ</button><button class="chip" data-rjpose="frame">Frame ${S.cur + 1}</button><button class="chip" id="rjOut" aria-label="Thu nhỏ">−</button><button class="chip" id="rjIn" aria-label="Phóng to">+</button><button class="chip" id="rjFit">Vừa khung</button></div>
 <div class="rjLegend">${Object.entries(RJ_ST).map(([k, v]) => `<span>${rjIcon(k)} ${v[1]}</span>`).join('')}</div></div>
 <div class="rjSide"><div class="rjScroll" id="rjTabs"></div><div class="rjBtns"><button class="btn" id="rjGo">🪄 Tự nhận diện khớp</button></div><div id="rjBody"></div></div></div><div class="lbl" id="rjState" role="status"></div>`,
       buttons: [{ label: 'Đóng', value: null, action: async () => (await leave() ? undefined : false) }, { label: '👁 Xem trước', value: 1, action: async () => { if (await rjPreviewDialog() === 'go') await rjApplyDrafts(); rjSync(RJD.ov); return false; } }, { label: '✓ Áp dụng', primary: true, value: 1, action: async () => { await rjApplyDrafts(); rjSync(RJD.ov); return false; } }],
@@ -235,7 +248,7 @@ async function rjDialog(rid) {
         $o('#rjTabs').addEventListener('click', e => { const b = e.target.closest('[data-rjt]'); if (b) { D.tab = b.dataset.rjt; if (D.tab === 'anchors') D.anch = true; $o('#rjBody').scrollTop = 0; rjSync(ov); } });
         ov.querySelectorAll('[data-rjp]').forEach(b => b.addEventListener('click', () => { D.pane = b.dataset.rjp; if (D.pane === 'ref' && !D.ref) D.ref = D.ids.find(i => i !== D.edit) || null; if (!D.ref) { D.pane = 'edit'; toast('Nhân vật mới có 1 góc'); } rjSync(ov); }));
         ov.querySelectorAll('[data-rjpose]').forEach(b => b.addEventListener('click', () => { D.pose = b.dataset.rjpose; if (D.pose === 'rest' && !rjShownMap(D.edit).rest) toast('Góc này chưa đặt tư thế nghỉ: đang hiện hình gốc'); rjSync(ov); }));
-        $o('#rjBones').addEventListener('click', () => { D.bones = !D.bones; rjSync(ov); }); $o('#rjAnch').addEventListener('click', () => { D.anch = !D.anch; rjSync(ov); });
+        $o('#rjBones').addEventListener('click', () => { D.bones = !D.bones; rjSync(ov); }); $o('#rjAnch').addEventListener('click', () => { D.anch = !D.anch; rjSync(ov); }); $o('#rjLabels').addEventListener('click', e => { D.labels = !D.labels; e.currentTarget.classList.toggle('on', D.labels); rjDraw(ov); });
         $o('#rjIn').addEventListener('click', () => zoom(ov, 1.4)); $o('#rjOut').addEventListener('click', () => zoom(ov, 1 / 1.4)); $o('#rjFit').addEventListener('click', () => zoom(ov, 0));
         $o('#rjGo').addEventListener('click', () => { D.auto = null; D.auto = { id: D.edit, res: rjAuto(rjRootD(D.edit), D.draft.get(D.edit)) }; if (D.tab !== 'anchors') D.tab = 'joints'; D.sel = null; $o('#rjBody').scrollTop = 0; rjSync(ov); });
         rjWirePane(ov, $o('#rjEditCv'), true); rjWirePane(ov, $o('#rjRefCv'), false);
