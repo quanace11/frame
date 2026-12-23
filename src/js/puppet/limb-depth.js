@@ -16,14 +16,14 @@ const LD_MAX = 80;
 const LD_PERSP = [[1, 'Nhẹ', 1.6], [2, 'Vừa', 1], [3, 'Mạnh', 0.6]];   // camera distance ÷ character height (cartoon arms are short: a near camera)
 const LD_VIEWS = [['front', '🧍 Chính diện'], ['side', '🚶 Nghiêng 90°']];
 let ldBack = false;   // 🧊 drag goes away from the camera (only in this session)
-function ldOn(pose) { if (!pose) return false; for (const id in pose) { const q = pose[id]; if (q && q.pz) return true; } return false; }
+function ldOn(pose) { if (!pose) return false; for (const id in pose) { const q = pose[id]; if (q && (q.pz || q.lf)) return true; } return false; }
 function ldView(root) { if (root && root.v3 && root.v3.k) return root.v3.k; return root && root.vw && /^side/.test(root.vw.k || '') ? 'side' : 'front'; }
 // end of ppMats: depth of every piece → shorten along its bone + perspective size, each joint follows its parent's change
 function ldApply(M, pose) {
   if (!ldOn(pose)) return;
   const parts = S.pp.parts, by = {}; for (const p of parts) by[p.id] = p;
   const rootOf = p => { let g = p, n = 0; while (g.parent && by[g.parent] && n++ < 30) g = by[g.parent]; return g; };
-  const Hm = {}, Dm = {}, info = { z: {}, end: {} }, limb = {}, camD = rt => {
+  const Hm = {}, Dm = {}, info = { z: {}, end: {}, lf: {} }, limb = {}, camD = rt => {
     if (Dm[rt.id] == null) {
       let y0 = Infinity, y1 = -Infinity; for (const p of parts) if (p.c && rootOf(p) === rt) { y0 = Math.min(y0, p.oy); y1 = Math.max(y1, p.oy + p.c.height); }
       const m = M[rt.id], s = m ? Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1 : 1, lv = LD_PERSP.find(x => x[0] === ((rt.v3 && rt.v3.d) || 2)) || LD_PERSP[1];
@@ -58,7 +58,7 @@ function ldApply(M, pose) {
       info.end[p.id] = { x: c1.x, y: c1.y, ux, uy, M: mMul(mMul(mT(c1.x, c1.y), mMul([kh, 0, 0, kh, 0, 0], mT(-c0.x, -c0.y))), M0) };
     }
   };
-  for (const p of parts) go(p, 0);
+  for (const p of parts) { go(p, 0); const lf = pose[p.id] && pose[p.id].lf; if (lf) info.lf[p.id] = lf; }   // q.lf: 1 = chân gần máy, −1 = chân xa (fight-ground-rig.js)
   LD_INFO.set(M, info);
 }
 const LD_INFO = new WeakMap();
@@ -77,11 +77,22 @@ function ldDrawEnd(cx, e, im, plain) {
 // drawPuppet: a limb that comes well towards the camera is drawn in front of its own body, one going back behind it
 function ldOrder(order, M) {
   const info = LD_INFO.get(M); if (!info) return order;
-  const zs = info.z, over = p => (/^leg/.test(p.role || '') ? 0.08 : 0.05); if (!Object.keys(zs).some(id => Math.abs(zs[id]) > 0.05)) return order;   // a thigh stays under the shirt until it is well raised
+  const zs = info.z, lf = info.lf, legs = Object.keys(lf).length > 0, over = p => (/^leg/.test(p.role || '') ? 0.08 : 0.05); if (!legs && !Object.keys(zs).some(id => Math.abs(zs[id]) > 0.05)) return order;   // a thigh stays under the shirt until it is well raised
   const rootOf = p => ppCharOf(p) || p.id, lo = {}, hi = {};
   for (const p of order) { const r = rootOf(p); lo[r] = Math.min(lo[r] == null ? Infinity : lo[r], p.z); hi[r] = Math.max(hi[r] == null ? -Infinity : hi[r], p.z); }
-  const key = p => { const v = zs[p.id] || 0, r = rootOf(p); return v > over(p) ? hi[r] + 0.5 + p.z * 1e-3 : v < -over(p) ? lo[r] - 0.5 + p.z * 1e-3 : p.z; };
-  return order.map(p => [key(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  const key = p => { const v = lf[p.id] ? Math.max(0, zs[p.id] || 0) : zs[p.id] || 0, r = rootOf(p); return v > over(p) ? hi[r] + 0.5 + p.z * 1e-3 : v < -over(p) ? lo[r] - 0.5 + p.z * 1e-3 : p.z; };
+  const out = order.map(p => [key(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  return legs ? ldLegOrder(out, lf, rootOf) : out;
+}
+// 🥋 hai chân của một người: cả chân xa máy luôn nằm dưới cả chân gần máy, dù gối và ống chân nghiêng vào hay ra
+function ldLegOrder(order, lf, rootOf) {
+  let out = order;
+  for (const r of new Set(order.filter(p => lf[p.id] < 0).map(rootOf))) {
+    const first = out.findIndex(p => lf[p.id] > 0 && rootOf(p) === r); if (first < 0) continue;
+    const up = out.filter((p, i) => i > first && lf[p.id] < 0 && rootOf(p) === r); if (!up.length) continue;
+    const near = out[first], rest = out.filter(p => !up.includes(p)); rest.splice(rest.indexOf(near), 0, ...up); out = rest;
+  }
+  return out;
 }
 // 🧊 Ra trước drag: the hand / foot (or a single piece) points at the finger; in the front view the part of the limb's
 // length missing on screen becomes depth (towards the camera, or away with ↩ Ra sau)

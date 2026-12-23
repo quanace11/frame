@@ -57,6 +57,9 @@ function fgPlant0(f, T, key, L, map) {
   // thứ tự trước / sau: người đang ra đòn vẽ trước (thấy tay chạm); tay ở vai gần máy không bao giờ chui ra sau thân mình
   if (key.ph && key.ph.r !== 'def' && /^(strike|contact|hold)$/.test(key.ph.k || '')) rq.pf = 1; else delete rq.pf;
   for (const s of ['L', 'R']) { const nb = pr(J['shoulder' + s]).z - pr(J.chest).z > 0.03, h = at0('hand' + s); for (const p of new Set([...segs.filter(q => q.a === 'shoulder' + s || q.a === 'elbow' + s).map(q => q.p), h && ppPart(h.partId)])) if (p && p.parent && parts.includes(p)) { if (nb) Q(p).nb = 1; else delete Q(p).nb; } }
+  // chân: gần / xa máy tính theo độ sâu trung bình hông – gối – cổ chân, nên hai chân đi ngang qua nhau vẫn giữ đúng thứ tự lớp
+  { const dep = s => (pr(J['hip' + s]).z + pr(J['knee' + s]).z + pr(J['ankle' + s]).z) / 3, d = dep('L') - dep('R');
+    for (const s of ['L', 'R']) { const top = (segs.find(q => q.a === 'hip' + s) || {}).p; if (!top || !top.parent) continue; const under = p => { for (let q = p, n = 0; q && n < 30; q = q.parent && ppPart(q.parent), n++) if (q === top) return true; return false; }; for (const p of parts) if (under(p)) Q(p).lf = (d >= 0) === (s === 'L') ? 1 : -1; } }
   rq.jx = 1; const shift = (dx, dy) => { rq.dx = (rq.dx || 0) + dx; rq.dy = (rq.dy || 0) + dy; }, res = { drop: 0, short: [] };
   // vai: thân 1 mảnh không vặn được trên hình nên dời khớp vai theo phần xoay hông + thân, có giới hạn
   const J0 = r3Fk(L, { ...key.p, turn: 0 }).J, vy = Number.isFinite(key.vy) ? key.vy - (key.yaw - see.yaw) : see.yaw; for (const s of ['L', 'R']) { const p = (segs.find(q => q.a === 'shoulder' + s) || {}).p, par = p && p.parent && ppPart(p.parent); if (!par || !parts.includes(par)) continue;
