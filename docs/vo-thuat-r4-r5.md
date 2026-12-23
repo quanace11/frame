@@ -35,7 +35,7 @@ Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và kho
 
 ## API chạy được ngay
 ```js
-const [a, b] = FrameStudioFight3D.listFighters().map(f => f.groupId);
+const [a, b] = FrameStudioFight3D.listFighters().fighters.map(f => f.groupId);
 const o = { motion: 'grounded', fighterA: a, fighterB: b, fps: 30, beats: [
   { by: 'a', attack: 'palm', reaction: 'block' },
   { by: 'b', attack: 'finger', reaction: 'dodge' } ] };
