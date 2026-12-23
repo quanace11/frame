@@ -11,7 +11,7 @@
    Tới = chọn frame + vòng đỏ `mcDraw` ở chỗ lỗi trên khung (renderPP, chỉ màn hình sửa). Tiền tố `mc`. ===== */
 const MC = { list: null, mark: null, last: null };
 let MC_OUT = null;   // kết quả lần kiểm tra cuối (cho test / báo cáo)
-const MC_KINDS = { lim: '📐 Vượt giới hạn góc', bend: '⇄ Gập ngược', slide: '🦶 Trượt chân', hit: '🎯 Đòn chưa chạm', prop: '🗡 Vũ khí rời tay', cam: '🎥 Ra khỏi khung' };
+const MC_KINDS = { lim: '📐 Vượt giới hạn góc', bend: '⇄ Gập ngược', slide: '🦶 Trượt chân', gap: '🔗 Khớp rời', hit: '🎯 Đòn chưa chạm', prop: '🗡 Vũ khí rời tay', pierce: '⚔ Xuyên người', cam: '🎥 Ra khỏi khung' };
 const MC_SLIDE = 0.015, MC_GROUND = 0.02, MC_REACH = 0.06, MC_GRIP = 0.08;
 const mcRoleOf = (rid, r) => lyrParts(rid).find(p => p.role === r);
 const mcW = (M, p, pt) => mApply(M[p.id], pt.x, pt.y);
@@ -54,10 +54,11 @@ const MC_RULES = [
       const lo = mcRoleOf(r.id, 'shin' + sd), lo2 = mcRoleOf(r.id, 'shin' + (sd === 'L' ? 'R' : 'L')); if (!lo || !ppPart(lo.parent)) continue;
       for (const i of cx.idx) { if (mcSceneStart(i)) continue; const a = i - 1, f = S.frames[i];
         if (!cx.P[a] || !mcShown(cx.P[a], r.id) || !mcShown(cx.P[i], r.id)) continue;
+        if (ckKey(a, r) || ckKey(i, r) || JSON.stringify(c3Of(S.frames[a])) !== JSON.stringify(c3Of(f))) continue;   // đế khoá 3D: đo ở ckSole; 🎥 máy 3D vừa dời: hình trôi theo máy, không phải trượt
         const hg = mcTall(f, r.id), feet = j => { const A = mcW(cx.M[j], lo, ppTipOf(lo)), B = lo2 ? mcW(cx.M[j], lo2, ppTipOf(lo2)) : A; return { A, gy: Math.max(A.y, B.y) }; };
         const F0 = feet(a), F1 = feet(i), tg = MC_GROUND * hg;
         if (F0.gy - F0.A.y > tg || F1.gy - F1.A.y > tg || Math.abs(F1.A.y - F0.A.y) > tg) continue;   // không đứng trên đất ở cả 2 frame
-        const d = Math.abs(F1.A.x - F0.A.x); if (d <= Math.max(4, MC_SLIDE * hg)) continue;
+        const d = Math.abs(F1.A.x - F0.A.x); if (d <= Math.max(4, MC_SLIDE * hg) || (ckAir(a, r.id, hg) && ckAir(i, r.id, hg))) continue;
         if (lo2 && sd === 'R') { const o0 = mcW(cx.M[a], lo2, ppTipOf(lo2)), o1 = mcW(cx.M[i], lo2, ppTipOf(lo2)); if (Math.abs((o1.x - o0.x) - (F1.A.x - F0.A.x)) < 0.3 * d && F0.gy - o0.y <= tg && F1.gy - o1.y <= tg) continue; }   // cả 2 chân trượt cùng nhau: đã báo 1 lần ở chân trái
         const both = lo2 && sd === 'L' && (() => { const o0 = mcW(cx.M[a], lo2, ppTipOf(lo2)), o1 = mcW(cx.M[i], lo2, ppTipOf(lo2)); return Math.abs((o1.x - o0.x) - (F1.A.x - F0.A.x)) < 0.3 * d && F0.gy - o0.y <= tg && F1.gy - o1.y <= tg; })();
         if (both) { out.push({ i, rid: r.id, kind: 'slide', sev: 'red', msg: `${lyrName(r)}: cả người trượt ${Math.round(d)} px mà 2 bàn chân vẫn đứng trên đất (so với frame ${a + 1})`, fix: 'dời cả người về chỗ frame trước', at: F1.A, sh: { x: F0.A.x - F1.A.x, y: 0 }, can: 1 }); continue; }
@@ -114,8 +115,8 @@ const MC_RULES = [
 // danh sách lỗi; o.idx = chỉ số frame (mặc định frame ☑ hoặc cả phim)
 async function mcRun(o = {}) {
   const idx = o.idx || (msel.size ? mselIdx() : S.frames.map((f, i) => i)), roots = ppRoots(), P = [], M = [];
-  const need = new Set(); for (const i of idx) { need.add(i); if (i > 0) need.add(i - 1); }
-  for (const i of need) { const f = S.frames[i]; if (!f) continue; P[i] = ppPoseFor0(f); M[i] = ppMats(P[i]); }
+  ckBegin(); const need = new Set(); for (const i of idx) { need.add(i); if (i > 0) need.add(i - 1); }
+  for (const i of need) { const f = S.frames[i]; if (!f) continue; const o = ckPose(i); P[i] = o.P; M[i] = o.M; }
   MC.idx = idx; const cx = { idx, P, M, roots }, all = [];
   if (roots.length) for (const rule of MC_RULES) { try { all.push(...rule(cx)); } catch (e) { softFail('motion-check:' + rule.name, e); } }
   const list = all.filter(e => !mcOk(S.frames[e.i], e.rid, e.kind)).map((e, k) => ({ ...e, id: k + 1, fid: S.frames[e.i].id }));
@@ -130,6 +131,7 @@ function mcApply(e) {
   const p = e.pid && ppPart(e.pid);
   if (e.kind === 'lim' && p) { const q = ppQ(f, p.id); q.r = jlClampR(p, q.r); }
   else if (e.kind === 'bend' && p) { const T = fcWorld(f, p, ppTipOf(p)); for (let k = 0; k < 4; k++) ppIKDrag(p, T, f, !k); }
+  else if (e.kind === 'gap' && p) { const q = ppQ(f, p.id); q.dx = q.dy = 0; }
   else if (e.kind === 'slide' && e.sh) fcShift(f, e.rid, e.sh.x, e.sh.y);
   else if ((e.kind === 'slide' || e.kind === 'hit') && p && e.to) fcIK(f, p, e.to, 1);
   else return false;
@@ -142,14 +144,16 @@ async function mcFixAll(list) {
   await ppSnapStep(async () => {
     for (const e of todo) if (e.kind !== 'slide' && mcApply(e)) n++;
     // trượt chân: sửa frame sớm nhất của mỗi bàn chân rồi đo lại, vì frame sau phải so với chỗ MỚI của frame trước
+    const tried = new Map(), was = e => [e.i, e.rid, e.pid].join('|');   // chân với không tới: thử 3 lần rồi thôi
     for (let g = 0; g < 200; g++) {
-      ppRetween(); const o = await mcRun({ idx: MC.idx }), seen = new Set(), now = o.list.filter(e => e.kind === 'slide' && e.can && !seen.has(e.rid + (e.pid || '')) && seen.add(e.rid + (e.pid || '')));
-      if (!now.length) break; let k = 0; for (const e of now) if (mcApply(e)) { k++; n++; } if (!k) break;
+      ppRetween(); const o = await mcRun({ idx: MC.idx }), seen = new Set(), now = o.list.filter(e => e.kind === 'slide' && e.can && (tried.get(was(e)) || 0) < 3 && !seen.has(e.rid + (e.pid || '')) && seen.add(e.rid + (e.pid || '')));
+      if (!now.length) break; let k = 0; for (const e of now) { const c = tried.get(was(e)) || 0; tried.set(was(e), c + 1); if (mcApply(e)) { k++; if (!c) n++; } } if (!k) break;
     }
   });
   return n;
 }
 async function mcMarkOk(e) {
+  if (e.kb) { await window.kbMarkOk(e.kb, true); return; }   // ⚔ đánh dấu ở blade-contact.js
   await ppSnapStep(() => { const f = S.frames.find(x => x.id === e.fid); if (!f) return; const q = ppQ(f, e.rid); q.mok = { ...(q.mok || {}), [e.kind]: 1 }; ppMarkKey(f, e.rid); f.ver++; });
 }
 async function mcGo(e) {
@@ -168,7 +172,7 @@ function mcRowsHtml(list) {
   return list.slice(0, 150).map(e => `<div class="mrow mcRow" data-mci="${e.id}" style="gap:6px;align-items:center;border-bottom:1px solid var(--line);padding:4px 0">
 <span style="min-width:64px">${e.sev === 'red' ? '🔴' : e.sev === 'yel' ? '🟡' : '🤪'} F${e.i + 1}</span>
 <span style="flex:1"><b>${escHtml(MC_KINDS[e.kind])}</b>${e.sev === 'ex' ? ' <i>(phóng đại cố ý: 🤪 đã tắt giới hạn)</i>' : ''}<br>${escHtml(e.msg)}<br><span class="lbl">Gợi ý: ${escHtml(e.fix)}</span></span>
-<button class="chip small" data-mcgo="${e.id}">Tới</button>${e.can && e.sev !== 'ex' ? `<button class="chip small" data-mcfix="${e.id}">🔧 Sửa</button>` : ''}${e.sev !== 'ex' ? `<button class="chip small" data-mcok="${e.id}">✓ Cố ý</button>` : ''}</div>`).join('') + (list.length > 150 ? `<p class="lbl">… và ${list.length - 150} chỗ nữa</p>` : '');
+<button class="chip small" data-mcgo="${e.id}">Tới</button>${e.can && e.sev !== 'ex' ? `<button class="chip small" data-mcfix="${e.id}">🔧 Sửa</button>` : ''}${e.kb ? `<button class="chip small" data-mckb="${e.id}">⚔ Chỉnh…</button>` : ''}${e.sev !== 'ex' ? `<button class="chip small" data-mcok="${e.id}">✓ Cố ý</button>` : ''}</div>`).join('') + (list.length > 150 ? `<p class="lbl">… và ${list.length - 150} chỗ nữa</p>` : '');
 }
 async function mcDialog() {
   if (!ppRoots().length) { toast('🔎 Chưa có nhân vật'); return; }
@@ -176,19 +180,22 @@ async function mcDialog() {
   let kept = null;   // {before, after} sau 🔧 Sửa tất cả, chờ ✓ Giữ / ↶ Huỷ
   const sum = o => `${scope}: <b>${o.n}</b> lỗi cần xem${o.ex ? `, ${o.ex} chỗ phóng đại cố ý (🤪)` : ''}${o.marked ? `, ${o.marked} chỗ đã đánh dấu ✓ Cố ý` : ''}.`;
   await modal({ title: '🔎 Kiểm tra chuyển động',
-    html: `<p class="lbl" style="margin-top:0">Tìm khớp quá giới hạn, gối / khuỷu gập ngược, chân trượt, đòn chưa chạm, vũ khí rời tay, nhân vật ra khỏi khung camera.</p>
+    html: `<p class="lbl" style="margin-top:0">Tìm khớp quá giới hạn, gối / khuỷu gập ngược, chân trượt, khớp rời, đòn chưa chạm, vũ khí rời tay, nhân vật ra khỏi khung camera.</p>
+<div class="mrow"><button class="chip small" id="mcView">👁 Xem trên khung vẽ</button></div>
 <div id="mcSum">${sum(r0)}</div><div id="mcCmp" class="lbl" style="min-height:1.2em"></div>
 <div id="mcList" style="max-height:46vh;overflow:auto;margin-top:6px">${mcRowsHtml(r0.list)}</div>`,
     onOpen: ov => {
       const refresh = async () => { const o = await mcRun(); ov.querySelector('#mcSum').innerHTML = sum(o); ov.querySelector('#mcList').innerHTML = mcRowsHtml(o.list); return o; };
       ov.querySelector('#mcList').addEventListener('click', async ev => {
-        const b = ev.target.closest('[data-mcgo],[data-mcfix],[data-mcok]'); if (!b) return;
+        const b = ev.target.closest('[data-mcgo],[data-mcfix],[data-mcok],[data-mckb]'); if (!b) return;
+        if (b.dataset.mckb) { ov.querySelector('.btns button').click(); window.kbDialog(); return; }
         const e = (MC.list || []).find(x => String(x.id) === (b.dataset.mcgo || b.dataset.mcfix || b.dataset.mcok)); if (!e) return;
         if (b.dataset.mcgo) { ov.querySelector('.btns button').click(); await mcGo(e); return; }
         const n0 = MC_OUT.n;
         if (b.dataset.mcfix) await mcFixOne(e); else await mcMarkOk(e);
         const o = await refresh(); ov.querySelector('#mcCmp').textContent = `${b.dataset.mcfix ? '🔧 Đã sửa' : '✓ Đã đánh dấu cố ý'} (↶ để hoàn tác). Trước ${n0} → Sau ${o.n}`;
       });
+      ov.querySelector('#mcView').addEventListener('click', () => { ov.querySelector('.btns button').click(); ckSet(true); });
       ov.querySelector('.mcFixAllB').addEventListener('click', async () => {
         if (kept) return; const before = MC_OUT.n, n = await mcFixAll(); if (!n) { ov.querySelector('#mcCmp').textContent = 'Không có lỗi nào sửa tự động được.'; return; }
         const o = await refresh(); kept = { before, after: o.n };

@@ -24,7 +24,7 @@ function buildStrip() {
     el.addEventListener('contextmenu', e => e.preventDefault());
     strip.append(el); f.el = el;
   });
-  camBadges(); trBadges(); ptBadges(); mkBadges();
+  camBadges(); trBadges(); ptBadges(); mkBadges(); ckStrip();
   const add = document.createElement('button'); add.className = 'addfr'; add.textContent = '+';
   add.style.width = Math.max(Math.round(96 * W / H * (S.tlScale || 1)), 44) + 'px';
   add.title = 'Nhân bản frame hiện tại'; add.addEventListener('click', dupFrame);

@@ -1006,6 +1006,12 @@ body.light #zoomBox{background:#ffffffd0}
 .xnList { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
 .xnList .xnItem { text-align: left; white-space: normal; min-height: 44px; }
 /* 🪞 Lật khung nhìn + 📌 Ảnh tham khảo (ref-board.js) */
+/* 👁 Lớp xem kiểm tra (motion-overlay.js) */
+#ckBar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: max-content; max-width: calc(100% - 16px); padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+#ckBar[hidden] { display: none; }
+#ckBar .chip { flex: none; min-height: 40px; min-width: 40px; }
+#ckBar .chip.bad { color: var(--danger); }
+.fr .ckb { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; background: var(--danger); color: #fff; font-size: 11px; line-height: 16px; pointer-events: none; }
 #flipBadge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 4px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--acc, #4da3ff); color: var(--text); font-size: 13px; cursor: pointer; }
 #rbCard { position: absolute; z-index: 7; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.35); overflow: hidden; touch-action: none; }
 #rbCard[hidden] { display: none; }
