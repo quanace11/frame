@@ -51,7 +51,7 @@ function rjSideOf(root, parts, forced) {
   return { mode, by: forced ? 'manual' : votes.length ? 'auto' : 'default', sure: !!forced || sure, any, text };
 }
 function rjAuto(root, m, opt = {}) {
-  const map = m ? rjCopy(m) : rjOf(root), parts = lyrParts(root.id).slice().sort((a, b) => a.z - b.z), F = rjFacing(root.vw && root.vw.k), notes = [];
+  const map = m ? rjCopy(m) : rjOf(root), parts = rjParts(root.id).sort((a, b) => a.z - b.z), F = rjFacing(root.vw && root.vw.k), notes = [];
   const side = rjSideOf(root, parts, opt.side || map.side), flip = s => (s && side.mode === 'swap' ? (s === 'L' ? 'R' : 'L') : s), ids = new Set(parts.map(p => p.id)), h = vwRestH(root.id);
   // gần / xa người xem: chỉ rõ bên khi quay nghiêng
   const nearSide = n => (n && Math.abs(F.near) > 0.3 ? ((n > 0) === (F.near > 0) ? 'R' : 'L') : null);

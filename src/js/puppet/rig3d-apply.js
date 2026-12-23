@@ -115,12 +115,13 @@ function r3Bake(group, a, b, opt = {}) {
 // 🎥 góc máy ở frame f, và dáng nhìn từ máy đó
 const c3A = f => { const c = c3Of(f); return c ? c.a : 0; }, c3See = (f, key) => (c3A(f) ? { ...key, yaw: key.yaw - c3A(f) } : key);
 // 🏟 nhân vật 3D đứng trên sân khấu: ghi điểm đứng (hông trên mặt đất) so với mảnh gốc
-function r3Anchor(f, group, T, key) {
+function r3Anchor(f, group, T, key) { r3AnchorAt(f, group, T, key); psApply(f, group[0].vw.g, T, key); }   // 🎭 hình thay đặt sau cùng, theo khớp đã đúng chỗ
+function r3AnchorAt(f, group, T, key) {
   const st = stgOf(f); if (!st || !st.on || !st.on[T.id]) return; const q = f.pp[T.id] || {}, m = (f.lip.mv && f.lip.mv[T.id]) || { x: 0, y: 0 }, an = { ...(st.an || {}) }; for (const r of group) delete an[r.id];
   an[T.id] = [key.x - (q.dx || 0) - m.x, key.y - (q.dy || 0) - m.y, key.h * key.s]; f.lip = { ...f.lip, stg: { ...st, an } };
 }
 const r3Put = (f, g, key) => { const o = { ...(f.r3 || {}) }; if (key) o[g] = key; else delete o[g]; if (Object.keys(o).length) f.r3 = o; else delete f.r3; };
-const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}) });
+const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}), ...(k.ph ? { ph: k.ph } : {}) });
 // đoạn bị ảnh hưởng khi các keyframe ở idx đổi: tới keyframe liền trước và liền sau
 function r3Span(g, idx) { const K = r3Keys(g), a = Math.min(...idx), b = Math.max(...idx); return [Math.max(...K.filter(i => i < a), -1) + 1 || a, (K.find(i => i > b) ?? b + 1) - 1].map((v, n) => (n ? Math.max(v, b) : Math.min(v, a))); }
 // đặt nhiều keyframe 3D một lượt: list = [[chỉ số frame, key]]; add = số frame thêm vào trước khi đặt ({at, n}); 1 bước hoàn tác
