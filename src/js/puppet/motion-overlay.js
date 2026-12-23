@@ -43,7 +43,7 @@ function ckSole(cx) {   // 🦶 đế đang khoá / xoay tại chỗ mà hình b
 }
 // điểm (x, y) trên khung có nằm trong hình đang hiện của mảnh u không
 function ckOn(u, q, M, x, y) { const im = ppImg(u, q), l = mApply(mInv(M[u.id]), x, y), a = Math.floor(l.x - im.x), b = Math.floor(l.y - im.y); return a >= 0 && b >= 0 && a < im.c.width && b < im.c.height && ppAlphaH(im.holder)[b * im.c.width + a] > 30; }
-function ckGap(cx) {   // 🔗 đầu mảnh rời khỏi khớp của mảnh cha, xa hơn phần đầu tròn còn che được. Dời ít (≤ `CK_NEAR` × chiều cao: 🥋 tự vặn vai để với tới) mà 2 hình vẫn đè lên nhau ở chỗ khớp = nhìn vẫn dính, không báo
+function ckGap(cx) {   // 🔗 đầu mảnh rời khỏi khớp của mảnh cha, xa hơn phần đầu tròn còn che được. Dời ít (≤ 3% chiều cao, vai ≤ `CK_NEAR` vì 🥋 tự vặn vai để với tới) mà 2 hình vẫn đè lên nhau ở chỗ khớp = nhìn vẫn dính, không báo
   const out = [];
   for (const r of cx.roots) {
     const L = lyrParts(r.id).filter(p => { const u = p.parent && ppPart(p.parent); return u && p.c && u.c && !u.pinr && !p.psh && !p.fw && !p.tg && p.role !== 'eyes' && p.role !== 'mouth' && !ppJEInside(p); }); if (!L.length) continue;
@@ -52,7 +52,7 @@ function ckGap(cx) {   // 🔗 đầu mảnh rời khỏi khớp của mảnh ch
       for (const p of L) {
         const q = (P && P[p.id]) || {}, u = ppPart(p.parent), uq = (P && P[u.id]) || {}; if (q.h || q.ph || q.tgh || uq.h || uq.ph) continue;
         const j = ppAltJoint(u, P, p.role) || { x: 0, y: 0 }, at = mcW(M, p, { x: p.px, y: p.py }), was = mApply(M[u.id], p.px + j.x, p.py + j.y), d = Math.hypot(at.x - was.x, at.y - was.y);
-        if (d <= Math.max(4, 0.01 * tall) || d <= 0.6 * ppJECapR(p) * Math.hypot(M[p.id][0], M[p.id][1]) || (d <= arm && /^arm/.test(p.role || '')) || (d <= CK_NEAR * tall && (ckOn(u, uq, M, at.x, at.y) || ckOn(p, q, M, was.x, was.y)))) continue;
+        if (d <= Math.max(4, 0.01 * tall) || d <= 0.6 * ppJECapR(p) * Math.hypot(M[p.id][0], M[p.id][1]) || (d <= arm && /^arm/.test(p.role || '')) || (d <= (/^arm/.test(p.role || '') ? CK_NEAR : 0.03) * tall && (ckOn(u, uq, M, at.x, at.y) || ckOn(p, q, M, was.x, was.y)))) continue;
         out.push({ i, rid: r.id, pid: p.id, kind: 'gap', sev: 'red', msg: `${lyrName(r)}: ${cgJointName(p)} rời ${Math.round(d)} px`, fix: 'đưa mảnh về đúng khớp', at, was, can: q.dx || q.dy ? 1 : 0 });
       }
     }
@@ -123,7 +123,8 @@ function ckPaint(c, i, px) {
         const at = q => { const v = D.pts[q].men[k]; return v && v.foot[s] && v.foot[s].on ? v.foot[s] : null; }, p = at(j); if (!p || (j > a && at(j - 1))) continue;
         let e = j; while (e + 1 <= b && at(e + 1)) e++; const now = i >= j && i <= e, land = j > 0 && !mcSceneStart(j) && !at(j - 1), v = now ? at(i) : p;
         c.globalAlpha = now ? 1 : 0.45; c.fillStyle = CK_COL[s]; c.strokeStyle = now ? '#fff' : CK_COL[s]; c.lineWidth = 2 * px; c.beginPath(); c.ellipse(v.x, v.y, 17 * px, 5.5 * px, 0, 0, Math.PI * 2); if (now) c.fill(); c.stroke();
-        if (land) ckText(c, `▼ ${j + 1}`, p.x, p.y + 16 * px, px, CK_COL[s]);
+        const oth = D.pts[j].men[k].foot.L, low = s === 'R' && oth && Math.abs(oth.x - p.x) < 46 * px ? 15 * px : 0;   // 2 bàn chân sát nhau: số của chân phải xuống 1 dòng
+        if (land) ckText(c, `▼ ${j + 1}`, p.x, p.y + 16 * px + low, px, CK_COL[s]);
       }
       c.globalAlpha = 1; if (CK.wrist) trail(j => { const v = D.pts[j].men[k]; return v && v.wrist[s]; }, CK_COL[s], 2.5);
     }

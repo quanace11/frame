@@ -9,7 +9,7 @@
 | ⇄ `bend` Gập sai hướng | gối / khuỷu gập ngược phía mà đa số frame của nhân vật gập | IK đổi phía gập, đầu mút đứng yên (`ppIKDrag` flip) |
 | 🦶 `slide` Chân trượt | bàn chân chạm đất ở 2 frame liền nhau mà dời > max(4 px, 1,5% chiều cao) | 1 chân: IK về chỗ cũ; cả 2 chân cùng trượt: dời cả người lại |
 | 🦶 `slide` (đế khoá 3D, `ckSole`) | nhân vật 🦶 Võ thuật: đế đang `lock` / `pivot` mà hình bàn chân lệch khỏi chỗ đã đặt (`fgMeasure`) > max(4 px, 1,5% chiều cao) | IK ống chân về chỗ đặt |
-| 🔗 `gap` Khớp rời (`ckGap`) | đầu mảnh cách khớp của mảnh cha > max(4 px, 1% chiều cao), quá phần đầu tròn che được và 2 hình không còn đè nhau ở chỗ khớp; bỏ qua mức vặn vai cố ý của 🦶 (`FG_SHOULDER`) | đưa mảnh về đúng khớp |
+| 🔗 `gap` Khớp rời (`ckGap`) | đầu mảnh cách khớp của mảnh cha > max(4 px, 1% chiều cao), quá phần đầu tròn che được; 2 hình còn đè nhau ở chỗ khớp thì cho lệch tới 3% (vai 7%); bỏ qua mức vặn vai cố ý của 🦶 (`FG_SHOULDER`) | đưa mảnh về đúng khớp |
 | ⚔ `pierce` Xuyên người (`ckPierce`) | đọc `kbThrough` của `blade-contact.js` khi có | mở `kbDialog` để chỉnh tay |
 | 🎯 `hit` Đòn chưa chạm | điểm va chạm 🥋 (clip `kx` hit/block có toạ độ) cách bàn tay/chân gần nhất > 6% chiều cao | IK tới điểm chạm nếu với tới (≤ 98% sải tay) |
 | 🗡 `prop` Vũ khí rời tay | chỗ cầm đang trong tay ở frame trước, frame này xa tay (không tính khi ⏸ bỏ gắn `tgo`) | chỉ báo (vàng) |
