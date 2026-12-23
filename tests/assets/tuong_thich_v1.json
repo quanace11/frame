@@ -1,0 +1,188 @@
+{
+ "size": [
+  960,
+  540
+ ],
+ "durs": [
+  150,
+  150,
+  150,
+  150,
+  150,
+  150,
+  150,
+  150
+ ],
+ "layers": [
+  [
+   "Vai xanh",
+   15
+  ],
+  [
+   "Vai đỏ",
+   15
+  ],
+  [
+   "Kiếm xanh",
+   1
+  ],
+  [
+   "Kiếm đỏ",
+   1
+  ]
+ ],
+ "locks": {
+  "layers": [
+   "Vai đỏ",
+   "Kiếm đỏ"
+  ],
+  "limits": [
+   [
+    "Cẳng tay phải",
+    -140,
+    20
+   ],
+   [
+    "Ống chân phải",
+    -10,
+    130
+   ]
+  ],
+  "pins": [
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ]
+  ],
+  "hands": [
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   },
+   {
+    "my0jx01e7": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    },
+    "my0jx024m": {
+     "a": "guard",
+     "L": "sword",
+     "R": "fist"
+    }
+   }
+  ]
+ },
+ "sounds": [
+  [
+   "kxclang",
+   0.34,
+   0.8
+  ]
+ ],
+ "stances": [
+  "Thủ",
+  "Đâm",
+  "Đỡ"
+ ]
+}
