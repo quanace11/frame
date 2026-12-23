@@ -23,14 +23,14 @@ R3 = "()=>JSON.stringify([S.frames.map(f=>[f.id,f.dur,f.r3]),S.pp.parts.filter(p
 VIDEO = """async ([g,L])=>{const v=document.createElement('video'); v.muted=true; v.src=URL.createObjectURL(window._r.blob); await new Promise(z=>{v.onloadeddata=z; v.onerror=z; setTimeout(z,8000);}); const T=frameStartTimes(), c=makeCanvas(W,H), x=c.getContext('2d',{willReadFrequently:true}), q=makeCanvas(W,H), y=q.getContext('2d',{willReadFrequently:true}), out=[];
   const box=(x,P)=>{const X=Math.round(P.x)-22,Y=Math.round(P.y)-26,d=x.getImageData(X,Y,44,40).data; let a=99,b=-1,m=-1; for(let p=0;p<d.length;p+=4) if(d[p]<90&&d[p+1]<90&&d[p+2]<100){const u=(p/4)%44; a=Math.min(a,u); b=Math.max(b,u); m=Math.max(m,(p/4/44)|0);} return [X+a,X+b,Y+m];};
   for(const i of L){const f=S.frames[i], k=r3KeyOf(f,g), st=stgOf(f); v.currentTime=(T[i]+T[i+1])/2; await new Promise(z=>{v.onseeked=z; setTimeout(z,3000);}); x.drawImage(v,0,0,W,H); await ensureLoaded(f); y.setTransform(1,0,0,1,0,0); y.fillStyle='#fff'; y.fillRect(0,0,W,H); const bs=makeCanvas(W,H); drawFrameBase(bs.getContext('2d'),f); drawFrameFx(y,i,bs,T[i],0);
-    const A=x.getImageData(0,0,W,H).data,B=y.getImageData(0,0,W,H).data; let e=0; for(let p=0;p<A.length;p+=4) e+=Math.abs(A[p]-B[p]); const P=stgProj(st,k.g.L.X,k.g.L.Z,0); out.push({i,e:e/(W*H),v:box(x,P),t:box(y,P),m:k.g.L.m,w:[v.videoWidth,v.videoHeight,v.duration]});} return out;}"""
+    const A=x.getImageData(0,0,W,H).data,B=y.getImageData(0,0,W,H).data; let e=0; for(let p=0;p<A.length;p+=4) e+=Math.abs(A[p]-B[p]); const s=k.g.lead, P=stgProj(st,k.g[s].X,k.g[s].Z,0); out.push({i,e:e/(W*H),v:box(x,P),t:box(y,P),m:k.g[s].m,w:[v.videoWidth,v.videoHeight,v.duration]});} return out;}"""
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, accept_downloads=True); pg = await ctx.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
         await pg.goto('http://localhost:9704/index.html'); await pg.wait_for_timeout(700); await pg.click('text=Bắt đầu vẽ')
         await ev("createProject(1280,720,'vo thuat')"); await pg.wait_for_function("W===1280&&H===720"); await ev(FIX); await ev("R25.seed()"); A, B, F0 = await ev(READY, 330); await pg.wait_for_timeout(450); await ev("histFlush()")
         # bảng: mở từ Menu, kéo thời gian, đổi lựa chọn, 2 cỡ màn hình; dự án không đổi
-        s0 = await ev(SIG); await ev("()=>{window._d=menuRun('fightg');}"); await pg.wait_for_selector('#fgCv'); await pg.wait_for_timeout(500)
+        s0 = await ev(SIG); await ev("()=>{localStorage.setItem('fs-fightground',JSON.stringify({oa:{lead:'L'},ob:{lead:'R'}})); window._d=menuRun('fightg');}"); await pg.wait_for_selector('#fgCv'); await pg.wait_for_timeout(500); ok(await ev("FGD.oa.lead==='auto'&&FGD.ob.lead==='auto'"), 'bảng mặc định tự chọn chân dẫn theo hướng nhìn, kể cả máy còn nhớ mặc định cũ')
         beats = [[0, 'atk', 'palm'], [0, 're', 'block'], [1, 'by', 'b'], [1, 'atk', 'finger'], [1, 're', 'dodge']]
         while await ev("FGD.beats.length") < 2: await pg.click('#fgAdd')
         for n, k, x in beats: await pg.select_option(f'[data-fg="{k}"][data-n="{n}"]', x)

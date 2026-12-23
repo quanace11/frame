@@ -2,7 +2,7 @@
    Cùng đường với bảng 🕊 (afPlan / afApply), cùng quy ước với FrameStudioFight3D: {ok: true, …} | {ok: false, error: {code, message}}.
    Đọc: help getSchema preview getSegment getContacts measure. Ghi (Promise, 1 lệnh = 1 bước hoàn tác): create. */
 const FrameStudioAirFight = (() => {
-  const { ERRORS, err, read, later, obj, num, flag, one, frameOf, fighter } = F3_API_KIT, LR = { L: 1, R: 1 }, AB = { a: 1, b: 1 }, ST = Object.fromEntries(AF_ST.map(k => [k, FG_STANCES[k]])), names = t => Object.entries(t).map(([id, q]) => ({ id, name: q.name || q }));
+  const { ERRORS, err, read, later, obj, num, flag, one, frameOf, fighter } = F3_API_KIT, LR = { L: 1, R: 1, auto: 1 }, AB = { a: 1, b: 1 }, ST = Object.fromEntries(AF_ST.map(k => [k, FG_STANCES[k]])), names = t => Object.entries(t).map(([id, q]) => ({ id, name: q.name || q }));
   const TOP = ['fighterA', 'fighterB', 'frameId', 'replaceFrameId', 'allowInside', 'by', 'open', 'exchange', 'finish', 'result', 'target', 'height', 'seconds', 'a', 'b', 'start', 'camera', 'effects'];
   const sideIn = (q, w) => { if (q === undefined) return undefined; obj(q, w, ['stance', 'guard', 'lead']); return { stance: one(q.stance, ST, w + '.stance'), guard: one(q.guard, FG_GUARDS, w + '.guard'), lead: one(q.lead, LR, w + '.lead') }; };
   function plan(o) {
