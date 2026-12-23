@@ -10,6 +10,8 @@
    chưởng không loá; đòn, sóng, tia lửa và tiếng vẫn giữ). `sxCost()` đo thời gian vẽ khi bật / tắt; Menu → Xem → `sxDialog`. */
 const SX = (() => { try { return { on: 1, lite: 0, nf: 0, ...JSON.parse(localStorage.getItem('fs-sx') || '{}') }; } catch (e) { softFail('stage-fx:13', e); return { on: 1, lite: 0, nf: 0 }; } })();
 const sxSave = () => { try { localStorage.setItem('fs-sx', JSON.stringify(SX)); } catch (e) { softFail('stage-fx:14', e); } };
+// đổi tuỳ chọn {on, lite, nf} (hộp thoại + API): nhớ theo máy, vẽ lại mọi frame; không có gì đổi thì thôi
+function sxSet(ch) { const L = Object.entries(ch).filter(([k, v]) => !!SX[k] !== !!v); if (!L.length) return false; for (const [k, v] of L) SX[k] = v ? 1 : 0; sxSave(); S.frames.forEach(f => { f.ver++; f.playKey = ''; }); requestRender(); return true; }
 const SX_LIFE = { land: 0.8, break: 2.6, hit: 0.35, block: 0.35 };
 // số ngẫu nhiên cố định theo (seed, k)
 function sxRnd(seed, k) { let t = (seed * 2654435761 + k * 40503 + 0x6D2B79F5) >>> 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -113,12 +115,13 @@ function sxRim(ctx, t, drawRid) {
   }
   return n;
 }
-// thời gian vẽ cả phim (ms) khi bật / tắt hạt
-function sxCost(rounds = 2) {
+// thời gian vẽ (ms) khi bật / tắt hạt: cả phim, hoặc tối đa max frame rải đều
+function sxCost(rounds = 2, max = Infinity) {
+  const N = S.frames.length, m = Math.min(N, max), idx = Array.from({ length: m }, (_, k) => Math.floor(k * N / m));
   const c = makeCanvas(W, H), x = c.getContext('2d'), T = frameStartTimes(), keep = SX.on, run = on => { SX.on = on; const t0 = performance.now();
-    for (let r = 0; r < rounds; r++) for (let i = 0; i < S.frames.length; i++) for (const d of [0, 0.5]) { const t = T[i] + S.frames[i].dur / 1000 * d; alClock = { i, t }; try { x.clearRect(0, 0, W, H); drawPuppet(x, zcPose(t).pose, ppLipAt(i, t - T[i])); } finally { alClock = null; } }
+    for (let r = 0; r < rounds; r++) for (const i of idx) for (const d of [0, 0.5]) { const t = T[i] + S.frames[i].dur / 1000 * d; alClock = { i, t }; try { x.clearRect(0, 0, W, H); drawPuppet(x, zcPose(t).pose, ppLipAt(i, t - T[i])); } finally { alClock = null; } }
     return performance.now() - t0; };
-  try { run(1); const on = run(1), off = run(0); return { on: Math.round(on), off: Math.round(off), frames: S.frames.length * 2 * rounds }; } finally { SX.on = keep; }
+  try { run(1); const on = run(1), off = run(0); return { on: Math.round(on), off: Math.round(off), frames: m * 2 * rounds }; } finally { SX.on = keep; }
 }
 async function sxDialog() {
   const chk = (id, label, on) => `<label class="lbl" style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="${id}" style="width:22px;height:22px" aria-label="${label}"${on ? ' checked' : ''}> ${label}</label>`;
@@ -127,7 +130,7 @@ async function sxDialog() {
 ${chk('sxOn', 'Bật lá, bụi, ánh sáng', SX.on)}${chk('sxLite', '🪶 Chế độ nhẹ (ít hạt, máy yếu)', SX.lite)}${chk('sxNf', '🚫 Tắt chớp (không loá; đòn và tiếng vẫn giữ)', SX.nf)}
 <button class="chip" id="sxCostBtn" aria-label="Đo thời gian vẽ khi bật và tắt" style="margin-top:6px">⏱ Đo thời gian vẽ</button><div class="lbl" id="sxCostOut" style="margin-top:4px"></div>`,
     onOpen: ov => {
-      const wire = (id, k) => ov.querySelector('#' + id).addEventListener('change', e => { SX[k] = e.target.checked ? 1 : 0; sxSave(); S.frames.forEach(f => { f.ver++; f.playKey = ''; }); requestRender(); });
+      const wire = (id, k) => ov.querySelector('#' + id).addEventListener('change', e => sxSet({ [k]: e.target.checked }));
       wire('sxOn', 'on'); wire('sxLite', 'lite'); wire('sxNf', 'nf');
       ov.querySelector('#sxCostBtn').addEventListener('click', () => { const r = sxCost(); ov.querySelector('#sxCostOut').textContent = `${r.frames} lần vẽ: bật ${r.on} ms · tắt ${r.off} ms (thêm ${Math.max(0, r.on - r.off)} ms)`; });
     },
