@@ -56,6 +56,10 @@ async def main():
         ids = await pg.evaluate(SETUP, [3]); h, e1, e2 = ids
         rows = [{'a': e1, 'b': h, 'atk': 'punch', 're': 'block'}, {'a': h, 'b': e1, 'atk': 'kick', 're': 'hit'},
                 {'a': e2, 'b': h, 'atk': 'kick', 're': 'dodge'}, {'a': h, 'b': e2, 'atk': 'punch', 're': 'hit'}, {'a': h, 'b': e1, 'atk': 'punch', 're': 'fall'}]
+        # Một lượt sai không được bị lọc âm thầm khiến trận chỉ chạy một phần.
+        before_bad = await pg.evaluate("[S.frames.length, undoStack.length]")
+        bad = await pg.evaluate("rows => gwApply({ rows }).then(r => r === null)", [rows[0], {'a': e1, 'b': h, 'atk': 'not-an-attack', 're': 'block'}])
+        ok(bad and await pg.evaluate("[S.frames.length, undoStack.length]") == before_bad, 'lượt sai: từ chối toàn bộ, không thêm frame hoặc undo step')
         ppb = await pg.evaluate("JSON.stringify(S.frames.map(f => f.pp))"); n0 = await pg.evaluate("S.frames.length")
         nu = await pg.evaluate("undoStack.length")
         out = await pg.evaluate("rows => gwApply({ rows }).then(r => r && { spans: r.spans.map(s => ({ ...s })), end: r.end, i0: r.i0 })", rows)
