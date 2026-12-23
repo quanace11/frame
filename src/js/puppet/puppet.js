@@ -1010,6 +1010,7 @@ function ppLerpPose(A, B, t) {
     out[id] = { r: lerpA(a.r || 0, b.r || 0, t), dx: lerp(a.dx || 0, b.dx || 0, t), dy: lerp(a.dy || 0, b.dy || 0, t), sx: lerp(a.sx == null ? 1 : a.sx, b.sx == null ? 1 : b.sx, t), sy: lerp(a.sy == null ? 1 : a.sy, b.sy == null ? 1 : b.sy, t), fl: t < 0.5 ? a.fl : b.fl, h: t < 0.5 ? a.h : b.h, v: t < 1 ? a.v : b.v };
     if (a.ws || b.ws) out[id].ws = t < 0.5 ? a.ws : b.ws;
     if (a.pz || b.pz) out[id].pz = lerp(a.pz || 0, b.pz || 0, t);   // 🧊
+    for (const k of ['nb', 'pf']) { const x = t < 1 ? a[k] : b[k]; if (x) out[id][k] = x; }   // 🥋 thứ tự trước / sau lúc đánh (fight-ground-rig.js): giữ tới keyframe sau
     if (a.gh || b.gh) out[id].gh = lerp(a.gh || 0, b.gh || 0, t);   // 🏟 cao H trên sân khấu (stage.js)
     if (a.pin || b.pin) out[id].pin = t < 1 ? a.pin : b.pin;   // 📌 held until the next keyframe
     if (a.jx || b.jx) out[id].jx = t < 1 ? a.jx : b.jx;   // 🤪 limits off: held until the next keyframe

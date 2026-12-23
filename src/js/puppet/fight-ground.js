@@ -85,7 +85,7 @@ function fgLegs(a, p, hh, feet) {
 const fgNear = (D, s) => ((D.X >= 0) === (s === 'R') ? 'near' : 'far'), FG_NO = { f: 0, u: 0 }, FG_SHOULDER = 0.035, fgShoulder = (a, p, s, hh, D) => { const q = f3Out(a, r3Fk(a.L, p).J['shoulder' + s], hh), a0 = { ...a, yaw: a.vy }, b = f3Out(a0, r3Fk(a.L, { ...p, turn: 0 }).J['shoulder' + s], hh), d = clamp(fgDot(q, D) * 0.6 - fgDot(b, D) * 0.6, -FG_SHOULDER * a.s, FG_SHOULDER * a.s); const e = (a.L.off && a.L.off[fgNear(D, s)]) || FG_NO; return { fwd: fgDot(b, D) + d + e.f * a.s, H: q.H + e.u * a.s }; };
 const fgArm = (L, D, s) => (L.arm && L.arm[fgNear(D, s)]) || { a: L.upperArm + L.foreArm, h: L.hand };   // tay gần thường vẽ dài hơn tay xa
 // cẳng tay chặn: điểm 60% cẳng tay nằm ở w, cẳng tay dựng lên
-const FG_FORE = 0.6, FG_BRACE = { f: 66, e: 92, lean: 7 };
+const FG_FORE = 0.6, FG_BRACE = { f: 80, e: 44, lean: 7 };
 function fgForeArm(a, p, hh, s, w) {
   const t = f3In(a, w, hh), k = fgSg(s), dir = r3Unit(r3V(-k * 0.15, 0.94, 0.35)); let q = p, aim = r3Add(t, dir, (1 - FG_FORE) * a.L.foreArm);
   for (let n = 0; n < 8; n++) { q = r3Ik(a.L, q, 'wrist' + s, aim, r3V(k * 0.25, -0.5, 0.35)).pose; const J = r3Fk(a.L, q).J, e = r3Add(t, r3Add(J['elbow' + s], r3Add(J['wrist' + s], J['elbow' + s], -1), FG_FORE), -1); if (r3Len(e) < 0.001) break; aim = r3Add(aim, e); }

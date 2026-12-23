@@ -47,6 +47,9 @@ async def main():
         for c in (C[0], C[2]):
             q = await ev(REACT, [c, A, B]); ok(q['before'] < 2 and q['hit'] <= q['start'] <= q['rel'] + 1 and q['far'] > 8, f"{c['kind']}: hông bắt đầu lùi ở frame {q['start']} (chạm {q['hit']}, rời tay {q['rel']}), lùi {q['far']:.0f} px, pha {q['ph']}")
         ok(await ev("([c,g])=>!/absorb|knock/.test([0,1,2,3,4,5].map(d=>r3KeyOf(S.frames[c.frameIndex+d],g).ph.k).join())", [C[1], A]), 'né được thì không có phản ứng trúng đòn')
+        # lúc chạm phải NHÌN THẤY tay đỡ và tay đánh: giấu riêng mảnh đó đi thì ảnh cả 2 người phải đổi rõ
+        q = await ev("""async c=>{const f=S.frames[c.frameIndex], out=[]; await ensureLoaded(f); const shot=pp=>{const k=makeCanvas(W,H), x=k.getContext('2d',{willReadFrequently:true}); drawPuppet(x,pp,f.lip); return x.getImageData(0,0,W,H).data;}, base=shot(f.pp);
+          for(const g of [c.targetGroupId,c.actorGroupId]){const r=vwShown(f,vwAll().find(q=>q[0].vw.g===g)), L=S.pp.parts.filter(p=>ppCharOf(p)===r.id&&/^fore/.test(p.role||'')).map(p=>{const d=shot({...f.pp,[p.id]:{...f.pp[p.id],h:true}}); let n=0; for(let i=0;i<d.length;i+=4) if(Math.abs(d[i]-base[i])+Math.abs(d[i+1]-base[i+1])+Math.abs(d[i+2]-base[i+2])+Math.abs(d[i+3]-base[i+3])>30) n++; return n;}); out.push(L);} return out;}""", C[0]); ok(all(len(v) == 2 and min(v) > 150 for v in q), f'lúc chạm thấy đủ 2 cẳng tay của người đỡ và người đánh (số điểm ảnh {q})')
         # 2 bàn chân cách nhau thật trong không gian, không phải chỉ trên hình
         q = await ev("([A,B])=>{let m=9;for(const f of S.frames) for(const g of [A,B]){const k=r3KeyOf(f,g); if(k&&k.g&&k.ph.k==='guard'&&k.g.L.m==='lock'&&k.g.R.m==='lock') m=Math.min(m,Math.hypot(k.g.L.X-k.g.R.X,k.g.L.Z-k.g.R.Z)/k.s);} return m;}", [A, B]); ok(.15 < q < 1, f'2 bàn chân ở thế thủ cách nhau ít nhất {q:.2f} chiều cao')
         # tua ngược = tua xuôi
