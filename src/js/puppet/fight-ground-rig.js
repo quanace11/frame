@@ -179,9 +179,24 @@ const FG_KEEP = ['ph', 'g', 't', 'rt', 'vy', 'ev', 'sg'];
 function fgKeep(k) { const r = v => (typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r) : rjObj(v) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, a === 'u' || a === 'w' || a === 'hp' ? Math.round(b * 1e4) / 1e4 : a === 'd' ? b : r(b)])) : v), o = {}; for (const n of FG_KEEP) if (k[n] !== undefined && k[n] !== null) o[n] = r(k[n]); if (fgWpOk(k.wp)) o.wp = { id: k.wp.id, dir: k.wp.dir.map(v => Math.round(v * 1e4) / 1e4), len: Math.round(k.wp.len * 1e4) / 1e4 }; return o; }
 
 /* --- thế riêng của nhân vật: p.st = {v: 1, <thế>: {width, …}} trên mọi mảnh gốc của nhóm (qua ppPartMeta) --- */
-const fgTab = group => { const r = group.find(q => rjObj(q.st)), o = {}; if (r) for (const id in FG_STANCES) if (rjObj(r.st[id])) { o[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(r.st[id][k])) o[id][k] = clamp(r.st[id][k], ...FG_ST_RANGE[k]); } return o; };
-const fgStance = (group, id) => fgStanceIn(fgTab(group), id);
-async function fgSetStance(group, id, vals) { const tab = fgTab(group); if (vals) { tab[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(vals[k]) && Math.abs(vals[k] - FG_STANCES[id][k]) > 1e-6) tab[id][k] = Math.round(clamp(vals[k], ...FG_ST_RANGE[k]) * 1e4) / 1e4; if (!Object.keys(tab[id]).length) delete tab[id]; } else delete tab[id]; const any = Object.keys(tab).length; await ppSnapStep(() => group.forEach(r => { r.st = any ? { v: 1, ...JSON.parse(JSON.stringify(tab)) } : null; })); }
+const fgViewKey = group => String(vwAngleOf(group && group[0] && group[0].vw && group[0].vw.k) ?? 'default');
+const fgCleanStanceTab = raw => { const o = {}; if (rjObj(raw)) for (const id in FG_STANCES) if (rjObj(raw[id])) { o[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(raw[id][k])) o[id][k] = clamp(raw[id][k], ...FG_ST_RANGE[k]); } return o; };
+// v1 data remains the shared base. v2 adds sparse per-view overrides without changing older projects.
+const fgTab = (group, view = fgViewKey(group)) => {
+  const r = group.find(q => rjObj(q.st)), raw = r && r.st || {}, base = fgCleanStanceTab(raw.v === 2 ? raw.base : raw);
+  const local = raw.v === 2 && rjObj(raw.views) ? fgCleanStanceTab(raw.views[view]) : {};
+  return { ...base, ...local };
+};
+const fgStance = (group, id, view) => fgStanceIn(fgTab(group, view), id);
+async function fgSetStance(group, id, vals, view) {
+  const r = group.find(q => rjObj(q.st)), raw = r && r.st || {}, v2 = raw.v === 2;
+  const base = fgCleanStanceTab(v2 ? raw.base : raw), views = v2 && rjObj(raw.views) ? JSON.parse(JSON.stringify(raw.views)) : {};
+  const target = view === undefined || view === null ? base : fgCleanStanceTab(views[String(view)]);
+  if (vals) { target[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(vals[k]) && Math.abs(vals[k] - FG_STANCES[id][k]) > 1e-6) target[id][k] = Math.round(clamp(vals[k], ...FG_ST_RANGE[k]) * 1e4) / 1e4; if (!Object.keys(target[id]).length) delete target[id]; } else delete target[id];
+  if (view !== undefined && view !== null) { if (Object.keys(target).length) views[String(view)] = target; else delete views[String(view)]; }
+  const any = Object.keys(base).length || Object.keys(views).length;
+  await ppSnapStep(() => group.forEach(p => { p.st = any ? { v: 2, base: JSON.parse(JSON.stringify(base)), views: JSON.parse(JSON.stringify(views)) } : null; }));
+}
 
 /* --- ghi --- */
 // Vũ khí đang được cầm thật ở frame i: độ dài (chỗ nắm → mũi) theo chiều cao người + hướng trong không gian. tall = cỡ người trong key 3D
