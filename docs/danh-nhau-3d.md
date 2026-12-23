@@ -56,6 +56,11 @@ await FrameStudioFight3D.createGroupFight({
 - Chỗ ra đòn vướng người thứ ba thì người đánh đi vòng sang bên, nên lượt đó dài hơn.
 - `cuts` chọn phía quay ít bị người đứng ngoài che nhất; `orbit` là một vòng cung liền qua mọi lượt, vừa khung cả nhóm.
 
+`createGroupFight` trả thêm `timeline`: `timeline[n]` ứng với `previewGroupFight().beats[n]`, để AI đặt lời, tiếng, hiệu ứng đúng frame.
+- `from` / `contactAt` / `to` = id frame bắt đầu ra đòn / chạm / hết đòn (xem trước trả số thứ tự: số k = `addedFrameIds[k - 1]`). `frameIds`, `frameCount` = mọi frame của lượt, kể cả lúc đi tới.
+- `reached` = với tới theo tính toán, giống xem trước; né thì luôn `true`.
+- `error`, `touched` = đo trên hình đã vẽ. `touched: true` khi đầu đòn cách mép hình ≤ 5 px (quy về khung 720p). Né hoặc không đo được thì cả hai là `null`; `false` = nên đổi đòn, chỗ nhắm hoặc góc máy.
+
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
 ## Giới hạn

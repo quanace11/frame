@@ -46,6 +46,11 @@ async def main():
         # ---- dựng
         r = await fight('createGroupFight', F); await settle(); ok(r['ok'] and len(r['addedFrameIds']) == pv['frames'] and await ev("undoStack.length") == u0 + 1, f"dựng {pv['frames']} frame, đúng số xem trước, 1 bước hoàn tác")
         ok([(c['by'], c['target'], c['kind']) for c in r['contacts']] == [(A, B, 'hit'), (C, A, 'block'), (B, C, 'hit')] and max(c['error'] for c in r['contacts']) < .03, f"3 đòn đều chạm đúng mép hình (xa nhất {100 * max(c['error'] for c in r['contacts']):.2f}% chiều cao)")
+        # timeline: từng lượt khớp với xem trước, frame chạm khớp với contacts, đo được trên hình
+        def line(tl, prev, added):
+            at = {q: n + 1 for n, q in enumerate(added)}
+            return len(tl) == len(prev) and all(t['beat'] == n and all(t[k] == q[k] for k in ('by', 'target', 'attack', 'reaction', 'aim', 'zone', 'reached')) and abs(t['distance'] - q['distance']) < 1e-6 and [at[t[k]] for k in ('from', 'contactAt', 'to')] == [q[k] for k in ('from', 'contactAt', 'to')] and t['frameCount'] == len(t['frameIds']) and all(t[k] in t['frameIds'] for k in ('from', 'contactAt', 'to')) for n, (t, q) in enumerate(zip(tl, prev)))
+        tl = r['timeline']; ok(line(tl, pv['beats'], r['addedFrameIds']) and [t['frameIds'] for t in tl] == [q['frameIds'] for q in r['segments']] and [t['contactAt'] for t in tl] == [c['frameId'] for c in r['contacts']] and all(t['touched'] is True for t in tl), f"timeline: 3 lượt khớp xem trước từng frame, đòn trúng + đỡ đều chạm {[(t['kind'], round(t['error'], 4), t['touched']) for t in tl]}")
         ids = await ev("S.frames.map(f=>f.id)"); seg = [(ids.index(q['frameIds'][0]) - 1, ids.index(q['frameIds'][-1])) for q in r['segments']]; ok(seg[0][0] == 0 and seg[0][1] == seg[1][0] and seg[1][1] == seg[2][0], f'các lượt nối liền nhau {seg}')
         L = (await ev(LOOK, [A, B, C]))[:seg[-1][1] + 1]; ok(all(q for f in L for q in f['p']), 'mọi frame: cả 3 người đều có dáng 3D, kể cả người đứng ngoài')
         worst = max(q['off'] - q['best'] for f in L for q in f['p']); ok(worst <= 13 and len({round(f['cam']) for f in L}) >= 3, f'máy đổi góc: hình của cả 3 người đều đổi góc theo (lệch hơn góc tốt nhất {worst:.1f}°)')
@@ -55,6 +60,14 @@ async def main():
         near = min(math.hypot(L[i]['p'][a]['X'] - L[i]['p'][o]['X'], L[i]['p'][a]['Z'] - L[i]['p'][o]['Z']) for i, a, o in ((ids.index(r['contacts'][1]['frameId']), 2, 1), (ids.index(r['contacts'][2]['frameId']), 1, 0))); ok(near > .3, f'lúc ra đòn, người đánh cách người thứ ba {near:.2f} chiều cao')
         hide = await ev("([L,A])=>L.map(([i,a,b,c])=>f3Hide(c3Spots(i,[A[a],A[b]]),c3Spots(i,[A[c]]),c3At(i).a))", [[[ids.index(c['frameId']), x, y, z] for c, (x, y, z) in zip(r['contacts'], ((0, 1, 2), (2, 0, 1), (1, 2, 0)))], await ev("vwAll().map(g=>g[0].id)")]); ok(max(hide) < .5, f'lúc chạm, người đứng ngoài không che 2 người đang đánh {[round(x, 2) for x in hide]}')
         await ev("undo()"); await settle(); ok(await ev("S.frames.length") == n0 and await ev("((S.audio||{}).sfx||[]).length") == 0 and await ev("S.frames.every(f=>!f.c3)"), 'hoàn tác 1 lần: bỏ hết frame, tiếng, máy quay')
+
+        # ---- né: không có gì để đo (null) nhưng vẫn với tới, giống xem trước
+        D = {**F, 'camera': 'none', 'beats': [{**beats[0], 'reaction': 'dodge'}, beats[1]]}; pv = await fight('previewGroupFight', D); r = await fight('createGroupFight', D); await settle(); tl = r['timeline']
+        ok(line(tl, pv['beats'], r['addedFrameIds']) and [(t['kind'], t['reached'], t['touched']) for t in tl] == [('dodge', True, None), ('block', True, True)] and tl[0]['error'] is None, 'timeline khi né: reached như xem trước, error + touched = null; lượt đỡ sau đó vẫn đo')
+        await ev("undo()"); await settle()
+        # ---- hụt: hình tay không tới được chỗ chạm (giả lập đo lệch 40 px) thì touched = false
+        await ev("()=>{window.__t=f3TouchOne; f3TouchOne=(...a)=>{const R=__t(...a); return R&&{...R,err:40};};}"); r = await fight('createGroupFight', {**D, 'beats': beats[:1]}); await settle(); await ev("()=>{f3TouchOne=__t;}")
+        ok(r['timeline'][0]['touched'] is False and r['timeline'][0]['error'] > .03, 'đòn lệch xa mép hình: touched = false'); await ev("undo()"); await settle()
 
         # ---- 🔄 Bay quanh: 1 vòng cung liền, cả nhóm trong khung; backdrop null như createFight
         r = await fight('createGroupFight', {**F, 'beats': beats[:2], 'camera': 'orbit', 'backdrop': None}); await settle(); ok(r['ok'], 'bay quanh: dựng được'); L = (await ev(LOOK, [A, B, C]))[:len(r['addedFrameIds']) + 1]; step = [y['cam'] - x['cam'] for x, y in zip(L, L[1:])]
