@@ -198,7 +198,7 @@ function fgPlan(A0, B0, beats, o = {}) {
     if (M.solo) {
       const t0 = t; let end = t0; for (const w of bt.by === 'both' ? ['a', 'b'] : [k]) end = Math.max(end, solo(w, bt, n, t0)); t = end; marks.push({ beat: n, by: bt.by, atk: bt.atk, re: null, from: grid(t0), at: null, to: grid(t) }); return;
     }
-    const actorWeapon = M.weapon ? T[k].weapon : null, s = actorWeapon ? actorWeapon.side : bt.hand === 'L' || bt.hand === 'R' ? bt.hand : fgOther(T[k].lead), s2 = fgOther(s), z = fgSg(s), D = dirOf(k), l = T[k].lead, r = fgOther(l), g = guardCh(k), bow = stOf(k, M.stance), ld = stOf(k, M.load), ranged = !!bt.ranged && bt.atk === 'finger', weaponExt = actorWeapon ? actorWeapon.length * T[k].s : 0, weaponHandOffset = [-D.X * weaponExt, -D.Z * weaponExt, 0]; let re = bt.re;
+    let re = bt.re; const actorWeapon = M.weapon ? T[k].weapon : null, defenderWeapon = re === 'block' ? T[d].weapon : null, s = actorWeapon ? actorWeapon.side : bt.hand === 'L' || bt.hand === 'R' ? bt.hand : fgOther(T[k].lead), s2 = fgOther(s), z = fgSg(s), D = dirOf(k), l = T[k].lead, r = fgOther(l), g = guardCh(k), bow = stOf(k, M.stance), ld = stOf(k, M.load), ranged = !!bt.ranged && bt.atk === 'finger', weaponExt = actorWeapon ? actorWeapon.length * T[k].s : 0, weaponHandOffset = [-D.X * weaponExt, -D.Z * weaponExt, 0];
     const wHit = bt.atk === 'finger' ? 0.6 : bow.weight, wB = re === 'block' ? 0.42 : re === 'dodge' ? stOf(d, T[d].stance).weight : 0.42, sp0 = spotOf(d, re === 'miss' ? 'hit' : re, wl(d, wB)), len = fgDot(fin[k][l], D) - fgDot(fin[k][r], D), addMax = clamp((bow.length + 0.02) * T[k].s - len, 0, 0.17 * T[k].s);
     // khoảng cách: chân trước bước thêm x trong lúc lấy đà, còn thiếu bao nhiêu thì bước vào trước
     const mB = mid(d, wl(d, wB)), Wf = fgDot(mB, D) - sp0.fwd, need = x => { const ft = { ...fin[k], [l]: fgMove(fin[k][l], D, x) }, R = reachOf(k, M, s, sp0.H, wl(k, wHit), ft); return { gap: Wf - (fgDot(mid(k, wl(k, wHit), ft), D) + R.fwd), R }; };
@@ -235,7 +235,7 @@ function fgPlan(A0, B0, beats, o = {}) {
     ev(re === 'miss' ? 'miss' : re, tc, { reason: miss, launch: ranged ? tl : null }); CP[n] = { t: tc };
 
     /* người kia */
-    const gB = guardCh(d), defenderWeapon = re === 'block' ? T[d].weapon : null, lB = defenderWeapon ? defenderWeapon.side : T[d].lead, rB = fgOther(lB), DB = dirOf(d), bk = { X: -DB.X, Z: -DB.Z }, c = f => tc + F(f), counter = nx && !FG_ATK[nx.atk].solo && (nx.by === 'b' ? 'b' : 'a') === d, pw = M.pow, off = r1 => [bk.X * r1, bk.Z * r1, 0]; let done = tc;
+    const gB = guardCh(d), lB = defenderWeapon ? defenderWeapon.side : T[d].lead, rB = fgOther(lB), DB = dirOf(d), bk = { X: -DB.X, Z: -DB.Z }, c = f => tc + F(f), counter = nx && !FG_ATK[nx.atk].solo && (nx.by === 'b' ? 'b' : 'a') === d, pw = M.pow, off = r1 => [bk.X * r1, bk.Z * r1, 0]; let done = tc;
     const em = stOf(d, 'empty');
     if (re === 'block') {
       const hd = F(q.hold - q.hit), e = f => rel + F(f); phase(d, 'block', 'brace', c(-11), tc, lB, 1); phase(d, 'block', 'absorb', tc, rel, lB, 1); phase(d, 'block', 'knock', rel, e(5), lB, 1); phase(d, 'block', 'settle', e(5), e(18), lB, 1); phase(d, 'guard', 'guard', e(18), 1e9, lB);
