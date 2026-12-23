@@ -203,7 +203,7 @@ function drawPuppet(ctx, pose, lip) {
   pose = stgTag(pose, lip);   // 🏟 sân khấu: bàn chân trên sàn, xa thì nhỏ (stage.js)
   const M = ppMats(pose), byId = {}; S.pp.parts.forEach(p => byId[p.id] = p); if (zdCam) zdApply(M);   // 🎥 độ sâu (z-depth.js)
   const off = lyrOff('lh');
-  const ldInfo = LD_INFO.get(M), order = emOrder(kcBackOrder(stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), pose)), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
+  const ldInfo = LD_INFO.get(M), order = emOrder(fgWpOrder(kcBackOrder(stgOrder(ldOrder([...S.pp.parts].sort((a, b) => a.z - b.z), M), M), pose), pose)), foc = ppPaintFocus && order.find(p => p.id === ppPaintFocus);
   if (foc) { order.splice(order.indexOf(foc), 1); order.push(foc); }   // ✎ Vẽ lại mảnh: the part being redrawn on top, the others faded
   const faceHid = p => { if (p.role !== 'eyes' && p.role !== 'mouth') return false; const par = p.parent && byId[p.parent], q = par && pose && pose[par.id], a = q && q.v && par.alts && par.alts[q.v - 1]; return !!(a && a.hk); };   // 🧩 a head picture with its own face hides the loose eyes/mouth
   const shown = p => { const q = pose && pose[p.id]; return !((q && (q.h || q.ph)) || faceHid(p) || !p.c || (off && off.has(p.id)) || (ppOnlyRoot && (ppCharOf(p) || p.id) !== ppOnlyRoot) || (lfSoloNow && !lfSoloNow.has(ppCharOf(p) || p.id))); };
@@ -268,7 +268,7 @@ function drawPuppet(ctx, pose, lip) {
 }
 function ppHit(pt, pose, skipLocked) {
   if (!S.pp) return null; const M = ppMats(pose), off = lyrOff('lh', skipLocked ? 'lk' : null);
-  const top = [...S.pp.parts].sort((a, b) => b.z - a.z), hits = STG_ON.get(M) ? stgOrder([...top].reverse(), M).reverse() : top;   // 🏟 gần máy chạm trước (stage.js)
+  const top = [...S.pp.parts].sort((a, b) => b.z - a.z), hits = STG_ON.get(M) ? fgWpOrder(stgOrder([...top].reverse(), M), pose).reverse() : top;   // 🏟 gần máy chạm trước (stage.js)
   for (const p of hits) {
     const q = pose && pose[p.id]; if ((q && (q.h || q.ph)) || !p.c || (!p.parent && p.em && p.em.on) || (off && off.has(p.id)) || (LF.solo && !LF.solo.has(ppCharOf(p) || p.id))) continue;
     const im = ppImg(p, q), l = mApply(mInv(M[p.id]), pt.x, pt.y), x = Math.floor(l.x - im.x), y = Math.floor(l.y - im.y);
