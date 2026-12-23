@@ -33,11 +33,22 @@ await FrameStudioFight3D.createFight({
   beats: [{ by: 'a', attack: 'cross', reaction: 'dodge' }, { by: 'b', attack: 'body', reaction: 'fall' }],
   camera: 'cuts', backdrop: 'arena', speed: 'normal', effects: true,
 });
+
+// Đánh nhóm 3–6 người: mỗi lượt chỉ rõ người đánh và mục tiêu bằng groupId.
+await FrameStudioFight3D.createGroupFight({
+  fighters: fighters.slice(0, 3).map(f => f.groupId),
+  beats: [
+    { by: fighters[0].groupId, target: fighters[1].groupId, attack: 'cross', reaction: 'block' },
+    { by: fighters[2].groupId, target: fighters[0].groupId, attack: 'round', reaction: 'dodge' },
+  ],
+  camera: 'cuts', speed: 'normal', effects: true,
+});
 ```
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
 ## Giới hạn
-- 2 người, tay không. Vũ khí và nhiều người vẫn dùng 🥋 bản 2D.
+- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; người không tham gia lượt giữ dáng hiện tại. Chưa có hai đòn 3D đồng thời trong cùng một lượt.
+- Đánh nhau 3D hiện vẫn chưa dựng va chạm bằng vũ khí; phần vũ khí và đấu vũ khí vẫn dùng 🥋 bản 2D.
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
