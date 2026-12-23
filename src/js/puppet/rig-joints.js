@@ -228,3 +228,34 @@ function rjMovePoints(root, moves) {
   const one = o => Object.fromEntries(Object.entries(o || {}).map(([k, b]) => { const A = b && Number.isFinite(b.x) && moves.get(b.partId); return [k, A ? { ...b, ...rjPt(mApply(A, b.x, b.y)) } : b]; }));
   root.rj = { ...m, joints: one(m.joints), anchors: one(m.anchors) };
 }
+
+/* --- 🏷 xem lỗi trái / phải, lớp, chân (R11): chỉ đọc. Bảng 🦴 (rig-joints-ui.js) và FrameStudioRig.getDebug dùng chung ---
+   Ba khái niệm tách riêng: side = trái / phải GIẢI PHẪU theo mapping (không theo tên mảnh) · depth = gần / xa người xem theo góc hình ·
+   feet.lead, feet.support = chân dẫn, chân trụ theo động tác của frame. */
+// bên của 1 mảnh: theo khớp xoay / xương gắn vào nó, không có thì theo mảnh cha. 'both' = mảnh bị gắn vào cả hai bên
+function rjPartSide(map, p) {
+  for (let q = p, n = 0; q && n++ < 40; q = q.parent && ppPart(q.parent)) {
+    const on = new Set(); for (const j of RJ_JOINTS) { const b = map.joints[j.id]; if (j.side && b && b.type === 'pivot' && b.partId === q.id) on.add(j.side); } for (const d of RJ_BONES) if (d.side && map.bones[d.id] && map.bones[d.id].partId === q.id) on.add(d.side);
+    if (on.size) return on.size > 1 ? 'both' : [...on][0];
+  }
+  return null;
+}
+// chân dẫn / chân trụ của nhóm g ở frame i. Đoạn 🦶 chỉ ghi chân dẫn lúc HẾT đoạn (đòn đổi chân thì khác lúc đầu), nên lấy chân đứng trước ở lần gần nhất cả 2 đế chạm đất
+function rjFeet(g, i) {
+  const k = r3KeyOf(S.frames[i], g); if (!k || !fgGOk(k.g)) return null; const down = q => q.m === 'lock' || q.m === 'pivot', sg = k.sg && k.sg.id; let lead = k.g.lead === 'L' || k.g.lead === 'R' ? k.g.lead : null;
+  for (let n = i; n >= 0; n--) {
+    const q = r3KeyOf(S.frames[n], g); if (!q || !fgGOk(q.g) || (q.sg && q.sg.id) !== sg) break; if (!down(q.g.L) || !down(q.g.R)) continue;
+    const D = f3Dir(q.yaw), d = (q.g.R.X - q.g.L.X) * D.X + (q.g.R.Z - q.g.L.Z) * D.Z; if (Math.abs(d) > 0.02 * q.s) lead = d > 0 ? 'R' : 'L'; break;
+  }
+  return { lead, support: ['L', 'R'].filter(s => down(k.g[s])) };
+}
+// i = frame đang xét (đúng dáng, thứ tự vẽ và chân của frame đó); null = hình gốc. parts xếp từ lớp sau cùng (order 1) ra trước.
+// map = mapping gốc của góc; fl = đang xem qua hình lật ngang (thiếu = theo frame): có mirrorSwap thì tên bên đổi cho nhau, còn gần / xa là của hình nên không đổi
+const rjFlipped = (root, f) => !!(f && ((ppPoseFor0(f) || {})[root.id] || {}).fl);
+function rjDebug(root, map, i = null, fl = rjFlipped(root, i === null ? null : S.frames[i])) {
+  const f = i === null ? null : S.frames[i], swap = fl && !!map.mirrorSwap, M = f ? rjFrameMats(f) : ppMats({}), near = rjFacing(root.vw && root.vw.k).near, at = {};
+  for (const j of RJ_JOINTS) { const b = map.joints[j.id]; if (b && b.partId) (at[b.partId] = at[b.partId] || []).push(swap ? rjFlipId(j.id) : j.id); }
+  const parts = ldOrder(rjParts(root.id).filter(p => p.c).sort((a, b) => a.z - b.z), M).map((p, n) => { const side = rjPartSide(map, p); return { partId: p.id, name: rkName(p), parentId: p.parent || null, order: n + 1, side: swap && /^[LR]$/.test(side) ? fgOther(side) : side, depth: (side === 'L' || side === 'R') && Math.abs(near) > 0.01 ? ((near > 0) === (side === 'R') ? 'near' : 'far') : null, pivot: rjPt({ x: p.px, y: p.py }), jointIds: at[p.id] || [] }; });
+  const by = new Map(parts.map(p => [p.partId, p])); for (const p of parts) { const up = by.get(p.parentId); p.sideMismatch = p.side === 'both' || !!(up && /^[LR]$/.test(p.side) && /^[LR]$/.test(up.side) && up.side !== p.side); }   // vd. đùi phải mang ống chân trái
+  return { swapped: swap, parts, feet: f && root.vw && vwOn(f, root) ? rjFeet(root.vw.g, i) : null };
+}
