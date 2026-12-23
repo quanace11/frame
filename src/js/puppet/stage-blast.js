@@ -70,7 +70,7 @@ function zcSolveRaw(rid, z, own) {
       const ground = c3Of(S1.f) ? c3Ground(st, c3Of(S1.f), ft.x, ft.y) : stgInv(st, ft.x, ft.y), Zp = ground && ground.Z; if (Zp == null) continue; if (Math.abs(a.Z - Zp) > bkZTol(D, Zp)) continue;
       const b = zcBox(pid, S1.M, S1.pose); if (!b || q.x < b[0] || q.x > b[2] || q.y < b[1] || q.y > b[3]) continue;
       const m = zcMask(pid, P.t0 + tau, b); if (!m(q.x, q.y)) continue;
-      let lo = tau - step, hi = tau; for (let k = 0; k < 14; k++) { const md = (lo + hi) / 2, c = zcAt(P, md / P.dur), r = c3ProjectWorld(st, c.X, c.Z, c.H); if (m(r.x, r.y)) hi = md; else lo = md; }
+      let lo = tau - step, hi = tau; for (let k = 0; k < 14; k++) { const md = (lo + hi) / 2, c = zcAt(P, md / P.dur), at = zcIdx(P.t0 + md), r = c3ProjectWorld(stgOf(S.frames[at.i]) || st, c.X, c.Z, c.H); if (m(r.x, r.y)) hi = md; else lo = md; }
       const c = zcAt(P, hi / P.dur), pt = c3ProjectWorld(st, c.X, c.Z, c.H), kind = (z.re && z.re[pid]) || 'hit';
       seen.add(pid); ev.push(mk(kind, hi, pt, pid));
       if (kind !== 'dodge') { stop = { tau: hi, kind, point: { x: pt.x, y: pt.y }, world: { X: c.X, Z: c.Z, H: c.H }, target: pid }; break; }

@@ -112,7 +112,7 @@ const bkEvents = () => (S.pp ? S.pp.parts.filter(p => p.brk && p.ob).map(p => { 
 // 💥 Bắn thử vào thân trúc đang chọn: đường bay mẫu ngang qua thân ở độ cao chọn
 function bkTestPath(rid, hi, dir, dz) {
   const f = curFrame(), o = bfObjects(f, alStartT(S.cur)).find(q => q.id === rid), st = stgOf(f); if (!o || !st || !o.foot) return null;
-  const s = c3Of(f) ? c3Ground(st, c3Of(f), o.foot.x, o.foot.y) : stgInv(st, o.foot.x, o.foot.y); if (!s) return null; const Z = s.Z + (dz || 0), X = s.X, top = Math.max(o.hb[1], 0), ty = o.foot.y - (o.foot.y - top) * hi, Hh = (o.foot.y - ty) / s.s, span = W * 0.8 / s.s;
+  const c = c3Of(f), s = c ? c3Ground(st, c, o.foot.x, o.foot.y) : stgInv(st, o.foot.x, o.foot.y); if (!s) return null; const scale = c ? c3View(st, c, s.X, s.Z, 0).s : s.s, Z = s.Z + (dz || 0), X = s.X, top = Math.max(o.hb[1], 0), ty = o.foot.y - (o.foot.y - top) * hi, Hh = (o.foot.y - ty) / scale, span = W * 0.8 / scale;
   return { from: { X: X - dir * span, Z, H: Hh }, to: { X: X + dir * span, Z, H: Hh } };
 }
 async function bkDialog(rid) {
