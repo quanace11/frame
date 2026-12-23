@@ -43,7 +43,8 @@ const kcEase = u => u * u * (3 - 2 * u);
 /* 🕊 Kiểu bay (Frame VL H5). dist = quãng ngang mặc định (× W, theo hướng mặt `dir`, âm = lùi), h = cao (× người),
    lean = nghiêng người khi bay (độ, + = ngả về phía mặt), flip = lộn (độ, quanh giữa người), kick = tung cước ở đỉnh,
    slide = trượt tiếp sau khi đáp (× người, theo hướng bay), arms = tay theo pha (vung ra sau lúc nhún, giang lên lúc bay,
-   đưa ra trước lúc đáp). Thêm kiểu = 1 dòng. */
+   đưa ra trước lúc đáp). path = đường bay riêng (kcFly): `dive` vọt lên nhanh rồi chúi đầu lao xuống, `hover` lên rồi treo
+   nhấp nhô. flip phải là bội của 360 (đáp đứng thẳng). Thêm kiểu = 1 dòng. */
 const KC_KINDS = {
   leap: ['🕊 Bay tới', { dist: 0.25, h: 0.35 }],
   up: ['⬆ Nhảy thẳng lên', { dist: 0, h: 0.55 }],
@@ -53,15 +54,35 @@ const KC_KINDS = {
   flip: ['🤸 Lộn người', { dist: 0.15, h: 0.6, flip: 360, n: 8 }],
   kick: ['🦶 Tung cước trên không', { dist: 0.2, h: 0.45, kick: 1, n: 7 }],
   knock: ['💥 Bị đánh bay', { dist: -0.3, h: 0.22, lean: -32, slide: 0.2, n: 5 }],
-  dive: ['🦅 Lao bổ xuống', { dist: 0.34, h: 0.28, lean: 38, n: 7 }],
-  spin: ['🌀 Xoay trên không', { dist: 0.12, h: 0.48, flip: 540, n: 10 }],
-  hover: ['☁️ Lơ lửng tại chỗ', { dist: 0, h: 0.32, n: 10 }],
+  dive: ['🦅 Lao bổ xuống', { dist: 0.34, h: 0.55, lean: 58, path: 'dive', n: 9 }],
+  spin: ['🌀 Lộn hai vòng', { dist: 0.2, h: 0.75, flip: 720, n: 12 }],
+  hover: ['☁️ Lơ lửng tại chỗ', { dist: 0, h: 0.32, path: 'hover', n: 18 }],
 };
+// một hình bay ở lúc u (0..1), T = giây bay: e = phần quãng ngang đã đi, up = cao (× đỉnh), tk = co chân, arm = mức giơ tay, ln = độ nghiêng thêm (độ)
+function kcFly(K, u, T) {
+  const sm = v => kcEase(clamp(v, 0, 1)), arc = Math.sin(Math.PI * u);
+  if (K.path === 'dive') {
+    const a = 0.38, d = Math.max(0, (u - a) / (1 - a));   // a = lúc tới đỉnh
+    return { e: u ** 1.4, up: u < a ? 1 - (1 - u / a) ** 2 : 1 - d * d, tk: 0.7 * arc, arm: Math.min(1, arc * 1.6), lean: sm((u - a * 0.5) / 0.35) * (1 - 0.6 * sm((u - 0.8) / 0.2)), ln: 0 };
+  }
+  if (K.path === 'hover') {
+    const env = sm(Math.min(u, 1 - u) / 0.25), w = 2 * Math.PI * Math.max(1, Math.round(T / 1.3)) * (u - 0.5);
+    return { e: kcEase(u), up: env * (0.94 + 0.06 * Math.cos(w)), tk: 0.5 * env, arm: env, lean: 0, ln: 2.5 * env * Math.sin(w) };
+  }
+  return { e: kcEase(u), up: 4 * u * (1 - u), tk: arc, arm: Math.min(1, arc * 1.6), lean: arc, ln: 0 };
+}
 const KC_SL = 3;   // số hình trượt sau khi đáp
 // giữa người rid (thế giới chưa chiếu) = trung bình tâm hình các mảnh
 function kcMid(f, rid) { const M = kcM(f); let x = 0, y = 0, n = 0; for (const p of kcParts(rid)) { if (!p.c || !M[p.id]) continue; const c = mApply(M[p.id], ...(t => [t.x, t.y])(tgCenter(p))); x += c.x; y += c.y; n++; } return n ? { x: x / n, y: y / n } : null; }
 // xoay cả người quanh giữa người (giữa người đứng yên)
 function kcSpin(f, rid, deg) { if (!deg) return; const c0 = kcMid(f, rid), q = ppQ(f, rid); q.r = (q.r || 0) + deg; const c1 = kcMid(f, rid); if (c0 && c1) { q.dx = (q.dx || 0) + c0.x - c1.x; q.dy = (q.dy || 0) + c0.y - c1.y; } }
+// xoay khi đang bay: 🏟 sân khấu đọc độ xa (cỡ người) từ bàn chân thấp nhất, nên trả bàn chân về đúng độ xa và cộng phần chênh
+// vào độ cao q.gh: hình trên màn hình không đổi chỗ, người chúi / lộn ngược không bị co nhỏ như đi ra xa
+function kcSpinAir(f, rid, deg) {
+  if (!deg) return;
+  const a = kcFoot(f, rid); kcSpin(f, rid, deg); const b = kcFoot(f, rid); if (!a || !b) return;
+  const q = ppQ(f, rid), d = Math.max(a.y - b.y, 2.5 - (q.gh || 0)); q.dy = (q.dy || 0) + d; q.gh = (q.gh || 0) + d;
+}
 // tay: đầu cẳng tay tới hướng `ang` (độ màn hình, 0 = phải, 90 = xuống) từ vai, trộn với chỗ cũ theo w
 function kcArm(f, rid, fore, ang, w, face) {
   const up = ppPart(fore.parent); if (!up || !/^arm[LR]$/.test(up.role) || w <= 0) return;
@@ -87,11 +108,12 @@ async function kcJump(rid, o = {}) {
     const tr = Math.sign(to.x - ft0.x) || dir, slide = Math.max(0, o.slide ?? K.slide ?? 0) * tall, nsl = slide > 0 ? KC_SL : 0;
     const M0 = kcM(f0), feet0 = {}; for (const s of kcShins(rid)) { const t = kcTip(f0, s, M0); feet0[s.id] = { x: t.x - ft0.x, y: t.y - ft0.y }; }
     const legLen = (() => { const s = kcShins(rid)[0]; if (!s) return tall * 0.45; const L = ppPart(s.parent), a = mApply(M0[L.id], L.px, L.py), b = kcTip(f0, s, M0); return Math.hypot(b.x - a.x, b.y - a.y); })();
+    const backShin = Object.keys(feet0).sort((p, q) => dir * (feet0[p].x - feet0[q].x))[0];   // ống chân phía lưng
     const restore = o.cam && S.frames[i0 + 1] ? camAt(i0 + 1, 0) : null;
     const N = KC.c + n + 1 + nsl + KC.rc, add = await kcInsert(i0, N, o.dur || KC.dur), plan = [];
     const at = (X, Z) => stgProj(st, X, Z, 0), C = at(B.X, B.Z);
     for (let k = 1; k <= KC.c; k++) plan.push({ ph: 'crouch', foot: ft0, d: dep * k / KC.c, gh: 0, arm: k / KC.c });
-    for (let k = 1; k <= n; k++) { const u = k / (n + 1), e = kcEase(u); plan.push({ ph: 'air', u, foot: at(A.X + (B.X - A.X) * e, A.Z + (B.Z - A.Z) * e), d: 0, gh: Math.max(2.5, 4 * Hup * u * (1 - u)), tk: Math.sin(Math.PI * u) }); }
+    for (let k = 1; k <= n; k++) { const u = k / (n + 1), y = kcFly(K, u, (n + 1) * (o.dur || KC.dur) / 1000); plan.push({ ph: 'air', u, foot: at(A.X + (B.X - A.X) * y.e, A.Z + (B.Z - A.Z) * y.e), d: 0, gh: Math.max(2.5, Hup * y.up), tk: y.tk, arm: y.arm, spin: (K.lean || 0) * dir * y.lean + y.ln * dir + (K.flip || 0) * dir * kcEase(u) }); }
     plan.push({ ph: 'land', foot: C, d: dep * (slide ? 1.3 : 1), gh: 0 });
     for (let k = 1; k <= nsl; k++) { const e = 1 - (1 - k / nsl) ** 2; plan.push({ ph: 'slide', foot: { x: C.x + tr * slide * e, y: C.y }, d: dep * 1.3, gh: 0, lean: -tr * dir * 6 * (1 - k / nsl) }); }
     const E = plan[plan.length - 1].foot;
@@ -100,7 +122,7 @@ async function kcJump(rid, o = {}) {
       const g = add[k]; kcCopyChar(g, f0, rid); const q = ppQ(g, rid);
       if (pl.gh > 0) q.gh = pl.gh; else delete q.gh;
       q.dx = (q.dx || 0) + (pl.foot.x - ft0.x); q.dy = (q.dy || 0) + (pl.foot.y - ft0.y) + pl.d;   // hông hạ khi nhún
-      const T = {}; for (const id in feet0) T[id] = { x: pl.foot.x + feet0[id].x, y: pl.foot.y + feet0[id].y - (pl.tk || 0) * KC.tuck * legLen };
+      const T = {}; for (const id in feet0) T[id] = { x: pl.foot.x + feet0[id].x, y: pl.foot.y + feet0[id].y - (pl.tk || 0) * KC.tuck * legLen * (K.path === 'hover' && id === backShin ? 1.9 : 1) };   // ☁️ treo người: hai chân thả lệch nhau
       kcFeet(g, rid, T);
       // 🦶 tung cước: chân phía trước duỗi ra trước ở giữa lúc bay
       if (K.kick && pl.ph === 'air' && pl.u > 0.3 && pl.u < 0.78) {
@@ -116,12 +138,12 @@ async function kcJump(rid, o = {}) {
         fr.forEach(({ p }, j) => {
           const front = j === 0;
           if (pl.ph === 'crouch') kcArm(g, rid, p, 90 - dir * (front ? 40 : 55), 0.7 * pl.arm, dir);
-          else if (pl.ph === 'air') kcArm(g, rid, p, K.lean < 0 ? -90 + dir * (front ? 35 : -10) : -90 + dir * (front ? 45 : -60), 0.85 * Math.min(1, pl.tk * 1.6), dir);
+          else if (pl.ph === 'air') kcArm(g, rid, p, K.path === 'dive' ? (front ? -90 + dir * 62 : 90 + dir * 35) : K.path === 'hover' ? 90 - dir * (front ? 62 : -62) : K.lean < 0 ? -90 + dir * (front ? 35 : -10) : -90 + dir * (front ? 45 : -60), 0.85 * pl.arm, dir);
           else if (pl.ph === 'land' || pl.ph === 'slide') kcArm(g, rid, p, 90 - dir * (front ? 60 : 35), 0.6, dir);
         });
       }
       // nghiêng / lộn quanh giữa người (sau khi đặt chân: lúc bay không có chân trụ)
-      if (pl.ph === 'air') kcSpin(g, rid, (K.lean || 0) * dir * pl.tk + (K.flip || 0) * dir * kcEase(pl.u));
+      if (pl.ph === 'air') kcSpinAir(g, rid, pl.spin);
       else if (pl.lean) kcSpin(g, rid, pl.lean);
       kcKey(g, rid);
     });
