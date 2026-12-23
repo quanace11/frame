@@ -33,11 +33,27 @@ await FrameStudioFight3D.createFight({
   beats: [{ by: 'a', attack: 'cross', reaction: 'dodge' }, { by: 'b', attack: 'body', reaction: 'fall' }],
   camera: 'cuts', backdrop: 'arena', speed: 'normal', effects: true,
 });
+
+// Đánh nhóm 3–6 người: mỗi lượt chỉ rõ người đánh và mục tiêu bằng groupId.
+await FrameStudioFight3D.createGroupFight({
+  fighters: fighters.slice(0, 3).map(f => f.groupId),
+  beats: [
+    { by: fighters[0].groupId, target: fighters[1].groupId, attack: 'cross', reaction: 'block' },
+    { by: fighters[2].groupId, target: fighters[0].groupId, attack: 'round', reaction: 'dodge' },
+  ],
+  camera: 'cuts', speed: 'normal', effects: true,
+});
 ```
+`previewGroupFight(fight)` nhận cùng tham số, trả số frame, frame chạm và lượt nào với tới mà không đổi gì. Trong đánh nhóm:
+- Người đứng ngoài giữ dáng cuối của mình nhưng vẫn đổi góc hình theo 🎥 Camera 3D. Người bị ngã nằm yên tới lượt có mình mới đứng dậy.
+- Chỗ ra đòn vướng người thứ ba thì người đánh đi vòng sang bên, nên lượt đó dài hơn.
+- `cuts` chọn phía quay ít bị người đứng ngoài che nhất; `orbit` là một vòng cung liền qua mọi lượt, vừa khung cả nhóm.
+
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
 ## Giới hạn
-- 2 người, tay không. Vũ khí và nhiều người vẫn dùng 🥋 bản 2D.
+- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Mới có API, bảng 🥋 vẫn chọn 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
+- Đánh nhau 3D hiện vẫn chưa dựng va chạm bằng vũ khí; phần vũ khí và đấu vũ khí vẫn dùng 🥋 bản 2D.
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
