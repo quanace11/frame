@@ -53,6 +53,9 @@ const KC_KINDS = {
   flip: ['🤸 Lộn người', { dist: 0.15, h: 0.6, flip: 360, n: 8 }],
   kick: ['🦶 Tung cước trên không', { dist: 0.2, h: 0.45, kick: 1, n: 7 }],
   knock: ['💥 Bị đánh bay', { dist: -0.3, h: 0.22, lean: -32, slide: 0.2, n: 5 }],
+  dive: ['🦅 Lao bổ xuống', { dist: 0.34, h: 0.28, lean: 38, n: 7 }],
+  spin: ['🌀 Xoay trên không', { dist: 0.12, h: 0.48, flip: 540, n: 10 }],
+  hover: ['☁️ Lơ lửng tại chỗ', { dist: 0, h: 0.32, n: 10 }],
 };
 const KC_SL = 3;   // số hình trượt sau khi đáp
 // giữa người rid (thế giới chưa chiếu) = trung bình tâm hình các mảnh
