@@ -7,11 +7,11 @@
    - fs: bàn chân neo là chân bên nào của hình vẽ · mir: 0 = không được dùng khi góc đang lật ngang (vd. áo có chữ) · tmp: 1 = pose tạm dựng từ xương, chờ hình vẽ thật.
    Mỗi góc có hình riêng, không chép góc xoay hay số thứ tự hình giữa các góc.
    Hiện ở frame nào = LỚP PHỦ trong tư thế, luôn tính lại được từ nhãn động tác, không đè lên lựa chọn của người dùng (v, h):
-   q.pv = hình đang thay (như v) · q.ph = mảnh bị giấu vì đang thay · q.pm = ma trận đặt hình so với mảnh gốc (mảnh giữ chỗ).
+   q.pv = hình đang thay (như v) · q.ph = mảnh bị giấu vì đang thay · q.pm = ma trận đặt hình so với mảnh gốc (mảnh giữ chỗ) · q.pf = 1 (mảnh gốc): đang ra đòn, vẽ trước người đứng cùng làn.
    Khớp của bộ xương vẫn đọc được ở frame đang thay (f3Joint, rjAt): khoá chân, bóng, điểm chạm và hiệu ứng chạy như cũ.
    Nhãn động tác: key.ph của keyframe 3D (fight3d / air-fight ghi), hoặc f.ps[nhân vật] do người dùng đặt trên dòng thời gian (ưu tiên hơn).
    File này: dữ liệu, chọn hình, đặt hình. pose-swap-art.js: bàn tay vẽ bằng code, pose tạm, khung mẫu, danh sách thiếu. */
-const PS_ACTS = { guard: 'Thủ thế', step: 'Bước', palm: 'Chưởng', twin: 'Song chưởng', finger: 'Chỉ', block: 'Đỡ', dodge: 'Né', hit: 'Trúng đòn', charge: 'Tụ khí', airkick: 'Đá trên không', airpalm: 'Chưởng trên không', jump: 'Nhảy' };
+const PS_ACTS = { guard: 'Thủ thế', step: 'Bước', palm: 'Chưởng', twin: 'Song chưởng', finger: 'Chỉ', block: 'Đỡ', dodge: 'Né', hit: 'Trúng đòn', charge: 'Tụ khí', airkick: 'Đá trên không', airpalm: 'Chưởng trên không', airtwin: 'Song chưởng trên không', palm2: 'Hai tay chưởng', fist: 'Đấm', jump: 'Nhảy' };
 const PS_PHS = { guard: 'Thủ thế', step: 'Dồn bước', load: 'Nén', coil: 'Lấy đà', drive: 'Phát lực', strike: 'Ra đòn', contact: 'Chạm', hold: 'Giữ', recoil: 'Dội', recover: 'Thu thế', brace: 'Gồng', absorb: 'Hấp thụ lực', knock: 'Bật người', settle: 'Đứng vững', dodge: 'Né', launch: 'Bật nhảy', air: 'Co chân trên không', fall: 'Rơi xuống', land: 'Tiếp đất' };
 const PS_HANDS = { fist: 'Nắm', open: 'Xòe', palm: 'Lòng bàn tay', point: 'Chỉ một ngón', sword: 'Kiếm chỉ', seal: 'Kết ấn' };
 const PS_POSES = { tuck: 'Co chân nhảy', airhit: 'Đánh trên không', arch: 'Ngửa người chịu đòn', lowland: 'Tiếp đất thấp', twin: 'Song chưởng' };
@@ -40,13 +40,13 @@ function psTag(f, id, key) { const k = key && rjObj(key.ph) ? key.ph : null, o =
 // hình mặc định muốn có cho 1 nhãn. s = bên giải phẫu của bàn tay
 function psWantHand(tag, s) {
   const k = tag.k, a = tag.a, hit = tag.s ? tag.s === s : s === 'L', out = /^(coil|drive|strike|contact|hold|recoil)$/.test(k || '');
-  if (a === 'charge') return 'seal'; if (k === 'knock' || k === 'fall') return 'open'; if (a === 'twin') return out ? 'palm' : 'open';
+  if (a === 'charge') return 'seal'; if (k === 'knock' || k === 'fall') return 'open'; if (a === 'twin' || a === 'airtwin' || a === 'palm2') return out ? 'palm' : 'open';
   if (a === 'palm' || a === 'airpalm') return hit && out ? 'palm' : 'fist'; if (a === 'finger') return hit ? 'point' : 'sword'; if (a === 'guard' || k === 'guard') return hit ? 'open' : 'fist';
   return 'fist';
 }
 function psWantPose(tag) {
   const k = tag.k, a = tag.a, go = /^(strike|contact|hold)$/.test(k || '');
-  return k === 'air' ? 'tuck' : k === 'land' ? 'lowland' : k === 'knock' ? 'arch' : go && /^air/.test(a || '') ? 'airhit' : go && a === 'twin' ? 'twin' : null;
+  return k === 'air' ? 'tuck' : k === 'land' ? 'lowland' : k === 'knock' ? 'arch' : go && a === 'airkick' ? 'airhit' : go && (a === 'twin' || a === 'palm2') ? 'twin' : null;
 }
 // luật riêng của hình có hợp với nhãn không: 0 = không, càng cụ thể càng cao; null = hình không đặt luật
 function psRule(ps, tag) { const A = ps.acts || [], P = ps.phs || []; if (!A.length && !P.length) return null; if ((A.length && !A.includes(tag.a)) || (P.length && !P.includes(tag.k))) return 0; return (A.length ? 2 : 0) + (P.length ? 2 : 0) + 1 / (A.length + P.length); }
@@ -71,14 +71,14 @@ function psResolve(root, fl, tag) {
 }
 
 /* --- đặt hình lên frame. key = keyframe 3D của frame (không có: nhân vật 2D, chỉ theo f.ps) --- */
-function psWipe(f, T) { if (!f.pp) return; for (const p of lyrParts(T.id)) { const q = f.pp[p.id]; if (!q || !(q.pv || q.ph || q.pm)) continue; const n = { ...q }; delete n.pv; delete n.ph; delete n.pm; if (Object.keys(n).length) f.pp[p.id] = n; else delete f.pp[p.id]; } }
+function psWipe(f, T) { if (!f.pp) return; for (const p of lyrParts(T.id)) { const q = f.pp[p.id]; if (!q || !(q.pv || q.ph || q.pm || q.pf)) continue; const n = { ...q }; delete n.pv; delete n.ph; delete n.pm; delete n.pf; if (Object.keys(n).length) f.pp[p.id] = n; else delete f.pp[p.id]; } }
 function psApply(f, id, T, key) {
-  psWipe(f, T); const tag = psTag(f, id, key); if (!tag || (!psPics(T).length && !tag.pose)) return null; const fl = !!(f.pp && f.pp[T.id] && f.pp[T.id].fl), R = psResolve(T, fl, tag); if (!R.pose && !Object.keys(R.limb).length && !Object.keys(R.hand).length) return R;
-  const { map } = r3Map(T, fl), P = vwPose(f), M = ppMats(P), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), RM = M.raw ? M.raw[T.id] : M[T.id]; f.pp = { ...(f.pp || {}) };
+  psWipe(f, T); const tag = psTag(f, id, key); if (tag && tag.r !== 'def' && /^(strike|contact|hold)$/.test(tag.k || '') && f.pp && f.pp[T.id]) f.pp = { ...f.pp, [T.id]: { ...f.pp[T.id], pf: 1 } }; if (!tag || (!psPics(T).length && !tag.pose)) return null; const fl = !!(f.pp && f.pp[T.id] && f.pp[T.id].fl), R = psResolve(T, fl, tag); if (!R.pose && !Object.keys(R.limb).length && !Object.keys(R.hand).length) return R;
+  const { map } = r3Map(T, fl), P = vwPose(f), M = ppMats(P), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), RM = (M.raw && M.raw[T.id]) || M[T.id]; f.pp = { ...(f.pp || {}) };
   const sc = Math.sqrt(Math.abs(RM[0] * RM[3] - RM[1] * RM[2])) || 1, hide = p => { f.pp[p.id] = { ...(f.pp[p.id] || {}), ph: 1 }; };
   const put = (q, W2) => { const m = mMul(mInv(RM), mMul(W2, mT(-q.p.ox, -q.p.oy))); f.pp[q.p.id] = { ...(f.pp[q.p.id] || {}), pv: q.vi, pm: m.map(v => Math.round(v * 1e5) / 1e5) }; };
   if (R.pose) {
-    const ps = R.pose.ps, s = ps.side ? (fl ? psFlip(ps.side) : ps.side) : tag.s || 'R', hit = key && rjObj(key.c) && Number.isFinite(ps.hx) && at(key.c.l), foot = ps.at === 'foot' && psFoot(T, map, M, sc, fl ? psFlip(ps.fs) : ps.fs);
+    const ps = R.pose.ps, s = ps.side ? (fl ? psFlip(ps.side) : ps.side) : tag.s || 'R', hit = key && Number.isFinite(ps.hx) && tag.r !== 'def' && psStrike(key, map, M, at), foot = ps.at === 'foot' && psFoot(map, M, fl ? psFlip(ps.fs) : ps.fs);
     let J = hit || (ps.at === 'foot' ? foot : ps.at === 'pelvis' ? at('pelvis') : at(ps.at + s)); if (!J) J = mApply(RM, T.px, T.py);
     const [ax, ay] = hit ? [ps.hx, ps.hy] : [ps.ax, ps.ay]; put(R.pose, mMul(mMul(mT(J.x, J.y), mS(fl ? -sc : sc, sc)), mT(-ax, -ay))); for (const p of lyrParts(T.id)) if (p.id !== R.pose.p.id) hide(p); return R;
   }
@@ -91,6 +91,8 @@ function psApply(f, id, T, key) {
   for (const s in R.hand) { const q = R.hand[s]; if (!(f.pp[q.p.id] || {}).ph) f.pp[q.p.id] = { ...(f.pp[q.p.id] || {}), pv: q.vi }; }
   return R;
 }
+// điểm ra đòn của bộ xương ở frame có chạm: bàn chân = chỗ đế giày, bàn tay = đầu bàn tay
+function psStrike(key, map, M, at) { const l = rjObj(key.t) ? key.t.limb : rjObj(key.c) ? key.c.l : null; return typeof l !== 'string' || /^(chest|fore)/.test(l) ? null : /^(foot|ankle)/.test(l) ? fgTouchPt(map, M, 'foot' + l.slice(-1)) : at(l); }
 // cuối ppMats: mảnh giữ chỗ đang hiện hình thì nằm theo ma trận gốc của mảnh gốc (không theo co ngắn 🧊 của thân)
 const psRaw = (M, pose) => { let o = null; for (const p of S.pp.parts) if (p.psh && pose && pose[p.id] && pose[p.id].pm && M[p.parent]) { o = o || {}; o[p.parent] = M[p.parent]; } return o; };
 function psMats(M, pose, raw) { for (const p of S.pp.parts) { const q = p.psh && pose[p.id]; if (q && q.pm && raw[p.parent]) M[p.id] = mMul(raw[p.parent], q.pm); } }

@@ -62,7 +62,8 @@ function fgPlant0(f, group, T, key) {
     for (let n = 0; n < 7; n++) {
       let M = mats(); const A = rjAt(at(a), M), d = Math.hypot(tgt.x - A.x, tgt.y - A.y), lack = d * 1.0015 - e1 - e2; if (lack > 0) { const room = o1 + o2 - e1 - e2, u = room > 1e-6 ? Math.min(1, lack / room) : 1; e1 += (o1 - e1) * u; e2 += (o2 - e2) * u; }
       for (const [p, x, y, e, z] of [[p1, a, b, e1, z1], [p2, b, c, e2, z2]]) { const v = far(M, x, y), l = Math.hypot(v.x, v.y), q = Q(p), cs = clamp(Math.cos((q.pz || 0) * DEG) * e / Math.max(1e-6, l), Math.cos(LD_MAX * DEG), 1), ph = Math.acos(cs) / DEG; if (ph < 0.6) delete q.pz; else q.pz = z * ph; M = mats(); }
-      const l1 = (v => Math.hypot(v.x, v.y))(far(M, a, b)), l2 = (v => Math.hypot(v.x, v.y))(far(M, b, c)), B0 = rjAt(at(a), M), to = { x: tgt.x - B0.x, y: tgt.y - B0.y }, dd = clamp(Math.hypot(to.x, to.y), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
+      const l1 = (v => Math.hypot(v.x, v.y))(far(M, a, b)), l2 = (v => Math.hypot(v.x, v.y))(far(M, b, c)); { const more = d * 1.0015 - l1 - l2; if (more > 0) { e1 = Math.min(o1, e1 + more); e2 = Math.min(o2, e2 + more); } }   // phối cảnh 🧊 làm đoạn dưới nhỏ đi: bớt chĩa ra xa
+      const B0 = rjAt(at(a), M), to = { x: tgt.x - B0.x, y: tgt.y - B0.y }, dd = clamp(Math.hypot(to.x, to.y), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3), al = Math.acos(clamp((l1 * l1 + dd * dd - l2 * l2) / (2 * l1 * dd), -1, 1));
       turn(p1, wrapRad(ang(to) + sg * al - ang(far(M, a, b)))); M = mats(); const K = rjAt(at(b), M); turn(p2, wrapRad(ang({ x: tgt.x - K.x, y: tgt.y - K.y }) - ang(far(M, b, c)))); const C = rjAt(at(c), mats()); if (Math.hypot(C.x - tgt.x, C.y - tgt.y) < 0.04) return true;
     } return Math.hypot(rjAt(at(c), mats()).x - tgt.x, rjAt(at(c), mats()).y - tgt.y) < 0.6;
   };
@@ -73,20 +74,20 @@ function fgPlant0(f, group, T, key) {
   const pose = g => { if (!g.sep) return; const m = mats()[g.so.p.id]; turn(g.so.p, wrapRad(g.base + g.rot - Math.atan2(m[1], m[0]))); }, ankT = g => { const M = mats(), c = mApply(M[g.so.p.id], g.so.x, g.so.y), a = rjAt(at('ankle' + g.s), M); return { x: g.goal.x - c.x + a.x, y: g.goal.y - c.y + a.y }; };
   // chưa với tới thì hạ hông vừa đủ (2 chân cùng lúc)
   for (const g of legs) pose(g);
-  for (let n = 0; n < 3; n++) { let low = 0; const M = mats(); for (const g of legs) { const h = rjAt(at('hip' + g.s), M), t = ankT(g), r = (own('hip' + g.s, 'knee' + g.s) + own('knee' + g.s, 'ankle' + g.s)) * 0.9985, dx = t.x - h.x; low = Math.max(low, t.y - Math.sqrt(Math.max(0, r * r - dx * dx)) - h.y); if (Math.abs(dx) > r) res.short.push(g.s); } if (low <= 0.01) break; shift(0, Math.min(low, 0.2 * key.s)); res.drop += low; }
+  for (let n = 0; n < 3; n++) { let low = 0; const M = mats(); for (const g of legs) { if (key.g[g.s].m === 'air') continue; const h = rjAt(at('hip' + g.s), M), t = ankT(g), r = (own('hip' + g.s, 'knee' + g.s) + own('knee' + g.s, 'ankle' + g.s)) * 0.9985, dx = t.x - h.x; low = Math.max(low, t.y - Math.sqrt(Math.max(0, r * r - dx * dx)) - h.y); if (Math.abs(dx) > r) res.short.push(g.s); } if (low <= 0.01) break; shift(0, Math.min(low, 0.2 * key.s)); res.drop += low; }
   for (const g of legs) for (let n = 0; n < 4; n++) { solve('leg', g.s, ankT(g)); pose(g); const c = mApply(mats()[g.so.p.id], g.so.x, g.so.y); if (Math.hypot(c.x - g.goal.x, c.y - g.goal.y) < 0.08) break; }
   // tay chạm đúng điểm chung
-  if (tt && tt.limb !== 'chest') {
+  if (tt && !/^(chest|foot)/.test(tt.limb)) {   // đòn chân: bàn chân đã nằm đúng key.g
     const s = tt.limb.slice(-1), pt = () => fgTouchPt(map, mats(), tt.limb); let w = at('wrist' + s) && rjAt(at('wrist' + s), mats()), q = pt();
-    if (w && q) for (let n = 0; n < 10; n++) { const ex = bone.x - q.x, ey = bone.y - q.y; if (Math.hypot(ex, ey) < 0.1) break; w = { x: w.x + ex, y: w.y + ey }; const ok = solve('arm', s, w); q = pt();
-      if (!ok && n < 9) { const p = segs.find(g => g.a === 'shoulder' + s).p, par = ppPart(p.parent), m = mInv(mats()[par.id]), dx = clamp(bone.x - q.x, -0.012 * key.s, 0.012 * key.s), dy = clamp(bone.y - q.y, -0.012 * key.s, 0.012 * key.s), u = Q(p); u.dx = (u.dx || 0) + m[0] * dx + m[2] * dy; u.dy = (u.dy || 0) + m[1] * dx + m[3] * dy; w = rjAt(at('wrist' + s), mats()); q = pt(); } }   // hết tầm: vai với thêm một chút
+    if (w && q) for (let n = 0; n < 24; n++) { const u0 = n < 5 ? 1 : 0.55, ex = (bone.x - q.x) * u0, ey = (bone.y - q.y) * u0; if (Math.hypot(ex, ey) < 0.1 * u0) break; w = { x: w.x + ex, y: w.y + ey }; const ok = solve('arm', s, w); q = pt();
+      if (!ok && n < 23) { const p = segs.find(g => g.a === 'shoulder' + s).p, par = ppPart(p.parent), m = mInv(mats()[par.id]), dx = clamp(bone.x - q.x, -0.012 * key.s, 0.012 * key.s), dy = clamp(bone.y - q.y, -0.012 * key.s, 0.012 * key.s), u = Q(p); u.dx = (u.dx || 0) + m[0] * dx + m[2] * dy; u.dy = (u.dy || 0) + m[1] * dx + m[3] * dy; w = rjAt(at('wrist' + s), mats()); q = pt(); } }   // hết tầm: vai với thêm một chút
   }
   for (const p of parts) { const q = f.pp[p.id]; if (q) for (const n of ['r', 'dx', 'dy', 'pz']) if (q[n] !== undefined) { q[n] = Math.round(q[n] * 1e4) / 1e4; } }
   if (T.vw) rq.vm = vwSig(f, T.id); return res;
 }
 // điểm trên hình ứng với limb của key.t
 function fgTouchPt(map, M, limb) {
-  const s = limb.slice(-1), g = id => (rjHas(map.joints, id) ? rjAt(map.joints[id], M) : null); if (limb === 'chest') return g('chest'); if (limb.startsWith('hand')) return g('hand' + s) || g('wrist' + s); const a = g('elbow' + s), b = g('wrist' + s); return a && b ? { x: a.x + (b.x - a.x) * FG_FORE, y: a.y + (b.y - a.y) * FG_FORE } : null;
+  const s = limb.slice(-1); if (limb.startsWith('foot')) { const q = fgSoleOf(null, map, s); return q && mApply(M[q.p.id], q.x, q.y); } const g = id => (rjHas(map.joints, id) ? rjAt(map.joints[id], M) : null); if (limb === 'chest') return g('chest'); if (limb.startsWith('hand')) return g('hand' + s) || g('wrist' + s); const a = g('elbow' + s), b = g('wrist' + s); return a && b ? { x: a.x + (b.x - a.x) * FG_FORE, y: a.y + (b.y - a.y) * FG_FORE } : null;
 }
 const fgFOk = q => rjObj(q) && ['X', 'Z', 'H', 'yaw'].every(k => Number.isFinite(q[k])), fgGOk = g => rjObj(g) && fgFOk(g.L) && fgFOk(g.R) && Number.isFinite(g.hp);
 const fgTOk = t => rjObj(t) && typeof t.limb === 'string' && ['X', 'Z', 'H'].every(k => Number.isFinite(t[k])) && Array.isArray(t.o) && t.o.length === 3 && t.o.every(Number.isFinite);

@@ -5,13 +5,14 @@
 // dáng 3D của từng pose, viết cho bên PHẢI là bên ra đòn / chân trước
 const PS_LIB = {
   tuck: { at: 'pelvis', p: { lean: 16, turn: -10, headNod: -6, armFwdL: 74, armOutL: 24, elbowL: 82, armFwdR: 22, armOutR: 40, elbowR: 96, legFwdR: 104, kneeR: 122, footR: 24, legFwdL: 44, kneeL: 104, footL: 34 }, hint: 'Đang bay ở điểm cao nhất: gối bên này co sát ngực, gối bên kia thấp hơn, 2 bàn chân rời đất, mặt nhìn đối thủ.' },
-  airhit: { at: 'pelvis', hit: 'ankle', p: { hipLean: -30, lean: 14, turn: 12, armFwdL: 66, armOutL: 18, elbowL: 96, armFwdR: -42, armOutR: 38, elbowR: 42, legFwdR: 104, kneeR: 6, footR: -20, legFwdL: 72, kneeL: 132, footL: 36 }, hint: 'Đá thẳng trên không: 1 chân duỗi hết về phía đối thủ, chân kia co gập dưới hông, thân ngả ra sau giữ thăng bằng.' },
+  airhit: { at: 'pelvis', hit: 'foot', p: { hipLean: -30, lean: 14, turn: 12, armFwdL: 66, armOutL: 18, elbowL: 96, armFwdR: -42, armOutR: 38, elbowR: 42, legFwdR: 86, kneeR: 6, footR: -20, legFwdL: 72, kneeL: 132, footL: 36 }, hint: 'Đá thẳng trên không: 1 chân duỗi hết về phía đối thủ, chân kia co gập dưới hông, thân ngả ra sau giữ thăng bằng.' },
   arch: { at: 'pelvis', p: { hipLean: -14, lean: -22, headNod: -24, armFwdL: 58, armOutL: 34, elbowL: 24, armFwdR: 74, armOutR: 42, elbowR: 18, legFwdR: 38, kneeR: 42, footR: 26, legFwdL: 14, kneeL: 62, footL: 34 }, hint: 'Vừa trúng đòn: ngực bị đẩy ra sau, đầu ngửa, tay chân trễ lại phía trước vì quán tính.' },
   lowland: { at: 'foot', p: { hipLean: 26, lean: 26, headNod: -26, armFwdL: 46, armOutL: 52, elbowL: 30, armFwdR: 10, armOutR: 58, elbowR: 34, legFwdR: 96, legOutR: 14, kneeR: 122, legFwdL: 50, legOutL: 22, kneeL: 112, footL: 26 }, hint: 'Vừa chạm đất: hông hạ sâu, 2 gối gập hấp thụ lực, cả bàn chân trước dán đất, tay dang giữ thăng bằng.' },
   twin: { at: 'foot', hit: 'hand', p: { lean: 16, armFwdL: 90, armOutL: 0, elbowL: 10, handL: -62, armFwdR: 90, armOutR: 0, elbowR: 10, handR: -62, legFwdL: 48, kneeL: 58, legFwdR: -26, kneeR: 12, footR: 16 }, hint: 'Đẩy 2 lòng bàn tay cùng lúc: tay duỗi ngang ngực, chân trước gập gối, chân sau duỗi đạp đất.' },
 };
 const PS_HAND_HINT = { fist: 'nắm chặt, ngón cái gập ngoài', open: 'xòe, 5 ngón thấy rõ', palm: 'các ngón khép, lòng bàn tay đẩy tới', point: '1 ngón trỏ duỗi, các ngón khác nắm', sword: 'ngón trỏ + giữa khép duỗi, 2 ngón kia gập dưới ngón cái', seal: 'ngón cái chạm ngón trỏ thành vòng, 3 ngón duỗi' };
-const PS_SIDED = { tuck: 1, airhit: 1 };   // pose có bên: trái và phải là 2 hình khác nhau
+const PS_NARROW = 0.3;   // dáng đứng đất: 2 bàn chân gần như trên 1 đường (lệch theo chiều sâu thì hình phẳng không khớp sàn)
+const PS_SIDED = { tuck: 1, airhit: 1, lowland: 1, twin: 1 };   // pose có bên: trái và phải là 2 hình khác nhau
 
 /* --- bàn tay --- */
 // màu của bàn tay đang có: da = vùng sáng nhiều nhất, nét = tối, cổ tay áo = màu quanh khớp cổ tay
@@ -48,24 +49,33 @@ function psHandMake(root, s, kind) {
 const psR = v => Math.round(v * 10) / 10;
 
 /* --- pose tạm --- */
-// đế bàn chân ở dáng có ma trận M: bên want, không nói bên nào thì chân thấp nhất. sc = cỡ đang vẽ của mảnh gốc
-function psFoot(T, map, M, sc, want) { const L = ['L', 'R'].filter(s => !want || s === want).map(s => { const b = rjHas(map.joints, 'ankle' + s) && rjAt(map.joints['ankle' + s], M); return b && { x: b.x, y: b.y, s }; }).filter(Boolean).sort((a, b) => b.y - a.y), q = L[0]; return q ? { x: q.x, y: q.y + r3Sole(T, map, ppMats({})) * sc, s: q.s } : null; }
+// chỗ chạm đất của bàn chân ở dáng có ma trận M (cùng điểm với khoá chân 🦶 nên đổi hình không làm trượt chân): bên want, không nói bên nào thì chân thấp nhất
+function psFoot(map, M, want) { const L = ['L', 'R'].filter(s => !want || s === want).map(s => { const b = fgTouchPt(map, M, 'foot' + s); return b && { x: b.x, y: b.y, s }; }).filter(Boolean).sort((a, b) => b.y - a.y); return L[0] || null; }
 // chụp góc T đang tạo dáng trong frame nháp g: {c, x0, y0} (px hình gốc, cỡ 1), nét đủ cỡ
 function psShot(g, T, pad = 6) {
   const b = (() => { const P = vwPose(g), M = ppMats(P); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const p of lyrParts(T.id)) { const q = P[p.id] || {}; if (!p.c || q.h || q.ph) continue; const im = ppImg(p, q); for (const [u, v] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const w = mApply(M[p.id], im.x + u * im.c.width, im.y + v * im.c.height); x0 = Math.min(x0, w.x); y0 = Math.min(y0, w.y); x1 = Math.max(x1, w.x); y1 = Math.max(y1, w.y); } } return { x0: Math.floor(x0) - pad, y0: Math.floor(y0) - pad, x1: Math.ceil(x1) + pad, y1: Math.ceil(y1) + pad }; })();
   const c = makeCanvas(Math.max(1, b.x1 - b.x0), Math.max(1, b.y1 - b.y0)), x = c.getContext('2d'), was = ppOnlyRoot; x.translate(-b.x0, -b.y0); try { ppOnlyRoot = T.id; drawPuppet(x, g.pp, null); } finally { ppOnlyRoot = was; }
   return { c, x0: b.x0, y0: b.y0 };
 }
+// dáng trong thư viện hình thay (viết cho bên R) → kênh thân + tay, và chỗ 2 mũi bàn chân so với hông
+function psLib(L, sh, s) {
+  const p = r3Clean(s === 'L' ? r3Mirror(PS_LIB[sh].p) : PS_LIB[sh].p), J = r3Fk(L, p).J, g = k => p[k] || 0, ch = { hy: 0, hl: g('hipLean'), turn: g('turn'), lean: g('lean'), side: g('side'), nod: g('headNod') }, feet = {};
+  for (const q of ['L', 'R']) { Object.assign(ch, { ['f' + q]: g('armFwd' + q), ['o' + q]: g('armOut' + q), ['e' + q]: g('elbow' + q), ['h' + q]: g('hand' + q) }); const v = J['foot' + q]; feet[q] = { r: v.r, u: v.u - L.sole, f: v.f, p: g('foot' + q) }; }
+  return { ch, feet };
+}
 // hình của pose sh ở góc root, bên s = bên ra đòn / chân trước (của hình vẽ). Trả mục cho psAdd kèm xương để vẽ khung mẫu
 function psBake(root, sh, s) {
   const Q = PS_LIB[sh], group = vwGroup(root.id), L = r3Skel(group).len, yaw = (root.vw && vwAngleOf(root.vw.k)) || 0, h = vwRestH(root.id), p = s === 'L' ? r3Mirror(Q.p) : { ...Q.p }, g = { kind: 'draft', id: 'ps', pp: {}, lip: null };
-  const key = { yaw, x: W / 2, y: H / 2, h: 0, s: h, p: r3Clean(p) }; r3Pose(g, root, false, key, L); const tag = { a: sh === 'airhit' ? 'airkick' : sh === 'twin' ? 'twin' : sh === 'lowland' ? 'guard' : 'hit', k: { tuck: 'fist', airhit: 'strike', arch: 'knock', lowland: 'x', twin: 'strike' }[sh], s: s || 'R', pose: '-' }; g.ps = { [psId(root)]: tag }; psApply(g, psId(root), root, null);
-  const { map } = r3Map(root), M = ppMats(g.pp), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), foot = psFoot(root, map, M, 1), A = (Q.at === 'foot' ? foot : at('pelvis')) || at('pelvis') || mApply(M[root.id], root.px, root.py), hit = Q.hit && (Q.hit === 'hand' ? psHitAt(map.joints['hand' + (s || 'R')], M, g.pp) : null) || (Q.hit && at(Q.hit + (s || 'R')));
+  const key = { yaw, x: W / 2, y: H / 2, h: 0, s: h, p: r3Clean(p) }; if (Q.at === 'foot' && root.vw) {   // dáng đứng đất: 2 bàn chân nằm trên sàn đúng cách bộ xương khoá chân, nên đổi hình không nhảy chỗ
+    const b = psLib(fgLen(group), sh, s || 'R'), a = { L: fgLen(group), s: h, X: 0, Z: 0, yaw }, feet = {}, hp = Math.max(-b.feet.L.u, -b.feet.R.u); for (const z of ['L', 'R']) { const v = f3Out(a, r3V(b.feet[z].r * PS_NARROW, 0, b.feet[z].f), 0); feet[z] = { X: v.X, Z: v.Z, H: 0, yaw, pitch: Math.max(0, b.feet[z].p), m: 'lock' }; }
+    g.lip = { stg: { hy: key.y - 0.3 * W, ry: key.y, on: { [root.id]: 1 } } }; key.g = { ...feet, hp }; key.p = fgLegs(a, key.p, hp, feet); r3Pose(g, root, false, key, L); fgPlant(g, group, root, key); g.lip = null;
+  } else r3Pose(g, root, false, key, L); const tag = { a: sh === 'airhit' ? 'airkick' : sh === 'twin' ? 'twin' : sh === 'lowland' ? 'guard' : 'hit', k: { tuck: 'fist', airhit: 'strike', arch: 'knock', lowland: 'x', twin: 'strike' }[sh], s: s || 'R', pose: '-' }; g.ps = { [psId(root)]: tag }; psApply(g, psId(root), root, null);
+  const { map } = r3Map(root), M = ppMats(g.pp), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), foot = psFoot(map, M), A = (Q.at === 'foot' ? foot : at('pelvis')) || at('pelvis') || mApply(M[root.id], root.px, root.py), hit = Q.hit && (Q.hit === 'hand' ? psHitAt(map.joints['hand' + (s || 'R')], M, g.pp) : null) || (Q.hit && (Q.hit === 'foot' ? fgTouchPt(map, M, 'foot' + (s || 'R')) : at(Q.hit + (s || 'R'))));
   const im = psShot(g, root), ps = { k: 'pose', sh, side: PS_SIDED[sh] ? s || 'R' : null, at: Q.at, ax: psR(A.x - im.x0), ay: psR(A.y - im.y0), ...(Q.at === 'foot' && foot ? { fs: foot.s } : {}), mir: 1, tmp: 1, ...(hit ? { hx: psR(hit.x - im.x0), hy: psR(hit.y - im.y0) } : {}) };
   return { root, slot: 'pose', c: im.c, ps, ground: foot ? foot.y - im.y0 : null };
 }
 // chụp đúng dáng đang hiện ở frame f thành 1 hình thay (người dùng tự kéo dáng trước)
-function psGrab(f, T, sh, at = 'pelvis') { const g = vwDraft(f), q = g.pp[T.id] || {}, k = ppSv(q.sx); g.pp[T.id] = { ...q, sx: ppSv(q.sx) / k, sy: ppSv(q.sy) / k, fl: undefined, r: q.fl ? -(q.r || 0) : q.r }; const { map } = r3Map(T), M = ppMats(g.pp), low = psFoot(T, map, M, 1), A = (at === 'foot' ? low : rjAt(map.joints.pelvis || {}, M)) || mApply(M[T.id], T.px, T.py), im = psShot(g, T); return { root: T, slot: 'pose', c: im.c, ps: { k: 'pose', sh, side: null, at, ax: psR(A.x - im.x0), ay: psR(A.y - im.y0), ...(at === 'foot' && low ? { fs: low.s } : {}), mir: 1, tmp: 1 } }; }
+function psGrab(f, T, sh, at = 'pelvis') { const g = vwDraft(f), q = g.pp[T.id] || {}, k = ppSv(q.sx); g.pp[T.id] = { ...q, sx: ppSv(q.sx) / k, sy: ppSv(q.sy) / k, fl: undefined, r: q.fl ? -(q.r || 0) : q.r }; const { map } = r3Map(T), M = ppMats(g.pp), low = psFoot(map, M), A = (at === 'foot' ? low : rjAt(map.joints.pelvis || {}, M)) || mApply(M[T.id], T.px, T.py), im = psShot(g, T); return { root: T, slot: 'pose', c: im.c, ps: { k: 'pose', sh, side: null, at, ax: psR(A.x - im.x0), ay: psR(A.y - im.y0), ...(at === 'foot' && low ? { fs: low.s } : {}), mir: 1, tmp: 1 } }; }
 
 /* --- còn thiếu hình nào ---
    all = cả bộ ưu tiên ở mọi góc đang có; không thì chỉ các dáng mà dòng thời gian đang cần, kèm số frame */
