@@ -50,15 +50,23 @@ function gwIdle(i, j, rid, foe, st, others) {
     ppLayerSetKey(g, rid, true); g.ver++; g.playKey = '';
   }
 }
+// lượt sai chỗ nào ('' = đúng), dùng chung cho gwApply và hộp thoại
+function gwRowErr(r) {
+  if (!r || !ppPart(r.a)) return 'chưa chọn người đánh';
+  if (!ppPart(r.b)) return 'chưa chọn người bị đánh';
+  if (r.a === r.b) return 'người đánh và người bị đánh đang là cùng 1 người';
+  if (!Object.hasOwn(FC_ATK, r.atk)) return 'chưa chọn đòn đánh';
+  if (!Object.hasOwn(FC_RE, r.re)) return 'chưa chọn phản ứng';
+  return '';
+}
+const gwRowsErr = rows => { const k = rows.findIndex(gwRowErr); return k < 0 ? null : { k, text: `Lượt ${k + 1}: ${gwRowErr(rows[k])}` }; };
 // o = {rows: [{a, b, atk, re}], idle (mặc định bật), dur, lock}
 async function gwApply(o) {
   GW_OUT = null;
-  const input = Array.isArray(o.rows) ? o.rows : [];
-  const valid = r => !!(r && typeof r.a === 'string' && typeof r.b === 'string' && r.a !== r.b && ppPart(r.a) && ppPart(r.b) && FC_ATK[r.atk] && FC_RE[r.re]);
-  // Không âm thầm bỏ lượt sai: nếu làm vậy, trận được tạo có thể khác hẳn danh sách người dùng vừa cấu hình.
-  if (!input.length) { toast('👥 Thêm ít nhất 1 lượt: người đánh, người bị đánh, đòn, phản ứng'); return null; }
-  if (!input.every(valid)) { toast('👥 Có lượt không hợp lệ: kiểm tra người đánh, người bị đánh, đòn và phản ứng. Không tạo trận nào.'); return null; }
-  const rows = input;
+  const rows = Array.isArray(o.rows) ? o.rows : [];
+  if (!rows.length) { toast('👥 Thêm ít nhất 1 lượt: người đánh, người bị đánh, đòn, phản ứng'); return null; }
+  // Không âm thầm bỏ lượt sai: trận dựng ra sẽ khác danh sách người dùng vừa đặt.
+  const bad = gwRowsErr(rows); if (bad) { toast(`👥 ${bad.text}. Chưa tạo trận.`, 3500); return null; }
   const ids = [...new Set(rows.flatMap(r => [r.a, r.b]))], i0 = S.cur, out = { spans: [], ids, i0 };
   await ppSnapStep(async () => {
     // 🏟 sân khấu cho mọi người trong trận (độ sâu → trước / sau)
@@ -104,7 +112,7 @@ async function gwDialog() {
   const tpl = n => { const en = people.filter(r => r.id !== hero).slice(0, n).map(r => r.id), out = [];
     en.forEach((e, k) => { out.push({ a: e, b: hero, atk: k % 2 ? 'kick' : 'punch', re: 'block' }); out.push({ a: hero, b: e, atk: k % 2 ? 'punch' : 'kick', re: 'hit' }); });
     en.forEach(e => out.push({ a: hero, b: e, atk: 'punch', re: 'fall' })); return out; };
-  let rows = Array.isArray(sv.rows) && sv.rows.every(r => people.some(p => p.id === r.a) && people.some(p => p.id === r.b)) ? sv.rows : tpl(2);
+  let rows = Array.isArray(sv.rows) && !gwRowsErr(sv.rows) && sv.rows.every(r => people.some(p => p.id === r.a) && people.some(p => p.id === r.b)) ? sv.rows : tpl(2);
   const sty = 'min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;padding:4px';
   let go = false, idle = true;
   await modal({ title: '👥 Đánh nhiều người',
@@ -119,12 +127,21 @@ async function gwDialog() {
         box.innerHTML = rows.map((r, k) => `<div class="mrow" style="gap:4px;flex-wrap:wrap" data-gwr="${k}">${k + 1}. <select data-f="a" style="${sty}">${opt(P, r.a)}</select> <select data-f="atk" style="${sty}">${opt(A, r.atk)}</select> → <select data-f="b" style="${sty}">${opt(P, r.b)}</select> <select data-f="re" style="${sty}">${opt(R, r.re)}</select> <button class="chip small" data-gwx="${k}" title="Bỏ lượt">✕</button></div>`).join('');
       };
       draw();
-      box.addEventListener('change', e => { const row = e.target.closest('[data-gwr]'); if (row) rows[+row.dataset.gwr][e.target.dataset.f] = e.target.value; });
+      box.addEventListener('change', e => { ov.querySelector('#gwErr')?.remove(); const row = e.target.closest('[data-gwr]'); if (row) rows[+row.dataset.gwr][e.target.dataset.f] = e.target.value; });
       box.addEventListener('click', e => { const x = e.target.closest('[data-gwx]'); if (x) { rows.splice(+x.dataset.gwx, 1); draw(); } });
-      ov.querySelector('#gwAdd').addEventListener('click', () => { const l = rows[rows.length - 1] || { a: hero, b: people[1].id, atk: 'punch', re: 'block' }; rows.push({ ...l }); draw(); });
+      ov.querySelector('#gwAdd').addEventListener('click', () => { const l = rows[rows.length - 1] || { a: hero, b: people.find(r => r.id !== hero).id, atk: 'punch', re: 'block' }; rows.push({ ...l }); draw(); });
       ov.querySelectorAll('[data-gwt]').forEach(b => b.addEventListener('click', () => { rows = tpl(+b.dataset.gwt); draw(); }));
     },
-    buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Tạo trận', primary: true, action: () => { go = true; idle = !!document.querySelector('#gwIdle')?.checked; } }] });
+    buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Tạo trận', primary: true, action: () => {
+      // lượt sai: giữ hộp thoại, chỉ đúng lượt cần sửa
+      const bad = rows.length ? gwRowsErr(rows) : { k: -1, text: 'Thêm ít nhất 1 lượt' };
+      document.querySelector('#gwErr')?.remove();
+      if (bad) {
+        const el = document.createElement('p'), at = document.querySelector(`[data-gwr="${bad.k}"]`) || document.querySelector('#gwRows');
+        el.id = 'gwErr'; el.className = 'lbl'; el.setAttribute('role', 'alert'); el.style.cssText = 'color:var(--danger);margin:2px 0;flex-basis:100%'; el.textContent = `⚠ ${bad.text}`;
+        at.append(el); at.scrollIntoView({ block: 'nearest' }); return false;
+      }
+      go = true; idle = !!document.querySelector('#gwIdle')?.checked; } }] });
   if (!go) return;
   try { localStorage.setItem('fs-gw', JSON.stringify({ hero, rows })); } catch (e) { softFail('multi-fight:save', e); }
   await gwApply({ rows, idle });

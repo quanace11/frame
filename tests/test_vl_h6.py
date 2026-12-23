@@ -101,6 +101,18 @@ async def main():
         await pg.evaluate("(() => { setTool('puppet'); gwDialog(); return 0; })()"); await pg.wait_for_timeout(300)
         await pg.click('[data-gwt="3"]'); await pg.wait_for_timeout(100)
         ok(await pg.locator('[data-gwr]').count() == 9, 'hộp thoại 👥: mẫu 1 đấu 3 = 9 lượt')
+        # lượt chọn cùng 1 người ở 2 bên: hộp thoại vẫn mở, chỉ đúng lượt sai, không tạo gì; sửa lại thì tạo được
+        before = await pg.evaluate("[S.frames.length, undoStack.length]")
+        b0 = await pg.locator('[data-gwr="1"] [data-f="b"]').input_value(); a0 = await pg.locator('[data-gwr="1"] [data-f="a"]').input_value()
+        await pg.select_option('[data-gwr="1"] [data-f="b"]', a0); await pg.click('.ov button:has-text("Tạo trận")'); await pg.wait_for_timeout(200)
+        msg = await pg.locator('#gwErr').inner_text() if await pg.locator('#gwErr').is_visible() else ''
+        ok('Lượt 2' in msg and 'cùng 1 người' in msg, f'hộp thoại chỉ đúng lượt sai: {msg}')
+        ok(await pg.locator('#gwErr').is_visible() and await pg.evaluate("[S.frames.length, undoStack.length]") == before, 'hộp thoại vẫn mở, chưa tạo gì')
+        await pg.screenshot(path='vl_h6_luot_sai.png')
+        await pg.select_option('[data-gwr="1"] [data-f="b"]', b0); ok(not await pg.locator('#gwErr').is_visible(), 'sửa lượt thì dòng báo lỗi tắt')
+        await pg.click('.ov button:has-text("Tạo trận")'); await pg.wait_for_function("GW_OUT && GW_OUT.spans.length === 9", timeout=60000)
+        ok(await pg.evaluate("undoStack.length") == before[1] + 1, 'sửa xong tạo đủ 9 lượt, 1 bước hoàn tác')
+        await pg.evaluate("stopPlay(); gwDialog(); 0"); await pg.wait_for_timeout(300)
         await pg.click('.ov button:has-text("Huỷ")'); await pg.wait_for_timeout(200)
         ok(await pg.evaluate("fdSearch('danh nhieu nguoi').some(x => x.id === 'gwar')"), '🔎 tìm thấy Đánh nhiều người')
         print('ERR', errs)
