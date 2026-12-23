@@ -152,7 +152,7 @@ function fgPlan(A0, B0, beats, o = {}) {
   // chỗ bị nhắm trên người đỡ: trả {fwd: cách hông theo hướng mặt của họ, H, o: từ điểm chạm vào xương}
   const spotOf = (d, re, wt) => { const g = guardCh(d), a = { ...T[d], X: 0, Z: 0, yaw: T[d].face + g.hy }, m = mid(d, wt), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, fin[d]), fgStand(a.L) - g.drop - (re === 'block' ? 0.025 : 0)), J = r3Fk(a.L, r3Clean({ turn: g.turn, lean: g.lean })).J, D = dirOf(d), at = v => f3Out(a, v, hh);
     if (re === 'block') { const s = T[d].lead, p = r3Clean({ turn: g.turn, lean: FG_BRACE.lean, ['armFwd' + s]: FG_BRACE.f, ['elbow' + s]: FG_BRACE.e }), Q = r3Fk(a.L, p).J, w = at(r3Add(Q['elbow' + s], r3Add(Q['wrist' + s], Q['elbow' + s], -1), FG_FORE)), sh = fgShoulder({ ...a, vy: T[d].face }, p, s, hh, D); return { fwd: fgDot(w, D) - fgDot(at(Q['shoulder' + s]), D) + sh.fwd - 0.035 * a.s, H: w.H - at(Q['shoulder' + s]).H + sh.H, r: 0.02 * a.s }; }
-    const c = at(J.chest), e = (a.L.off && a.L.off.chest) || FG_NO; return { fwd: fgDot(c, D) + (e.f + 0.075) * a.s, H: c.H + (e.u - 0.02) * a.s, r: 0.075 * a.s }; };
+    const c = at(J.chest), e = (a.L.off && a.L.off.chest) || FG_NO; return { fwd: fgDot(c, D) + (e.f + 0.095) * a.s, H: c.H + (e.u - 0.02) * a.s, r: 0.095 * a.s }; };
 
   beats.forEach((bt, n) => {
     const k = bt.by === 'b' ? 'b' : 'a', d = other(k), M = FG_ATK[bt.atk], q = M.tm, nx = beats[n + 1];
@@ -187,7 +187,7 @@ function fgPlan(A0, B0, beats, o = {}) {
     const cl = M.coil, h = M.hit, side2 = (c, v) => ({ hy: z * v.hy, turn: z * v.turn, lean: v.lean, ['f' + s]: v.f, ['o' + s]: v.o, ['e' + s]: v.e, ['h' + s]: v.h, ['f' + s2]: v.f2, ['o' + s2]: v.o2, ['e' + s2]: v.e2, ...c }), pick = (v, re2) => Object.fromEntries(Object.entries(v).filter(([c]) => re2.test(c)));
     phase(k, bt.atk, 'load', at(0), at(q.load), s); phase(k, bt.atk, 'coil', at(q.load), at(q.coil + 0.5), s); phase(k, bt.atk, 'drive', at(q.coil + 0.5), at(q.strike), s); phase(k, bt.atk, 'strike', at(q.strike), tl, s); phase(k, bt.atk, 'contact', tl, tl + 1 / fps, s); phase(k, bt.atk, 'hold', tl + 1 / fps, at(q.rec), s); phase(k, bt.atk, 'recover', at(q.rec), at(q.end), s); phase(k, 'guard', 'guard', at(q.end), 1e9, l);
     act(k, tl, at(0), at(q.load), { drop: ld.drop, w: wl(k, ld.weight + 0.08), lean: g.lean - 2 }); act(k, tl, at(q.load), at(q.coil - 4), { w: wl(k, ld.weight), drop: ld.drop }); act(k, tl, at(q.coil - 4), at(q.coil + 1), { w: wl(k, ld.weight + 0.08) });
-    const cv = side2({}, cl), hv = side2({}, h); act(k, tl, at(q.load - 2), at(q.coil), pick(cv, /^(hy|turn|lean)/)); act(k, tl, at(q.load), at(q.coil), pick(cv, /^[foeh][LR]/)); act(k, tl, at(q.load), at(q.coil), { nod: -cl.lean * 0.5 });
+    const cv = side2({}, cl); act(k, tl, at(q.load - 2), at(q.coil), pick(cv, /^(hy|turn|lean)/)); act(k, tl, at(q.load), at(q.coil), pick(cv, /^[foeh][LR]/)); act(k, tl, at(q.load), at(q.coil), { nod: -cl.lean * 0.5 });
     // chuỗi phát lực: hông xong ở drive, thân đuổi theo tới lúc chạm, vai đi trước khuỷu
     act(k, tl, at(q.coil + 1), at(q.drive), { hy: z * h.hy }); act(k, tl, at(q.coil + 1), at(q.hit - 1), { w: wl(k, wHit), drop: bow.drop + 0.01 }); act(k, tl, at(q.coil + 2), at(q.hit), { turn: z * h.turn, lean: h.lean, nod: -h.lean * 0.6 });
     act(k, tl, at(q.strike - 2), at(q.hit), { ['f' + s]: h.f, ['o' + s]: h.o, ['f' + s2]: h.f2, ['o' + s2]: h.o2, ['e' + s2]: h.e2 }); act(k, tl, at(q.strike), at(q.hit), { ['e' + s]: h.e }); act(k, tl, at(q.hit - 2), at(q.hit + 1), { ['h' + s]: h.h });
@@ -216,7 +216,7 @@ function fgPlan(A0, B0, beats, o = {}) {
     } else if (re === 'hit') {
       const e = f => rel + F(f); phase(d, 'hit', 'absorb', tc, rel, lB, 1); phase(d, 'hit', 'knock', rel, e(6), lB, 1); phase(d, 'hit', 'settle', e(6), e(24), lB, 1); phase(d, 'guard', 'guard', e(24), 1e9, lB);
       set(d, c(-4), tc, { w: wl(d, 0.42) }); set(d, tc, rel, { w: wl(d, 0.3), lean: gB.lean + 5 }); set(d, rel, e(5), { w: wl(d, 0.04), lean: -16 * pw, nod: 22 * pw, side: 6 * pw, drop: gB.drop + 0.03, fL: gB.fL + 26, fR: gB.fR + 30, oL: 26, oR: 30, eL: 40, eR: 46 });
-      const dn = back(d, e(2), (0.1 + 0.12 * pw) * T[d].s, true); set(d, e(5), e(12), { lean: 12, nod: -6, side: 0 }); set(d, e(12), e(24), { ...gB, w: wl(d, 0.06) }); fgTo(C[d].w, dn, dn + F(5), gB.w); done = dn; IK[d].push({ limb: 'chest', t0: tc, tc, t1: rel, t2: rel, W: Wt, id, o: off(sp0.r) });
+      const dn = back(d, e(2), (0.06 + 0.07 * pw) * T[d].s, true); set(d, e(5), e(12), { lean: 12, nod: -6, side: 0 }); set(d, e(12), e(24), { ...gB, w: wl(d, 0.06) }); fgTo(C[d].w, dn, dn + F(5), gB.w); done = dn; IK[d].push({ limb: 'chest', t0: tc, tc, t1: rel, t2: rel, W: Wt, id, o: off(sp0.r) });
     } else if (re === 'dodge') {
       phase(d, 'dodge', 'dodge', c(-8), c(3), lB, 1); phase(d, 'dodge', 'settle', c(3), c(14), lB, 1); phase(d, 'guard', 'guard', c(14), 1e9, lB); const u = lB === 'L' ? 1 : -1;
       set(d, c(-8), c(-1), { w: wl(d, 0.04), lean: -15, side: 9 * u, nod: 9, drop: em.drop + 0.018, turn: gB.turn - 14 * u, ['f' + lB]: 52, ['e' + lB]: 84, ['o' + lB]: 14 }); set(d, c(3), c(14), gB); done = c(12);
