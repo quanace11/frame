@@ -11,9 +11,9 @@
    Công tắc riêng của dự án S.fvm = {fx, sh, zm, sd}: 1 = tắt hiệu ứng / rung / zoom 2D / tiếng động → xuất bản sạch và bản đủ từ CÙNG timeline.
    Hình rồng ở fight-vfx-paint.js · máy quay ở fight-cam.js · bảng ở fight-vfx-ui.js · API ở fight-vfx-api.js. */
 const FV_KINDS = {
-  aura: { name: '🌀 Khí quanh cổ tay', d: 1.5, tail: 0.35, snd: 'fvcharge', vol: 0.7, need: ['g'] },
-  dragon: { name: '🐉 Rồng quấn thân', d: 1.15, hold: 0.35, tail: 0.5, snd: 'fvroar', vol: 0.8, need: ['g', 'to'] },
-  blast: { name: '💥 Nổ nội lực', d: 2.4, tail: 0, sh: 20, snd: 'fvblast', vol: 1, need: ['p'] },
+  aura: { name: '🌀 Khí quanh cổ tay', d: 1.5, tail: 0.35, snd: 'fvcharge', vol: 0.5, need: ['g'] },
+  dragon: { name: '🐉 Rồng quấn thân', d: 1.15, hold: 0.35, tail: 0.5, snd: 'fvroar', vol: 0.5, need: ['g', 'to'] },
+  blast: { name: '💥 Nổ nội lực', d: 2.4, tail: 0, sh: 20, snd: 'fvblast', vol: 0.45, need: ['p'] },
   beam: { name: '☄ Tia chỉ lực', d: 0.2, tail: 0.28, sh: 5, snd: 'fvbeam', vol: 0.8, need: ['g', 'to'] },
   spark: { name: '✨ Tia va chạm', d: 0.35, tail: 0, sh: 8, snd: 'slap', vol: 0.8, need: ['g'] },
   dust: { name: '💨 Bụi chân', d: 0.12, tail: 0.85, sh: 0, snd: 'kxland', vol: 0.6, need: ['g'] }
@@ -136,14 +136,14 @@ Object.assign(GS_SYN, {
 });
 const fvClip = (i, e) => ({ id: newId(), frameId: S.frames[i].id, dt: e.ms / 1000, kind: FV_KINDS[e.k].snd, vol: FV_KINDS[e.k].vol, fv: e.id });
 
-/* --- ghi: 1 lần áp = 1 bước hoàn tác. list = [{i, e}] thêm / thay theo id; del = id cần gỡ; snd = gắn tiếng cho cái mới --- */
+/* --- ghi: 1 lần áp = 1 bước hoàn tác. list = [{i, e}] thêm / thay theo id; del = id cần gỡ; snd = gắn tiếng cho cái mới (cùng loại, cùng lúc thì 1 tiếng: 4 bàn chân cùng bụi mà 4 tiếng chồng khít thì vỡ tiếng) --- */
 function fvThumbs() { const T = frameStartTimes(); for (const { i, e } of fvAll()) { const t1 = T[i] + e.ms / 1000 + fvLife(e); for (let j = i; j < S.frames.length && T[j] <= t1; j++) queueThumbFor(S.frames[j]); } }
 function fvPut(list, del = [], snd) {   // gọi trong 1 ppSnapStep
   const gone = new Set([...del, ...list.map(q => q.e.id)]); fvThumbs();
   for (const f of S.frames) if (f.fv) { const L = f.fv.filter(e => e && !gone.has(e.id)); if (L.length !== f.fv.length) { if (L.length) f.fv = L; else delete f.fv; f.ver++; } }
   for (const { i, e } of list) { const f = S.frames[i], n = fvNorm(e); if (n) { f.fv = [...(f.fv || []), n]; f.ver++; } }
   const A = S.audio || (S.audio = {}), keep = (A.sfx || []).filter(x => !x.fv || !del.includes(x.fv)).map(x => { const q = x.fv && list.find(v => v.e.id === x.fv); return q ? { ...x, frameId: S.frames[q.i].id, dt: q.e.ms / 1000 } : x; });
-  A.sfx = snd ? [...keep, ...list.filter(q => FV_KINDS[q.e.k].snd && !keep.some(x => x.fv === q.e.id)).map(q => fvClip(q.i, q.e))] : keep; fvThumbs();
+  A.sfx = snd ? [...keep, ...list.filter((q, n) => FV_KINDS[q.e.k].snd && !keep.some(x => x.fv === q.e.id) && list.findIndex(v => v.e.k === q.e.k && v.i === q.i && v.e.ms === q.e.ms) === n).map(q => fvClip(q.i, q.e))] : keep; fvThumbs();
 }
 async function fvWrite(list, del, snd) { await ppSnapStep(async () => { fvPut(list, del, snd); }); fxSyncBar(); updateWaves(); requestRender(); }
 const fvRedraw = () => { S.frames.forEach(f => { f.playKey = ''; }); fvThumbs(); requestRender(); };
