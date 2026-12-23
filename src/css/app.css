@@ -290,7 +290,7 @@ body.hcOn #lassobar{display:none}
 #tlTrans .tbtn{min-height:42px} #tlTrans .tpB{min-width:42px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
 #tlTrans svg{width:18px;height:18px;display:block}
 #tpInfo{display:flex;flex-direction:column;justify-content:center;line-height:1.2;min-width:76px;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
-#tpInfo b{font-size:13px;color:var(--ink)}
+#tpInfo b{font-size:13px;color:var(--text)}
 #tlActs{display:flex;align-items:center;gap:6px 8px;flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:1px;-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)} #tlActs::-webkit-scrollbar{display:none}
 #tlActs > *{flex:none}
 .tlSep{display:block;width:1px;height:26px;background:var(--line)}
@@ -1271,3 +1271,7 @@ body.light #zoomBox{background:#ffffffd0}
 .psNeed{padding:8px 0;border-top:1px solid var(--line)}
 @media (max-width:899px){#psBody{height:auto;overflow:visible}}
 .rjF .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
+/* ⚔ Thế kiếm V3 (stance-lib-ui.js) */
+.tkFile{display:inline-flex;align-items:center;min-height:44px}.tkSum{margin:8px 0;font-size:16px}.tkForms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;font-size:13px}#tkRep summary{padding:12px 0;cursor:pointer}
+#tkCast select,.tkRow select{min-height:44px}.tkRow{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px;border-radius:8px}.tkRow.on{background:var(--panel2)}.tkRow select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit}.tkRow.on select{background:var(--panel)}.tkRow .chip{min-height:44px}#tkRows{max-height:55vh;overflow:auto}
+.dlg:has(#tkRep) .btns .btn,.dlg:has(#tkRows) .btns .btn{min-height:44px}

@@ -67,6 +67,7 @@ const MENU_GROUPS = [
   ['Nhân vật', [
     ['grab', 'play', 'Nắm / túm / kéo'],
     ['views', 'bone', 'Góc nhân vật'],
+    ['stances', 'parts', 'Thế kiếm V3'],
     ['rig3d', 'bone', 'Xương 3D'],
     ['cam3d', 'camera', 'Camera 3D'],
     ['fight3d', 'parts', 'Đánh nhau 3D'],
@@ -175,6 +176,7 @@ async function menuRun(m) {
   else if (m === 'smartib') { setTool('puppet'); niDialog(); }
   else if (m === 'faceto') { setTool('puppet'); faDialog(); }
   else if (m === 'grab') { setTool('puppet'); grDialog(); }
+  else if (m === 'stances') { setTool('puppet'); tkDialog(); }
   else if (m === 'qinggong') { setTool('puppet'); kcDialog(); }
   else if (m === 'jctl') { setTool('puppet'); jcDialog(); }
   else if (m === 'mcheck') { setTool('puppet'); mcDialog(); }

@@ -109,10 +109,10 @@ function histSnap() {
     pp: S.pp ? { parts: S.pp.parts.slice(), meta: S.pp.parts.map(histPartCopy) } : null,
     rig: S.rig ? JSON.stringify(S.rig) : null,
     audio: audioCopy(A),
-    bgVideo: vidCopy(S.bgVideo), ref: { ...REF }, poses: (S.poses || []).slice(), panos: (S.panos || []).slice(), marks: (S.marks || []).slice(), fvm: S.fvm || null, pip: pipCopy(S.pip)
+    bgVideo: vidCopy(S.bgVideo), ref: { ...REF }, poses: (S.poses || []).slice(), panos: (S.panos || []).slice(), marks: (S.marks || []).slice(), fvm: S.fvm || null, tk: S.tk || null, pip: pipCopy(S.pip)
   };
   // `alpha` = hit-test cache of a picture (ppAlphaH), filled lazily by ppHit / drawing: not an edit, so not an undo step of its own
-  g.sig = JSON.stringify([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks, g.pip, g.fvm], (k, x) => k === 'alpha' ? undefined : histBig(x) ? histId(x) : x);
+  g.sig = JSON.stringify([g.frames.map(f => f.id), g.bgs.map(b => b.id), g.pp && g.pp.meta, g.rig, g.audio, g.bgVideo, g.ref, g.poses, g.panos, g.marks, g.pip, g.fvm, g.tk], (k, x) => k === 'alpha' ? undefined : histBig(x) ? histId(x) : x);
   g.fm = new Map(g.frames.map(f => [f, histFrameStr(f)]));
   return g;
 }
@@ -173,7 +173,7 @@ async function histApply(sn, key) {
   S.bgVideo = vidCopy(G.bgVideo); if (vidChanged) bgVideoSetup();
   S.pip = pipCopy(G.pip); pipSetup();
   Object.assign(REF, G.ref); updateRefUI();
-  S.poses = G.poses.slice(); S.marks = (G.marks || []).slice(); S.fvm = G.fvm || null; if (S.fvm || sn.fr.some(([, b, a]) => /"k":"(aura|dragon|blast|beam|spark|dust)"/.test(b + a))) fvRedraw();
+  S.poses = G.poses.slice(); S.marks = (G.marks || []).slice(); S.fvm = G.fvm || null; S.tk = G.tk || null; if (S.fvm || sn.fr.some(([, b, a]) => /"k":"(aura|dragon|blast|beam|spark|dust)"/.test(b + a))) fvRedraw();
   S.panos = (G.panos || []).slice(); panoGc(); S.frames.forEach(f => { if (f.pan) f.playKey = ''; });
   S.cur = clamp(S.frames.includes(G.frames[G.cur]) ? S.frames.indexOf(G.frames[G.cur]) : G.cur, 0, S.frames.length - 1);
   tintCache.clear(); buildStrip(); await selectFrame(S.cur); ppSyncBar(); fxSyncBar(); updateWaves(); requestRender(); scheduleSave();
