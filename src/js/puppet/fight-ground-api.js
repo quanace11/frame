@@ -58,36 +58,3 @@ const FrameStudioFight3D = (() => {
   });
 })();
 window.FrameStudioFight3D = FrameStudioFight3D;
-
-// ===== Bộ điều phối thống nhất cho AI / công cụ dựng: preview trước, ghi sau =====
-window.FrameStudioFightDirector = Object.freeze({
-  version: 1,
-  getSchema() {
-    const air = window.FrameStudioAirFight;
-    return {
-      version: 1,
-      flow: ['plan(input)', 'render(input)'],
-      routing: { default: 'FrameStudioFight3D', motion: 'air → FrameStudioAirFight', fighters: '3–6 groupId → group fight' },
-      ground: FrameStudioFight3D.getSchema(),
-      air: air && typeof air.getSchema === 'function' ? air.getSchema() : null
-    };
-  },
-  plan(input) {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) return { ok: false, error: { code: 'INVALID_ARGUMENT', message: 'input phải là object.' } };
-    if (Array.isArray(input.fighters)) return FrameStudioFight3D.previewGroupFight(input);
-    if (input.motion === 'air') {
-      const air = window.FrameStudioAirFight;
-      return air && typeof air.preview === 'function' ? air.preview(input) : { ok: false, error: { code: 'UNAVAILABLE', message: 'API không chiến chưa được tải.' } };
-    }
-    return FrameStudioFight3D.preview(input);
-  },
-  render(input) {
-    if (!input || typeof input !== 'object' || Array.isArray(input)) return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'input phải là object.' } });
-    if (Array.isArray(input.fighters)) return FrameStudioFight3D.createGroupFight(input);
-    if (input.motion === 'air') {
-      const air = window.FrameStudioAirFight;
-      return air && typeof air.create === 'function' ? air.create(input) : Promise.resolve({ ok: false, error: { code: 'UNAVAILABLE', message: 'API không chiến chưa được tải.' } });
-    }
-    return FrameStudioFight3D.createFight(input);
-  }
-});
