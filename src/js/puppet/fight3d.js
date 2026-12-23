@@ -207,7 +207,7 @@ async function f3Run(segs, o = {}) {
     for (const [n, { q, P, from }] of spans.entries()) {
       const more = segs.length > 1 ? { seg: n } : {};
       for (const e of P.events) { const f = S.frames[from + e.t], R = hits[from + e.t], me = e.by === 'a' ? q.a : q.b, foe = me === q.a ? q.b : q.a; if (e.kind !== 'swing' && e.kind !== 'dodge') f.dur = Math.round(dur * (1 + 1.2 * e.pow)); out.events.push({ version: 1, id: newId(), frameId: f.id, offsetMs: 0, actorId: (vwShown(f, me) || me[0]).id, partId: null, anchor: 'tip', kind: e.kind, targetId: (vwShown(f, foe) || foe[0]).id, strength: e.pow, seed: 0, beat: e.beat, ...more, ...(R ? { x: R.x, y: R.y } : {}) }); }
-      out.contacts.push(...P.contacts.map(c => { const R = hits[from + c.t]; return { ...c, ...more, frameId: S.frames[from + c.t].id, error2d: R ? R.err / R.size : null }; })); out.notes.push(...P.notes); out.segs.push(S.frames.slice(from + 1, from + P.n + 1).map(f => f.id));
+      out.contacts.push(...P.contacts.map(c => { const R = hits[from + c.t]; const m = P.marks[c.beat], id = n => S.frames[from + n].id; return { ...c, ...more, frameId: id(c.t), fromId: id(m.from), toId: id(m.to), reached: !P.notes.includes(c.beat), error2d: R ? R.err / R.size : null, px2d: R ? R.err : null }; })); out.notes.push(...P.notes); out.segs.push(S.frames.slice(from + 1, from + P.n + 1).map(f => f.id));
     }
     out.frames = added.map(f => f.id);
     if (o.fx !== false) f3Fx(out.events);
