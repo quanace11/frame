@@ -49,10 +49,7 @@ const fvRoot = (f, P) => (P ? (P.group ? vwShown(f, P.group) : f.lip && f.lip.of
 const fvStage = f => { const st = stgOf(f); return st && stgOk(st) ? st : { hy: H * 0.45, ry: H * 0.85, on: {}, flat: 1 }; };
 const fvCam = st => (c3Ok(st.c) ? st.c : c3Base(0, 0)), fvSee = (st, X, Z, h) => c3View(st, fvCam(st), X, Z, h);
 // điểm trên khung (x, y) ở độ xa dep → thế giới
-function fvUn(st, x, y, dep) {
-  const c = fvCam(st), s = stgD() / dep, k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), u = (x - W / 2) / s - c.o, w = dep - c.d, q = c3View(st, c, c.x, c.z, 0);
-  return { X: c.x + u * k - w * n, Z: c.z + u * n + w * k, H: (st.ry - st.hy) * c.h - (y - q.hy) / s };
-}
+const fvUn = c3Unview;
 // {X, Z, H (chân cách đất), tall, fx, fz (hướng mặt), dep, rid} của người id ở frame i; null = không thấy. Nhớ theo frame
 const FV_WHO = new WeakMap();
 function fvMemo(f) { const tag = f.ver + '|' + (f.lip && f.lip.stg ? JSON.stringify(f.lip.stg) : ''); let m = FV_WHO.get(f); if (!m || m.tag !== tag || m.pp !== f.pp || m.r3 !== f.r3 || m.sel !== ppSel) FV_WHO.set(f, m = { tag, pp: f.pp, r3: f.r3, sel: ppSel, who: new Map(), joint: new Map() }); return m; }

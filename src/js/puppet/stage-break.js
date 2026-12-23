@@ -8,8 +8,8 @@
    trọng lực + cú đẩy theo lực), quá ~57° thì tuột khỏi gốc, rơi tự do tới khi điểm thấp nhất chạm sàn rồi nằm yên
    (`bkState`, tích phân bước 1/240 s nên tua / phát / xuất cho cùng hình). Vết cắt răng cưa chung cho 2 mảnh.
    Va chạm: `bkShoot(path, o)` = đường bay mẫu trong toạ độ sân khấu {from, to: {X, Z, H}}, bắt đầu ở frame `o.at` + `o.ms`,
-   dài `o.dur` giây: lấy mẫu 1/240 s, điểm bay chiếu bằng `stgProj`, trúng khi nằm trong vùng va chạm (`bfObjects`) VÀ
-   lệch độ xa ≤ `bkZTol` (bắn lệch Z = hụt). Đòn không xuyên dừng ở cây đầu tiên (cả gốc cây đã gãy cũng chặn);
+   dài `o.dur` giây: lấy mẫu 1/240 s, điểm bay chiếu bằng `c3World` (theo 🎥 camera 3D nếu có), trúng khi nằm trong vùng va chạm (`bfObjects`) VÀ
+   lệch độ xa theo hướng nhìn ≤ `bkZTol` (bắn lệch Z = hụt). Đòn không xuyên dừng ở cây đầu tiên (cả gốc cây đã gãy cũng chặn);
    `o.pierce` = đi tiếp. Cây đã gãy không gãy lần nữa. 1 bước hoàn tác; phim ngắn quá thì thêm frame 1/12 s cho cây kịp đổ.
    Trả sự kiện theo mẫu của D: {version: 1, sceneId, id, frameId, offsetMs, actorId, partId, anchor, kind: 'break',
    targetId, strength, seed, point}. B4 (chưởng) sẽ gọi bkShoot với quỹ đạo thật. */
@@ -17,6 +17,8 @@ const BK_HINGE = 1.0;      // rad: quá góc này thì ngọn tuột khỏi gố
 const BK_REST = 1.62;      // rad: nằm trên sàn
 const BK_DT = 1 / 240;
 const bkZTol = (D, Z) => 0.1 * (D + Z);   // độ dày theo chiều sâu mà đòn còn chạm (xa thì rộng hơn trên trục Z)
+// cùng ý đó theo hướng nhìn, dep = độ xa của người / cây. Có 🎥 camera 3D: không rộng hơn mức ở đường chuẩn, để máy lùi xa mà bay thẳng vào trong thì chưởng không trúng từ lúc mới rời tay
+const bkDepTol = (st, dep) => bkZTol(0, c3Ok(st.c) ? Math.min(stgD(), dep) : dep);
 // thời gian phim (giây) của lần vẽ này, null = không biết (cây nguyên)
 function bkTime(pose0, lip) {
   if (alClock) return alClock.t;
@@ -68,20 +70,20 @@ function bkDraw(cx, p, im, M, pose0, lip) {
 const bkCut = (p, t) => (p && p.brk && bkBroken(p, t) ? p.brk.y : null);
 /* --- đường bay mẫu → sự kiện gãy --- */
 function bkShoot(path, o = {}) {
-  const T = frameStartTimes(), i0 = clamp(o.at == null ? S.cur : o.at, 0, S.frames.length - 1), t0 = T[i0] + (o.ms || 0) / 1000, dur = Math.max(0.05, o.dur || 0.5), D = stgD();
+  const T = frameStartTimes(), i0 = clamp(o.at == null ? S.cur : o.at, 0, S.frames.length - 1), t0 = T[i0] + (o.ms || 0) / 1000, dur = Math.max(0.05, o.dur || 0.5);
   const hits = [], done = new Set(), plan = [];
   for (let tau = 0; tau <= dur + 1e-9; tau += BK_DT) {
     const t = t0 + tau, k = clamp(T.findIndex((x, j) => j < S.frames.length && t >= x - 1e-9 && t < T[j + 1] - 1e-9), 0, S.frames.length - 1), f = S.frames[Math.max(0, k)];
     const st = stgOf(f); if (!st) continue;
-    const u = tau / dur, X = lerp(path.from.X, path.to.X, u), Z = lerp(path.from.Z, path.to.Z, u), Hh = lerp(path.from.H || 0, path.to.H || 0, u), q = stgProj(st, X, Z, Hh);
+    const cam = c3Ok(st.c) ? st.c.a : 0, u = tau / dur, X = lerp(path.from.X, path.to.X, u), Z = lerp(path.from.Z, path.to.Z, u), Hh = lerp(path.from.H || 0, path.to.H || 0, u), q = c3World(st, X, Z, Hh);
     let stop = false;
     for (const ob of bfObjects(f, t)) {
-      if (done.has(ob.id) || ob.Z == null) continue;
-      if (q.x < ob.hb[0] || q.x > ob.hb[2] || q.y < ob.hb[1] || q.y > ob.hb[3] || Math.abs(Z - ob.Z) > bkZTol(D, ob.Z)) continue;
+      if (done.has(ob.id) || ob.dep == null) continue;
+      if (q.x < ob.hb[0] || q.x > ob.hb[2] || q.y < ob.hb[1] || q.y > ob.hb[3] || Math.abs(q.dep - ob.dep) > bkDepTol(st, ob.dep)) continue;
       done.add(ob.id); const p = ppPart(ob.id), broken = bkBroken(p, t);
       if (!broken && !plan.some(x => x.id === ob.id)) {
         const P = ppPoseFor0(f), Mx = ppMats(P), L = mApply(mInv(Mx[p.id]), q.x, q.y), ms = Math.max(0, Math.round((t - T[S.frames.indexOf(f)]) * 1000));
-        plan.push({ id: p.id, f, ms, y: clamp(Math.round(L.y - p.oy), 2, p.c.height - 2), dir: Math.sign(path.to.X - path.from.X) || 1, pt: { x: q.x, y: q.y } });
+        plan.push({ id: p.id, f, ms, y: clamp(Math.round(L.y - p.oy), 2, p.c.height - 2), dir: Math.sign((path.to.X - path.from.X) * Math.cos(cam * DEG) + (path.to.Z - path.from.Z) * Math.sin(cam * DEG)) || 1, pt: { x: q.x, y: q.y }, world: { X, Z, H: Hh } });   // đổ theo hướng bay NHÌN THẤY trên khung
       }
       if (!o.pierce) { stop = true; break; }
     }
@@ -112,8 +114,10 @@ const bkEvents = () => (S.pp ? S.pp.parts.filter(p => p.brk && p.ob).map(p => { 
 // 💥 Bắn thử vào thân trúc đang chọn: đường bay mẫu ngang qua thân ở độ cao chọn
 function bkTestPath(rid, hi, dir, dz) {
   const f = curFrame(), o = bfObjects(f, alStartT(S.cur)).find(q => q.id === rid), st = stgOf(f); if (!o || !st || !o.foot) return null;
-  const s = stgInv(st, o.foot.x, o.foot.y), Z = s.Z + (dz || 0), X = s.X, top = Math.max(o.hb[1], 0), ty = o.foot.y - (o.foot.y - top) * hi, Hh = (o.foot.y - ty) / s.s, span = W * 0.8 / s.s;
-  return { from: { X: X - dir * span, Z, H: Hh }, to: { X: X + dir * span, Z, H: Hh } };
+  // bay ngang khung (song song với mặt kính máy quay), lệch dz theo hướng nhìn
+  const a = c3Unview(st, o.foot.x, o.foot.y, o.dep), cam = c3Ok(st.c) ? st.c.a : 0, k = Math.cos(cam * DEG), n = Math.sin(cam * DEG), scale = stgD() / o.dep, top = Math.max(o.hb[1], 0), Hh = (o.foot.y - top) * hi / scale, span = W * 0.8 / scale;
+  const at = u => ({ X: a.X + u * k - (dz || 0) * n, Z: a.Z + u * n + (dz || 0) * k, H: Hh });
+  return { from: at(-dir * span), to: at(dir * span) };
 }
 async function bkDialog(rid) {
   const p = ppPart(rid); if (!bfOb(p)) { toast('Chọn một thân trúc của 🎋 Rừng trúc trước'); return; }
