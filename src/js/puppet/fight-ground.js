@@ -5,7 +5,7 @@
    Đơn vị thế đứng = chiều cao nhân vật. Key của 1 frame (nằm trong f.r3[vw.g], xem r3Norm) thêm:
      ph = {a: động tác, k: pha, u: 0..1, s: tay đánh L|R, r: 'def' khi là người đỡ}
      g  = {L, R: {X, Z, H, yaw, pitch, m: lock|step|pivot|slide|air}, hp: cao hông, o: [x, y]}: chỗ mũi bàn chân chạm sàn (px sân khấu)
-     t  = {limb: hand|fore|chest + L/R, X, Z, H, id, o: [dX, dZ, dH]}: điểm chạm chung của 2 người (o = từ điểm chạm vào tới xương)
+     t  = {limb: hand|fore|chest + L/R, X, Z, H, id, o: [dX, dZ, dH]}: điểm chạm chung của 2 người (o = từ điểm chạm vào tới xương) · rt = đích của tay lúc đang vào / rời điểm chạm (w = phần theo đích)
      vy = hướng dùng để chọn góc hình (vặn hông không làm đổi góc) · ev = sự kiện va chạm · sg = đoạn dựng sẵn chứa frame này */
 const FG_STANCES = {
   stagger: { name: '🧍 Thủ thế so le', width: 0.11, length: 0.25, drop: 0.03, weight: 0.45, toeL: 6, toeR: 36 },
@@ -26,11 +26,11 @@ const FG_GUARDS = {
 /* đòn: tm = mốc (hình ở 30 fps, 0 = bắt đầu): load hạ tấn xong, coil thu tay xoay thân xong, drive hông tới nơi, strike khuỷu bắt đầu duỗi, hit chạm,
    hold hết giữ tiếp xúc, rec bắt đầu thu tay, end về thủ. coil / hit = góc của bên đánh (hy hông, turn thân, f o e h = vai, dang, khuỷu, cổ tay), f2 o2 e2 = tay kia */
 const FG_ATK = {
-  palm: { name: '🖐 Chưởng', stance: 'bow', load: 'load', aim: 'chest', pow: 0.9, push: 0.03, tm: { load: 7, coil: 17, drive: 22, strike: 22, hit: 25, hold: 28, rec: 33, end: 44 },
+  palm: { name: '🖐 Chưởng', stance: 'bow', load: 'load', aim: 'chest', pow: 0.9, push: 0.025, tm: { load: 7, coil: 17, drive: 22, strike: 22, hit: 25, hold: 28, rec: 33, end: 44 },
     coil: { hy: -30, turn: -30, lean: -2, f: -26, o: 14, e: 118, h: 14, f2: 74, o2: 0, e2: 34 }, hit: { hy: 22, turn: 30, lean: 12, f: 86, o: -4, e: 8, h: -26, f2: -18, o2: 14, e2: 112 } },
-  finger: { name: '☝ Chỉ lực', stance: 'stagger', load: 'stagger', aim: 'chest', pow: 0.6, push: 0.012, tm: { load: 5, coil: 9, drive: 13, strike: 13, hit: 16, hold: 19, rec: 22, end: 32 },
+  finger: { name: '☝ Chỉ lực', stance: 'bow', load: 'stagger', aim: 'chest', pow: 0.6, push: 0.012, tm: { load: 5, coil: 9, drive: 13, strike: 13, hit: 16, hold: 19, rec: 22, end: 32 },
     coil: { hy: -14, turn: -16, lean: 1, f: 36, o: 10, e: 104, h: 0, f2: 60, o2: 2, e2: 50 }, hit: { hy: 12, turn: 22, lean: 7, f: 88, o: -4, e: 5, h: 0, f2: -26, o2: 12, e2: 108 } },
-  palm2: { name: '👐 Chưởng đôi', both: 1, stance: 'bow', load: 'load', aim: 'chest', pow: 1, push: 0.04, tm: { load: 8, coil: 18, drive: 23, strike: 23, hit: 26, hold: 30, rec: 35, end: 47 },
+  palm2: { name: '👐 Chưởng đôi', both: 1, stance: 'bow', load: 'load', aim: 'chest', pow: 1, push: 0.03, tm: { load: 8, coil: 18, drive: 23, strike: 23, hit: 26, hold: 30, rec: 35, end: 47 },
     coil: { hy: 0, turn: 0, lean: -5, f: -18, o: 20, e: 116, h: 10, f2: -18, o2: 20, e2: 116 }, hit: { hy: 0, turn: 0, lean: 15, f: 86, o: -4, e: 8, h: -26, f2: 86, o2: -4, e2: 8 } },
   charge: { name: '🌀 Vận khí', solo: 1, stance: 'horse', pow: 0, tm: { load: 8, end: 48 } },
   hold: { name: '⏸ Đứng thủ', solo: 1, stance: 'stagger', pow: 0, tm: { load: 6, end: 24 } },
@@ -44,7 +44,7 @@ const FG_TPL = {
   hit: ['Chưởng trúng', [['a', 'palm', 'hit']]],
   trade: ['Đỡ qua lại', [['a', 'palm', 'block'], ['b', 'palm', 'block'], ['a', 'finger', 'hit']]],
 };
-const FG_KNEE = 0.988, FG_ARM = 0.95, FG_SHOT = 2.6;   // chân duỗi tối đa, tay lúc chạm, tốc độ chỉ khí (chiều cao / giây)
+const FG_KNEE = 0.988, FG_ARM = 0.88, FG_SHOT = 2.6;   // chân duỗi tối đa, tay lúc chạm, tốc độ chỉ khí (chiều cao / giây)
 
 /* --- đường cong đi qua các mốc: nối êm, không vượt quá mốc (nội suy đơn điệu) --- */
 function fgVal(c, t) {
@@ -78,11 +78,14 @@ function fgHipMax(a, feet) {
 function fgLegs(a, p, hh, feet) {
   let q = f3Legless(p); for (const s of ['L', 'R']) { const F = feet[s], t = f3In(a, fgAnkle(a, F), hh), D = f3Dir(F.yaw), hip = f3Out(a, r3V(fgSg(s) * a.L.hip, 0, 0), hh), pole = f3In(a, { X: hip.X + D.X * a.s, Z: hip.Z + D.Z * a.s, H: hip.H }, hh); q = { ...r3Ik(a.L, q, 'ankle' + s, t, pole).pose }; q['foot' + s] = F.pitch || 0; } return r3Clean(q);
 }
-const fgArmLen = L => L.upperArm + L.foreArm;
+// khớp vai trên hình chỉ dời được một chút khi vặn người (thân 1 mảnh): tính tầm tay theo đúng giới hạn đó
+// tay gần / tay xa người xem (nhìn từ phía trước sân khấu)
+const fgNear = (D, s) => ((D.X >= 0) === (s === 'R') ? 'near' : 'far'), FG_NO = { f: 0, u: 0 }, FG_SHOULDER = 0.035, fgShoulder = (a, p, s, hh, D) => { const q = f3Out(a, r3Fk(a.L, p).J['shoulder' + s], hh), a0 = { ...a, yaw: a.vy }, b = f3Out(a0, r3Fk(a.L, { ...p, turn: 0 }).J['shoulder' + s], hh), d = clamp(fgDot(q, D) * 0.6 - fgDot(b, D) * 0.6, -FG_SHOULDER * a.s, FG_SHOULDER * a.s); const e = (a.L.off && a.L.off[fgNear(D, s)]) || FG_NO; return { fwd: fgDot(b, D) + d + e.f * a.s, H: q.H + e.u * a.s }; };
+const fgArm = (L, D, s) => (L.arm && L.arm[fgNear(D, s)]) || { a: L.upperArm + L.foreArm, h: L.hand };   // tay gần thường vẽ dài hơn tay xa
 // cẳng tay chặn: điểm 60% cẳng tay nằm ở w, cẳng tay dựng lên
-const FG_FORE = 0.6;
+const FG_FORE = 0.6, FG_BRACE = { f: 66, e: 92, lean: 7 };
 function fgForeArm(a, p, hh, s, w) {
-  const t = f3In(a, w, hh), k = fgSg(s), dir = r3Unit(r3V(-k * 0.22, 0.9, 0.3)); let q = p, aim = r3Add(t, dir, (1 - FG_FORE) * a.L.foreArm);
+  const t = f3In(a, w, hh), k = fgSg(s), dir = r3Unit(r3V(-k * 0.15, 0.94, 0.35)); let q = p, aim = r3Add(t, dir, (1 - FG_FORE) * a.L.foreArm);
   for (let n = 0; n < 8; n++) { q = r3Ik(a.L, q, 'wrist' + s, aim, r3V(k * 0.25, -0.5, 0.35)).pose; const J = r3Fk(a.L, q).J, e = r3Add(t, r3Add(J['elbow' + s], r3Add(J['wrist' + s], J['elbow' + s], -1), FG_FORE), -1); if (r3Len(e) < 0.001) break; aim = r3Add(aim, e); }
   return q;
 }
@@ -130,22 +133,26 @@ function fgPlan(A0, B0, beats, o = {}) {
 
   // k dời tới trước d px (âm = lùi): chân đi trước theo hướng đi, chân kia theo sau. Trả thời điểm xong
   const walk = (k, d, t0) => {
-    const a = T[k], D = dirOf(k), n = Math.max(1, Math.ceil(Math.abs(d) / (0.15 * a.s))), one = d / n, l = a.lead, first = d >= 0 ? l : fgOther(l), g = guardCh(k); let u = t0;
+    const a = T[k], D = dirOf(k), n = Math.max(1, Math.ceil(Math.abs(d) / (0.12 * a.s))), one = d / n, l = a.lead, first = d >= 0 ? l : fgOther(l), g = guardCh(k); let u = t0;
     for (let i = 0; i < n; i++) { set(k, u, u + F(3), { w: first === 'L' ? 0.2 : 0.8, drop: g.drop + 0.012 }); set(k, u + F(4), u + F(9), { w: first === 'L' ? 0.42 : 0.58 }); step(k, first, u + F(3), u + F(9), fgMove(fin[k][first], D, one)); set(k, u + F(9), u + F(12), { w: first === 'L' ? 0.8 : 0.2 }); step(k, fgOther(first), u + F(10), u + F(16), fgMove(fin[k][fgOther(first)], D, one)); u += F(16); set(k, u - F(1), u + F(3), { w: g.w, drop: g.drop }); }
     phase(k, 'step', 'step', t0, u + F(2), l); phase(k, 'guard', 'guard', u + F(2), 1e9, l); return u + F(2);
   };
   const back = (k, t0, d, both) => {   // lùi về thế thủ: chân trước rút về, (tuỳ) chân sau lùi thêm
     const D = dirOf(k), l = T[k].lead, r = fgOther(l), st = stOf(k, T[k].stance); let u = t0;
+    if (both && fgDot(fin[k][l], D) - fgDot(fin[k][r], D) > st.length * T[k].s) {   // đang đứng dài: rút chân trước về trước, rồi chân sau mới lùi (không xoạc)
+      const f = fgFeet({ ...T[k], X: 0, Z: 0, yaw: T[k].face }, st, l), at = { X: fin[k][r].X + f[l].X - f[r].X, Z: fin[k][r].Z + f[l].Z - f[r].Z, yaw: f[l].yaw }; step(k, l, u + F(1), u + F(8), fgMove(at, D, -d), 0.03); u += F(8);
+      set(k, u, u + F(4), { w: wl(k, 0.88) }); step(k, r, u + F(3), u + F(10), fgMove(fin[k][r], D, -d), 0.03); return u + F(10);
+    }
     if (both) { step(k, r, u, u + F(7), fgMove(fin[k][r], D, -d), 0.03); u += F(7); set(k, u - F(2), u + F(3), { w: wl(k, 0.06) }); }
     const c = fin[k][r], a = { ...T[k], X: c.X + D.X * st.length * T[k].s / 2, Z: c.Z + D.Z * st.length * T[k].s / 2, yaw: T[k].face }, w0 = fgFeet(a, st, l), dx = c.X - w0[r].X, dz = c.Z - w0[r].Z; step(k, l, u + F(1), u + F(8), { X: w0[l].X + dx, Z: w0[l].Z + dz, yaw: w0[l].yaw }, 0.03); return u + F(8);
   };
   // dáng lúc chạm của người đánh, để biết tay với xa bao nhiêu (đo từ hông, theo hướng mặt)
   const hitPose = (k, M, s) => { const q = M.hit, g = guardCh(k), z = fgSg(s), r = fgOther(s); return { hy: z * q.hy, p: r3Clean({ turn: z * q.turn, lean: q.lean, ['armFwd' + s]: q.f, ['armOut' + s]: q.o, ['elbow' + s]: q.e, ['armFwd' + r]: q.f2, ['elbow' + r]: q.e2, headNod: g.nod }) }; };
-  const reachOf = (k, M, s, Hw, wt, feet) => { const P = hitPose(k, M, s), a = { ...T[k], X: 0, Z: 0, yaw: T[k].face + P.hy }, D = dirOf(k), m = mid(k, wt, feet), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, feet), fgStand(a.L) - stOf(k, M.stance).drop), sh = f3Out(a, r3Fk(a.L, P.p).J['shoulder' + s], hh), R = (fgArmLen(a.L) * FG_ARM + a.L.hand * 0.92) * a.s, dh = clamp(Hw - sh.H, -0.62 * R, 0.62 * R); return { fwd: fgDot(sh, D) + Math.sqrt(R * R - dh * dh), H: sh.H + dh, hh, shH: sh.H }; };
+  const reachOf = (k, M, s, Hw, wt, feet) => { const P = hitPose(k, M, s), a = { ...T[k], X: 0, Z: 0, yaw: T[k].face + P.hy }, D = dirOf(k), m = mid(k, wt, feet), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, feet), fgStand(a.L) - stOf(k, M.stance).drop), sh = fgShoulder({ ...a, vy: T[k].face }, P.p, s, hh, D), ar = fgArm(a.L, D, s), R = (ar.a * FG_ARM + ar.h * 0.92) * a.s, dh = clamp(Hw - sh.H, -0.62 * R, 0.62 * R); return { fwd: sh.fwd + Math.sqrt(R * R - dh * dh), H: sh.H + dh, hh, shH: sh.H }; };
   // chỗ bị nhắm trên người đỡ: trả {fwd: cách hông theo hướng mặt của họ, H, o: từ điểm chạm vào xương}
   const spotOf = (d, re, wt) => { const g = guardCh(d), a = { ...T[d], X: 0, Z: 0, yaw: T[d].face + g.hy }, m = mid(d, wt), hh = Math.min(fgHipMax({ ...a, X: m.X, Z: m.Z }, fin[d]), fgStand(a.L) - g.drop - (re === 'block' ? 0.025 : 0)), J = r3Fk(a.L, r3Clean({ turn: g.turn, lean: g.lean })).J, D = dirOf(d), at = v => f3Out(a, v, hh);
-    if (re === 'block') { const sh = at(J['shoulder' + T[d].lead]); return { fwd: fgDot(sh, D) + (0.68 * a.L.upperArm + 0.45 * a.L.foreArm) * a.s, H: sh.H - 0.05 * a.s, r: 0.02 * a.s }; }
-    const c = at(J.chest); return { fwd: fgDot(c, D) + 0.075 * a.s, H: c.H - 0.02 * a.s, r: 0.075 * a.s }; };
+    if (re === 'block') { const s = T[d].lead, p = r3Clean({ turn: g.turn, lean: FG_BRACE.lean, ['armFwd' + s]: FG_BRACE.f, ['elbow' + s]: FG_BRACE.e }), Q = r3Fk(a.L, p).J, w = at(r3Add(Q['elbow' + s], r3Add(Q['wrist' + s], Q['elbow' + s], -1), FG_FORE)), sh = fgShoulder({ ...a, vy: T[d].face }, p, s, hh, D); return { fwd: fgDot(w, D) - fgDot(at(Q['shoulder' + s]), D) + sh.fwd - 0.035 * a.s, H: w.H - at(Q['shoulder' + s]).H + sh.H, r: 0.02 * a.s }; }
+    const c = at(J.chest), e = (a.L.off && a.L.off.chest) || FG_NO; return { fwd: fgDot(c, D) + (e.f + 0.075) * a.s, H: c.H + (e.u - 0.02) * a.s, r: 0.075 * a.s }; };
 
   beats.forEach((bt, n) => {
     const k = bt.by === 'b' ? 'b' : 'a', d = other(k), M = FG_ATK[bt.atk], q = M.tm, nx = beats[n + 1];
@@ -162,7 +169,7 @@ function fgPlan(A0, B0, beats, o = {}) {
       marks.push({ beat: n, by: k, atk: bt.atk, re: null, from: grid(t0), at: null, to: grid(t) }); return;
     }
     const s = bt.hand === 'L' || bt.hand === 'R' ? bt.hand : fgOther(T[k].lead), s2 = fgOther(s), z = fgSg(s), D = dirOf(k), l = T[k].lead, r = fgOther(l), g = guardCh(k), bow = stOf(k, M.stance), ld = stOf(k, M.load), ranged = !!bt.ranged && bt.atk === 'finger'; let re = bt.re;
-    const wHit = Math.max(bow.weight, bt.atk === 'finger' ? 0.58 : 0), wB = re === 'block' ? 0.42 : re === 'dodge' ? stOf(d, T[d].stance).weight : 0.42, sp0 = spotOf(d, re === 'miss' ? 'hit' : re, wl(d, wB)), len = fgDot(fin[k][l], D) - fgDot(fin[k][r], D), addMax = clamp((bow.length + 0.02) * T[k].s - len, 0, 0.17 * T[k].s);
+    const wHit = bt.atk === 'finger' ? 0.6 : bow.weight, wB = re === 'block' ? 0.42 : re === 'dodge' ? stOf(d, T[d].stance).weight : 0.42, sp0 = spotOf(d, re === 'miss' ? 'hit' : re, wl(d, wB)), len = fgDot(fin[k][l], D) - fgDot(fin[k][r], D), addMax = clamp((bow.length + 0.02) * T[k].s - len, 0, 0.17 * T[k].s);
     // khoảng cách: chân trước bước thêm x trong lúc lấy đà, còn thiếu bao nhiêu thì bước vào trước
     const mB = mid(d, wl(d, wB)), Wf = fgDot(mB, D) - sp0.fwd, need = x => { const ft = { ...fin[k], [l]: fgMove(fin[k][l], D, x) }, R = reachOf(k, M, s, sp0.H, wl(k, wHit), ft); return { gap: Wf - (fgDot(mid(k, wl(k, wHit), ft), D) + R.fwd), R }; };
     let x = addMax, N = need(x), y = N.gap, miss = null; if (Math.abs(y) < 0.05 * T[k].s) { x = clamp(x + y / wHit, 0, 0.2 * T[k].s); N = need(x); y = 0; }
@@ -184,13 +191,14 @@ function fgPlan(A0, B0, beats, o = {}) {
     // chuỗi phát lực: hông xong ở drive, thân đuổi theo tới lúc chạm, vai đi trước khuỷu
     act(k, tl, at(q.coil + 1), at(q.drive), { hy: z * h.hy }); act(k, tl, at(q.coil + 1), at(q.hit - 1), { w: wl(k, wHit), drop: bow.drop + 0.01 }); act(k, tl, at(q.coil + 2), at(q.hit), { turn: z * h.turn, lean: h.lean, nod: -h.lean * 0.6 });
     act(k, tl, at(q.strike - 2), at(q.hit), { ['f' + s]: h.f, ['o' + s]: h.o, ['f' + s2]: h.f2, ['o' + s2]: h.o2, ['e' + s2]: h.e2 }); act(k, tl, at(q.strike), at(q.hit), { ['e' + s]: h.e }); act(k, tl, at(q.hit - 2), at(q.hit + 1), { ['h' + s]: h.h });
+    act(k, tl, tl, hold, { w: wl(k, Math.min(0.86, wHit + 0.07)), lean: h.lean + 3 });   // cả người đẩy theo lúc giữ tiếp xúc, tay không phải tự dài ra
     if (M.both) { act(k, tl, at(q.strike), at(q.hit), { ['e' + s2]: h.e }); act(k, tl, at(q.hit - 2), at(q.hit + 1), { ['h' + s2]: h.h }); }
     if (x > 0.012 * T[k].s) step(k, l, at(Math.min(q.coil - 7, q.load + 1)), at(q.coil + 1), { ...ft[l], yaw: T[k].face - fgSg(l) * bow.toeL }, 0.03);
     // chân sau đạp: gót nhấc, xoay trên mũi chân (mũi chân đứng yên)
     const heel = bt.atk === 'finger' ? 16 : 26, ry = fin[k][r].yaw; act(k, tl, at(q.coil), at(q.hit), {}); set(k, at(q.coil), at(q.hit), { ['p' + r]: heel }); pivot(k, r, at(q.coil), at(q.drive), T[k].face - fgSg(r) * bow.toeR * 0.45);
     set(k, at(q.rec), at(q.rec + 6), { ['p' + r]: 0 }); pivot(k, r, at(q.rec), at(q.rec + 6), ry);
     act(k, tl, at(q.rec - 1), at(q.end), { ...g, w: wl(k, 0.16) }); const stay = Math.abs(fgDot(ft[l], D) - fgDot(ft[r], D) - stOf(k, T[k].stance).length * T[k].s) < 0.02 * T[k].s;
-    if (stay) fgTo(C[k].w, at(q.rec - 1), at(q.end), g.w); else { fgTo(C[k].w, at(q.rec), at(q.rec + 4), wl(k, 0.12)); const e = back(k, at(q.rec + 3), 0, false); fgTo(C[k].w, e, e + F(4), g.w); }
+    if (stay && !(!nx && re === 'dodge')) fgTo(C[k].w, at(q.rec - 1), at(q.end), g.w); else { fgTo(C[k].w, at(q.rec), at(q.rec + 4), wl(k, 0.12)); const tight = Math.hypot(mid(k, 0.5).X - mid(d, 0.5).X, mid(k, 0.5).Z - mid(d, 0.5).Z) < 0.72 * T[k].s && !nx, e = back(k, at(q.rec + 3), tight ? 0.08 * T[k].s : 0, tight); fgTo(C[k].w, e, e + F(4), g.w); }
     IK[k].push({ limb: 'hand' + s, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id, free: !!miss || ranged || re === 'dodge' }); if (M.both) IK[k].push({ limb: 'hand' + s2, t0: at(q.strike), tc: tl, t1: hold, t2: hold + F(6), W: Wt, id: id + 'x', free: true });
     const ev = (kk, tt, extra) => { const e = { id, t: tt, by: k, kind: kk, pow: M.pow, beat: n, move: bt.atk, limb: 'hand' + s, W: ranged && kk !== 'release' ? Wg : W0, ranged, ...extra }; EV.push(e); return e; };
     EV.push({ id: id + 's', t: grid(at(q.strike)), by: k, kind: 'swing', pow: 0.4, beat: n, move: bt.atk, limb: 'hand' + s }); if (ranged) ev('release', tl, { id: id + 'r' }); if (heel) EV.push({ id: id + 'p', t: grid(at(q.coil + 2)), by: k, kind: 'push', pow: 0.4, beat: n, move: bt.atk, limb: 'foot' + r });
@@ -201,10 +209,10 @@ function fgPlan(A0, B0, beats, o = {}) {
     const em = stOf(d, 'empty');
     if (re === 'block') {
       const hd = F(q.hold - q.hit), e = f => rel + F(f); phase(d, 'block', 'brace', c(-11), tc, lB, 1); phase(d, 'block', 'absorb', tc, rel, lB, 1); phase(d, 'block', 'knock', rel, e(5), lB, 1); phase(d, 'block', 'settle', e(5), e(18), lB, 1); phase(d, 'guard', 'guard', e(18), 1e9, lB);
-      set(d, c(-12), c(-3), { drop: gB.drop + 0.025, lean: 7, nod: -5, w: wl(d, 0.42), ['f' + lB]: 72, ['e' + lB]: 86, ['o' + lB]: 0, ['f' + rB]: 30, ['e' + rB]: 104 });
-      set(d, tc, rel, { lean: 4, drop: gB.drop + 0.035 }); set(d, rel, e(5), { w: wl(d, -0.06 * pw - 0.02), lean: -11 * pw, nod: 12 * pw, drop: em.drop + 0.012, ['f' + lB]: 86, ['e' + lB]: 58, ['f' + rB]: 44, ['o' + rB]: 26 });   // khuỷu nhún trước (rel), rồi hông mới lùi
+      set(d, c(-12), c(-3), { drop: gB.drop + 0.025, lean: FG_BRACE.lean, nod: -5, w: wl(d, 0.42), ['f' + lB]: FG_BRACE.f, ['e' + lB]: FG_BRACE.e, ['o' + lB]: 0, ['f' + rB]: -8, ['e' + rB]: 96 });
+      set(d, tc, rel, { lean: 4, drop: gB.drop + 0.035 }); set(d, rel, e(5), { w: wl(d, -0.06 * pw - 0.02), lean: -16 * pw, nod: 15 * pw, drop: em.drop + 0.012, ['f' + lB]: 86, ['e' + lB]: 58, ['f' + rB]: 16, ['o' + rB]: 30 });   // khuỷu nhún trước (rel), rồi hông mới lùi
       set(d, e(5), e(11), { lean: 6, nod: -4, w: wl(d, 0.02) }); const dn = back(d, e(5), 0.12 * T[d].s, false); done = dn; set(d, e(9), e(18), { ...gB, w: wl(d, 0.05) }); fgTo(C[d].w, dn, dn + F(5), gB.w);
-      IK[d].push({ limb: 'fore' + lB, t0: c(-10), tc: c(-1), t1: rel, t2: e(6), W: u => Wt(Math.max(u, tl)), id, o: off(sp0.r), carry: rel }); void hd;
+      IK[d].push({ limb: 'fore' + lB, t0: c(-10), tc: c(-1), t1: rel, t2: e(3), W: u => Wt(Math.max(u, tl)), id, o: off(sp0.r), carry: rel }); void hd;
     } else if (re === 'hit') {
       const e = f => rel + F(f); phase(d, 'hit', 'absorb', tc, rel, lB, 1); phase(d, 'hit', 'knock', rel, e(6), lB, 1); phase(d, 'hit', 'settle', e(6), e(24), lB, 1); phase(d, 'guard', 'guard', e(24), 1e9, lB);
       set(d, c(-4), tc, { w: wl(d, 0.42) }); set(d, tc, rel, { w: wl(d, 0.3), lean: gB.lean + 5 }); set(d, rel, e(5), { w: wl(d, 0.04), lean: -16 * pw, nod: 22 * pw, side: 6 * pw, drop: gB.drop + 0.03, fL: gB.fL + 26, fR: gB.fR + 30, oL: 26, oR: 30, eL: 40, eR: 46 });
@@ -232,15 +240,17 @@ function fgPlan(A0, B0, beats, o = {}) {
   /* lượt 2: dáng */
   const phAt = (k, u) => { const q = PH[k].filter(p => p.t0 <= u + 1e-6).pop() || PH[k][0]; return { a: q.a, k: q.k, u: q.t1 > 1e8 ? 0 : Math.round(clamp((u - q.t0) / Math.max(1e-3, q.t1 - q.t0), 0, 1) * 1000) / 1000, s: q.s || 'R', ...(q.def ? { r: 'def' } : {}) }; };
   for (const k of ['a', 'b']) for (let i = 0; i <= n; i++) {
-    const { a, ch, ft, hh } = raw[k][i], u = i / fps; let p = r3Clean({ turn: ch.turn, lean: ch.lean, side: ch.side, headNod: ch.nod, ...Object.fromEntries(['L', 'R'].flatMap(s => [['armFwd' + s, ch['f' + s]], ['armOut' + s, ch['o' + s]], ['elbow' + s, Math.max(0, ch['e' + s])], ['hand' + s, ch['h' + s]]])) }), tt = null;
+    const { a, ch, ft, hh } = raw[k][i], u = i / fps; let p = r3Clean({ turn: ch.turn, lean: ch.lean, side: ch.side, headNod: ch.nod, ...Object.fromEntries(['L', 'R'].flatMap(s => [['armFwd' + s, ch['f' + s]], ['armOut' + s, ch['o' + s]], ['elbow' + s, Math.max(0, ch['e' + s])], ['hand' + s, ch['h' + s]]])) }), tt = null, near = null;
     for (const q of IK[k]) {
       if (u < q.t0 - 1e-6 || u > q.t2 + 1e-6 || q.limb === 'chest' && u > q.t1 + 1e-6) continue; const on = u >= q.tc - 1e-6 && u <= q.t1 + 1e-6, m = on ? 1 : u < q.tc ? fgStep01((u - q.t0) / Math.max(1e-3, q.tc - q.t0)) : 1 - fgStep01((u - q.t1) / Math.max(1e-3, q.t2 - q.t1)); let w = q.W(u);
       if (q.carry && u > q.carry) { const r0 = raw[k][clamp(Math.round(q.carry * fps), 0, n)].a; w = { ...w, X: w.X + a.X - r0.X, Z: w.Z + a.Z - r0.Z }; }
       const s = q.limb.slice(-1);
-      if (q.limb !== 'chest' && m > 0) { const oo = q.o || [0, 0, 0], bone = { X: w.X + oo[0], Z: w.Z + oo[1], H: w.H + oo[2] }, J = r3Fk(a.L, p).J, now = f3Out(a, q.limb.startsWith('hand') ? J['hand' + s] : r3Add(J['elbow' + s], r3Add(J['wrist' + s], J['elbow' + s], -1), FG_FORE), hh), goal = { X: lerp(now.X, bone.X, m), Z: lerp(now.Z, bone.Z, m), H: lerp(now.H, bone.H, m) }; p = q.limb.startsWith('hand') ? fgHandTo(a, p, hh, s, goal) : f3PMix(p, fgForeArm(a, p, hh, s, goal), clamp(m * 1.6, 0, 1)); }
+      if (q.limb !== 'chest' && m > 0) { const oo = q.o || [0, 0, 0], bone = { X: w.X + oo[0], Z: w.Z + oo[1], H: w.H + oo[2] }, J = r3Fk(a.L, p).J, D = f3Dir(T[k].face), sh = fgShoulder({ ...a, vy: T[k].face }, p, s, hh, D), s3 = f3Out(a, J['shoulder' + s], hh), df = sh.fwd - fgDot(s3, D), du = sh.H - s3.H,   // vai vẽ lệch so với vai 3D: cánh tay 3D phải cùng hướng với cánh tay vẽ
+          v = f3Out(a, q.limb.startsWith('hand') ? J['hand' + s] : r3Add(J['elbow' + s], r3Add(J['wrist' + s], J['elbow' + s], -1), FG_FORE), hh), goal = { X: lerp(v.X, bone.X - D.X * df, m), Z: lerp(v.Z, bone.Z - D.Z * df, m), H: lerp(v.H, bone.H - du, m) };
+        near = { limb: q.limb, X: bone.X, Z: bone.Z, H: bone.H, w: Math.round(m * 1e3) / 1e3 }; p = q.limb.startsWith('hand') ? fgHandTo(a, p, hh, s, goal) : f3PMix(p, fgForeArm(a, p, hh, s, goal), clamp(m * 1.6, 0, 1)); }
       if (on && !q.free && u >= q.tc - 1e-6) tt = { limb: q.limb, X: w.X, Z: w.Z, H: w.H, id: q.id, o: q.o || [0, 0, 0] };
     }
-    p = fgLegs(a, p, hh, ft); keys[k].push({ a: { X: a.X, Z: a.Z, yaw: a.yaw, s: a.s }, p, h: 0, hh, vy: T[k].face, ph: phAt(k, u), g: { L: ft.L, R: ft.R, hp: hh }, ...(tt ? { t: tt } : {}) });
+    p = fgLegs(a, p, hh, ft); keys[k].push({ a: { X: a.X, Z: a.Z, yaw: a.yaw, s: a.s }, p, h: 0, hh, vy: T[k].face, ph: phAt(k, u), g: { L: ft.L, R: ft.R, hp: hh }, ...(tt ? { t: tt } : {}), ...(near ? { rt: near } : {}) });
   }
   // điểm chạm chỉ ghi khi CẢ 2 người đang chạm (người đỡ giơ tay sớm hơn 1 hình thì chưa tính)
   for (let i = 0; i <= n; i++) for (const k of ['a', 'b']) { const q = keys[k][i], o2 = keys[other(k)][i]; if (q.t && !(o2.t && o2.t.id === q.t.id)) delete q.t; }
