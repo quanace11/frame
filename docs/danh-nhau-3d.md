@@ -44,10 +44,15 @@ await FrameStudioFight3D.createGroupFight({
   camera: 'cuts', speed: 'normal', effects: true,
 });
 ```
+`previewGroupFight(fight)` nhận cùng tham số, trả số frame, frame chạm và lượt nào với tới mà không đổi gì. Trong đánh nhóm:
+- Người đứng ngoài giữ dáng cuối của mình nhưng vẫn đổi góc hình theo 🎥 Camera 3D. Người bị ngã nằm yên tới lượt có mình mới đứng dậy.
+- Chỗ ra đòn vướng người thứ ba thì người đánh đi vòng sang bên, nên lượt đó dài hơn.
+- `cuts` chọn phía quay ít bị người đứng ngoài che nhất; `orbit` là một vòng cung liền qua mọi lượt, vừa khung cả nhóm.
+
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
 ## Giới hạn
-- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; người không tham gia lượt giữ dáng hiện tại. Chưa có hai đòn 3D đồng thời trong cùng một lượt.
+- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Mới có API, bảng 🥋 vẫn chọn 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
 - Ở chế độ `motion: 'grounded'`, đã có `thrust`, `slash`, `sweep` và đỡ bằng đạo cụ khi cả hai đang cầm vũ khí. Chế độ `classic` vẫn chưa có vũ khí; đòn 3D đồng thời vẫn chưa hỗ trợ.
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).

@@ -6,7 +6,9 @@ const mT = (x, y) => [1, 0, 0, 1, x, y], mR = a => [Math.cos(a), Math.sin(a), -M
 const mInv = M => { const det = M[0] * M[3] - M[1] * M[2] || 1e-9; return [M[3] / det, -M[1] / det, -M[2] / det, M[0] / det, (M[2] * M[5] - M[3] * M[4]) / det, (M[1] * M[4] - M[0] * M[5]) / det]; };
 const mApply = (M, x, y) => ({ x: M[0] * x + M[2] * y + M[4], y: M[1] * x + M[3] * y + M[5] });
 const ppClone = pp => JSON.parse(JSON.stringify(pp || {}));
-const ppPart = id => S.pp && S.pp.parts.find(p => p.id === id);
+// nhớ chỗ của mảnh trong mảng (luôn kiểm tra lại id ở chỗ đó): nhiều nhân vật nhiều góc = hàng trăm mảnh, dò cả mảng mỗi lần thì rất chậm
+const PP_AT = new Map();
+const ppPart = id => { if (!S.pp) return S.pp; const L = S.pp.parts, q = L[PP_AT.get(id)]; if (q && q.id === id) return q; const i = L.findIndex(p => p.id === id); if (i < 0) return undefined; if (PP_AT.size > 5000) PP_AT.clear(); PP_AT.set(id, i); return L[i]; };
 function ppMats(pose) {
   const stg = pose && STG_TAG.get(pose), pose0 = pose;   // 🏟 sân khấu (stage.js)
   pose = smPose(pose);   // 🧠 Xương thông minh (no smart bones = the same pose)
