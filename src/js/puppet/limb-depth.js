@@ -49,7 +49,7 @@ function ldApply(M, pose) {
     M[p.id] = mMul(Ap, M0); A[p.id] = Ap; Z[p.id] = { z, x: piv.x, y: piv.y, ux, uy, s: s * (L ? 1 : 0) };
     const rt = rootOf(p), zm = z + 0.5 * L * s; // depth counts from where the limb leaves the body: a leaning trunk (and the hair, belt… on it) keeps its own order
     const from = par && limb[par.id] !== undefined ? limb[par.id] : ph && par && !/^(torso|head)$/.test(p.role || '') ? z : undefined;
-    if (from !== undefined) { limb[p.id] = from; info.z[p.id] = (zm - from) / Hm[rt.id]; }
+    if (from !== undefined) { limb[p.id] = from; const v = (zm - from) / Hm[rt.id]; info.z[p.id] = q.nb ? Math.max(0, v) : v; }   // q.nb: tay ở vai gần máy, vòng qua trước ngực vẫn vẽ trước thân (fight-ground-rig.js)
     // the hand / foot at the end of a limb pointing at the camera is not squashed flat: the last part of the piece keeps
     // its shape (only the perspective size), drawn from where the shortened limb ends (ldDrawEnd)
     if (ph && L > 4 && p.c && LOWER[p.role] && !parts.some(c => c.parent === p.id && c.c)) {

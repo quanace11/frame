@@ -24,7 +24,7 @@ const r3Up = (M, p) => { const a = mApply(M[p.id], p.px, p.py), b = mApply(M[p.i
 function r3Pose(f, T, fl, key, L) {
   const { map } = r3Map(T, fl), parts = lyrParts(T.id), at = id => { const b = rjHas(map.joints, id) && map.joints[id]; return b && rjLocal(b) ? b : null; }, partOf = id => { const b = at(id), p = b && ppPart(b.partId); return p && parts.includes(p) ? p : null; };
   const { J, P, C, D } = r3Fk(L, key.p), pr = v => r3Proj(v, key.yaw), segs = r3Segs(T, map), rest = vwRestH(T.id), k = key.s / Math.max(1, rest);
-  f.pp = { ...(f.pp || {}) }; const mats = () => ppMats(vwPose(f)), Q = p => ppQ(f, p.id), clear = p => { const q = { ...(f.pp[p.id] || {}) }; for (const n of ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz']) delete q[n]; f.pp[p.id] = q; };
+  f.pp = { ...(f.pp || {}) }; const mats = () => ppMats(vwPose(f)), Q = p => ppQ(f, p.id), clear = p => { const q = { ...(f.pp[p.id] || {}) }; for (const n of ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'pf']) delete q[n]; f.pp[p.id] = q; };
   const chest = partOf('neck') && partOf('neck') !== partOf('head') && partOf('chest') === partOf('neck') ? partOf('neck') : partOf('chest') || T, neck = partOf('neck'), head = partOf('head'), ends = [];
   for (const s of ['L', 'R']) for (const [a, b] of [['wrist', 'hand'], ['ankle', 'foot']]) { const p = partOf(b + s); if (at(a + s) && p && p !== T && !segs.some(q => q.p === p)) ends.push({ a: a + s, b: b + s, p }); }
   const mine = new Set([T, chest, neck, head, ...segs.map(q => q.p), ...ends.map(q => q.p)].filter(Boolean)); for (const p of mine) clear(p);

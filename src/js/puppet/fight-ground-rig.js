@@ -54,6 +54,9 @@ function fgPlant0(f, T, key, L, map) {
   // thế giới → chỗ trên khung → hệ của layer (trước khi lên sân khấu)
   const lay = w => { const X = w.X + mx, Z = w.Z + mz, q = c3Ok(st.c) ? c3View(st, st.c, X, Z, w.H) : stgProj(st, X, Z, w.H); return { x: key.x + (q.x - P.x) / P.s, y: key.y + (q.y - P.y) / P.s }; };
   delete rq.pz;   // thân nghiêng về phía máy: không bóp thân, nếu không cả đầu và tóc sau lưng bị vẽ lên trước ngực
+  // thứ tự trước / sau: người đang ra đòn vẽ trước (thấy tay chạm); tay ở vai gần máy không bao giờ chui ra sau thân mình
+  if (key.ph && key.ph.r !== 'def' && /^(strike|contact|hold)$/.test(key.ph.k || '')) rq.pf = 1; else delete rq.pf;
+  for (const s of ['L', 'R']) { const nb = pr(J['shoulder' + s]).z - pr(J.chest).z > 0.03, h = at0('hand' + s); for (const p of new Set([...segs.filter(q => q.a === 'shoulder' + s || q.a === 'elbow' + s).map(q => q.p), h && ppPart(h.partId)])) if (p && p.parent && parts.includes(p)) { if (nb) Q(p).nb = 1; else delete Q(p).nb; } }
   rq.jx = 1; const shift = (dx, dy) => { rq.dx = (rq.dx || 0) + dx; rq.dy = (rq.dy || 0) + dy; }, res = { drop: 0, short: [] };
   // vai: thân 1 mảnh không vặn được trên hình nên dời khớp vai theo phần xoay hông + thân, có giới hạn
   const J0 = r3Fk(L, { ...key.p, turn: 0 }).J, vy = Number.isFinite(key.vy) ? key.vy - (key.yaw - see.yaw) : see.yaw; for (const s of ['L', 'R']) { const p = (segs.find(q => q.a === 'shoulder' + s) || {}).p, par = p && p.parent && ppPart(p.parent); if (!par || !parts.includes(par)) continue;
