@@ -55,6 +55,8 @@ FrameStudioFight3D.measure();                        // px: soleLock, soleEdge, 
 ```
 Lượt cho cả hai: `{ by: 'both', attack: 'charge' }`, `{ by: 'both', attack: 'clash', holdMs: 1000, distance: 1.6 }` (trả `contactAt` lúc đẩy, `recoilAt` lúc dội). `speed` 0,25–4 cho từng lượt. Chèn vào giữa đoạn đã dựng thì báo `SEGMENT_HERE`, không ghi đè. Mọi trường: `FrameStudioFight3D.getSchema()`.
 
+`preview` và `createFight` trả `resolvedFeet: {a, b}`, mỗi người `{leadFoot, otherFoot, endLeadFoot}` = chân dẫn và chân kia lúc vào thế, chân dẫn lúc hết đoạn (khác `leadFoot` khi có đòn `swap`). `L` / `R` là chân trái / phải theo giải phẫu của nhân vật, không phải chân gần / xa máy.
+
 ### Thế đứng riêng cho từng góc (R13)
 `setStance(groupId, stance, values, view)` với `view` = 0, 45 … 315 chỉ sửa thế đó ở góc hình đó; không có `view` = phần chung cho mọi góc (như bảng 🦶). `values: null` + `view` = bỏ phần riêng, về phần chung. `getStance(groupId, view)` đọc lại, `ownViews` = các góc có phần riêng.
 ```js
@@ -68,7 +70,7 @@ await FrameStudioFight3D.setStance(a, 'stagger', { length: 0.42 }, 45);
 ## Test
 ```bash
 python3 tools/build.py --check && node tools/lint/lint.mjs
-python3 tests/run_all.py test_vu_khi_3d test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui test_r13_view_stance_overrides
+python3 tests/run_all.py test_vu_khi_3d test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui test_r13_view_stance_overrides test_r11_lead_foot_api
 ```
 
 ## Giới hạn

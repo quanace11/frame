@@ -132,8 +132,8 @@ function fgPlan(A0, B0, beats, o = {}) {
   const faceOf = k => f3Near(f3Face(mid(k, 0.5), mid(other(k), 0.5)), T[k].face), dirOf = k => f3Dir(T[k].face);
 
   /* vào thế: từ chỗ đang đứng bước vào thủ. Đang ở cuối một đoạn dựng sẵn (key có g) thì đứng tiếp đúng chỗ đó */
-  let t = 0; for (const k of ['a', 'b']) {
-    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); a.lead = a.lead || fgLeadForYaw(a.face - (a.cam || 0));
+  let t = 0; const lead0 = {}; for (const k of ['a', 'b']) {
+    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); lead0[k] = a.lead = a.lead || fgLeadForYaw(a.face - (a.cam || 0));
     a.tab = fgTabSeen(a, a.face);
     const F0 = G0 || (o.start === 'guard' ? fgFeet({ ...a, yaw: a.face }, stOf(k, a.stance), a.lead) : { L: { ...f3Out(a, r3V(-a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw }, R: { ...f3Out(a, r3V(a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw } });
     MV[k] = {}; fin[k] = {}; for (const s of ['L', 'R']) { const q = { X: F0[s].X, Z: F0[s].Z, yaw: f3Near(F0[s].yaw, a.face) }; fin[k][s] = q; MV[k][s] = [{ t0: -1, t1: -1, to: q, m: 'lock', lift: 0 }]; }
@@ -303,7 +303,7 @@ function fgPlan(A0, B0, beats, o = {}) {
   const events = EV.map(e => ({ ...e, t: clamp(Math.round(e.t * fps), 0, n), ...(e.launch === null || e.launch === undefined ? {} : { launch: Math.round(e.launch * fps) }) })).sort((a, b) => a.t - b.t);
   for (const e of events) if (/^(block|hit|dodge|miss)$/.test(e.kind)) keys[e.by][e.t].ev = { id: e.id, kind: e.kind, move: e.move, limb: e.limb, st: e.pow, ...(e.weaponId ? { weaponId: e.weaponId } : {}), ...(e.targetWeaponId ? { targetWeaponId: e.targetWeaponId } : {}), X: e.W.X, Z: e.W.Z, H: e.W.H, ...(e.reason ? { why: e.reason } : {}), ...(e.ranged ? { ranged: 1, from: e.launch } : {}) };
   const fr = v => (v === null || v === undefined ? null : clamp(Math.round(v * fps), 0, n)); for (const m of marks) for (const q of ['from', 'start', 'at', 'launch', 'recoil', 'release', 'to']) if (q in m) m[q] = fr(m[q]); for (const c of contacts) c.t = fr(c.t);
-  return { n, fps, keys, events, contacts, marks, notes, lead: { a: T.a.lead, b: T.b.lead } };
+  return { n, fps, keys, events, contacts, marks, notes, lead: { a: T.a.lead, b: T.b.lead }, lead0 };   // lead0 = chân dẫn lúc vào thế, lead = lúc hết đoạn (đòn swap đổi chân)
 }
 const fgClean = b => (rjObj(b) && rjHas(FG_ATK, b.atk) ? { by: b.atk === 'clash' || (b.by === 'both' && b.atk !== 'swap' && FG_ATK[b.atk].solo) ? 'both' : b.by === 'b' ? 'b' : 'a', atk: b.atk, re: FG_ATK[b.atk].solo ? null : rjHas(FG_RE, b.re) ? b.re : 'block', ...(b.hand === 'L' || b.hand === 'R' ? { hand: b.hand } : {}), ...(b.ranged && b.atk === 'finger' ? { ranged: true } : {}),
   ...(Number.isFinite(b.speed) && b.speed !== 1 ? { speed: clamp(b.speed, 0.25, 4) } : {}), ...(b.atk === 'clash' && Number.isFinite(b.holdMs) ? { holdMs: clamp(b.holdMs, 0, 10000) } : {}), ...(b.atk === 'clash' && Number.isFinite(b.distance) ? { distance: clamp(b.distance, 0.5, 6) } : {}) } : null);
