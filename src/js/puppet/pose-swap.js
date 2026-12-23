@@ -129,7 +129,7 @@ function psDraftAdd(D, q) {
 const psDirty = D => D.ops.size > 0 || D.add.length > 0 || [...D.alts].some(([id, L]) => { const p = ppPart(id), o = (p && p.alts) || []; return L.length !== o.length || L.some((a, i) => D.from.get(a) !== o[i] || a.c !== o[i].c || a.dx !== (o[i].dx || 0) || a.dy !== (o[i].dy || 0) || JSON.stringify(a.ps || null) !== JSON.stringify(o[i].ps || null)); });
 // ghi cả bản nháp: hình thêm / sửa / bỏ + nhãn trên dòng thời gian = 1 bước hoàn tác. Trả cảnh báo từng nhân vật
 async function psCommit(D, groups) {
-  for (const L of D.alts.values()) for (const a of L) { const o = D.from.get(a); if (o && o.c === a.c) a.png = o.png; else await encodeHolder(a); } const out = [];
+  for (const L of D.alts.values()) for (const a of L) { const o = D.from.get(a); if (o && o.c === a.c) a.png = o.png; else await encodeHolder(a); } for (const h of D.add) await encodeHolder(h); const out = [];   // mảnh giữ chỗ cũng phải có PNG, không thì mở lại ZIP bị bỏ
   await ppSnapStep(() => {
     S.pp.parts = [...S.pp.parts, ...D.add.filter(h => (D.alts.get(h.id) || []).length)]; const gone = new Set();
     for (const [id, L] of D.alts) { const p = ppPart(id); if (!p) continue; const o = p.alts || [], to = o.map(a => L.findIndex(b => D.from.get(b) === a) + 1); p.alts = L.map(a => ({ ...a }));
