@@ -57,10 +57,20 @@ Lượt cho cả hai: `{ by: 'both', attack: 'charge' }`, `{ by: 'both', attack:
 
 `preview` và `createFight` trả `resolvedFeet: {a, b}`, mỗi người `{leadFoot, otherFoot, endLeadFoot}` = chân dẫn và chân kia lúc vào thế, chân dẫn lúc hết đoạn (khác `leadFoot` khi có đòn `swap`). `L` / `R` là chân trái / phải theo giải phẫu của nhân vật, không phải chân gần / xa máy.
 
+### Thế đứng riêng cho từng góc (R13)
+`setStance(groupId, stance, values, view)` với `view` = 0, 45 … 315 chỉ sửa thế đó ở góc hình đó; không có `view` = phần chung cho mọi góc (như bảng 🦶). `values: null` + `view` = bỏ phần riêng, về phần chung. `getStance(groupId, view)` đọc lại, `ownViews` = các góc có phần riêng.
+```js
+await FrameStudioFight3D.setStance(a, 'stagger', { length: 0.42 }, 45);
+```
+- Góc được chọn 1 lần lúc vào thế, theo hướng mặt nhìn từ máy ở frame xuất phát, rồi giữ cho cả đoạn: đế chân khoá trong không gian nên máy bay quanh giữa đoạn không đổi thế. Dùng cho cả 🦶 và 🕊.
+- Góc lấy hình lật của góc đối diện vẫn có số riêng của nó.
+- Lưu ở `p.st = {v: 2, <thế>: …, views: {'45': {<thế>: chỉ số khác phần chung}}}`. Không có góc riêng thì vẫn ghi đúng dạng cũ `v: 1`.
+- Bảng 🦶 chưa có chỗ sửa theo góc: thanh trượt sửa phần chung, góc có phần riêng vẫn giữ số của nó.
+
 ## Test
 ```bash
 python3 tools/build.py --check && node tools/lint/lint.mjs
-python3 tests/run_all.py test_vu_khi_3d test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui test_r11_lead_foot_api
+python3 tests/run_all.py test_vu_khi_3d test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui test_r13_view_stance_overrides test_r11_lead_foot_api
 ```
 
 ## Giới hạn

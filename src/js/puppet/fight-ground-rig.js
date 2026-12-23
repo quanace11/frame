@@ -178,10 +178,21 @@ const FG_LUNGE = 0.12;   // người đánh được nhoài thêm nhiều nhất
 const FG_KEEP = ['ph', 'g', 't', 'rt', 'vy', 'ev', 'sg'];
 function fgKeep(k) { const r = v => (typeof v === 'number' ? Math.round(v * 100) / 100 : Array.isArray(v) ? v.map(r) : rjObj(v) ? Object.fromEntries(Object.entries(v).map(([a, b]) => [a, a === 'u' || a === 'w' || a === 'hp' ? Math.round(b * 1e4) / 1e4 : a === 'd' ? b : r(b)])) : v), o = {}; for (const n of FG_KEEP) if (k[n] !== undefined && k[n] !== null) o[n] = r(k[n]); if (fgWpOk(k.wp)) o.wp = { id: k.wp.id, dir: k.wp.dir.map(v => Math.round(v * 1e4) / 1e4), len: Math.round(k.wp.len * 1e4) / 1e4 }; return o; }
 
-/* --- thế riêng của nhân vật: p.st = {v: 1, <thế>: {width, …}} trên mọi mảnh gốc của nhóm (qua ppPartMeta) --- */
-const fgTab = group => { const r = group.find(q => rjObj(q.st)), o = {}; if (r) for (const id in FG_STANCES) if (rjObj(r.st[id])) { o[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(r.st[id][k])) o[id][k] = clamp(r.st[id][k], ...FG_ST_RANGE[k]); } return o; };
-const fgStance = (group, id) => fgStanceIn(fgTab(group), id);
-async function fgSetStance(group, id, vals) { const tab = fgTab(group); if (vals) { tab[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(vals[k]) && Math.abs(vals[k] - FG_STANCES[id][k]) > 1e-6) tab[id][k] = Math.round(clamp(vals[k], ...FG_ST_RANGE[k]) * 1e4) / 1e4; if (!Object.keys(tab[id]).length) delete tab[id]; } else delete tab[id]; const any = Object.keys(tab).length; await ppSnapStep(() => group.forEach(r => { r.st = any ? { v: 1, ...JSON.parse(JSON.stringify(tab)) } : null; })); }
+/* --- thế riêng của nhân vật: p.st = {v, <thế>: {width, …}, views?: {<góc>: {<thế>: {width, …}}}} trên mọi mảnh gốc của nhóm (qua ppPartMeta) ---
+   Phần chung nằm y chỗ cũ (dự án v1 đọc / ghi như trước, bản app cũ vẫn đọc được phần chung của v2). views = chỉ những số KHÁC phần chung,
+   khoá = góc của hình '0' … '315' (VW_ANGLES), dùng khi nhân vật vào thế ở góc đó (fgTabSeen). */
+const fgCleanTab = raw => { const o = {}; if (rjObj(raw)) for (const id in FG_STANCES) if (rjObj(raw[id])) { o[id] = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(raw[id][k])) o[id][k] = clamp(raw[id][k], ...FG_ST_RANGE[k]); } return o; };
+const fgStRaw = group => { const r = group.find(q => rjObj(q.st)); return r ? r.st : {}; };
+const fgTab = group => fgCleanTab(fgStRaw(group));
+const fgTabViews = group => { const v = fgStRaw(group).views, o = {}; if (rjObj(v)) for (const a in VW_ANGLES) if (rjHas(v, a)) { const t = fgCleanTab(v[a]); for (const id in t) if (!Object.keys(t[id]).length) delete t[id]; if (Object.keys(t).length) o[a] = t; } return o; };
+const fgStance = (group, id, view) => fgStanceIn(view === undefined || view === null ? fgTab(group) : fgTabMix(fgTab(group), fgTabViews(group)[view]), id);
+// vals = null: về thế gốc (có view: về phần chung). view = góc 0 … 315; không có = phần chung cho mọi góc
+async function fgSetStance(group, id, vals, view) {
+  const tab = fgTab(group), views = fgTabViews(group), one = view !== undefined && view !== null, to = one ? (views[view] = views[view] || {}) : tab, from = one ? fgStanceIn(tab, id) : FG_STANCES[id]; delete to[id];
+  if (vals) { const o = {}; for (const k in FG_ST_RANGE) if (Number.isFinite(vals[k]) && Math.abs(vals[k] - from[k]) > 1e-6) o[k] = Math.round(clamp(vals[k], ...FG_ST_RANGE[k]) * 1e4) / 1e4; if (Object.keys(o).length) to[id] = o; }
+  if (one && !Object.keys(to).length) delete views[view]; const more = Object.keys(views).length, any = more || Object.keys(tab).length;
+  await ppSnapStep(() => group.forEach(r => { r.st = any ? JSON.parse(JSON.stringify({ v: more ? 2 : 1, ...tab, ...(more ? { views } : {}) })) : null; }));
+}
 
 /* --- ghi --- */
 // Vũ khí đang được cầm thật ở frame i: độ dài (chỗ nắm → mũi) theo chiều cao người + hướng trong không gian. tall = cỡ người trong key 3D
@@ -200,7 +211,7 @@ function fgWeaponOf(g, i, tall = 0) {
 // nhân vật lúc bắt đầu, trong toạ độ sân khấu
 function fgMan(g, i, st, o = {}) {
   const k = r3Start(g, i); if (!k) return null; const w = stgInv(st, k.x, k.y), own = r3KeyOf(S.frames[i], g[0].vw.g), on = own && fgGOk(own.g) && (!own.g.o || Math.hypot(own.g.o[0] - own.x, own.g.o[1] - own.y) < 1), lead = o.lead === 'L' || o.lead === 'R' ? o.lead : on && own.g.lead ? own.g.lead : null;   // không chọn / 'auto': đứng tiếp đoạn trước thì giữ chân đang dẫn, không thì để fgPlan chọn theo hướng nhìn
-  return { L: fgLen(g), s: k.s, X: w.X, Z: w.Z, yaw: k.yaw, cam: c3A(S.frames[i]), p: k.p, weapon: fgWeaponOf(g, i, k.s), g: on ? { L: { ...own.g.L }, R: { ...own.g.R } } : null, lead, prev: own && fgGOk(own.g) && own.g.lead ? own.g.lead : null, guard: rjHas(FG_GUARDS, o.guard) ? o.guard : 'high', stance: rjHas(FG_STANCES, o.stance) && !/^(air|land|load)$/.test(o.stance) ? o.stance : 'stagger', tab: fgTab(g) };
+  return { L: fgLen(g), s: k.s, X: w.X, Z: w.Z, yaw: k.yaw, cam: c3A(S.frames[i]), p: k.p, weapon: fgWeaponOf(g, i, k.s), g: on ? { L: { ...own.g.L }, R: { ...own.g.R } } : null, lead, prev: own && fgGOk(own.g) && own.g.lead ? own.g.lead : null, guard: rjHas(FG_GUARDS, o.guard) ? o.guard : 'high', stance: rjHas(FG_STANCES, o.stance) && !/^(air|land|load)$/.test(o.stance) ? o.stance : 'stagger', tab: fgTab(g), views: fgTabViews(g), seen: yaw => { const v = r3Pick(g, yaw, null); return v && vwAngleOf(v.kind); } };
 }
 const fgSegOf = i => { const f = S.frames[i]; if (!f || !f.r3) return null; for (const g in f.r3) { const k = r3KeyOf(f, g); if (k && k.sg && typeof k.sg.id === 'string') return k.sg.id; } return null; };
 const fgSegFrames = id => S.frames.map((f, i) => (fgSegOf(i) === id ? i : -1)).filter(i => i >= 0);
