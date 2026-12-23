@@ -66,7 +66,14 @@ function fgVal(c, t) {
 function fgTo(c, t0, t1, v) { const now = fgVal(c, t0); while (c.length && c[c.length - 1][0] > t0 - 1e-6) c.pop(); c.push([t0, now], [Math.max(t1, t0 + 1e-3), v]); }
 
 const fgStep01 = u => { u = clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };   // đứng yên ở 2 đầu: bàn chân đặt xuống không giật
-const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1), fgLeadForYaw = yaw => (Math.sin(yaw * DEG) > 1e-6 ? 'R' : 'L');   // yaw = hướng mặt NHÌN TỪ MÁY: quay phải → chân phải, quay trái → chân trái (chân dẫn = chân gần máy)
+const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1);
+// yaw = hướng mặt NHÌN TỪ MÁY. Chuẩn hoá góc để các giá trị âm / vượt 360° cho cùng kết quả.
+// Ở đúng trục giữa (sin≈0), giữ chân dẫn trước đó để tránh đổi chân liên tục do sai số góc.
+const fgLeadForYaw = (yaw, previous = 'L') => {
+  if (!Number.isFinite(yaw)) return previous === 'R' ? 'R' : 'L';
+  const a = ((yaw % 360) + 360) % 360, side = Math.sin(a * DEG);
+  return Math.abs(side) < 1e-4 ? (previous === 'R' ? 'R' : 'L') : side > 0 ? 'R' : 'L';
+};
 const fgDot = (p, D) => p.X * D.X + p.Z * D.Z, fgMove = (p, D, d) => ({ ...p, X: p.X + D.X * d, Z: p.Z + D.Z * d });
 const fgStanceIn = (tab, id) => ({ ...FG_STANCES[id], ...((tab && tab[id]) || {}) });
 // thế vẽ cho chân dài 0,42 chiều cao; nhân vật chân ngắn / dài hơn thì thế thu / nới theo
