@@ -53,6 +53,7 @@ Không có mục nào = chưa thiết lập (`status: 'unset'`). Điểm neo ch�
 | `getRestPose(groupId, angle)` | tư thế nghỉ, kèm `stale` và lý do nếu bộ xương đã đổi |
 | `validate(groupId, angle?, mapping?)` | `valid`, `issues`. Không có `angle` = mọi góc; có `mapping` = thử trước như `applyMapping` mà không ghi |
 | `compareViews(groupId, angleA, angleB)` | từng khớp ở hai góc, khớp nào so được, khớp nào chỉ một góc có |
+| `getDebug(groupId, angle, frameId?)` | `parts` xếp từ lớp sau ra trước: `order`, `partId`, `side` (`L` / `R` giải phẫu, `both` = gắn nhầm cả hai bên), `depth` (`near` / `far` / `null` ở góc trước, sau), `sideMismatch` (vd. đùi phải mang ống chân trái), `pivot`, `jointIds`; `swapped` = góc lật có đổi tên bên; `feet` = `{lead, support}` ở đoạn 🦶, không có thì `null`. Không có `frameId` = frame đang xem, `null` = hình gốc |
 | `exportDescriptor(groupId)` | cả nhân vật dạng JSON cho AI: mảnh, khớp, xương, điểm neo, tư thế nghỉ, lỗi. Không chứa ảnh |
 
 ## Hàm ghi

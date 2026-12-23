@@ -66,7 +66,14 @@ function fgVal(c, t) {
 function fgTo(c, t0, t1, v) { const now = fgVal(c, t0); while (c.length && c[c.length - 1][0] > t0 - 1e-6) c.pop(); c.push([t0, now], [Math.max(t1, t0 + 1e-3), v]); }
 
 const fgStep01 = u => { u = clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };   // đứng yên ở 2 đầu: bàn chân đặt xuống không giật
-const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1), fgLeadForYaw = yaw => (Math.sin(yaw * DEG) > 1e-6 ? 'R' : 'L');   // yaw = hướng mặt NHÌN TỪ MÁY: quay phải → chân phải, quay trái → chân trái (chân dẫn = chân gần máy)
+const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1);
+// Chân dẫn = chân gần máy. yaw = hướng mặt NHÌN TỪ MÁY: quay phải → chân phải, quay trái → chân trái.
+// Mặt gần thẳng về phía máy / quay lưng (lệch ≤ FG_AXIS độ) thì 2 chân gần như nhau: đang có chân dẫn cũ thì giữ, máy nhích vài độ không làm đổi chân.
+const FG_AXIS = 8, fgLeadForYaw = (yaw, previous = null) => {
+  const x = Number.isFinite(yaw) ? Math.sin(yaw * DEG) : 0;
+  if ((previous === 'L' || previous === 'R') && Math.abs(x) <= Math.sin(FG_AXIS * DEG)) return previous;
+  return x > 1e-6 ? 'R' : 'L';
+};
 const fgDot = (p, D) => p.X * D.X + p.Z * D.Z, fgMove = (p, D, d) => ({ ...p, X: p.X + D.X * d, Z: p.Z + D.Z * d });
 const fgStanceIn = (tab, id) => ({ ...FG_STANCES[id], ...((tab && tab[id]) || {}) });
 const fgTabMix = (tab, own) => { if (!own) return tab; const o = { ...tab }; for (const id in own) o[id] = { ...o[id], ...own[id] }; return o; };
@@ -133,7 +140,7 @@ function fgPlan(A0, B0, beats, o = {}) {
 
   /* vào thế: từ chỗ đang đứng bước vào thủ. Đang ở cuối một đoạn dựng sẵn (key có g) thì đứng tiếp đúng chỗ đó */
   let t = 0; const lead0 = {}; for (const k of ['a', 'b']) {
-    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); lead0[k] = a.lead = a.lead || fgLeadForYaw(a.face - (a.cam || 0));
+    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); lead0[k] = a.lead = a.lead || fgLeadForYaw(a.face - (a.cam || 0), a.prev);
     a.tab = fgTabSeen(a, a.face);
     const F0 = G0 || (o.start === 'guard' ? fgFeet({ ...a, yaw: a.face }, stOf(k, a.stance), a.lead) : { L: { ...f3Out(a, r3V(-a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw }, R: { ...f3Out(a, r3V(a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw } });
     MV[k] = {}; fin[k] = {}; for (const s of ['L', 'R']) { const q = { X: F0[s].X, Z: F0[s].Z, yaw: f3Near(F0[s].yaw, a.face) }; fin[k][s] = q; MV[k][s] = [{ t0: -1, t1: -1, to: q, m: 'lock', lift: 0 }]; }
