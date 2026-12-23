@@ -58,7 +58,7 @@ function c3Stage(i, ids) {
 // frame nháp nhìn qua máy c (không đụng dự án): cho bảng và API xem trước. bk: undefined = giữ phông đang có
 function c3Draft(i, c, o = {}) {
   const f = S.frames[i], g = vwDraft(f), st = c3StageOf(i, o.ids); st.c = c3Norm(c).c; if (o.bk !== undefined) { if (o.bk) st.bk = o.bk; else delete st.bk; } g.lip = { ...(g.lip || {}), stg: st };
-  for (const group of vwAll()) { const key = r3At(group[0].vw.g, i), Sr = key && vwShown(g, group); if (!Sr) continue; const see = c3See(g, key), V = r3Pick(group, see.yaw, null), T = ppPart(V.rid); if (T !== Sr || vwKindOn(g, Sr) !== V.kind) { vwCarry([g], Sr, T, V.fl, false); if (T !== Sr) { const on = { ...g.lip.stg.on, [T.id]: 1 }; delete on[Sr.id]; g.lip = { ...g.lip, stg: { ...g.lip.stg, on } }; } } r3Pose(g, T, V.fl, see, r3Skel(group).len); r3Anchor(g, group, T, key); }
+  for (const group of vwAll()) { const key = r3At(group[0].vw.g, i), Sr = key && vwShown(g, group); if (!Sr) continue; const see = c3See(g, key), V = r3Pick(group, see.vy ?? see.yaw, null), T = ppPart(V.rid); if (T !== Sr || vwKindOn(g, Sr) !== V.kind) { vwCarry([g], Sr, T, V.fl, false); if (T !== Sr) { const on = { ...g.lip.stg.on, [T.id]: 1 }; delete on[Sr.id]; g.lip = { ...g.lip, stg: { ...g.lip.stg, on } }; } } r3Pose(g, T, V.fl, see, r3Skel(group).len); r3Anchor(g, group, T, key); }
   return g;
 }
 function c3Shot(i, c, o = {}) {   // canvas W×H của frame nháp

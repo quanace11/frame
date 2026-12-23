@@ -105,7 +105,7 @@ function r3Bake(group, a, b, opt = {}) {
     for (const i of fr) {
       const f = S.frames[i], key = r3At(g, i), Sr = vwShown(f, group); if (!Sr) continue;   // nhân vật đang ẩn ở frame này
       if (!opt.force && !always.has(i) && vwOwn(f, Sr) && (f.pp[Sr.id] || {}).vm) { res.kept.push(i); now = vwKindOn(f, Sr); continue; }
-      const see = c3See(f, key), V = r3Pick(group, see.yaw, now), T = ppPart(V.rid); now = V.kind;
+      const see = c3See(f, key), V = r3Pick(group, see.vy ?? see.yaw, now), T = ppPart(V.rid); now = V.kind;
       if (T !== Sr || vwKindOn(f, Sr) !== V.kind) vwCarry([f], Sr, T, V.fl, false);
       r3Pose(f, T, V.fl, see, L); r3Anchor(f, group, T, key); ppLayerSetKey(f, T.id, true); f.ver++; markEdited(f); queueThumbFor(f); res.frames.push({ i, kind: V.kind, off: V.off });
     }
@@ -113,14 +113,15 @@ function r3Bake(group, a, b, opt = {}) {
   return res;
 }
 // 🎥 góc máy ở frame f, và dáng nhìn từ máy đó
-const c3A = f => { const c = c3Of(f); return c ? c.a : 0; }, c3See = (f, key) => (c3A(f) ? { ...key, yaw: key.yaw - c3A(f) } : key);
+const c3A = f => { const c = c3Of(f); return c ? c.a : 0; }, c3See = (f, key) => (c3A(f) ? { ...key, yaw: key.yaw - c3A(f), ...(Number.isFinite(key.vy) ? { vy: key.vy - c3A(f) } : {}) } : key);   // vy = hướng chọn góc hình (fight-ground.js)
 // 🏟 nhân vật 3D đứng trên sân khấu: ghi điểm đứng (hông trên mặt đất) so với mảnh gốc
 function r3Anchor(f, group, T, key) {
+  if (key.g) fgPlant(f, group, T, key);   // 🦶 bàn chân, bàn tay đúng điểm khoá (fight-ground-rig.js)
   const st = stgOf(f); if (!st || !st.on || !st.on[T.id]) return; const q = f.pp[T.id] || {}, m = (f.lip.mv && f.lip.mv[T.id]) || { x: 0, y: 0 }, an = { ...(st.an || {}) }; for (const r of group) delete an[r.id];
   an[T.id] = [key.x - (q.dx || 0) - m.x, key.y - (q.dy || 0) - m.y, key.h * key.s]; f.lip = { ...f.lip, stg: { ...st, an } };
 }
 const r3Put = (f, g, key) => { const o = { ...(f.r3 || {}) }; if (key) o[g] = key; else delete o[g]; if (Object.keys(o).length) f.r3 = o; else delete f.r3; };
-const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}) });
+const r3Norm = k => ({ v: 1, yaw: k.yaw, x: Math.round(k.x * 100) / 100, y: Math.round(k.y * 100) / 100, h: k.h, s: Math.round(k.s * 100) / 100, p: r3Clean(k.p), e: k.e || 'inout', ...(k.end ? { end: 1 } : {}), ...(k.c ? { c: k.c } : {}), ...fgKeep(k) });
 // đoạn bị ảnh hưởng khi các keyframe ở idx đổi: tới keyframe liền trước và liền sau
 function r3Span(g, idx) { const K = r3Keys(g), a = Math.min(...idx), b = Math.max(...idx); return [Math.max(...K.filter(i => i < a), -1) + 1 || a, (K.find(i => i > b) ?? b + 1) - 1].map((v, n) => (n ? Math.max(v, b) : Math.min(v, a))); }
 // đặt nhiều keyframe 3D một lượt: list = [[chỉ số frame, key]]; add = số frame thêm vào trước khi đặt ({at, n}); 1 bước hoàn tác
@@ -147,7 +148,7 @@ async function r3SetLen(group, len) { const o = {}; for (const k in R3_LEN) if (
 // frame nháp như sau khi đặt key (không đụng dự án): cho bảng và API xem trước
 // raw = bỏ qua camera 3D (bảng Xương 3D xem dáng tại chỗ)
 function r3Draft(group, i, key, raw) {
-  const f = S.frames[i], g = vwDraft(f), Sr = vwShown(f, group), prev = i > 0 && r3At(group[0].vw.g, i - 1) && vwShown(S.frames[i - 1], group), see = raw ? key : c3See(f, key), V = r3Pick(group, see.yaw, prev ? vwKindOn(S.frames[i - 1], prev) : null); if (!Sr || !V) return null;
+  const f = S.frames[i], g = vwDraft(f), Sr = vwShown(f, group), prev = i > 0 && r3At(group[0].vw.g, i - 1) && vwShown(S.frames[i - 1], group), see = raw ? key : c3See(f, key), V = r3Pick(group, see.vy ?? see.yaw, prev ? vwKindOn(S.frames[i - 1], prev) : null); if (!Sr || !V) return null;
   const T = ppPart(V.rid); if (T !== Sr || vwKindOn(f, Sr) !== V.kind) vwCarry([g], Sr, T, V.fl, false); r3Pose(g, T, V.fl, see, r3Skel(group).len); r3Anchor(g, group, T, key); if (raw && g.lip) delete g.lip.stg; return { f: g, view: V, T };
 }
 
