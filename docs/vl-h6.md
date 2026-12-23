@@ -6,6 +6,7 @@
 - Trận = danh sách **lượt** `{a, b, atk, re}`: ai đánh ai, đòn gì (`FC_ATK`), người kia phản ứng ra sao (`FC_RE`). Đổi người ở lượt sau = đổi mục tiêu giữa trận.
 - Mẫu nhanh: **1 đấu 2** / **1 đấu 3** (mỗi đối thủ tấn công cao thủ, bị đánh lại, cuối cùng lần lượt bị hạ). Lượt sửa được (chọn người, đòn, phản ứng, ✕ bỏ, ＋ thêm). Nhớ ở localStorage `fs-gw`.
 - ✓ Tạo trận = `gwApply` = **1 bước hoàn tác**, rồi phát thử.
+- Lượt sai (vd. chọn cùng 1 người ở 2 bên) → `gwRowsErr`: hộp thoại vẫn mở và ghi rõ lượt nào sai, vì sao; `gwApply` từ chối cả danh sách, không tự bỏ lượt.
 
 ## Cách chạy
 - Mỗi lượt chạy 🥋 `fcApply({raw})` từ frame cuối lượt trước, nên khoá chân, bước tới, nhịp chiến đấu E3, rung, tiếng… y như đánh tay đôi.
