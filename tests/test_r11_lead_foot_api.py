@@ -15,8 +15,10 @@ time.sleep(1)
 
 async def main():
     errors = []
+
     def check(name, ok, detail=None):
-        print(('OK ' if ok else 'FAIL ') + name, '' if detail is None else json.dumps(detail, ensure_ascii=False))
+        print(('OK ' if ok else 'FAIL ') + name,
+              '' if detail is None else json.dumps(detail, ensure_ascii=False))
         if not ok:
             errors.append(name)
 
@@ -27,13 +29,13 @@ async def main():
         page.on('pageerror', lambda e: page_errors.append(str(e)))
         await page.goto(f'http://localhost:{PORT}/index.html')
         await page.wait_for_timeout(900)
-        await page.wait_for_function("typeof FrameStudioFight3D !== 'undefined' && typeof fgLeadForYaw === 'function'")
+        await page.wait_for_function(
+            "typeof FrameStudioFight3D !== 'undefined' && typeof fgLeadForYaw === 'function'")
 
-        # The required 90°/270° guard presets are anatomical lead-foot choices.
+        # Required guard presets use anatomical L/R, not camera near/far.
         sides = await page.evaluate("""() => ({
           rightFacing: fgLeadForYaw(90),
-          leftFacing: fgLeadForYaw(270),
-          opposite: s => s === 'L' ? 'R' : 'L'
+          leftFacing: fgLeadForYaw(270)
         })""")
         check('R11: facing right at 90° leads with anatomical right foot',
               sides['rightFacing'] == 'R', sides)
@@ -43,11 +45,33 @@ async def main():
         schema = await page.evaluate("() => FrameStudioFight3D.getSchema()")
         contract = (((schema or {}).get('grounded') or {}).get('output') or {}).get('resolvedFeet')
         semantics = (((schema or {}).get('grounded') or {}).get('footSemantics') or '')
-        check('R11 API: schema exposes resolved lead and opposite anatomical foot',
-              bool(contract and 'leadFoot' in contract.get('a', {}) and 'otherFoot' in contract.get('b', {})),
-              contract)
+        check('R11 API: schema documents both feet for both fighters',
+              bool(contract and all(
+                  'leadFoot' in contract.get(k, {}) and 'otherFoot' in contract.get(k, {})
+                  for k in ('a', 'b'))), contract)
         check('R11 API: schema separates anatomical L/R from camera near/far',
               'không phải nhãn gần/xa camera' in semantics, semantics)
+
+        # Exercise the real grounded preview response, not only the schema.
+        fixture = await page.evaluate("""async () => {
+          await createProject(1280, 720, 'R11 lead-foot API');
+          await kitAdd({ ...kitOpt, c: 0, fighter: true });
+          await kitAdd({ ...kitOpt, c: 1, fighter: true });
+          const ids = ppRoots().map(p => p.id);
+          const result = FrameStudioFight3D.preview({
+            motion: 'grounded',
+            fighterA: ids[0], fighterB: ids[1], frameId: S.frames[0].id,
+            beats: [{ by: 'a', attack: 'punch', reaction: 'hit' }],
+            a: { lead: 'L' }, b: { lead: 'R' }
+          });
+          return { ids, result };
+        }""")
+        feet = (fixture.get('result') or {}).get('resolvedFeet')
+        check('R11 API: grounded preview returns resolved anatomical feet',
+              bool(feet and feet.get('a') == {'leadFoot': 'L', 'otherFoot': 'R'}
+                   and feet.get('b') == {'leadFoot': 'R', 'otherFoot': 'L'}),
+              {'ids': fixture.get('ids'), 'resolvedFeet': feet,
+               'resultKeys': list((fixture.get('result') or {}).keys())})
 
         await browser.close()
         errors.extend(page_errors)
