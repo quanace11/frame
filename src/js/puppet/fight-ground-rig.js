@@ -156,7 +156,7 @@ async function fgSetStance(group, id, vals) { const tab = fgTab(group); if (vals
 /* --- ghi --- */
 // nhân vật lúc bắt đầu, trong toạ độ sân khấu
 function fgMan(g, i, st, o = {}) {
-  const k = r3Start(g, i); if (!k) return null; const w = stgInv(st, k.x, k.y), own = r3KeyOf(S.frames[i], g[0].vw.g), on = own && fgGOk(own.g) && (!own.g.o || Math.hypot(own.g.o[0] - own.x, own.g.o[1] - own.y) < 1), lead = o.lead === 'L' || o.lead === 'R' ? o.lead : on && own.g.lead ? own.g.lead : 'L';
+  const k = r3Start(g, i); if (!k) return null; const w = stgInv(st, k.x, k.y), own = r3KeyOf(S.frames[i], g[0].vw.g), on = own && fgGOk(own.g) && (!own.g.o || Math.hypot(own.g.o[0] - own.x, own.g.o[1] - own.y) < 1), lead = o.lead === 'L' || o.lead === 'R' ? o.lead : o.lead === 'auto' ? null : on && own.g.lead ? own.g.lead : null;
   return { L: fgLen(g), s: k.s, X: w.X, Z: w.Z, yaw: k.yaw, p: k.p, g: on ? { L: { ...own.g.L }, R: { ...own.g.R } } : null, lead, guard: rjHas(FG_GUARDS, o.guard) ? o.guard : 'high', stance: rjHas(FG_STANCES, o.stance) && !/^(air|land|load)$/.test(o.stance) ? o.stance : 'stagger', tab: fgTab(g) };
 }
 const fgSegOf = i => { const f = S.frames[i]; if (!f || !f.r3) return null; for (const g in f.r3) { const k = r3KeyOf(f, g); if (k && k.sg && typeof k.sg.id === 'string') return k.sg.id; } return null; };

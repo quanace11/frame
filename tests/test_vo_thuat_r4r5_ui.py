@@ -30,7 +30,7 @@ async def main():
         await pg.goto('http://localhost:9704/index.html'); await pg.wait_for_timeout(700); await pg.click('text=Bắt đầu vẽ')
         await ev("createProject(1280,720,'vo thuat')"); await pg.wait_for_function("W===1280&&H===720"); await ev(FIX); await ev("R25.seed()"); A, B, F0 = await ev(READY, 330); await pg.wait_for_timeout(450); await ev("histFlush()")
         # bảng: mở từ Menu, kéo thời gian, đổi lựa chọn, 2 cỡ màn hình; dự án không đổi
-        s0 = await ev(SIG); await ev("()=>{window._d=menuRun('fightg');}"); await pg.wait_for_selector('#fgCv'); await pg.wait_for_timeout(500)
+        s0 = await ev(SIG); await ev("()=>{window._d=menuRun('fightg');}"); await pg.wait_for_selector('#fgCv'); await pg.wait_for_timeout(500); ok(await ev("FGD.oa.lead==='auto'&&FGD.ob.lead==='auto'"), 'bảng mặc định tự chọn chân dẫn theo hướng nhìn')
         beats = [[0, 'atk', 'palm'], [0, 're', 'block'], [1, 'by', 'b'], [1, 'atk', 'finger'], [1, 're', 'dodge']]
         while await ev("FGD.beats.length") < 2: await pg.click('#fgAdd')
         for n, k, x in beats: await pg.select_option(f'[data-fg="{k}"][data-n="{n}"]', x)
