@@ -49,7 +49,7 @@ function stgApply(M, tag, pose) {
     const g = stgMatOf(tag, rid, M, pose); if (!g) continue;
     for (const p of S.pp.parts) if ((ppCharOf(p) || p.id) === rid && M[p.id]) { M[p.id] = mMul(g.G, M[p.id]); ldPre(M, p.id, g.G); }   // 🧊 bàn tay / chân đang chĩa ra trước đi cùng
     gs.set(rid, g.G);
-    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: g.st, f: pose && pose[rid] && pose[rid].pf ? 3 : 0 });   // f: đang ra đòn thì vẽ trước người đứng cùng làn; chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
+    done.set(rid, { x: g.ft.x, y: g.ft.y, s: g.s, h: g.h, st: g.st, f: pose && pose[rid] && pose[rid].pf ? 3 : 0 });   // f: đang ra đòn thì vẽ trước người đứng cùng làn (pose-swap.js); chỗ bàn chân trên sàn (y lớn = gần máy), cỡ, độ cao
   }
   // 🥢 đạo cụ / layer đang 🔗 gắn vào người đứng trên sàn (q.tgh hoặc p.tg) đi theo cùng phép chiếu của người đó
   if (done.size) for (const r of S.pp.parts) {

@@ -114,6 +114,8 @@ function fgPlant0(f, T, key, L, map) {
   };
   // vẫn thiếu (góc máy chéo, hình góc đó tay ngắn hơn): cả người nhoài theo có giới hạn, đế chân vẫn khoá, chân tính lại. Không kéo dài tay
   if (go) { let e = touch(), left = FG_LUNGE * key.s; for (let n = 0; n < 3 && e; n++) { const d = Math.hypot(e.x, e.y); if (d < 0.4 || left < 0.25) break; const u = Math.min(1, left / d); left -= d * u; shift(e.x * u, e.y * u); for (const g of legs) pose(g); stand(); e = touch(); } }
+  // đòn chân trên không mà chân vẽ ở góc này ngắn hơn: cả người lướt tới phần còn thiếu, cùng giới hạn
+  if (tt && tt.limb.startsWith('foot') && ['L', 'R'].every(s => key.g[s].m === 'air')) for (let n = 0, left = FG_LUNGE * key.s; n < 4; n++) { const c = fgTouchPt(map, mats(), tt.limb), x = c && bone.x - c.x, y = c && bone.y - c.y, d = c ? Math.hypot(x, y) : 0; if (d < 0.3 || left < 0.25) break; const u = Math.min(1, left / d); left -= d * u; shift(x * u, y * u); for (const g of legs) pose(g); stand(); }
   for (const p of parts) { const q = f.pp[p.id]; if (q) for (const n of ['r', 'dx', 'dy', 'pz', 'sx', 'sy']) if (q[n] !== undefined) { q[n] = Math.round(q[n] * 1e4) / 1e4; } }
   if (T.vw) rq.vm = vwSig(f, T.id); return res;
 }

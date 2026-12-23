@@ -21,7 +21,7 @@ const FrameStudioRig = (() => {
   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
   const write = fn => (...a) => {
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || FGD || RCD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
   const obj = (o, what, keys) => { if (!o || typeof o !== 'object' || Array.isArray(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ')}.`); return o; };
   const groupOf = id => (typeof id === 'string' && id && S.pp && vwAll().find(g => g[0].vw.g === id)) || err('GROUP_NOT_FOUND');

@@ -23,7 +23,7 @@ function ldApply(M, pose) {
   if (!ldOn(pose)) return;
   const parts = S.pp.parts, by = {}; for (const p of parts) by[p.id] = p;
   const rootOf = p => { let g = p, n = 0; while (g.parent && by[g.parent] && n++ < 30) g = by[g.parent]; return g; };
-  const Hm = {}, Dm = {}, info = { z: {}, end: {} }, camD = rt => {
+  const Hm = {}, Dm = {}, info = { z: {}, end: {} }, limb = {}, camD = rt => {
     if (Dm[rt.id] == null) {
       let y0 = Infinity, y1 = -Infinity; for (const p of parts) if (p.c && rootOf(p) === rt) { y0 = Math.min(y0, p.oy); y1 = Math.max(y1, p.oy + p.c.height); }
       const m = M[rt.id], s = m ? Math.sqrt(Math.abs(m[0] * m[3] - m[1] * m[2])) || 1 : 1, lv = LD_PERSP.find(x => x[0] === ((rt.v3 && rt.v3.d) || 2)) || LD_PERSP[1];
@@ -47,7 +47,9 @@ function ldApply(M, pose) {
     const Ms = [a * ux * ux + b * uy * uy, (a - b) * ux * uy, (a - b) * ux * uy, a * uy * uy + b * ux * ux, 0, 0];
     const Ap = mMul(mT(pv.x, pv.y), mMul(Ms, mT(-piv.x, -piv.y)));
     M[p.id] = mMul(Ap, M0); A[p.id] = Ap; Z[p.id] = { z, x: piv.x, y: piv.y, ux, uy, s: s * (L ? 1 : 0) };
-    const rt = rootOf(p), zm = z + 0.5 * L * s; info.z[p.id] = q.nb ? Math.max(0, zm / Hm[rt.id]) : zm / Hm[rt.id];   // q.nb: tay ở vai gần máy, vòng qua trước ngực vẫn vẽ trước thân (fight-ground-rig.js)
+    const rt = rootOf(p), zm = z + 0.5 * L * s; // depth counts from where the limb leaves the body: a leaning trunk (and the hair, belt… on it) keeps its own order
+    const from = par && limb[par.id] !== undefined ? limb[par.id] : ph && par && !/^(torso|head)$/.test(p.role || '') ? z : undefined;
+    if (from !== undefined) { limb[p.id] = from; const v = (zm - from) / Hm[rt.id]; info.z[p.id] = q.nb ? Math.max(0, v) : v; }   // q.nb: tay ở vai gần máy, vòng qua trước ngực vẫn vẽ trước thân (fight-ground-rig.js)
     // the hand / foot at the end of a limb pointing at the camera is not squashed flat: the last part of the piece keeps
     // its shape (only the perspective size), drawn from where the shortened limb ends (ldDrawEnd)
     if (ph && L > 4 && p.c && LOWER[p.role] && !parts.some(c => c.parent === p.id && c.c)) {
@@ -75,10 +77,10 @@ function ldDrawEnd(cx, e, im, plain) {
 // drawPuppet: a limb that comes well towards the camera is drawn in front of its own body, one going back behind it
 function ldOrder(order, M) {
   const info = LD_INFO.get(M); if (!info) return order;
-  const zs = info.z; if (!Object.keys(zs).some(id => Math.abs(zs[id]) > 0.05)) return order;
+  const zs = info.z, over = p => (/^leg/.test(p.role || '') ? 0.08 : 0.05); if (!Object.keys(zs).some(id => Math.abs(zs[id]) > 0.05)) return order;   // a thigh stays under the shirt until it is well raised
   const rootOf = p => ppCharOf(p) || p.id, lo = {}, hi = {};
   for (const p of order) { const r = rootOf(p); lo[r] = Math.min(lo[r] == null ? Infinity : lo[r], p.z); hi[r] = Math.max(hi[r] == null ? -Infinity : hi[r], p.z); }
-  const key = p => { const v = zs[p.id] || 0, r = rootOf(p); return v > 0.05 ? hi[r] + 0.5 + p.z * 1e-3 : v < -0.05 ? lo[r] - 0.5 + p.z * 1e-3 : p.z; };
+  const key = p => { const v = zs[p.id] || 0, r = rootOf(p); return v > over(p) ? hi[r] + 0.5 + p.z * 1e-3 : v < -over(p) ? lo[r] - 0.5 + p.z * 1e-3 : p.z; };
   return order.map(p => [key(p), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 }
 // 🧊 Ra trước drag: the hand / foot (or a single piece) points at the finger; in the front view the part of the limb's

@@ -76,7 +76,7 @@ function vwPut(g, T, m, fl, k, feet) {
 // chữ ký dáng của góc rid ở frame g (góc, dời, cỡ, độ sâu, xương mềm): còn đúng dấu vm = app dựng, khác = người dùng đã sửa
 function vwSig(g, rid) {
   const n = v => Math.round((v || 0) * 100) / 100;
-  return lyrParts(rid).map(p => { const q = (g.pp && g.pp[p.id]) || {}; return p.id === rid ? [n(q.r)] : [n(q.r), n(q.dx), n(q.dy), n(q.sx == null ? 1 : q.sx), n(q.sy == null ? 1 : q.sy), n(q.pz), q.b ? JSON.stringify(q.b) : '']; }).join('|');
+  return lyrParts(rid).filter(p => !p.psh).map(p => { const q = (g.pp && g.pp[p.id]) || {}; return p.id === rid ? [n(q.r)] : [n(q.r), n(q.dx), n(q.dy), n(q.sx == null ? 1 : q.sx), n(q.sy == null ? 1 : q.sy), n(q.pz), q.b ? JSON.stringify(q.b) : '']; }).join('|');
 }
 // góc T có dáng riêng ở frame g: là keyframe của nó, có mảnh con đã tạo dáng, và không phải dáng app vừa dựng
 function vwOwn(g, T) {
@@ -167,6 +167,7 @@ function vwCarry(list, Sr, T, fl, keep) {
     ppLayerSetKey(g, T.id, mine || key || n === 0 || n === list.length - 1);
     if (hung.length) for (const q of hung) { const rid = ppCharOf(q) || q.id; if (n === 0) ppLayerSetKey(g, rid, true); }
     if (T !== Sr) { ppOffSet(g, T.id, 0); ppOffSet(g, Sr.id, 1); }
+    psCarried(g, Sr, T);   // 🎭 hình thay của góc cũ không theo sang góc mới
   });
   return { own };
 }

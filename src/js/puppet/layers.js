@@ -62,7 +62,7 @@ function ppBoxOf(f, rootId) {
   const pose = ppPoseFor(f), M = ppMats(pose), inv = mInv(M[root.id]);
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const p of lyrParts(root.id)) {
-    const q = pose && pose[p.id]; if ((q && q.h) || !p.c) continue;
+    const q = pose && pose[p.id]; if ((q && (q.h || q.ph)) || !p.c) continue;
     const im = ppImg(p, q), T = mMul(inv, M[p.id]);
     for (const [x, y] of [[im.x, im.y], [im.x + im.c.width, im.y], [im.x, im.y + im.c.height], [im.x + im.c.width, im.y + im.c.height]]) {
       const l = mApply(T, x, y); x0 = Math.min(x0, l.x); y0 = Math.min(y0, l.y); x1 = Math.max(x1, l.x); y1 = Math.max(y1, l.y);

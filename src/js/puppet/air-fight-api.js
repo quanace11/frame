@@ -1,0 +1,29 @@
+/* ===== 🤖 window.FrameStudioAirFight: API không chiến 3D cho AI / công cụ ngoài (docs/khong-chien.md) =====
+   Cùng đường với bảng 🕊 (afPlan / afApply), cùng quy ước với FrameStudioFight3D: {ok: true, …} | {ok: false, error: {code, message}}.
+   Đọc: help getSchema preview getSegment getContacts measure. Ghi (Promise, 1 lệnh = 1 bước hoàn tác): create. */
+const FrameStudioAirFight = (() => {
+  const { ERRORS, err, read, later, obj, num, flag, one, frameOf, fighter } = F3_API_KIT, LR = { L: 1, R: 1 }, AB = { a: 1, b: 1 }, ST = Object.fromEntries(AF_ST.map(k => [k, FG_STANCES[k]])), names = t => Object.entries(t).map(([id, q]) => ({ id, name: q.name || q }));
+  const TOP = ['fighterA', 'fighterB', 'frameId', 'replaceFrameId', 'allowInside', 'by', 'open', 'exchange', 'finish', 'result', 'target', 'height', 'seconds', 'a', 'b', 'start', 'camera', 'effects'];
+  const sideIn = (q, w) => { if (q === undefined) return undefined; obj(q, w, ['stance', 'guard', 'lead']); return { stance: one(q.stance, ST, w + '.stance'), guard: one(q.guard, FG_GUARDS, w + '.guard'), lead: one(q.lead, LR, w + '.lead') }; };
+  function plan(o) {
+    obj(o, 'airFight', TOP); const a = fighter(o.fighterA), b = fighter(o.fighterB); if (o.fighterA === o.fighterB) err('INVALID_ARGUMENT', 'fighterA và fighterB phải là 2 nhân vật.');
+    if (o.seconds !== undefined) { if (!Array.isArray(o.seconds) || o.seconds.length !== 5) err('INVALID_ARGUMENT', 'seconds: mảng 5 số giây, theo thứ tự beats.'); o.seconds.forEach((v, n) => num(v, `seconds[${n}]`, ...AF_TIME)); }
+    let i, replace; if (o.replaceFrameId !== undefined) { if (o.frameId !== undefined) err('INVALID_ARGUMENT', 'Chỉ đưa frameId hoặc replaceFrameId.'); replace = fgSegOf(frameOf(o.replaceFrameId)); if (!afRecipe(replace)) err('SEGMENT_NOT_FOUND'); i = Math.max(0, fgSegFrames(replace)[0] - 1); } else i = frameOf(o.frameId);
+    for (const g of [a, b]) if (!vwShown(S.frames[i], g)) err('NOT_VISIBLE', `(${vwCharName(g)})`); if (!replace && !flag(o.allowInside, 'allowInside', false) && afWhere(i)) err('SEGMENT_HERE');
+    const v = { by: one(o.by, AB, 'by'), open: one(o.open, AF_OPEN, 'open'), mid: one(o.exchange, AF_MID, 'exchange'), fin: one(o.finish, AF_FIN, 'finish'), re: one(o.result, AF_RE, 'result'), aim: one(o.target, AF_AIM, 'target'), high: o.height === undefined ? undefined : num(o.height, 'height', ...AF_HIGH), sec: o.seconds, a: sideIn(o.a, 'a'), b: sideIn(o.b, 'b') };
+    return { a, b, i, o: afClean(v), opt: { at: i, start: one(o.start, { step: 1, guard: 1 }, 'start', 'step'), cam: one(o.camera, AF_CAMS, 'camera', 'fit'), fx: flag(o.effects, 'effects', false), ...(replace ? { replace } : {}) } };
+  }
+  const recipe = o => ({ by: o.by, open: o.open, exchange: o.mid, finish: o.fin, result: o.re, target: o.aim, height: o.high, seconds: [...o.sec], a: { ...o.a }, b: { ...o.b } }), notes = L => L.map(({ text, ...q }) => ({ ...q, message: text })), marks = (P, id) => P.marks.map(m => ({ name: m.name, from: id(m.from), to: id(m.to), ...(m.at === null ? {} : { contactAt: id(m.at) }) })), pair = (P, k, id) => ({ a: id(P[k].a), b: id(P[k].b) });
+  const SIGN = { help: '()', getSchema: '()', preview: '(airFight)', create: '(airFight)', getSegment: '(frameId?)', getContacts: '({fromFrameId?, toFrameId?}?)', measure: '({fromFrameId?, toFrameId?}?)' };
+  const CONV = { by: 'Người mở màn và ra đòn quyết định: a = fighterA, b = fighterB.', result: 'hit = trúng và văng ra, block = đỡ được rồi dội lùi, miss = đánh hụt.', height: 'Hông lên cao thêm bao nhiêu chiều cao nhân vật.', seconds: 'Số giây của 5 nhịp trong beats, 30 hình/giây.', start: 'Frame mới chèn ngay sau frameId; dáng ở frameId là dáng xuất phát. start: guard = đứng sẵn thế thủ.', pictures: 'Dáng trên không lấy từ hình thay (FrameStudioPoses); thiếu hình thì dùng bộ xương đúng góc và báo ở listMissing.' };
+  return Object.freeze({
+    version: 1,
+    help: read(() => ({ version: 1, functions: Object.entries(SIGN).map(([name, args]) => ({ name, args })), airFight: `{${TOP.join(', ')}}`, conventions: CONV, errors: ERRORS })),
+    getSchema: read(() => ({ version: 1, beats: AF_BEATS, open: names(AF_OPEN), exchange: names(AF_MID), finish: names(AF_FIN), result: names(AF_RE), target: names(AF_AIM), stances: names(ST), guards: names(FG_GUARDS), height: { min: AF_HIGH[0], max: AF_HIGH[1] }, seconds: { min: AF_TIME[0], max: AF_TIME[1] }, cameras: Object.keys(AF_CAMS), defaults: recipe(AF_DEF), conventions: CONV })),
+    preview: read(o => { const q = plan(o), st = c3StageOf(q.i); if (q.opt.cam === 'fit') delete st.c; const P = afPlan(fgMan(q.a, q.i, st, q.o.a), fgMan(q.b, q.i, st, q.o.b), { ...q.o, start: q.opt.start }), n = v => v; return { frames: P.n, fps: P.fps, durationMs: P.n * 1000 / P.fps, recipe: recipe(q.o), beats: marks(P, n), launch: pair(P, 'launch', n), land: pair(P, 'land', n), contacts: P.contacts.map(c => ({ at: c.t, by: c.by, kind: c.kind, world: { X: c.X, Z: c.Z, H: c.H } })), notes: notes(P.notes) }; }),
+    create: later(async o => { const q = plan(o), R = await afApply(q.a, q.b, { ...q.o, ...q.opt }), id = n => S.frames[R.from - 1 + n].id, c = FrameStudioFight3D.getContacts({ fromFrameId: S.frames[R.from].id, toFrameId: S.frames[R.to].id }); return { segmentId: R.uid, addedFrameIds: R.frames, recipe: recipe(q.o), beats: marks(R.plan, id), launch: pair(R.plan, 'launch', id), land: pair(R.plan, 'land', id), contacts: c.ok ? c.contacts : [], notes: notes(R.notes) }; }, true),
+    getSegment: read(id => { const s = fgSegOf(frameOf(id)), d = afRecipe(s) || err('SEGMENT_NOT_FOUND'); return { segmentId: s, frameIds: fgSegFrames(s).map(i => S.frames[i].id), fighterA: d.a, fighterB: d.b, recipe: recipe(afClean(d.o)), start: d.start, camera: d.cam, effects: d.fx }; }),
+    getContacts: FrameStudioFight3D.getContacts, measure: FrameStudioFight3D.measure,
+  });
+})();
+window.FrameStudioAirFight = FrameStudioAirFight;

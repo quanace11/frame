@@ -15,7 +15,7 @@ function nbBox(ids, pose, M) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const id of ids) {
     const p = ppPart(id), m = M[id]; if (!p || !p.c || !m) continue;
-    const q = pose && pose[id]; if (q && q.h) continue;
+    const q = pose && pose[id]; if (q && (q.h || q.ph)) continue;
     const im = ppImg(p, q);
     for (const [x, y] of [[im.x, im.y], [im.x + im.c.width, im.y], [im.x, im.y + im.c.height], [im.x + im.c.width, im.y + im.c.height]]) {
       const l = mApply(m, x, y); x0 = Math.min(x0, l.x); y0 = Math.min(y0, l.y); x1 = Math.max(x1, l.x); y1 = Math.max(y1, l.y);

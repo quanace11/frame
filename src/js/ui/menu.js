@@ -70,6 +70,8 @@ const MENU_GROUPS = [
     ['rig3d', 'bone', 'Xương 3D'],
     ['cam3d', 'camera', 'Camera 3D'],
     ['fight3d', 'parts', 'Đánh nhau 3D'],
+    ['airfight', 'parts', 'Không chiến 3D'],
+    ['poseswap', 'image', 'Hình thay theo động tác'],
     ['fightg', 'parts', 'Võ thuật có trọng lượng'],
     ['rigcal', 'bone', 'Hiệu chuẩn đa góc'],
     ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Kiểm tra K1: đánh nhau'], ['k2test', 'bone', 'Kiểm tra K2: gậy đấu kiếm'], ['k3test', 'play', 'Kiểm tra K3: phim 30 giây'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['gwar', 'play', 'Đánh nhiều người'], ['jctl', 'bone', 'Điều khiển khớp bằng lệnh'], ['mcheck', 'bone', 'Kiểm tra chuyển động'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
@@ -152,6 +154,8 @@ async function menuRun(m) {
   else if (m === 'rig3d') { setTool('puppet'); r3Dialog(ppSelChar()); }
   else if (m === 'cam3d') { setTool('puppet'); c3Dialog(); }
   else if (m === 'fight3d') { setTool('puppet'); f3Dialog(ppSelChar()); }
+  else if (m === 'airfight') { setTool('puppet'); afDialog(ppSelChar()); }
+  else if (m === 'poseswap') { setTool('puppet'); psDialog(ppSelChar()); }
   else if (m === 'fightg') { setTool('puppet'); fgDialog(ppSelChar()); }
   else if (m === 'rigcal') { setTool('puppet'); rcDialog(ppSelChar()); }
   else if (m === 'rigstudio') rsOpen();
