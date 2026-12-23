@@ -35,9 +35,13 @@ Nên phải sửa cả hai: thế chân khai báo rõ trong không gian, và kho
 - **Trước / sau.** Người đang ra đòn vẽ trước (`q.pf`); tay ở vai gần máy không chui ra sau thân mình (`q.nb`). Hai chân: chân gần máy hơn (trung bình độ sâu hông, gối, cổ chân) luôn vẽ trên cả chân kia (`q.lf` = 1 / −1), nên hai chân đi ngang qua nhau không đổi lớp.
 
 ### Đòn vũ khí trong Camera 3D
-- Ba đòn `thrust` (đâm), `slash` (chém) và `sweep` (quét gậy) dùng đạo cụ đang được nhân vật cầm ở frame bắt đầu. Độ dài mũi vũ khí được đo theo chiều cao nhân vật và cộng vào tầm với; bàn tay được đặt lùi tương ứng để mũi vũ khí tới điểm chạm.
-- Khi người phòng thủ đang cầm vũ khí và chọn `block`, tay cầm vũ khí được đưa vào điểm chạm; sự kiện ghi `partId` và `targetPartId` để nhận biết hai đạo cụ.
-- Nếu người đánh không cầm đạo cụ ở frame bắt đầu, API trả `WEAPON_REQUIRED` và không chèn frame.
+- Ba đòn `thrust` (đâm), `slash` (chém) và `sweep` (quét gậy) dùng đạo cụ đang được cầm ở tay tại frame bắt đầu. Không cầm gì thì API trả `WEAPON_REQUIRED`, bảng khoá nút Dựng; không chèn frame.
+- Mỗi hình của người đang cầm có `key.wp = {id, dir: [X, Z, H], len}` = vũ khí chĩa hướng nào trong không gian, dài bao nhiêu từ chỗ nắm tới mũi (phần chiều cao). `FG_ATK[đòn].dirs` = hướng lúc lấy đà / chạm / theo đà, `c` = chỗ chạm trên vũ khí (`t.wc`, 1 = mũi). Bàn tay đứng lùi lại đúng đoạn đó nên chỗ chạm của vũ khí rơi vào điểm chạm.
+- `fgAimWeapon` (cuối `fgPlant`) chiếu hướng đó qua góc máy của frame rồi ghi `f.pp[đạo cụ].tgh` (🥢 người cầm theo frame): nắm ở bàn tay vẽ của góc hình đang hiện, chỉ ngắn lại khi chĩa về phía / ra xa máy, không kéo dài. Đổi góc máy là tính lại. Đã buông hoặc đưa người khác ở frame nào thì frame đó để nguyên.
+- `tgh.z` = 1 / −1: vẽ ngay trước / ngay sau người cầm (`fgWpOrder`), nên nhìn từ sau lưng thì vũ khí nằm sau người, và người đứng gần che được vũ khí của người đứng xa.
+- Người đỡ (`block`) đang cầm vũ khí thì dựng nó lên trước mặt để đỡ, tay nắm ngay dưới chỗ chạm. Sự kiện ghi `partId` và `targetPartId` để nhận biết hai đạo cụ.
+- `measure().contact` đo điểm trên HÌNH VẼ của vũ khí, không đo bàn tay.
+- Chưa có: cầm gậy bằng 2 tay, vũ khí bật khỏi tay.
 
 ## API chạy được ngay
 ```js
@@ -54,7 +58,7 @@ Lượt cho cả hai: `{ by: 'both', attack: 'charge' }`, `{ by: 'both', attack:
 ## Test
 ```bash
 python3 tools/build.py --check && node tools/lint/lint.mjs
-python3 tests/run_all.py test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui
+python3 tests/run_all.py test_vu_khi_3d test_vo_thuat_r4r5 test_vo_thuat_goc_may test_vo_thuat_r4r5_ui
 ```
 
 ## Giới hạn

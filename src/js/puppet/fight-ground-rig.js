@@ -54,7 +54,7 @@ const fgWpOk = w => rjObj(w) && typeof w.id === 'string' && Array.isArray(w.dir)
 const fgWpFore = (f, group, id) => { const h = kcHolder(f, id), p = h && !h.bk && ppPart(h.id); return p && /^fore[LR]$/.test(p.role) && group.some(r => r.id === (ppCharOf(p) || p.id)) ? p : null; };
 function fgAimWeapon(f, group, T, key, L, map) {
   const p = ppPart(key.wp.id), old = p && p.c && fgWpFore(f, group, p.id), st = stgOf(f); if (!old || !st) return;   // đã buông, đeo lưng hoặc đưa người khác: thôi
-  const s = old.role.slice(-1), fore = lyrParts(T.id).find(q => q.role === old.role); if (!fore) return; const M = ppMats(vwPose(f)), hand = fgTouchPt(map, M, 'hand' + s); if (!hand || !M[fore.id]) return;
+  const s = old.role.slice(-1), mine = lyrParts(T.id), fore = mine.find(q => q.role === old.role), all = S.pp.parts; if (!fore) return; let M; S.pp.parts = mine; try { M = ppMats(vwPose(f)); } finally { S.pp.parts = all; } const hand = fgTouchPt(map, M, 'hand' + s); if (!hand || !M[fore.id]) return;
   // 2 đầu đoạn nắm → chỗ chạm trong không gian, chiếu qua máy của frame này
   const t = fgTOk(key.t) && key.t.limb === 'hand' + s && key.t.wc ? key.t : null, w = stgInv(st, key.x, key.y), P = c3Scr(st, key.x, key.y), c = t ? t.wc : 1, l = key.wp.len * key.s * c, d = key.wp.dir;
   const h3 = t ? { X: t.X + t.o[0], Z: t.Z + t.o[1], H: t.H + t.o[2] } : f3Out({ X: w.X, Z: w.Z, yaw: key.yaw, s: key.s }, r3Fk(L, key.p).J['hand' + s], key.g.hp), e3 = t || { X: h3.X + d[0] * l, Z: h3.Z + d[1] * l, H: h3.H + d[2] * l };
@@ -62,7 +62,7 @@ function fgAimWeapon(f, group, T, key, L, map) {
   const sh = kcShaft(p), gx = sh.b.x - sh.g.x, gy = sh.b.y - sh.g.y, n = Math.hypot(gx, gy), k = key.wp.len * key.s / n, th = far > 1e-3 ? Math.atan2(y, x) : -Math.PI / 2, ax = Math.atan2(gy, gx), D = f3Dir((Number.isFinite(key.vy) ? key.vy : key.yaw) - c3A(f)), mir = D.X < 0 ? -1 : 1;   // quay mặt sang trái: lưỡi đao cũng lật theo
   const want = mMul(mMul(mMul(mT(hand.x, hand.y), mR(th)), mS(Math.max(0.004, far / (key.wp.len * key.s)) * k, k * mir)), mMul(mR(-ax), mT(-sh.g.x, -sh.g.y)));
   // lớp: đi cùng người cầm; nửa thân vũ khí nằm sâu hơn ngực thì vẽ sau lưng họ (nhìn từ phía sau người đang đâm), không thì vẽ trước
-  const see = c3See(f, key), J = r3Fk(L, key.p).J, v = (c3A(f)) * DEG, z = r3Proj(J['hand' + s], see.yaw).z - r3Proj(J.chest, see.yaw).z + 0.5 * key.wp.len * (d[0] * Math.sin(v) - d[1] * Math.cos(v));
+  const see = c3See(f, key), J = r3Fk(L, key.p).J, v = c3A(f) * DEG, z = r3Proj(J['hand' + s], see.yaw).z - r3Proj(J.chest, see.yaw).z + 0.5 * key.wp.len * (d[0] * Math.sin(v) - d[1] * Math.cos(v));
   const q = { ...((f.pp || {})[p.id] || {}), tgh: { id: fore.id, rel: mMul(mInv(M[fore.id]), want), z: z < -0.15 ? -1 : 1 } }; delete q.viewTarget; f.pp[p.id] = q;
   const rid = ppCharOf(p) || p.id; if (!ppLayerKey(f, rid)) ppLayerSetKey(f, rid, true);
 }
@@ -186,7 +186,7 @@ async function fgSetStance(group, id, vals) { const tab = fgTab(group); if (vals
 function fgWeaponOf(g, i, tall = 0) {
   const f = S.frames[i], rid = (vwShown(f, g) || g[0]).id, M = kcM(f), own = r3KeyOf(f, g[0].vw.g); tall = Math.max(1, tall || kcTall(f, rid));
   for (const p of S.pp.parts) {
-    if (p.parent || !p.prop || !p.c || !M[p.id]) continue;
+    if (p.parent || !p.prop || p.prop.up || !p.c || !M[p.id]) continue;   // up = đồ luôn đứng thẳng (chén, đèn lồng…): không phải vũ khí
     const h = kcHolder(f, p.id), hp = h && !h.bk && ppPart(h.id); if (!hp || !/^fore[LR]$/.test(hp.role) || (ppCharOf(hp) || hp.id) !== rid) continue;
     const m = M[p.id], sh = kcShaft(p), ux = sh.b.x - sh.g.x, uy = sh.b.y - sh.g.y, w = own && fgWpOk(own.wp) && own.wp.id === p.id ? own.wp : null;   // tiếp đoạn trước: giữ đúng hướng + độ dài đã ghi
     const length = w ? w.len : Math.round(Math.hypot(m[2] * ux - m[0] * uy, m[3] * ux - m[1] * uy) / tall * 1e4) / 1e4; if (!(length > 0.04)) continue;   // đo theo bề ngang: thân đang bị rút ngắn vì chĩa về phía máy vẫn ra đúng độ dài

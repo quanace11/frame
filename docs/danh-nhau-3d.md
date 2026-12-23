@@ -9,6 +9,13 @@
 4. Chọn tốc độ, camera (Giữ máy · Bay quanh · Đổi góc mỗi lượt), phông, tiếng + rung + chớp.
 5. Xem xương chạy thử trong bảng (kéo ngang để xoay), bấm **✓ Dựng**. Frame mới nằm ngay sau frame đang xem; 1 lần ↶ là bỏ hết.
 
+### 👥 Đánh nhóm 3–6 người
+1. Cần ít nhất 3 nhân vật nhiều góc đang hiện ở frame này. Dùng 1 nhân vật nhiều lần cũng được: thêm lại từ 🧍 Kho nhân vật.
+2. Trong bảng 🥋 Đánh nhau 3D bấm **👥 Đánh nhóm**.
+3. Ảnh frame ghi số trên đầu từng người; danh sách dùng đúng số đó. Tích 3–6 người.
+4. Xếp các lượt nối tiếp: ai đánh, mục tiêu, đòn, phản ứng, nhắm vào đâu. Người ngoài lượt giữ dáng của mình.
+5. Bảng báo trước số frame, số giây và lượt nào với chưa tới. Bấm **✓ Dựng trận nhóm**; 1 lần ↶ là bỏ hết.
+
 | Đòn | 👊 Đấm thẳng · Đấm mạnh · 🤛 Đấm bụng · 🖐 Chưởng đôi · 🦵 Đá thẳng · 🌀 Đá vòng · 🦶 Đá thấp |
 |---|---|
 | Phản ứng | 💥 Trúng đòn · 🛡 Đỡ · 💨 Né (hụp, nhảy lùi hoặc nhảy lên tuỳ chỗ nhắm) · 😵 Té ngã (lượt sau tự đứng dậy) |
@@ -52,8 +59,8 @@ await FrameStudioFight3D.createGroupFight({
 `template` (`duel`, `counter`, `finish`) thay cho `beats`. `preview(fight)` trả số frame, frame chạm và khoảng cách mà không đổi gì. `createFight` trả `contacts[].error` = đầu đòn cách mép hình bao xa theo chiều cao nhân vật. Mã đòn: `getSchema()`.
 
 ## Giới hạn
-- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Mới có API, bảng 🥋 vẫn chọn 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
-- Ở chế độ `motion: 'grounded'`, đã có `thrust`, `slash`, `sweep` và đỡ bằng đạo cụ khi cả hai đang cầm vũ khí. Chế độ `classic` vẫn chưa có vũ khí; đòn 3D đồng thời vẫn chưa hỗ trợ.
+- `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Bảng 👥 Đánh nhóm báo trước số frame nhưng chưa xem thử bằng xương như bảng 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
+- Vũ khí 3D (`thrust`, `slash`, `sweep`, đỡ bằng đạo cụ) chỉ có ở `motion: 'grounded'` (🦶, `docs/vo-thuat-r4-r5.md`); `classic` và trận nhóm chưa có.
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.

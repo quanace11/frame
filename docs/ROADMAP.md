@@ -606,4 +606,4 @@ Mỗi việc 1 PR, làm từ trên xuống.
 ### Nhân vật nhiều góc và 3D
 - [x] R1 góc nhân vật, R2 liên kết khớp, R3 xương 3D (`docs/rig-r1.md`, `docs/rig-r2.md`, `docs/rig-r3.md`).
 - [x] 🎥 Camera 3D (`docs/camera-3d.md`) và 🥋 Đánh nhau 3D (`docs/danh-nhau-3d.md`).
-- [ ] Vũ khí và nhiều người trong 🥋 Đánh nhau 3D; 🔮 chưởng và 💥 trúc gãy tính theo 🎥 Camera 3D. (Đã có `createGroupFight` 3–6 người theo lượt và đâm/chém/quét/đỡ vũ khí ở `grounded`; chưa có giao diện trận nhóm, đòn đồng thời và vũ khí ở `classic`.)
+- [ ] Vũ khí và nhiều người trong 🥋 Đánh nhau 3D; 🔮 chưởng và 💥 trúc gãy tính theo 🎥 Camera 3D. (Đã có `createGroupFight` và bảng 👥 Đánh nhóm cho 3–6 người theo lượt, và đâm / chém / quét / đỡ vũ khí ở `grounded`; chưa có đòn đồng thời, cầm gậy bằng 2 tay, vũ khí ở `classic` và trận nhóm.)
