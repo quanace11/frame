@@ -37,8 +37,8 @@ const o = {
   fighterA: a, fighterB: b, by: 'a',
   open: 'palm', exchange: 'fist', finish: 'kick', result: 'hit', target: 'chest',
   height: 0.62, seconds: [1, 1, 1, 1, 1],
-  a: { stance: 'stagger', guard: 'high', lead: 'L' },
-  b: { stance: 'empty', guard: 'low', lead: 'L' },
+  a: { stance: 'stagger', guard: 'high', lead: 'auto' },
+  b: { stance: 'empty', guard: 'low', lead: 'auto' },
   camera: 'fit', effects: false,
 };
 FrameStudioAirFight.preview(o);                      // không đổi dự án

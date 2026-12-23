@@ -4,8 +4,9 @@
 let AFD = null;
 const AF_CAMS = { fit: 'Máy cố định, vừa khung 2 người', none: 'Giữ khung hình đang có' }, AF_WHO = { a: '🔵 Người A', b: '🔴 Người B' };
 const afOpts = o => ({ o: afClean(o.o), cam: o.cam === 'none' ? 'none' : 'fit', fx: o.fx === true, start: o.start === 'guard' ? 'guard' : 'step' });
-function afMemory() { let o = null; try { o = JSON.parse(localStorage.getItem('fs-airfight') || 'null'); } catch (e) { softFail('air-fight-ui.js:memo', e); } return afOpts(rjObj(o) ? o : {}); }
-const afSave = () => { const { o, cam, fx, start } = AFD; try { localStorage.setItem('fs-airfight', JSON.stringify({ o, cam, fx, start })); } catch (e) { softFail('air-fight-ui.js:save', e); } };
+function afMemory() { let o = null; try { o = JSON.parse(localStorage.getItem('fs-airfight') || 'null'); } catch (e) { softFail('air-fight-ui.js:memo', e); } if (rjObj(o) && !o.v && rjObj(o.o)) for (const k of ['a', 'b']) if (rjObj(o.o[k])) delete o.o[k].lead;   // bản cũ luôn nhớ mặc định cứng chân trái
+  return afOpts(rjObj(o) ? o : {}); }
+const afSave = () => { const { o, cam, fx, start } = AFD; try { localStorage.setItem('fs-airfight', JSON.stringify({ v: 2, o, cam, fx, start })); } catch (e) { softFail('air-fight-ui.js:save', e); } };
 const afFrom = D => (D.edit ? Math.max(0, fgSegFrames(D.edit)[0] - 1) : S.cur), afSec = v => `${fgNum(v)} giây`;
 
 // tính lại cả đoạn (không ghi)

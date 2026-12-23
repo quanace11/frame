@@ -8,8 +8,9 @@ const FG_TUNE = { phase: ['Sớm / muộn (hình)', -8, 8, 0.5, 0], amp: ['Biên
 const fgSide = (o, d) => ({ lead: o && ['auto', 'L', 'R'].includes(o.lead) ? o.lead : d, stance: o && ['stagger', 'horse', 'bow', 'empty'].includes(o.stance) ? o.stance : 'stagger', guard: o && rjHas(FG_GUARDS, o.guard) ? o.guard : 'high' });
 const fgTuneClean = t => { const o = {}; if (rjObj(t)) for (const c in FG_CH) if (rjObj(t[c])) for (const k in FG_TUNE) if (Number.isFinite(t[c][k]) && Math.abs(t[c][k] - FG_TUNE[k][4]) > 1e-6) (o[c] = o[c] || {})[k] = clamp(t[c][k], FG_TUNE[k][1], FG_TUNE[k][2]); return o; };
 const fgOpts = o => { const beats = (Array.isArray(o.beats) ? o.beats : []).map(fgClean).filter(Boolean).slice(0, 30); return { beats: beats.length ? beats : FG_TPL.test[1].map(fgRow), fps: rjHas(FG_FPS, o.fps) ? +o.fps : 30, speed: rjHas(FG_SPD, o.speed) ? +o.speed : 1, cam: o.cam === 'fit' ? 'fit' : 'none', stepIn: o.stepIn !== false, fx: !!o.fx, start: o.start === 'guard' ? 'guard' : 'step', oa: fgSide(o.oa, 'auto'), ob: fgSide(o.ob, 'auto'), tune: fgTuneClean(o.tune) }; };
-function fgMemory() { let o = null; try { o = JSON.parse(localStorage.getItem('fs-fightground') || 'null'); } catch (e) { softFail('fight-ground-ui.js:memo', e); } return fgOpts(rjObj(o) ? o : {}); }
-const fgSave = () => { const { beats, fps, speed, cam, stepIn, fx, start, oa, ob, tune } = FGD; try { localStorage.setItem('fs-fightground', JSON.stringify({ beats, fps, speed, cam, stepIn, fx, start, oa, ob, tune })); } catch (e) { softFail('fight-ground-ui.js:save', e); } };
+function fgMemory() { let o = null; try { o = JSON.parse(localStorage.getItem('fs-fightground') || 'null'); } catch (e) { softFail('fight-ground-ui.js:memo', e); } if (rjObj(o) && !o.v) for (const k of ['oa', 'ob']) if (rjObj(o[k])) delete o[k].lead;   // bản cũ luôn nhớ mặc định cứng A trái / B phải
+  return fgOpts(rjObj(o) ? o : {}); }
+const fgSave = () => { const { beats, fps, speed, cam, stepIn, fx, start, oa, ob, tune } = FGD; try { localStorage.setItem('fs-fightground', JSON.stringify({ v: 2, beats, fps, speed, cam, stepIn, fx, start, oa, ob, tune })); } catch (e) { softFail('fight-ground-ui.js:save', e); } };
 // frame xuất phát: sửa đoạn cũ thì là frame ngay trước đoạn
 const fgFrom = D => (D.edit ? Math.max(0, fgSegFrames(D.edit)[0] - 1) : S.cur);
 

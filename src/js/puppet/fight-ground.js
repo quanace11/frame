@@ -59,7 +59,7 @@ function fgVal(c, t) {
 function fgTo(c, t0, t1, v) { const now = fgVal(c, t0); while (c.length && c[c.length - 1][0] > t0 - 1e-6) c.pop(); c.push([t0, now], [Math.max(t1, t0 + 1e-3), v]); }
 
 const fgStep01 = u => { u = clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };   // đứng yên ở 2 đầu: bàn chân đặt xuống không giật
-const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1), fgLeadForYaw = yaw => Math.sin(yaw * DEG) > 0 ? 'R' : 'L';
+const fgOther = s => (s === 'L' ? 'R' : 'L'), fgSg = s => (s === 'R' ? 1 : -1), fgLeadForYaw = yaw => (Math.sin(yaw * DEG) > 1e-6 ? 'R' : 'L');   // yaw = hướng mặt NHÌN TỪ MÁY: quay phải → chân phải, quay trái → chân trái (chân dẫn = chân gần máy)
 const fgDot = (p, D) => p.X * D.X + p.Z * D.Z, fgMove = (p, D, d) => ({ ...p, X: p.X + D.X * d, Z: p.Z + D.Z * d });
 const fgStanceIn = (tab, id) => ({ ...FG_STANCES[id], ...((tab && tab[id]) || {}) });
 // thế vẽ cho chân dài 0,42 chiều cao; nhân vật chân ngắn / dài hơn thì thế thu / nới theo
@@ -120,7 +120,7 @@ function fgPlan(A0, B0, beats, o = {}) {
 
   /* vào thế: từ chỗ đang đứng bước vào thủ. Đang ở cuối một đoạn dựng sẵn (key có g) thì đứng tiếp đúng chỗ đó */
   let t = 0; for (const k of ['a', 'b']) {
-    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); a.lead = a.lead || fgLeadForYaw(a.face);
+    const a = T[k], G0 = a.g, p = a.p || {}; a.stance = FG_STANCES[a.stance] ? a.stance : 'stagger'; a.face = f3Near(f3Face(a, T[other(k)]), a.yaw); a.lead = a.lead || fgLeadForYaw(a.face - (a.cam || 0));
     const F0 = G0 || (o.start === 'guard' ? fgFeet({ ...a, yaw: a.face }, stOf(k, a.stance), a.lead) : { L: { ...f3Out(a, r3V(-a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw }, R: { ...f3Out(a, r3V(a.L.hip, 0, a.L.foot / 2), 0), yaw: a.yaw } });
     MV[k] = {}; fin[k] = {}; for (const s of ['L', 'R']) { const q = { X: F0[s].X, Z: F0[s].Z, yaw: f3Near(F0[s].yaw, a.face) }; fin[k][s] = q; MV[k][s] = [{ t0: -1, t1: -1, to: q, m: 'lock', lift: 0 }]; }
     const g = guardCh(k), from = o.start === 'guard' && !G0 ? g : { hy: a.yaw - a.face, turn: p.turn || 0, lean: p.lean || 0, side: p.side || 0, nod: p.headNod || 0, fL: p.armFwdL || 0, fR: p.armFwdR || 0, oL: p.armOutL || 0, oR: p.armOutR || 0, eL: p.elbowL || 0, eR: p.elbowR || 0, hL: p.handL || 0, hR: p.handR || 0, drop: G0 ? g.drop : 0.004, w: 0.5 };
