@@ -53,7 +53,7 @@ await FrameStudioFight3D.createGroupFight({
 
 ## Giới hạn
 - `createGroupFight` hỗ trợ 3–6 người theo lượt nối tiếp; chưa có hai đòn 3D đồng thời trong cùng một lượt. Mới có API, bảng 🥋 vẫn chọn 2 người. Người bị đẩy lùi có thể chạm vào người đứng sau.
-- Đánh nhau 3D hiện vẫn chưa dựng va chạm bằng vũ khí; phần vũ khí và đấu vũ khí vẫn dùng 🥋 bản 2D.
+- Ở chế độ `motion: 'grounded'`, đã có `thrust`, `slash`, `sweep` và đỡ bằng đạo cụ khi cả hai đang cầm vũ khí. Chế độ `classic` vẫn chưa có vũ khí; đòn 3D đồng thời vẫn chưa hỗ trợ.
 - Mỗi lượt là đòn dựng sẵn; chưa có động tác tự quay hay nhập từ ngoài.
 - Tay hoặc chân vẽ quá ngắn thì app cho chồm người thêm tối đa 20°, xa hơn nữa thì đòn có thể hụt nhẹ (`error` ghi rõ).
 - Thân 2D không tự vặn, nên cú vặn hông thấy qua tay chân là chính.
