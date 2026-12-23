@@ -117,7 +117,10 @@ function r3Bake(group, a, b, opt = {}) {
 const c3A = f => { const c = c3Of(f); return c ? c.a : 0; }, c3See = (f, key) => (c3A(f) ? { ...key, yaw: key.yaw - c3A(f), ...(Number.isFinite(key.vy) ? { vy: key.vy - c3A(f) } : {}) } : key);   // vy = hướng chọn góc hình (fight-ground.js)
 // 🏟 nhân vật 3D đứng trên sân khấu: ghi điểm đứng (hông trên mặt đất) so với mảnh gốc
 // 🦶 bàn chân, bàn tay đúng điểm khoá (fight-ground-rig.js) → điểm đứng → 🎭 hình thay đặt sau cùng, theo khớp đã đúng chỗ
-function r3Anchor(f, group, T, key) { if (key.g) fgPlant(f, group, T, key); r3AnchorAt(f, group, T, key); psApply(f, group[0].vw.g, T, key); }
+function r3Anchor(f, group, T, key) {
+  if (key.wp) psWipe(f, T); if (key.g) fgPlant(f, group, T, key); r3AnchorAt(f, group, T, key); psApply(f, group[0].vw.g, T, key);
+  if (key.g && fgWpOk(key.wp) && hnHandShown(f, T)) fgAimWeapon(f, group, T, key, fgLen(group), fgMapOf(T, !!((f.pp || {})[T.id] || {}).fl));   // ✋ tay vừa đổi sang hình có điểm nắm: ngắm lại từ điểm đó để mũi vẫn tới đúng chỗ chạm
+}
 function r3AnchorAt(f, group, T, key) {
   const st = stgOf(f); if (!st || !st.on || !st.on[T.id]) return; const q = f.pp[T.id] || {}, m = (f.lip.mv && f.lip.mv[T.id]) || { x: 0, y: 0 }, an = { ...(st.an || {}) }; for (const r of group) delete an[r.id];
   an[T.id] = [key.x - (q.dx || 0) - m.x, key.y - (q.dy || 0) - m.y, key.h * key.s]; f.lip = { ...f.lip, stg: { ...st, an } };
