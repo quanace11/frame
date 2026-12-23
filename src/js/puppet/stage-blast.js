@@ -30,8 +30,8 @@ const zcHandPart = (rid, side) => S.pp.parts.find(p => (ppCharOf(p) || p.id) ===
 // đầu bàn tay trên khung (trước camera) + toạ độ sân khấu của nó, ở thời điểm t
 function zcHand(rid, side, t) {
   const P = zcPose(t), st = stgOf(P.f), hp = zcHandPart(rid, side), g = STG_ON.get(P.M); if (!hp || !P.M[hp.id] || !st || !g || !g.has(rid)) return null;
-  const tp = hp.tip || ppTipOf(hp), q = mApply(P.M[hp.id], tp.x, tp.y), ft = g.get(rid), Z = stgInv(st, ft.x, ft.y).Z, D = stgD(), s = D / Math.max(D * STG_MIN, D + Z), C = st.ry - st.hy;
-  return { x: q.x, y: q.y, X: (q.x - W / 2) / s, Z, H: C - (q.y - st.hy) / s, s, st };
+  const tp = hp.tip || ppTipOf(hp), q = mApply(P.M[hp.id], tp.x, tp.y), ft = g.get(rid), c = c3Of(P.f), ground = c ? c3Ground(st, c, ft.x, ft.y) : stgInv(st, ft.x, ft.y), world = ground && c3WorldAtScreenZ(st, q.x, q.y, ground.Z);
+  return world ? { x: q.x, y: q.y, ...world, st } : null;
 }
 // hộp hình của người rid (trước camera) theo ma trận M
 function zcBox(rid, M, pose) {
@@ -64,16 +64,16 @@ function zcSolveRaw(rid, z, own) {
   let stop = null; const step = 1 / 240;
   for (let tau = step; tau <= P.dur + 1e-9 && !stop; tau += step) {
     const S1 = zcPose(P.t0 + tau), st = stgOf(S1.f), g = STG_ON.get(S1.M); if (!st || !g) continue;
-    const a = zcAt(P, tau / P.dur), q = stgProj(st, a.X, a.Z, a.H);
+    const a = zcAt(P, tau / P.dur), q = c3ProjectWorld(st, a.X, a.Z, a.H);
     for (const [pid, ft] of g) {
       if (pid === rid || seen.has(pid) || !S.pp.parts.some(p => p.id === pid && !p.ob)) continue;
-      const Zp = stgInv(st, ft.x, ft.y).Z; if (Math.abs(a.Z - Zp) > bkZTol(D, Zp)) continue;
+      const ground = c3Of(S1.f) ? c3Ground(st, c3Of(S1.f), ft.x, ft.y) : stgInv(st, ft.x, ft.y), Zp = ground && ground.Z; if (Zp == null) continue; if (Math.abs(a.Z - Zp) > bkZTol(D, Zp)) continue;
       const b = zcBox(pid, S1.M, S1.pose); if (!b || q.x < b[0] || q.x > b[2] || q.y < b[1] || q.y > b[3]) continue;
       const m = zcMask(pid, P.t0 + tau, b); if (!m(q.x, q.y)) continue;
-      let lo = tau - step, hi = tau; for (let k = 0; k < 14; k++) { const md = (lo + hi) / 2, c = zcAt(P, md / P.dur), r = stgProj(st, c.X, c.Z, c.H); if (m(r.x, r.y)) hi = md; else lo = md; }
-      const c = zcAt(P, hi / P.dur), pt = stgProj(st, c.X, c.Z, c.H), kind = (z.re && z.re[pid]) || 'hit';
+      let lo = tau - step, hi = tau; for (let k = 0; k < 14; k++) { const md = (lo + hi) / 2, c = zcAt(P, md / P.dur), r = c3ProjectWorld(st, c.X, c.Z, c.H); if (m(r.x, r.y)) hi = md; else lo = md; }
+      const c = zcAt(P, hi / P.dur), pt = c3ProjectWorld(st, c.X, c.Z, c.H), kind = (z.re && z.re[pid]) || 'hit';
       seen.add(pid); ev.push(mk(kind, hi, pt, pid));
-      if (kind !== 'dodge') { stop = { tau: hi, kind, point: { x: pt.x, y: pt.y }, target: pid }; break; }
+      if (kind !== 'dodge') { stop = { tau: hi, kind, point: { x: pt.x, y: pt.y }, world: { X: c.X, Z: c.Z, H: c.H }, target: pid }; break; }
     }
   }
   // thân trúc (B3): chỉ tới chỗ dừng; cú gãy cũ của chính chưởng này không tính (`own`)
@@ -134,11 +134,11 @@ function zcDrawAt(ctx, t) {
   for (const { rid, z } of zcAll()) {
     const t0 = zcT0(z); if (t0 == null || t < t0 - (z.ch || 0) - 1e-6) continue;
     const col = z.col || ZC_COLS[0], R = Math.max(4, z.r || W * 0.03);
-    if (t < t0) { const h = zcHand(rid, z.side || 'R', t); if (h) { const u = clamp(1 - (t0 - t) / Math.max(0.05, z.ch || 0.5), 0, 1); zcGlow(ctx, h.x, h.y, R * h.s / (stgD() / (stgD() + h.Z)) * (0.3 + 0.7 * u), col, 0.5 + 0.5 * u); } continue; }
+    if (t < t0) { const h = zcHand(rid, z.side || 'R', t); if (h) { const u = clamp(1 - (t0 - t) / Math.max(0.05, z.ch || 0.5), 0, 1); zcGlow(ctx, h.x, h.y, R * h.s * (0.3 + 0.7 * u), col, 0.5 + 0.5 * u); } continue; }
     const r = zcSolve(rid, z); if (!r) continue;
-    const tau = t - t0, P = r.path, end = r.stop ? r.stop.tau : P.dur;
-    if (tau <= end) { for (let k = 4; k >= 0; k--) { const tt = tau - k * 0.025; if (tt < 0) continue; const a = zcAt(P, tt / P.dur), q = stgProj(P.st, a.X, a.Z, a.H); zcGlow(ctx, q.x, q.y, R * q.s * (1 - k * 0.15), col, k ? 0.35 - k * 0.06 : 1); } }
-    else if (r.stop && tau < end + ZC_FL) { const q = zcAt(P, end / P.dur), s = stgProj(P.st, q.X, q.Z, q.H).s; zcFlash(ctx, r.stop.kind, r.stop.point, (tau - end) / ZC_FL, R * s, col); }
+    const tau = t - t0, P = r.path, end = r.stop ? r.stop.tau : P.dur, now = zcIdx(t), st = stgOf(S.frames[now.i]) || P.st;
+    if (tau <= end) { for (let k = 4; k >= 0; k--) { const tt = tau - k * 0.025; if (tt < 0) continue; const a = zcAt(P, tt / P.dur), at = zcIdx(P.t0 + tt), q = c3ProjectWorld(stgOf(S.frames[at.i]) || st, a.X, a.Z, a.H); zcGlow(ctx, q.x, q.y, R * q.s * (1 - k * 0.15), col, k ? 0.35 - k * 0.06 : 1); } }
+    else if (r.stop && tau < end + ZC_FL) { const q = r.stop.world ? c3ProjectWorld(st, r.stop.world.X, r.stop.world.Z, r.stop.world.H) : r.stop.point, s = q.s || c3ProjectWorld(st, P.from.X, P.from.Z, P.from.H).s; zcFlash(ctx, r.stop.kind, q, (tau - end) / ZC_FL, R * s, col); }
   }
 }
 function zcDraw(ctx, i, tIn) { if (!S.pp || !S.pp.parts.some(p => p.zc)) return; const T = frameStartTimes(); zcDrawAt(ctx, (T[i] || 0) + (tIn || 0)); }

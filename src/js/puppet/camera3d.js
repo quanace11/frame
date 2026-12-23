@@ -17,6 +17,19 @@ function c3View(st, c, X, Z, H) {
   const D = stgD(), C = st.ry - st.hy, k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), dx = X - c.x, dz = Z - c.z, dep = c.d - dx * n + dz * k, s = D / Math.max(D * 0.02, dep), hy = st.hy + C * D / (D + c.z) - C * c.h * D / c.d + c.v;
   return { x: W / 2 + (c.o + dx * k + dz * n) * s, y: hy + (C * c.h - (H || 0)) * s, s, hy, dep, near: dep < D * C3_NEAR };
 }
+// Chiếu điểm thế giới qua camera nếu có, nếu không giữ phép chiếu sân khấu cũ.
+function c3ProjectWorld(st, X, Z, H) { return c3Ok(st && st.c) ? c3View(st, st.c, X, Z, H) : stgProj(st, X, Z, H); }
+// Khôi phục X/H từ điểm màn hình khi đã biết Z (dùng cho điểm tay gắn trên nhân vật).
+function c3WorldAtScreenZ(st, x, y, Z) {
+  const D = stgD(), C = st.ry - st.hy, c = st.c;
+  if (!c3Ok(c)) { const s = D / Math.max(D * STG_MIN, D + Z); return { X: (x - W / 2) / s, Z, H: C - (y - st.hy) / s, s }; }
+  const k = Math.cos(c.a * DEG), n = Math.sin(c.a * DEG), dz = Z - c.z, A = (x - W / 2) / D, den = k + A * n;
+  if (Math.abs(den) < 1e-7) return null;
+  const dx = (A * (c.d + dz * k) - c.o - dz * n) / den, dep = c.d - dx * n + dz * k;
+  if (!(dep > D * 0.02)) return null;
+  const s = D / dep, hy = st.hy + C * D / (D + c.z) - C * c.h * D / c.d + c.v;
+  return { X: c.x + dx, Z, H: C * c.h - (y - hy) / s, s };
+}
 // chỗ trên khung của 1 điểm mặt sàn → X, Z (null = trên chân trời)
 function c3Ground(st, c, x, y) {
   const D = stgD(), C = st.ry - st.hy, hy = c3View(st, c, c.x, c.z, 0).hy, s = (y - hy) / (C * c.h); if (s < 0.03) return null;

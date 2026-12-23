@@ -73,7 +73,7 @@ function bkShoot(path, o = {}) {
   for (let tau = 0; tau <= dur + 1e-9; tau += BK_DT) {
     const t = t0 + tau, k = clamp(T.findIndex((x, j) => j < S.frames.length && t >= x - 1e-9 && t < T[j + 1] - 1e-9), 0, S.frames.length - 1), f = S.frames[Math.max(0, k)];
     const st = stgOf(f); if (!st) continue;
-    const u = tau / dur, X = lerp(path.from.X, path.to.X, u), Z = lerp(path.from.Z, path.to.Z, u), Hh = lerp(path.from.H || 0, path.to.H || 0, u), q = stgProj(st, X, Z, Hh);
+    const u = tau / dur, X = lerp(path.from.X, path.to.X, u), Z = lerp(path.from.Z, path.to.Z, u), Hh = lerp(path.from.H || 0, path.to.H || 0, u), q = c3ProjectWorld(st, X, Z, Hh);
     let stop = false;
     for (const ob of bfObjects(f, t)) {
       if (done.has(ob.id) || ob.Z == null) continue;
@@ -112,7 +112,7 @@ const bkEvents = () => (S.pp ? S.pp.parts.filter(p => p.brk && p.ob).map(p => { 
 // 💥 Bắn thử vào thân trúc đang chọn: đường bay mẫu ngang qua thân ở độ cao chọn
 function bkTestPath(rid, hi, dir, dz) {
   const f = curFrame(), o = bfObjects(f, alStartT(S.cur)).find(q => q.id === rid), st = stgOf(f); if (!o || !st || !o.foot) return null;
-  const s = stgInv(st, o.foot.x, o.foot.y), Z = s.Z + (dz || 0), X = s.X, top = Math.max(o.hb[1], 0), ty = o.foot.y - (o.foot.y - top) * hi, Hh = (o.foot.y - ty) / s.s, span = W * 0.8 / s.s;
+  const s = c3Of(f) ? c3Ground(st, c3Of(f), o.foot.x, o.foot.y) : stgInv(st, o.foot.x, o.foot.y); if (!s) return null; const Z = s.Z + (dz || 0), X = s.X, top = Math.max(o.hb[1], 0), ty = o.foot.y - (o.foot.y - top) * hi, Hh = (o.foot.y - ty) / s.s, span = W * 0.8 / s.s;
   return { from: { X: X - dir * span, Z, H: Hh }, to: { X: X + dir * span, Z, H: Hh } };
 }
 async function bkDialog(rid) {
