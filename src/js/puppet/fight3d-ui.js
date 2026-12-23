@@ -50,45 +50,48 @@ async function f3Dialog(rid) {
   toast(`✓ Đã thêm ${R.frames.length} frame, ${n} lượt đánh. ↶ là bỏ hết`, 3200); await selectFrame(i); playRangeOnce = [i, i + R.frames.length]; startPlay(); return R;
 }
 
-/* Đánh nhóm 3–6 người: mỗi lượt chọn người đánh và mục tiêu; lượt chạy nối tiếp trong một undo. */
+/* ----- 👥 Đánh nhóm 3–6 người (FrameStudioFight3D.createGroupFight): mỗi lượt chọn người đánh + mục tiêu, các lượt nối tiếp, 1 bước hoàn tác.
+   Ảnh frame có số trên đầu từng người, vì bản sao của cùng 1 nhân vật thì trùng tên. Dự án chỉ đổi khi bấm Dựng. ----- */
+const F3_NUMC = ['#1f6fe0', '#d6336c', '#2b8a3e', '#e8590c', '#7048e8', '#0c8599'];
+async function f3GroupShot(cv, groups, picked) {
+  const f = curFrame(), b = bgOf(f); await ensureLoaded(f); if (b) await ensureLoaded(b); const full = makeCanvas(W, H), x = full.getContext('2d'); drawFrameBase(x, f, b, true); if (S.showPP) drawPuppet(x, f.pp, f.lip); if (S.showVec) drawVec(x, f.vec);
+  const k = Math.min(1, 900 / Math.max(W, H)), y = cv.getContext('2d'), R = 17 * Math.max(cv.width = Math.round(W * k), cv.height = Math.round(H * k)) / 560; y.drawImage(full, 0, 0, cv.width, cv.height); y.textAlign = 'center'; y.textBaseline = 'middle'; y.font = `700 ${R * 1.25}px sans-serif`;
+  groups.forEach((g, n) => { const r = vwShown(f, g), B = r && ppBoxOf(f, r.id); if (!B) return; const P = [[B.x0, B.y0], [B.x1, B.y0], [B.x1, B.y1], [B.x0, B.y1]].map(([u, v]) => mApply(B.M, u, v)), px = clamp(P.reduce((t, q) => t + q.x, 0) / 4 * k, R, cv.width - R), py = clamp(Math.min(...P.map(q => q.y)) * k - R * 1.2, R + 2, cv.height - R);
+    y.globalAlpha = picked.includes(g[0].vw.g) ? 1 : 0.4; y.beginPath(); y.arc(px, py, R, 0, 7); y.fillStyle = F3_NUMC[n % 6]; y.fill(); y.lineWidth = 2; y.strokeStyle = '#fff'; y.stroke(); y.fillStyle = '#fff'; y.fillText(n + 1, px, py + 1); y.globalAlpha = 1; });
+}
 async function f3GroupDialog(rid, preferred = []) {
-  const groups = f3Groups().filter(g => vwShown(curFrame(), g));
-  if (groups.length < 3) { await modal({ title: '👥 Đánh nhóm 3D', html: '<p>Cần ít nhất <b>3 nhân vật nhiều góc</b> đang hiện ở frame này.</p>', buttons: [{ label: 'Đã hiểu', value: 1, primary: true }] }); return null; }
-  const names = Object.fromEntries(groups.map(g => [g[0].vw.g, vwCharName(g)])), mine = groups.find(g => g.some(r => r.id === rid)) || groups[0], first = mine[0].vw.g, fighters = [...new Set([...preferred.filter(id => names[id]), first, ...groups.map(g => g[0].vw.g)])].slice(0, 3);
-  const groupBks = { keep: 'Giữ nền đang có', ...C3_BK };
-  const D = { groups, fighters, beats: [{ by: fighters[0], target: fighters[1], atk: 'cross', re: 'block', aim: 'auto' }, { by: fighters[2], target: fighters[0], atk: 'round', re: 'dodge', aim: 'auto' }], speed: 'normal', cam: 'cuts', bk: 'keep', fx: true };
-  const attacks = Object.fromEntries(Object.entries(F3_ATK).filter(([, q]) => !q.solo));
-  const run = await modal({ title: '👥 Đánh nhóm 3D', html: '<div class="rjWrap"><div id="f3gBody"></div></div>',
+  const groups = f3Groups().filter(g => vwShown(curFrame(), g)), gid = g => g[0].vw.g;
+  if (groups.length < 3) { await modal({ title: '👥 Đánh nhóm 3D', html: '<p>Cần ít nhất <b>3 nhân vật nhiều góc</b> đang hiện ở frame này.</p><p>Thêm nhân vật từ 🧍 Kho nhân vật (thêm cùng 1 nhân vật nhiều lần cũng được).</p>', buttons: [{ label: 'Đã hiểu', value: 1, primary: true }] }); return null; }
+  if (playing) stopPlay(); const i = S.cur, frameId = curFrame().id, names = Object.fromEntries(groups.map((g, n) => [gid(g), `${n + 1}. ${vwCharName(g)}`])), order = groups.map(gid), mine = groups.find(g => g.some(r => r.id === rid)) || groups[0], start = [...new Set([...preferred.filter(id => names[id]), gid(mine), ...order])].slice(0, 3);
+  const { speed, cam, bk, fx } = f3Memo(), D = { fighters: order.filter(id => start.includes(id)), beats: [{ by: start[0], target: start[1], atk: 'cross', re: 'block', aim: 'auto' }, { by: start[2], target: start[0], atk: 'round', re: 'dodge', aim: 'auto' }], speed, cam, bk, fx };
+  // lượt đang dùng: người bị bỏ tích thì tạm thay bằng người khác, D.beats giữ lựa chọn cũ để tích lại là về như trước
+  const beats = () => D.beats.map(b => { const by = D.fighters.includes(b.by) ? b.by : D.fighters.find(id => id !== b.target) || '', target = D.fighters.includes(b.target) && b.target !== by ? b.target : D.fighters.find(id => id !== by) || ''; return { ...b, by, target }; });
+  const args = () => ({ fighters: D.fighters, frameId, beats: beats().map(b => ({ by: b.by, target: b.target, attack: b.atk, reaction: b.re, aim: b.aim })), speed: D.speed, camera: D.cam, ...(D.bk === 'keep' ? {} : { backdrop: D.bk === 'none' ? null : D.bk }), effects: D.fx });
+  let timer = 0; const run = await modal({ title: '👥 Đánh nhóm 3D', html: `<div class="rjWrap c3Wrap"><div class="rjStage"><div class="r3Stick"><div class="c3View" style="--ar:${W / H}"><canvas id="f3gCv" aria-label="Frame đang xem, mỗi người có 1 số" style="cursor:default;touch-action:auto"></canvas></div></div><small class="lbl">Số trên đầu là số của từng người trong bảng.</small><div class="lbl" id="f3gMsg" role="status"></div></div><div class="rjSide"><div id="f3gBody"></div></div></div>`,
     buttons: [{ label: 'Đóng', value: null }, { label: '✓ Dựng trận nhóm', primary: true, value: 1, cls: 'f3Go' }],
     onOpen: ov => {
-      const body = ov.querySelector('#f3gBody'), $ = q => ov.querySelector(q); $('.dlg').classList.add('rjDlg', 'r3Dlg'); $('.f3Go').id = 'f3gGo';
-      const render = () => {
-        const who = Object.fromEntries(D.fighters.map(id => [id, names[id]]));
-        for (const b of D.beats) { if (!D.fighters.includes(b.by)) b.by = D.fighters[0] || ''; if (!D.fighters.includes(b.target) || b.target === b.by) b.target = D.fighters.find(id => id !== b.by) || ''; }
-        const valid = D.fighters.length >= 3 && D.fighters.length <= 6 && D.beats.length > 0 && D.beats.every(b => b.by && b.target && b.by !== b.target && who[b.by] && who[b.target]);
-        body.innerHTML = `<p>Chọn 3–6 người. Mỗi lượt có một người đánh và một mục tiêu; người không tham gia lượt giữ dáng hiện tại.</p>
-          <h4>Người tham gia (${D.fighters.length}/6)</h4><div class="rjF">${groups.map(g => { const id = g[0].vw.g; return `<label class="vwChk"><input type="checkbox" data-gfighter="${id}"${D.fighters.includes(id) ? ' checked' : ''}>${setEsc(names[id])}</label>`; }).join('')}</div>
-          <h4>Các lượt nối tiếp</h4>${D.beats.map((b,n)=>`<div class="f3Beat"><b>${n+1}</b><div class="rjF">${f3Sel(`data-g="by" data-n="${n}"`,who,b.by,'Ai đánh')}${f3Sel(`data-g="target" data-n="${n}"`,who,b.target,'Mục tiêu')}${f3Sel(`data-g="atk" data-n="${n}"`,attacks,b.atk,'Đòn',q=>q.name)}${f3Sel(`data-g="re" data-n="${n}"`,F3_RE,b.re,'Phản ứng')}${f3Sel(`data-g="aim" data-n="${n}"`,F3_AIM,b.aim,'Nhắm vào')}</div><button class="chip" data-gx="${n}" aria-label="Bỏ lượt ${n+1}">🗑</button></div>`).join('')}
-          <button class="btn" id="f3gAdd"${D.beats.length>=60?' disabled':''}>＋ Thêm lượt</button>
-          <h4>Quay phim</h4><div class="rjF">${f3Sel('id="f3gSp"',F3_SPD,D.speed,'Tốc độ',q=>q[0])}${f3Sel('id="f3gCam"',F3_CAM,D.cam,'🎥 Camera 3D')}${f3Sel('id="f3gBk"',groupBks,D.bk,'Phông 3D')}</div><label class="vwChk"><input type="checkbox" id="f3gFx"${D.fx?' checked':''}> Thêm tiếng, rung và chớp lúc chạm</label>
-          <div class="lbl" id="f3gMsg" role="status">${valid ? 'Sẵn sàng dựng trận.' : 'Chọn ít nhất 3 người và bảo đảm mỗi lượt có hai người khác nhau.'}</div>`;
-        $('#f3gGo').disabled = !valid;
-        body.querySelectorAll('[data-gfighter]').forEach(e=>e.addEventListener('change',()=>{const id=e.dataset.gfighter;if(e.checked){if(D.fighters.length<6&&!D.fighters.includes(id))D.fighters.push(id);}else D.fighters=D.fighters.filter(x=>x!==id);render();}));
-        body.querySelectorAll('[data-g]').forEach(e=>e.addEventListener('change',()=>{const n=+e.dataset.n;D.beats[n][e.dataset.g]=e.value;render();}));
-        body.querySelectorAll('[data-gx]').forEach(e=>e.addEventListener('click',()=>{D.beats.splice(+e.dataset.gx,1);render();}));
-        $('#f3gAdd').addEventListener('click',()=>{const by=D.fighters[D.beats.length%D.fighters.length]||D.fighters[0],target=D.fighters.find(id=>id!==by)||'';D.beats.push({by,target,atk:'cross',re:'block',aim:'auto'});render();});
-        $('#f3gSp').addEventListener('change',e=>{D.speed=e.target.value;});
-        $('#f3gCam').addEventListener('change',e=>{D.cam=e.target.value;});
-        $('#f3gBk').addEventListener('change',e=>{D.bk=e.target.value;});
-        $('#f3gFx').addEventListener('change',e=>{D.fx=e.target.checked;});
+      const $o = q => ov.querySelector(q), body = $o('#f3gBody'), dlg = $o('.dlg'); dlg.classList.add('rjDlg', 'r3Dlg'); dlg.tabIndex = -1; dlg.style.outline = 'none'; $o('.f3Go').id = 'f3gGo'; ov.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); });   // phím tắt của app không chạy sau lưng bảng
+      const check = () => {   // xem trước bằng API (chỉ tính): số frame, lượt nào với không tới
+        if (!ov.isConnected) return; const r = FrameStudioFight3D.previewGroupFight(args()), msg = $o('#f3gMsg'); $o('#f3gGo').disabled = !r.ok; if (!r.ok) { msg.textContent = '! ' + (r.error.message || r.error.code); return; }
+        const far = r.beats.map((b, n) => (b.reached ? 0 : n + 1)).filter(Boolean); msg.textContent = `Thêm ${r.frames} frame (khoảng ${(r.durationMs / 1000).toFixed(1).replace('.', ',')} giây) sau frame ${i + 1}${far.length ? `. ! Lượt ${far.join(', ')}: với chưa tới, thử đổi chỗ nhắm` : ''}`; };
+      const render = key => {
+        const B = beats(), who = Object.fromEntries(D.fighters.map(id => [id, names[id]])), full = D.fighters.length >= 6, valid = D.fighters.length >= 3 && B.length > 0, y = body.scrollTop;
+        body.innerHTML = `<h4>Người tham gia (${D.fighters.length}/6)</h4><div class="rjF">${order.map(id => { const on = D.fighters.includes(id); return `<label class="vwChk"><input type="checkbox" data-gfighter="${id}"${on ? ' checked' : full ? ' disabled' : ''}>${setEsc(names[id])}</label>`; }).join('')}</div>
+<h4>Các lượt nối tiếp</h4>${B.map((b, n) => `<div class="f3Beat"><b>${n + 1}</b><div class="rjF">${f3Sel(`data-g="by" data-n="${n}"`, who, b.by, 'Ai đánh')}${f3Sel(`data-g="target" data-n="${n}"`, who, b.target, 'Mục tiêu')}${f3Sel(`data-g="atk" data-n="${n}"`, F3_ATK, b.atk, 'Đòn', q => q.name)}${f3Sel(`data-g="re" data-n="${n}"`, F3_RE, b.re, 'Phản ứng')}${f3Sel(`data-g="aim" data-n="${n}"`, F3_AIM, b.aim, 'Nhắm vào')}</div><button class="chip" data-gup="${n}" aria-label="Đưa lượt ${n + 1} lên trước"${n ? '' : ' disabled'}>▲</button><button class="chip" data-gx="${n}" aria-label="Bỏ lượt ${n + 1}">🗑</button></div>`).join('')}<button class="btn" id="f3gAdd"${B.length >= 60 ? ' disabled' : ''}>＋ Thêm lượt</button>
+<h4>Quay phim</h4><div class="rjF">${f3Sel('id="f3gSp"', F3_SPD, D.speed, 'Tốc độ', q => q[0])}${f3Sel('id="f3gCam"', F3_CAM, D.cam, '🎥 Camera 3D')}${f3Sel('id="f3gBk"', F3_BKS, D.bk, 'Phông 3D')}</div><label class="vwChk"><input type="checkbox" id="f3gFx"${D.fx ? ' checked' : ''}> Thêm tiếng, rung và chớp lúc chạm</label>${D.cam !== 'none' && D.bk === 'keep' && c3Flat(i) ? '<div class="rjMsg" data-lv="warn">! Nền đang dùng là tranh phẳng, không xoay theo máy. Nên chọn một phông 3D.</div>' : ''}`;
+        body.scrollTop = y; const at = key && body.querySelector(key); (at && !at.disabled ? at : dlg).focus({ preventScroll: true });   // vẽ lại bảng thì ô đang chỉnh vẫn giữ con trỏ
+        const all = (q, ev, fn) => body.querySelectorAll(q).forEach(e => e.addEventListener(ev, () => fn(e))), one = (q, k) => all(q, 'change', e => { D[k] = e.type === 'checkbox' ? e.checked : e.value; render(q); });
+        all('[data-gfighter]', 'change', e => { const id = e.dataset.gfighter; D.fighters = order.filter(q => (q === id ? e.checked : D.fighters.includes(q))); f3GroupShot($o('#f3gCv'), groups, D.fighters); render(`[data-gfighter="${id}"]`); });
+        all('[data-g]', 'change', e => { const { g, n } = e.dataset, b = B[n], v = e.value; D.beats[n] = { ...b, [g]: v, ...(g === 'atk' ? { aim: 'auto' } : g === 'by' && v === b.target ? { target: b.by } : g === 'target' && v === b.by ? { by: b.target } : {}) }; render(`[data-g="${g}"][data-n="${n}"]`); });   // chọn trùng người kia thì đổi chỗ 2 người
+        all('[data-gup]', 'click', e => { const n = +e.dataset.gup; D.beats.splice(n - 1, 0, D.beats.splice(n, 1)[0]); render(); }); all('[data-gx]', 'click', e => { D.beats.splice(+e.dataset.gx, 1); render(); });
+        all('#f3gAdd', 'click', () => { const l = B[B.length - 1], by = l ? D.fighters[(D.fighters.indexOf(l.by) + 1) % D.fighters.length] : D.fighters[0]; D.beats.push({ by, target: D.fighters.find(id => id !== by), atk: 'cross', re: 'block', aim: 'auto' }); render('#f3gAdd'); });
+        one('#f3gSp', 'speed'); one('#f3gCam', 'cam'); one('#f3gBk', 'bk'); one('#f3gFx', 'fx');
+        clearTimeout(timer); $o('#f3gGo').disabled = !valid; $o('#f3gMsg').textContent = valid ? 'Đang tính…' : D.fighters.length < 3 ? 'Chọn ít nhất 3 người' : 'Thêm ít nhất 1 lượt'; if (valid) timer = setTimeout(check, 200);
       };
-      render();
+      f3GroupShot($o('#f3gCv'), groups, D.fighters); render();
     } });
-  if (!run) return null;
-  const i = S.cur, wait = progress('Đang dựng trận nhóm…'); let R;
-  try {
-    R = await FrameStudioFight3D.createGroupFight({ fighters: D.fighters, frameId: curFrame().id, beats: D.beats.map(b => ({ by: b.by, target: b.target, attack: b.atk, reaction: b.re, aim: b.aim })), speed: D.speed, camera: D.cam, ...(D.bk === 'keep' ? {} : { backdrop: D.bk }), effects: D.fx });
-  } finally { wait.close(); }
-  if (!R.ok) { toast('Không dựng được trận nhóm: ' + (R.error?.message || R.error?.code || 'lỗi')); return R; }
-  toast(`✓ Đã thêm ${R.addedFrameIds.length} frame, ${R.segments.length} lượt nhóm. ↶ là bỏ hết`, 3200); await selectFrame(i); playRangeOnce = [i, i + R.addedFrameIds.length]; startPlay(); return R;
+  clearTimeout(timer); if (!run) return null; const wait = progress('Đang dựng trận nhóm…'); let R; await new Promise(r => setTimeout(r, 30));
+  try { R = await FrameStudioFight3D.createGroupFight(args()); } finally { wait.close(); }
+  if (!R.ok) { toast('Không dựng được trận nhóm: ' + (R.error.message || R.error.code), 4000); return R; }
+  toast(`✓ Đã thêm ${R.addedFrameIds.length} frame, ${R.segments.length} lượt đánh. ↶ là bỏ hết`, 3200); await selectFrame(i); playRangeOnce = [i, i + R.addedFrameIds.length]; startPlay(); return R;
 }
