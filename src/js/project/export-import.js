@@ -89,7 +89,7 @@ async function exportZip() {
       }
       meta.push({ index: i + 1, id: f.id, file: `frames/frame_${n}.png`, char_layer: `layers/char_${n}.png`, color_layer: colorName, lines_layer: linesName, bg_layer: bgFile.get(f.bgId), duration_ms: f.dur,
         pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], camera: camAt(i), cam_key: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, xn: f.xn || null, bb: f.bb || null, ig: f.ig || null, cw: f.cw || null, act: f.act || null, shot: f.shot || null, cq: f.cq || null, cn: f.cn || null, fc: f.fc || null, r3: f.r3 || null, c3: f.c3 || null, fv: f.fv || null, ps: f.ps || null, kb: f.kb || null,
-        vector: f.vec.map(st => ({ c: st.c, w: +(+st.w || 0).toFixed(2), a: st.a, ...vecXtra(st), pts: st.pts.map(q => [+q.x.toFixed(1), +q.y.toFixed(1)]) })) });
+        vector: f.vec.map(st => ({ id: st.id, c: st.c, w: +(+st.w || 0).toFixed(2), a: st.a, ...vecXtra(st), pts: st.pts.map(q => [+q.x.toFixed(1), +q.y.toFixed(1)]) })) });
     }
     comp.width = 0;
     const total = S.frames.reduce((a, f) => a + f.dur, 0);
@@ -105,7 +105,9 @@ async function exportZip() {
     const panos = (S.panos || []).map(P => ({ id: P.id, name: P.name, w: P.w, gd: P.gd, layers: P.layers.map(L => { const file = `pano/${P.id}_${L.id}.png`; files.push({ name: file, data: new Uint8Array(L.png) }); return { id: L.id, name: L.name, k: L.k, file }; }) }));
     const fonts = await ufZipOut(files);   // ⭐ font riêng đang dùng (fonts.js)
     const media = zipMediaOut(files);   // 🔊 nhạc, giọng, tiếng động, phụ đề, nền video, hình trong hình
-    const timing = { fonts, media, app: 'frame-studio', projectName: S.projName, version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, ser: S.ser || null, fvm: S.fvm || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
+    let ref = null;   // ảnh mờ đồ theo
+    if (REF.c && REF.png) { files.push({ name: 'ref/ref.png', data: new Uint8Array(REF.png) }); ref = { file: 'ref/ref.png', cx: REF.cx, cy: REF.cy, scale: REF.scale, rot: REF.rot, opacity: REF.opacity, show: REF.show }; }
+    const timing = { fonts, media, poses: S.poses || [], rig: S.rig || null, ref, app: 'frame-studio', projectName: S.projName, version: 1, width: W, height: H, total_ms: total, frames: meta, backgrounds: bgOrder.map(id => bgFile.get(id)), puppet: ppMeta, panos, refs: S.refs || null, ser: S.ser || null, fvm: S.fvm || null, marks: mkList().map(({ m, i }) => ({ frame: i + 1, name: m.name, col: m.col })) };
     const enc = new TextEncoder();
     files.unshift({ name: 'timing.json', data: enc.encode(JSON.stringify(timing, null, 2)) });
     files.push({ name: 'README.txt', data: enc.encode(
@@ -116,6 +118,7 @@ layers/   : lớp nền (bg_XX), lớp nhân vật (char_XXX), lớp màu (color
 puppet/   : hình các mảnh nhân vật ghép
 pano/     : các lớp nền dài
 fonts/    : font riêng đang dùng
+ref/      : ảnh mờ đồ theo
 media/    : nhạc, giọng, tiếng động, nền video, video hình trong hình
 timing.json : thứ tự frame, thời lượng (duration_ms) và mọi thông tin còn lại của dự án
 Muốn ra video: mở dự án rồi bấm 🎬 Xuất video ngay trong app.
@@ -142,7 +145,8 @@ async function importZip(file) {
       const d = z.get(fr.char_layer);
       let bgId = bgIdByFile.get(fr.bg_layer);
       if (!bgId) { bgId = newId(); bgs.push({ id: bgId, png: null }); }
-      const vec = (fr.vector || []).map(st => ({ id: newId(), c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(([x, y]) => ({ x, y })) }));
+      const vecIds = new Set();   // giữ id nét: ✨ Vẽ giữa ghép nét theo id, 🦴 rig nhớ nét mắt/miệng theo id
+      const vec = (fr.vector || []).map(st => ({ id: st.id && !vecIds.has(st.id) ? (vecIds.add(st.id), st.id) : newId(), c: st.c, w: st.w, a: st.a, ...vecXtra(st), pts: st.pts.map(([x, y]) => ({ x, y })) }));
       const dc = fr.color_layer && z.get(fr.color_layer);
       return { id: fr.id && !seenId.has(fr.id) ? (seenId.add(fr.id), fr.id) : newId(), dur: fr.duration_ms || 100, bgId, vec, col: dc ? dc.buffer.slice(dc.byteOffset, dc.byteOffset + dc.byteLength) : null, pp: fr.pp || {}, ppKey: fr.ppKey, ppK: fr.ppK || undefined, ppE: fr.ppE || undefined, ppEase: fr.ppEase, texts: fr.texts || [], cam: fr.cam_key || null, shake: fr.shake || 0, flash: !!fr.flash, lip: fr.lip || null, scene: fr.scene || undefined, tr: fr.tr || undefined, tre: fr.tre || undefined, ghost: fr.ghost || undefined, bgs: fr.bgs || undefined, sl: fr.sl || undefined, flt: fr.flt || undefined, gl: fr.gl || undefined, pan: fr.pan || undefined, fire: fr.fire || undefined, pt: fr.pt || undefined, sn: fr.sn || undefined, brand: fr.brand || undefined, xn: fr.xn || undefined, bb: fr.bb || undefined, ig: fr.ig || undefined, cw: fr.cw || undefined, act: fr.act || undefined, shot: fr.shot || undefined, cq: fr.cq || undefined, cn: fr.cn || undefined, fc: fr.fc || undefined, r3: fr.r3 || undefined, c3: fr.c3 || undefined, fv: fr.fv || undefined, ps: fr.ps || undefined, kb: fr.kb || undefined, png: d ? d.buffer.slice(d.byteOffset, d.byteOffset + d.byteLength) : null };
     });
@@ -158,7 +162,7 @@ async function importZip(file) {
     if (!await saveBeforeLeaving()) { pm.close(); return; }
     setCurProj(newId());
     S.projName = t.projectName || file.name?.replace(/\.zip$/i, '') || 'Dự án từ ZIP';
-    await loadProjectData({ ...media, W: t.width, H: t.height, cur: 0, bgs, frames, pp: ppData, panos, marks, refs: t.refs || null, ser: t.ser || null, fvm: t.fvm || null });
+    await loadProjectData({ ...media, W: t.width, H: t.height, cur: 0, bgs, frames, poses: Array.isArray(t.poses) ? t.poses : [], rig: t.rig || null, ref: t.ref ? { ...t.ref, png: zbuf(t.ref.file) } : null, pp: ppData, panos, marks, refs: t.refs || null, ser: t.ser || null, fvm: t.fvm || null });
     S.frames.forEach(f => f.pngVer = 0); S.bgs.forEach(b => b.pngVer = 0);
     pm.close(); { const q = asFilm(), t = asFilmText(q); toast('Đã mở dự án' + (t ? (q.flat ? '. ⚠ ' : ': ') + t : ''), t ? 4500 : undefined); } scheduleSave();
   } catch (e) { pm.close(); console.error(e); toast('Không mở được: ' + e.message, 3500); }

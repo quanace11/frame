@@ -8,3 +8,4 @@ dist/
 /index.html
 /sw.js
 node_modules/
+!tests/assets/tuong_thich_v*.zip
