@@ -46,6 +46,7 @@ async function cmApplyRec(rootId, rec, link) {
         const keep = { id: q.id, z: q.z }; for (const k of ['lname', 'lh', 'lk']) if (q[k]) keep[k] = q[k];
         if (m === mRoot) {
           if (q.vw) keep.vw = q.vw;   // 🔄 views are this project's own
+          if (q.vh) keep.vh = q.vh;   // 📜 so is what this character knows in this episode
           if (q.rj) keep.rj = q.rj;   // 🦴 so are the joint links: piece ids stay, rjCheck reports what no longer fits
           if (q.rc) keep.rc = q.rc; else if (q.vw) keep.rc = rcJoin(body.rc);   // 📐 and the calibration of this view
           keep.parent = q.parent || null; keep.cm = link ? { ...link } : q.cm; if (!keep.cm) delete keep.cm;
