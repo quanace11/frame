@@ -19,7 +19,7 @@ const PS_KINDS = { hand: 'Bàn tay', limb: 'Cả tay / cả chân', pose: 'Cả 
 const PS_ATS = { pelvis: 'Hông', shoulder: 'Vai', wrist: 'Cổ tay', hip: 'Khớp đùi', foot: 'Bàn chân trụ' };
 const PS_LIMBS = { armL: 'Cả tay trái', armR: 'Cả tay phải', legL: 'Cả chân trái', legR: 'Cả chân phải' };
 const psFlip = s => (s === 'L' ? 'R' : s === 'R' ? 'L' : s), psId = r => (r.vw && r.vw.g) || r.id, psGroupOf = id => (S.pp && (vwAll().find(g => g[0].vw.g === id) || (vwRootOf(id) && vwGroup(id)))) || null;
-const psName = (k, sh) => (k === 'hand' ? PS_HANDS[sh] : k === 'pose' ? PS_POSES[sh] : null) || sh;
+const psName = (k, sh) => (k === 'hand' ? PS_HANDS[sh] || HN_SHAPES[sh] : k === 'pose' ? PS_POSES[sh] : null) || sh;
 
 /* --- hình của 1 góc: [{p: mảnh chứa, vi: số thứ tự, a: hình, ps}] --- */
 function psPics(root) { const out = []; for (const p of lyrParts(root.id)) (p.alts || []).forEach((a, i) => { if (rjObj(a.ps) && PS_KINDS[a.ps.k] && a.c) out.push({ p, vi: i + 1, a, ps: a.ps }); }); return out; }
@@ -59,21 +59,24 @@ function psResolve(root, fl, tag) {
   // chọn 1 hình trong list: want = dáng mặc định, force = người dùng chỉ định, side = bên của hình vẽ
   const pick = (k, list, want, force, side, said) => {
     if (force === '-') return null;
-    const L = list.map(q => ({ q, n: force ? (q.ps.sh === force ? 9 : 0) : (r => (r === null ? (want && q.ps.sh === want ? 1 : 0) : r ? 1 + r : 0))(psRule(q.ps, tag)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.q.ps.tmp || 0) - (b.q.ps.tmp || 0));
+    const [fs, fu] = k === 'hand' && force ? force.split('#') : [force], L = list.map(q => ({ q, n: force ? (fu && q.ps.uid === fu ? 10 : q.ps.sh === fs ? 9 : 0) : (r => (r === null ? (want && q.ps.sh === want ? 1 : 0) : r ? 1 + r : 0))(psRule(q.ps, tag)) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.q.ps.tmp || 0) - (b.q.ps.tmp || 0));
     const sideOk = x => k !== 'pose' || !x.q.ps.side || !side || x.q.ps.side === side, good = L.find(x => sideOk(x) && ok(x.q)); if (good) { if (good.q.ps.tmp) miss(k, good.q.ps.sh, said, 'TEMPORARY'); return good.q; }
-    const sh = force || (L[0] && L[0].q.ps.sh) || want; if (sh) miss(k, sh, said, L.some(x => sideOk(x)) ? 'FLIP_NOT_ALLOWED' : L.length ? 'WRONG_SIDE' : 'MISSING'); return null;
+    const sh = fs || (L[0] && L[0].q.ps.sh) || want; if (sh) miss(k, sh, said, L.some(x => sideOk(x)) ? 'FLIP_NOT_ALLOWED' : L.length ? 'WRONG_SIDE' : 'MISSING'); return null;
   };
   out.pose = pick('pose', pics.filter(q => q.ps.k === 'pose'), psWantPose(tag), tag.pose, tag.s && real(tag.s), tag.s);
   if (out.pose) { out.warn = out.warn.filter(w => w.kind === 'pose'); return out; }
   for (const slot in PS_LIMBS) { const s = slot.slice(-1), n = slot.slice(0, 3) + real(s), list = pics.filter(q => q.ps.k === 'limb' && q.p.psh === n); if (list.length || tag[slot]) { const q = pick('limb', list, null, tag[slot], null, s); if (q) out.limb[slot] = q; } }
-  for (const s of ['L', 'R']) { if (out.limb['arm' + s]) continue; const list = pics.filter(q => q.ps.k === 'hand' && (q.ps.side || real(s)) === real(s) && !q.p.psh); if (!list.length && !tag[s]) { const w = psWantHand(tag, s); if (pics.some(q => q.ps.k === 'hand')) miss('hand', w, s, 'MISSING'); continue; } const q = pick('hand', list, psWantHand(tag, s), tag[s], null, s); if (q) out.hand[s] = q; }
+  for (const s of ['L', 'R']) { if (out.limb['arm' + s]) continue; const list = pics.filter(q => q.ps.k === 'hand' && (q.ps.side || real(s)) === real(s) && !q.p.psh);
+    if (tag.hold && !tag[s]) { const h = hnPick(list, tag, s, ok); if (h && h.q) { out.hand[s] = h.q; continue; } if (h) out.warn.push({ code: h.warn.code, kind: 'hand', shape: h.warn.shape, side: s, hold: 1, text: `${nm}: ${h.warn.code === 'MISSING' ? 'chưa có hình' : 'không được lật ngang hình'} ${h.warn.name} (bên ${s === 'L' ? 'trái' : 'phải'}); giữ hình tay hiện tại` }); }   // ✋ tay cầm vũ khí, tay phụ (hand-lib.js)
+    if (!tag.a && !tag.k && !tag[s]) continue;   // không có động tác: không đoán kiểu tay
+    if (!list.length && !tag[s]) { const w = psWantHand(tag, s); if (pics.some(q => q.ps.k === 'hand')) miss('hand', w, s, 'MISSING'); continue; } const q = pick('hand', list, psWantHand(tag, s), tag[s], null, s); if (q) out.hand[s] = q; }
   return out;
 }
 
 /* --- đặt hình lên frame. key = keyframe 3D của frame (không có: nhân vật 2D, chỉ theo f.ps) --- */
 function psWipe(f, T) { if (!f.pp) return; for (const p of lyrParts(T.id)) { const q = f.pp[p.id]; if (!q || !(q.pv || q.ph || q.pm || q.pf)) continue; const n = { ...q }; delete n.pv; delete n.ph; delete n.pm; delete n.pf; if (Object.keys(n).length) f.pp[p.id] = n; else delete f.pp[p.id]; } }
 function psApply(f, id, T, key) {
-  psWipe(f, T); const tag = psTag(f, id, key); if (tag && tag.r !== 'def' && /^(strike|contact|hold)$/.test(tag.k || '') && f.pp && f.pp[T.id]) f.pp = { ...f.pp, [T.id]: { ...f.pp[T.id], pf: 1 } }; if (!tag || (!psPics(T).length && !tag.pose)) return null; const fl = !!(f.pp && f.pp[T.id] && f.pp[T.id].fl), R = psResolve(T, fl, tag); if (!R.pose && !Object.keys(R.limb).length && !Object.keys(R.hand).length) return R;
+  psWipe(f, T); const tag = hnTag(f, T, id, key); if (tag && tag.r !== 'def' && /^(strike|contact|hold)$/.test(tag.k || '') && f.pp && f.pp[T.id]) f.pp = { ...f.pp, [T.id]: { ...f.pp[T.id], pf: 1 } }; if (!tag || (!psPics(T).length && !tag.pose)) return null; const fl = !!(f.pp && f.pp[T.id] && f.pp[T.id].fl), R = psResolve(T, fl, tag); if (!R.pose && !Object.keys(R.limb).length && !Object.keys(R.hand).length) return R;
   const { map } = r3Map(T, fl), P = vwPose(f), M = ppMats(P), at = j => (rjHas(map.joints, j) ? rjAt(map.joints[j], M) : null), RM = (M.raw && M.raw[T.id]) || M[T.id]; f.pp = { ...(f.pp || {}) };
   const sc = Math.sqrt(Math.abs(RM[0] * RM[3] - RM[1] * RM[2])) || 1, hide = p => { f.pp[p.id] = { ...(f.pp[p.id] || {}), ph: 1 }; };
   const put = (q, W2) => { const m = mMul(mInv(RM), mMul(W2, mT(-q.p.ox, -q.p.oy))); f.pp[q.p.id] = { ...(f.pp[q.p.id] || {}), pv: q.vi, pm: m.map(v => Math.round(v * 1e5) / 1e5) }; };
@@ -109,7 +112,7 @@ function psRefresh(group, a = 0, b = S.frames.length - 1) {
   if (hits) f3Touch(a, b); return out;
 }
 // nhân vật đổi góc bằng tay ở frame nháp / frame thật: góc mới tự chọn hình của nó
-function psCarried(g, Sr, T) { psWipe(g, Sr); const id = psId(T); if (psOver(g, id)) psApply(g, id, T, null); }
+function psCarried(g, Sr, T) { psWipe(g, Sr); const id = psId(T); if (psOver(g, id) || S.pp.parts.some(hnArm)) psApply(g, id, T, null); }
 // xoá hình thay số vi của mảnh p: số thứ tự ở mọi frame dồn lại
 function psShift(p, vi) { for (const f of S.frames) { const q = f.pp && f.pp[p.id]; if (!q || (!q.v && !q.pv)) continue; const n = { ...q }; for (const k of ['v', 'pv']) if (n[k] === vi) delete n[k]; else if (n[k] > vi) n[k]--; f.pp = { ...f.pp, [p.id]: n }; f.ver++; } }
 

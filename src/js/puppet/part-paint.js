@@ -11,7 +11,7 @@ function ppHolderGet(p, vi) { const h = ppHolderOf(p, vi); ppAlphaH(h); return {
 // alt pictures sit at p.ox + a.dx: moving the main picture's origin keeps them where they were
 function ppHolderSet(p, vi, st) {
   const h = ppHolderOf(p, vi); if (!h) return null;
-  if (vi) { h.dx = st.x; h.dy = st.y; }
+  if (vi) { if (h.ps && h.ps.k === 'hand') h.ps = hnShift(h.ps, (h.dx || 0) - st.x, (h.dy || 0) - st.y); h.dx = st.x; h.dy = st.y; }
   else { const ddx = st.x - p.ox, ddy = st.y - p.oy; p.ox = st.x; p.oy = st.y; for (const a of p.alts || []) { a.dx = (a.dx || 0) - ddx; a.dy = (a.dy || 0) - ddy; } }
   h.c = st.c; h.png = st.png; h.alpha = st.alpha || null; h.padded = st.padded;
   return h;
