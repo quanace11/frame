@@ -1,0 +1,194 @@
+{
+ "size": [
+  960,
+  540
+ ],
+ "durs": [
+  150,
+  150,
+  150,
+  150,
+  150,
+  150,
+  150,
+  150
+ ],
+ "layers": [
+  [
+   "Vai xanh",
+   15
+  ],
+  [
+   "Vai đỏ",
+   15
+  ],
+  [
+   "Kiếm xanh",
+   1
+  ],
+  [
+   "Kiếm đỏ",
+   1
+  ]
+ ],
+ "locks": {
+  "layers": [
+   "Vai đỏ",
+   "Kiếm đỏ"
+  ],
+  "limits": [
+   [
+    "Cẳng tay phải",
+    -140,
+    20
+   ],
+   [
+    "Ống chân phải",
+    -10,
+    130
+   ]
+  ],
+  "pins": [
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ],
+   [
+    "Ống chân trái"
+   ]
+  ],
+  "hands": [
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   },
+   {
+    "my11711j7": {
+     "a": "guard",
+     "L": "sword#sword-xanh",
+     "R": "grip#grip-xanh"
+    },
+    "my11712cm": {
+     "a": "guard",
+     "L": "grip#grip-do",
+     "R": "sword#sword-do"
+    }
+   }
+  ]
+ },
+ "sounds": [
+  [
+   "kxclang",
+   0.095,
+   0.66
+  ]
+ ],
+ "clash": [
+  {
+   "a": "my11712o11",
+   "b": "my11713p12"
+  }
+ ],
+ "stances": [
+  "Thủ",
+  "Đâm",
+  "Đỡ"
+ ]
+}
