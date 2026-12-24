@@ -459,6 +459,7 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   const noSfx = fvOff('sd');   // công tắc Tiếng động (fight-vfx.js)
   await each(noSfx ? [] : A.sfx || [], async x => {
     if (clipStart(x, 'sfx', T) == null) return;
+    if (x.kb && !kbLive(x, T)) return;   // 🗡 hai lưỡi không còn chạm nhau ở đó: không có tiếng kim loại
     if (x.kx && kxOn()) { const k = await kxClip(ac, x); if (k) clip(k.b, x, 'sfx', k.vol, k.pan, k.sh); return; }   // 🔊 tiếng của bộ (sound-kit.js)
     if (!SFX[x.kind]) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9);
   });

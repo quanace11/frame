@@ -139,7 +139,6 @@ function kxFight(events) {
     else if (e.kind === 'block') add.push(kxMk(e, 'block', { vlImpact: (e.strength ?? 0.6) * 0.8, sp: 1, ...pt }));
     else if (e.kind === 'dodge' || e.kind === 'miss') { add.push(kxMk(e, 'whoosh', {})); continue; }   // né / hụt: chỉ tiếng lướt
     else continue;
-    if (e.blade) add.push({ ...kxMk(e, 'weapon', pt), ev: e.id + ':w' });
   }
   S.audio.sfx = [...(S.audio.sfx || []).filter(c => !(c.ev && ids.has(String(c.ev).split(':w')[0]))), ...add];
   return true;
