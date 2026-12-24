@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9471'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3', '-m', 'http.server', '9126'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🗡 Kiếm và va chạm (blade-contact.js): mốc chuôi + mũi, hai lưỡi giao nhau GIỮA 2 hình, đỡ / trúng / hụt / khác lớp sâu, tia lửa + tiếng kim loại
 # chỉ ở chỗ chạm thật, cảnh báo xuyên đầu / thân, sửa tay (cố ý, xoay quanh chuôi), hoàn tác, lưu, ZIP. Lưỡi được đặt đúng từng đoạn thẳng cho trước.
@@ -27,7 +27,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None, args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 1280, 'height': 900}); await ctx.add_init_script("setInterval(()=>document.querySelectorAll('.tabhide').forEach(e=>e.classList.remove('tabhide')),200)")
         pg = await ctx.new_page(); pg.on('pageerror', lambda e: ERR.append(str(e))); ev = pg.evaluate
         for _ in range(40):
-            try: await pg.goto('http://localhost:9471/index.html'); break
+            try: await pg.goto('http://localhost:9126/index.html'); break
             except Exception: await pg.wait_for_timeout(150)
         await pg.wait_for_timeout(700)
         if await pg.locator('text=Bắt đầu vẽ').count(): await pg.click('text=Bắt đầu vẽ')
