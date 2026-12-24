@@ -186,7 +186,7 @@ ${ppl.map(pid => `<div class="lbl">${escHtml(lyrName(ppPart(pid)))}:</div><div c
     if (st && ft && b && h) { const w = c3Unview(st, (b[0] + b[2]) / 2, h.y, stgD() / ft.s); z.tg = { X: w.X, Z: w.Z, H: h.H }; z.dir = Math.sign(z.tg.X - h.X) || 1; z.da = 0; } }
   const r = await zcSet(rid, z);
   if (!r) { toast('Không tìm thấy cẳng tay để phóng chưởng'); return; }
-  const n = r.ev.length; toast(n ? r.ev.map(e => ({ hit: '💥 trúng', block: '🛡 đỡ', dodge: '💨 né', break: '🎋 gãy' }[e.kind] + ' ' + lyrName(ppPart(e.targetId)))).join(' · ') : '🔮 Chưởng bay ra ngoài khung, không chạm gì', 4000);
+  const n = r.ev.length, note = vhNote(); toast((n ? r.ev.map(e => ({ hit: '💥 trúng', block: '🛡 đỡ', dodge: '💨 né', break: '🎋 gãy' }[e.kind] + ' ' + lyrName(ppPart(e.targetId)))).join(' · ') : '🔮 Chưởng bay ra ngoài khung, không chạm gì') + note, note ? 6000 : 4000);
   playRangeOnce = [S.cur, S.frames.length - 1]; startPlay();
 }
 function zcRows(s) {

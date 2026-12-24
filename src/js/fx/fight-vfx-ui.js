@@ -66,7 +66,7 @@ async function fvDialog(rid) {
     if (!go) return null;
   } finally { cancelAnimationFrame(D.raf); FVD = null; }
   const wait = progress('Đang đặt hiệu ứng…'); let R; await new Promise(q => setTimeout(q, 30)); try { R = await fvCommit({ list: D.list.filter(q => D.ch.has(q.e.id) && !D.del.has(q.e.id)), del: [...D.del], snd: D.o.snd, duel: D.duel ? D.o : null, replace: D.replace, grow: D.grow }); } finally { wait.close(); }
-  toast(D.duel ? `✓ Đã đặt song long đối chưởng${R.added.length ? `, thêm ${R.added.length} frame` : ''}. ↶ là bỏ hết` : '✓ Đã lưu hiệu ứng. ↶ là bỏ', 3000); return R;
+  const note = vhNote(); toast((D.duel ? `✓ Đã đặt song long đối chưởng${R.added.length ? `, thêm ${R.added.length} frame` : ''}. ↶ là bỏ hết` : '✓ Đã lưu hiệu ứng. ↶ là bỏ') + note, note ? 6000 : 3000); return R;
 }
 const FQ_WHAT = { feet: 'bàn chân', head: 'đầu', body: 'người', dragonHead: 'đầu rồng' };
 // câu trả lời cho nút Soi khung hình: gộp frame liền nhau

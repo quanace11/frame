@@ -49,6 +49,7 @@ async function shotsDialog() {
       const copy = S.frames[i0];
       copy.scene = s.name + ' (2)';
       if (src.xn) copy.xn = src.xn;
+      if (src.dh) copy.dh = src.dh;
       // A voice clip belongs to one point on the timeline. Do not move the original on re-apply.
       if (Array.isArray(info?.lines)) {
         const lines = jcopy(info.lines);
@@ -61,6 +62,6 @@ async function shotsDialog() {
     mselEnd();
   }
   else if (act.sc === 'ren') { const n = await sceneAsk('Đổi tên cảnh', s.name); if (n) { S.frames[s.a].scene = n; buildStrip(); scheduleSave(); } return shotsDialog(); }
-  else if (act.sc === 'rm') { delete S.frames[s.a].scene; delete S.frames[s.a].sn; buildStrip(); scheduleSave(); return shotsDialog(); }
+  else if (act.sc === 'rm') { delete S.frames[s.a].scene; delete S.frames[s.a].sn; delete S.frames[s.a].dh; buildStrip(); scheduleSave(); return shotsDialog(); }
 }
 
