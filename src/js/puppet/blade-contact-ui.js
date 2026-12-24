@@ -62,14 +62,17 @@ async function kbTurnDialog(w) {
 const KB_BTN = 'class="chip small" style="min-height:42px"';
 function kbHtml(r, G) {
   const ws = kbWeapons(), T = frameStartTimes(), n = k => r.events.filter(e => e.kind === k).length, blocks = kbHits(r), clips = ((S.audio && S.audio.sfx) || []).filter(c => c.kb), live = clips.filter(c => kbLive(c, T)).length, row = 'style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:4px 0"', bad = G.filter(g => !g.ok);
-  return `<div class="lbl">Vũ khí</div>${ws.map(p => `<div ${row}><span style="flex:1;min-width:120px">${escHtml(kbWp(p.id))}</span><button ${KB_BTN} data-kbmark="${p.id}">Mốc chuôi + mũi…</button></div>`).join('')}
+  return `<div class="lbl">Vũ khí${ws.length ? '' : ': chưa có. Thêm kiếm / gậy từ Kho → Hình → Đạo cụ'}</div>${ws.map(p => `<div ${row}><span style="flex:1;min-width:120px">${escHtml(kbWp(p.id))}</span><button ${KB_BTN} data-kbmark="${p.id}">Mốc chuôi + mũi…</button></div>`).join('')}
 <div class="lbl" style="margin-top:12px">Tia lửa và tiếng kim loại</div><div ${row}><span style="flex:1;min-width:160px" id="kbFx">${blocks.length ? `${blocks.length} chỗ hai lưỡi chạm thật, ${live} chỗ đã có` : 'Chưa có chỗ nào hai lưỡi chạm nhau'}${clips.length > live ? `, ${clips.length - live} tiếng cũ không còn chạm (đang im)` : ''}</span>${blocks.length || clips.length ? `<button ${KB_BTN} data-kbsync="1">✨ Đặt đúng chỗ chạm</button>` : ''}</div>
+${mvtHtml(KB_BTN, row)}
 <div class="lbl" style="margin-top:12px">Kiếm xuyên người: ${bad.length ? `<b>${bad.length} chỗ cần xem</b>` : 'không có'}</div>${G.map(g => `<div ${row} data-kbw="${escHtml(g.id)}"><span style="flex:1;min-width:160px">${g.ok ? '✓' : g.own ? '🟡' : '🔴'} ${kbF(g.from)}${g.to > g.from ? '–' + kbF(g.to) : ''} · ${escHtml(g.msg)}${g.ok ? ' <i>(cố ý)</i>' : ''}</span><button ${KB_BTN} data-kba="go">Tới</button>${g.ok ? `<button ${KB_BTN} data-kba="un">Bỏ dấu cố ý</button>` : `<button ${KB_BTN} data-kba="turn">Xoay kiếm…</button><button ${KB_BTN} data-kba="ok">✓ Cố ý</button>`}</div>`).join('')}
 <div class="lbl" style="margin-top:12px">Va chạm: ${Object.entries(KB_KINDS).map(([k, [e, t]]) => `${e} ${t} ${n(k)}`).join(' · ')}</div>${r.events.map((e, j) => { const ks = e.b && kbIsWeapon(ppPart(e.b)) ? ['block', 'pass'] : ['hit', 'miss', 'pass']; return `<div ${row} data-kbe="${j}"><span style="flex:1;min-width:160px">${kbF(e.i)} · ${escHtml(kbWp(e.a))} → ${escHtml(e.b && kbIsWeapon(ppPart(e.b)) ? kbWp(e.b) : kbName(e.to))}</span><button ${KB_BTN} data-kba="ev">Tới</button><select data-kbk="${j}" aria-label="Loại va chạm" class="chip small" style="min-height:42px;background:var(--panel);color:var(--text)">${ks.map(k => `<option value="${k}"${e.kind === k ? ' selected' : ''}>${KB_KINDS[k].join(' ')}</option>`).join('')}<option value="off"${e.kind === 'off' ? ' selected' : ''}>Không tính</option></select></div>`; }).join('')}`;
 }
+// layer 1 mảnh đang chọn có thể dùng làm vũ khí
+const kbMarkable = id => { const p = id && ppPart(id), r = p && ppPart(kbRootOf(p)); return r && r.c && !r.prop && lyrParts(r.id).length === 1 ? r : null; };
 async function kbDialog() {
-  if (!kbWeapons().length) {
-    const p = ppSel && ppPart(ppSel), r = p && ppPart(kbRootOf(p)), can = r && r.c && !r.prop && lyrParts(r.id).length === 1;
+  if (!kbWeapons().length && !(ppSel && kbMarkable(ppSel)) && mvtScan().foot.length) { /* chưa có vũ khí: bảng vẫn mở để đặt tiếng bước chân */ } else if (!kbWeapons().length) {
+    const r = kbMarkable(ppSel), can = !!r;
     const v = await modal({ title: '🗡 Kiếm và va chạm', html: `<p>Chưa có vũ khí nào. Thêm kiếm / gậy từ <b>Kho → Hình → Đạo cụ</b> rồi cho nhân vật cầm.</p>${can ? `<p>Hoặc dùng layer đang chọn (<b>${escHtml(lyrName(r))}</b>) làm vũ khí: đặt mốc chuôi và mũi cho nó.</p>` : '<p class="lbl">Kiếm tự vẽ: chọn layer của nó rồi mở lại bảng này.</p>'}`, buttons: [{ label: 'Đóng', value: null }, ...(can ? [{ label: 'Đặt mốc…', value: 'ok', primary: true }] : [])] });
     if (v !== 'ok' || !await kbMarkDialog(r.id)) return;
   }
@@ -82,6 +85,9 @@ async function kbDialog() {
           const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
           if (d.kbmark) return close(async () => { await kbMarkDialog(d.kbmark); return true; });
           if (d.kbsync) { const o = await kbSync(); again(); toast(`✨ Thêm ${o.added}, bỏ ${o.removed} (hoàn tác được)`, 2500); return; }
+          if (d.mvts) { const o = await mvtSync([d.mvts]); again(); toast(o.added || o.removed || o.moved ? `Thêm ${o.added}, bỏ ${o.removed}, dời ${o.moved} tiếng (hoàn tác được)` : 'Tiếng đã ở đúng chỗ', 2500); return; }
+          if (d.mvtg) { const e = mvtScan().foot[+d.mvtg]; return close(() => kbGo(e.i, e.x, e.y, MVT_KINDS.foot.name)); }
+          if (d.mvto) { const e = mvtScan().foot[+d.mvto]; await mvtCount(e, e.off); again(); body.querySelector('#mvtFeet').open = true; return; }
           const R = b.closest('[data-kbw]'), E = b.closest('[data-kbe]');
           if (E) { const e = r.events[+E.dataset.kbe]; return close(() => kbGo(e.i, e.x, e.y, e.kind === 'off' ? '' : KB_KINDS[e.kind][1])); }
           const g = R && G.find(q => q.id === R.dataset.kbw); if (!g) return; const m = g.fr[Math.floor(g.fr.length / 2)];

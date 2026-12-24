@@ -82,7 +82,7 @@ async function recDialog() {
     const startRec = async () => {
       selectFrame(startAt); REC.startId = curFrame().id;
       await startPlay();
-      if (!REC.hear) { playStopAudio(); playStopAudio = () => {}; if (bgVid.el) bgVid.el.muted = true; }
+      if (!REC.hear) { playAudioStop(); if (bgVid.el) bgVid.el.muted = true; }
       recBegin(); state = 'rec'; info.textContent = `🔴 Đang thu… phim chạy từ frame ${startAt + 1}. Bấm ⏹ Dừng khi nói xong.`; show();
     };
     const stopRec = () => {

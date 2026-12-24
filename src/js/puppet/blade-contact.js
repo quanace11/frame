@@ -14,6 +14,7 @@
 const KB_REST = 0.35;     // chậm hơn (chiều cao người / giây) = tựa vào nhau, không phải va chạm
 const KB_PASS = 1.5;      // lướt ngang trước / sau người khác lớp sâu: chỉ kể khi thật sự vung qua
 const KB_SWING = 2.5;     // mũi nhanh hơn = đang vung
+const KB_THRUST = 1.4;   // đâm thẳng chậm hơn vung (cùng thước): phần mũi đi tới theo hướng lưỡi, đã trừ phần cả người đang bước
 const KB_NEAR = 0.45;     // vung mà lưỡi tới gần người kia chừng này (chiều cao người) mới tính là hụt
 const KB_LIVE = 0.12;     // giây: tiếng còn được coi là ở đúng chỗ chạm
 const KB_KINDS = { block: ['🛡', 'Đỡ'], hit: ['💥', 'Trúng'], miss: ['💨', 'Hụt'], pass: ['🌫', 'Lướt qua, khác lớp sâu'] };
@@ -129,6 +130,11 @@ const kbKey = (a, b) => a + '|' + b;
 const kbUser = (i, sec, key) => { for (const j of [i, i + 1, i - 1]) { const f = S.frames[j], v = f && f.kb && f.kb[sec] && f.kb[sec][key]; if (v) return v; } return null; };
 const kbSigNow = () => wtSig() + JSON.stringify([S.frames.map(f => [f.kb, f.r3 && Object.values(f.r3).map(k => k && k.ev), f.scene]), S.pp ? S.pp.parts.map(p => [p.prop, p.role, p.vw && p.vw.g]) : 0]);
 const kbJson = o => JSON.stringify(o, (k, x) => (x && typeof x === 'object' && (typeof x.getContext === 'function' || ArrayBuffer.isView(x)) ? 0 : x));
+// quãng mũi đâm tới theo hướng lưỡi so với thân người cầm (px); lùi hay vung ngang = số nhỏ hoặc âm
+function kbThrust(A, B, id, P0, P1) {
+  const rid = P1.h.rid, r = ppPart(rid), a = A.M[rid], b = B.M[rid], L = kbLen(P1); if (P0.h.rid !== rid || !r || !a || !b || L < 1) return 0;
+  const p = mApply(a, r.px, r.py), q = mApply(b, r.px, r.py), x = P1.b.x - P0.b.x - q.x + p.x, y = P1.b.y - P0.b.y - q.y + p.y, go = (x * (P1.b.x - P1.a.x) + y * (P1.b.y - P1.a.y)) / L; return go > 0.8 * Math.hypot(x, y) ? go : 0;
+}
 function kbScan() {
   if (!S.pp || !S.pp.parts.length || !kbWeapons().length) return { events: [], through: [] };
   const sig = kbSigNow(); if (KB.memo && KB.sig === sig) return KB.memo;
@@ -198,7 +204,7 @@ function kbRun() {
         const e = add(now.same ? 'hit' : 'pass', now.t, { a: id, by: P1.h.rid, b: now.r.o.p.id, to: man.rid, x: now.r.x, y: now.r.y, power: clamp(0.3 + now.v / 12, 0.3, 1), key }); if (e.kind === 'hit') done.set(id, e.t);
       }
       const w = swing.get(id);
-      if (v >= KB_SWING) { if (!w) swing.set(id, { t0: A.t, t1: B.t, by: P1.h.rid, near }); else { w.t1 = B.t; if (near && (!w.near || near.d < w.near.d)) w.near = near; } } else if (w && B.t - w.t1 > 0.2) flushSwing(id, w);
+      if (v >= KB_SWING || !init && kbThrust(A, B, id, P0, P1) / Math.max(1e-4, dt) / tall >= KB_THRUST) { if (!w) swing.set(id, { t0: A.t, t1: B.t, by: P1.h.rid, near }); else { w.t1 = B.t; if (near && (!w.near || near.d < w.near.d)) w.near = near; } } else if (w && B.t - w.t1 > 0.2) flushSwing(id, w);
     }
     for (const [id, w] of [...swing]) if (!B.B[id]) flushSwing(id, w);
   };

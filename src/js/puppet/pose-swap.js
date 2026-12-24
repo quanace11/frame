@@ -13,7 +13,8 @@
    File này: dữ liệu, chọn hình, đặt hình. pose-swap-art.js: bàn tay vẽ bằng code, pose tạm, khung mẫu, danh sách thiếu. */
 const PS_ACTS = { guard: 'Thủ thế', step: 'Bước', palm: 'Chưởng', twin: 'Song chưởng', finger: 'Chỉ', block: 'Đỡ', dodge: 'Né', hit: 'Trúng đòn', charge: 'Tụ khí', airkick: 'Đá trên không', airpalm: 'Chưởng trên không', airtwin: 'Song chưởng trên không', palm2: 'Hai tay chưởng', fist: 'Đấm', jump: 'Nhảy' };
 const PS_PHS = { guard: 'Thủ thế', step: 'Dồn bước', load: 'Nén', coil: 'Lấy đà', drive: 'Phát lực', strike: 'Ra đòn', contact: 'Chạm', hold: 'Giữ', recoil: 'Dội', recover: 'Thu thế', brace: 'Gồng', absorb: 'Hấp thụ lực', knock: 'Bật người', settle: 'Đứng vững', dodge: 'Né', launch: 'Bật nhảy', air: 'Co chân trên không', fall: 'Rơi xuống', land: 'Tiếp đất' };
-const PS_HANDS = { fist: 'Nắm', open: 'Xòe', palm: 'Lòng bàn tay', point: 'Chỉ một ngón', sword: 'Kiếm chỉ', seal: 'Kết ấn' };
+const PS_HANDS = { fist: 'Nắm', open: 'Xòe', palm: 'Lòng bàn tay', point: 'Chỉ một ngón', sword: 'Kiếm chỉ', seal: 'Kết ấn', claw: 'Trảo' };   // claw: chỉ dùng khi người dùng khoá hoặc đặt luật cho hình, app không bao giờ tự chọn
+const psHandSet = () => Object.keys(PS_HANDS).filter(k => k !== 'claw');   // bộ vẽ sẵn chung cho mọi nhân vật
 const PS_POSES = { tuck: 'Co chân nhảy', airhit: 'Đánh trên không', arch: 'Ngửa người chịu đòn', lowland: 'Tiếp đất thấp', twin: 'Song chưởng' };
 const PS_KINDS = { hand: 'Bàn tay', limb: 'Cả tay / cả chân', pose: 'Cả dáng' };
 const PS_ATS = { pelvis: 'Hông', shoulder: 'Vai', wrist: 'Cổ tay', hip: 'Khớp đùi', foot: 'Bàn chân trụ' };

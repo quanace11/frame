@@ -6,7 +6,7 @@
    Đang cầm gì KHÔNG lưu ở đây: hnHolds đọc người cầm đạo cụ (🥢 q.tgh / 🎯 p.tg) và khớp giải phẫu R2 của góc đang hiện.
    Khoá từng đoạn = nhãn f.ps[nhân vật].L / .R = 'động tác#uid' (hoặc '-' = hình gốc), nằm sẵn trong hoàn tác, lưu, ZIP.
    Mọi thứ tính lại được từ (tư thế, ma trận) của 1 thời điểm nên tua ngược, phát mượt, xuất đều ra cùng hình. */
-const HN_SHAPES = { grip: 'Nắm kiếm', guard: 'Thủ' };   // thêm vào 6 kiểu PS_HANDS
+const HN_SHAPES = { grip: 'Nắm kiếm', guard: 'Thủ' };   // thêm vào các kiểu PS_HANDS
 const HN_ACTS = () => ({ grip: HN_SHAPES.grip, sword: PS_HANDS.sword, guard: HN_SHAPES.guard, ...PS_HANDS });
 const HN_ARMS = { sword: 1, saber: 1, staff: 1 };
 // đạo cụ có chuôi để nắm: vũ khí có sẵn, hoặc hình riêng đã đánh dấu chuôi (không tính đồ cầm đứng: chén, đèn)
@@ -36,7 +36,7 @@ function hnPick(list, tag, s, ok) {
   const mine = tag.hold[s], other = tag.hold[psFlip(s)]; if (!mine && !other) return null; let want;
   if (mine) want = ['grip'];
   else { const hit = tag.s ? tag.s === s : false; if (/^(knock|fall)$/.test(tag.k || '') || (HN_OUT.test(tag.k || '') && (/^(twin|airtwin|palm2|charge)$/.test(tag.a || '') || (hit && /^(palm|airpalm|finger|fist)$/.test(tag.a || ''))))) return null; want = tag.a === 'guard' || HN_READY.test(tag.k || '') ? ['guard', 'sword'] : ['sword', 'guard']; }
-  const n = q => { const r = psRule(q.ps, tag), i = want.indexOf(q.ps.sh), fit = i >= 0 || (mine ? hnGrips(q.ps) : r > 0); return !fit || r === 0 ? 0 : (r ? 10 + r : 0) + (i >= 0 ? 3 - i : 1); };
+  const n = q => { const r = psRule(q.ps, tag), i = want.indexOf(q.ps.sh), fit = i >= 0 || (mine ? hnGrips(q.ps) && (q.ps.sh !== 'claw' || r > 0) : r > 0); return !fit || r === 0 ? 0 : (r ? 10 + r : 0) + (i >= 0 ? 3 - i : 1); };
   const L = list.map(q => ({ q, n: n(q) })).filter(x => x.n > 0).sort((a, b) => b.n - a.n || (a.q.ps.uid ? 0 : 1) - (b.q.ps.uid ? 0 : 1)), good = L.find(x => ok(x.q)); if (good) return { q: good.q };
   return { warn: { code: L.length ? 'FLIP_NOT_ALLOWED' : 'MISSING', shape: want[0], name: mine ? '“Nắm kiếm”' : '“Kiếm chỉ” hoặc “Thủ”' } };
 }
@@ -93,7 +93,7 @@ const HN_WORDS = {
   layer: [['front', 'ngon truoc|lop truoc|phan truoc|front layer'], ['back', 'long ban tay sau(?! lung)|long tay sau(?! lung)|long sau(?! lung)|lop sau|phan sau|back layer']],
   face: [['R', '(?:quay|huong|nhin|mat) (?:sang )?phai|facing right|sang phai'], ['L', '(?:quay|huong|nhin|mat) (?:sang )?trai|facing left|sang trai']],
   side: [['R', '(?:ban )?tay phai|phai|right|r'], ['L', '(?:ban )?tay trai|trai|left|l']],
-  sh: [['grip', '(?:nam|cam) (?:chuoi )?(?:kiem|dao|guom|gay|con|thuong|vu khi|chuoi)|grip'], ['sword', 'kiem chi|sword finger'], ['seal', 'ket an|bat an|seal'], ['palm', 'long ban tay|chuong|palm'], ['point', 'chi mot ngon|chi tay|chi 1 ngon|point'], ['open', 'xoe|mo tay|open'], ['guard', 'thu the|the thu|thu|guard'], ['fist', 'nam dam|nam tay|nam chat|nam|fist']],
+  sh: [['grip', '(?:nam|cam) (?:chuoi )?(?:kiem|dao|guom|gay|con|thuong|vu khi|chuoi)|grip'], ['sword', 'kiem chi|sword finger'], ['seal', 'ket an|bat an|seal'], ['palm', 'long ban tay|chuong|palm'], ['point', 'chi mot ngon|chi tay|chi 1 ngon|point'], ['claw', 'trao|mong vuot|vuot|claw'], ['open', 'xoe|mo tay|ban tay mo|tay mo|mo|open'], ['guard', 'thu the|the thu|thu|guard'], ['fist', 'nam dam|nam tay|nam chat|nam|fist']],
   view: [['rear', 'cheo sau|chech sau|3 4 sau|ba phan tu sau|rear'], ['q34', '(?:cheo|chech|3 4|ba phan tu)(?: truoc)?|q34'], ['front', 'chinh dien|mat truoc|truoc|thang|front'], ['back', 'sau lung|phia sau|sau|back'], ['side', 'nghieng|ngang|mot ben|side|profile']],
 };
 const HN_DEG = { 0: ['front'], 45: ['q34', 'R'], 90: ['side', 'R'], 135: ['rear', 'R'], 180: ['back'], 225: ['rear', 'L'], 270: ['side', 'L'], 315: ['q34', 'L'] };
@@ -152,13 +152,13 @@ function hnPut(D, row) {
 const hnDrop = (D, row) => { if (row.a) { const L = psList(D, row.p), i = L.indexOf(row.a); if (i >= 0) L.splice(i, 1); } row.a = row.p = null; };
 
 /* --- còn thiếu --- */
-// theo phim: các frame đang cầm vũ khí mà thiếu hình → [{kind, side, sh, name, code, frames}]
+// theo phim: các frame đang cầm vũ khí, hoặc người dùng đã khoá kiểu tay, mà thiếu hình → [{kind, side, sh, name, code, frames}]
 function hnNeed(group) {
   const id = psId(group[0]), out = new Map(); S.frames.forEach((f, i) => {
-    const T = vwShown(f, group); if (!T || !f.pp) return; const fl = !!(f.pp[T.id] && f.pp[T.id].fl), hold = hnHolds(f, T, fl); if (!hold) return; const tag = { ...(psTag(f, id, T.vw && r3At(id, i)) || {}), hold }, kind = T.vw ? vwKindOn(f, T) : '', put = (side, sh, code, text) => { const k = [kind, side, sh, code].join(); if (!out.has(k)) out.set(k, { kind, side, sh, code, text, frames: [] }); out.get(k).frames.push(i); };
-    for (const s of ['L', 'R']) if (!psHandPart(T, fl ? psFlip(s) : s, fgMap0(T, false)) && (hold[s] || hold[psFlip(s)])) put(s, hold[s] ? 'grip' : 'sword', 'NO_HAND_PART', 'bàn tay vẽ liền cẳng tay'); for (const w of psResolve(T, fl, tag).warn) if (w.kind === 'hand' && w.hold) put(w.side, w.shape, w.code, w.text);
+    const T = vwShown(f, group); if (!T || !f.pp) return; const fl = !!(f.pp[T.id] && f.pp[T.id].fl), hold = hnHolds(f, T, fl), said = psTag(f, id, T.vw && r3At(id, i)) || {}, ask = s => said[s] && said[s] !== '-'; if (!hold && !ask('L') && !ask('R')) return; const tag = { ...said, ...(hold ? { hold } : {}) }, kind = T.vw ? vwKindOn(f, T) : '', put = (side, sh, code, text) => { const k = [kind, side, sh, code].join(); if (!out.has(k)) out.set(k, { kind, side, sh, code, text, frames: [] }); out.get(k).frames.push(i); };
+    for (const s of ['L', 'R']) if (!psHandPart(T, fl ? psFlip(s) : s, fgMap0(T, false)) && (ask(s) || (hold && (hold[s] || hold[psFlip(s)])))) put(s, ask(s) ? said[s].split('#')[0] : hold[s] ? 'grip' : 'sword', 'NO_HAND_PART', 'bàn tay vẽ liền cẳng tay'); for (const w of psResolve(T, fl, tag).warn) if (w.kind === 'hand' && (w.hold || ask(w.side))) put(w.side, w.shape, w.code, w.text);
   }); return [...out.values()];
 }
-const HN_VI = { front: 'chinh_dien', back: 'sau_lung', side: 'nghieng', q34: 'cheo', rear: 'cheo_sau' }, HN_SH_VI = { grip: 'nam_kiem', sword: 'kiem_chi', guard: 'thu', fist: 'nam_dam', open: 'xoe', palm: 'long_ban_tay', point: 'chi_tay', seal: 'ket_an' };
+const HN_VI = { front: 'chinh_dien', back: 'sau_lung', side: 'nghieng', q34: 'cheo', rear: 'cheo_sau' }, HN_SH_VI = { grip: 'nam_kiem', sword: 'kiem_chi', guard: 'thu', fist: 'nam_dam', open: 'xoe', palm: 'long_ban_tay', point: 'chi_tay', seal: 'ket_an', claw: 'trao' };
 // tên tệp gợi ý, đọc lại được bằng hnParse
 const hnFile = (kind, side, sh, n = 1) => ['tay', side === 'L' ? 'trai' : 'phai', kind && HN_VI[kind.replace(/[LR]$/, '')], /[LR]$/.test(kind || '') ? (kind.endsWith('L') ? 'quay_trai' : 'quay_phai') : null, HN_SH_VI[sh] || sh, String(n).padStart(2, '0')].filter(Boolean).join('_') + '.png';

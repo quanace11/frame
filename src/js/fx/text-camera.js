@@ -434,7 +434,7 @@ const decCache = new WeakMap();
 const vtNoSound = new WeakSet();
 async function decodeAB(ac, ab) { if (decCache.has(ab)) return decCache.get(ab); const b = await ac.decodeAudioData(ab.slice(0)); decCache.set(ab, b); return b; }
 function frameStartTimes() { const t = [0]; S.frames.forEach((f, i) => t.push(t[i] + f.dur / 1000)); return t; }
-async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
+async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05, stale = null) {   // stale() = lần hẹn này đã bị thay: giải mã xong thì không phát gì
   // Decode every sound FIRST, then schedule them all against one clock. Before, the start time was read before decoding and each
   // clip was scheduled right after its own decode, so a clip decoded later started late (or in the past = right away from the
   // wrong spot) and overlapping sounds no longer played together in preview / real-time export.
@@ -460,6 +460,7 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   await each(noSfx ? [] : A.sfx || [], async x => {
     if (clipStart(x, 'sfx', T) == null) return;
     if (x.kb && !kbLive(x, T)) return;   // 🗡 hai lưỡi không còn chạm nhau ở đó: không có tiếng kim loại
+    if (x.me && !mvtLive(x, T)) return;   // 🔔 không còn cú hụt / lần đặt chân ở đó (motion-events.js)
     if (x.kx && kxOn()) { const k = await kxClip(ac, x); if (k) clip(k.b, x, 'sfx', k.vol, k.pan, k.sh); return; }   // 🔊 tiếng của bộ (sound-kit.js)
     if (!SFX[x.kind]) return; clip(await sfxBuffer(x.kind), x, 'sfx', x.vol ?? 0.9);
   });
@@ -482,6 +483,7 @@ async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05) {
   });
   // transition sounds (📺 click, whoosh…) start with the transition itself, which can begin inside an earlier frame
   await each(trList(T), async x => { const kk = TR_KINDS[x.k].sfx; if (!x.snd || !kk || !SFX[kk]) return; const st = Math.max(0, x.k === 'tvoff' ? x.t0 + x.d * 0.05 : x.t0); if (st < offsetSec - 0.01 || st > totalSec) return; jobs.push([await sfxBuffer(kk), st - offsetSec, 0, 0.8, null]); });
+  if (stale && stale()) return () => {};
   const now = ac.currentTime + lead, out = kxOut(ac, dest);   // 🔊 limiter only when the project has a sound kit
   for (const [buf, at, off, vol, dur, pts, skip, rate, pan, loop] of jobs) {
     try {

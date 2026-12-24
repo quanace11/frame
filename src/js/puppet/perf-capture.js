@@ -90,7 +90,7 @@ window.addEventListener('keydown', e => { if (PC && e.key === 'Escape') { e.prev
 async function pcStop() {
   if (!PC) return;
   if (PC.cd) { PC = null; pcOverlay(''); pcSync(); return; }
-  cancelAnimationFrame(PC.raf); playStopAudio(); playStopAudio = () => {};
+  cancelAnimationFrame(PC.raf); playAudioStop();
   const take = { rid: PC.rid, a: PC.a, T: PC.T, smp: PC.smp, t1: PC.tf };
   PC = null; pcBar(false); $('#app').classList.remove('pcRec'); pcSync();
   await selectFrame(take.a);

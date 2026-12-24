@@ -31,6 +31,25 @@ Code: `src/js/puppet/blade-contact.js` (tính), `blade-contact-ui.js` (bảng, T
 - Tiếng nhớ hai vũ khí (`kb: {a, b}`). Lúc phát, xuất và vẽ, app **tính lại** chỗ chạm. Đã sửa động tác mà lưỡi không còn chạm trong 0,12 giây quanh đó: không tia lửa, không tiếng. Bấm ✨ để đặt lại.
 - Dời cả đoạn frame thì tiếng và tia lửa đi theo, vì cùng gắn vào `frameId` + `dt`.
 
+## Tiếng hụt và tiếng đặt chân
+Ba loại sự kiện tách hẳn nhau, tính lại từ tư thế thật mỗi lần, không lưu:
+
+| Loại | Khi nào | Tiếng |
+|---|---|---|
+| 💨 Hụt | vũ khí vung nhanh, hoặc đâm thẳng tới, gần người kia mà không chạm gì | gió ngắn, không bao giờ có tiếng thép |
+| 🛡 Chạm thép | hai lưỡi chạm nhau thật | kim loại + tia lửa (phần trên) |
+| 🦶 Đặt chân | bàn chân vừa đứng lại, hoặc vừa chạm sàn, sau khi đã dời hay nhấc | đế giày trên sàn |
+
+- Bảng có hai dòng riêng, mỗi dòng một nút **Đặt tiếng** (1 bước hoàn tác). Bấm lại không sinh thêm tiếng: tiếng còn đúng chỗ thì giữ, lệch thì dời, thừa thì bỏ.
+- **Xem từng lần đặt chân** → **Tới**, **Không tính**.
+- Sửa động tác làm sự kiện mất đi thì tiếng cũ im ngay, không cần xóa.
+- Tua, kéo thước, chọn frame không phát gì. Bấm phát lại, dừng, lặp vòng trong lúc tiếng còn đang giải mã thì chỉ lần phát mới nhất được kêu.
+- Khuỵu gối, ngả người, đổi góc nhân vật, cắt cảnh, nhảy chỗ không phải là một bước chân.
+- Đâm thẳng đo phần mũi đi tới theo hướng lưỡi, trừ phần cả người đang bước (`KB_THRUST`), vì cú đâm chậm hơn cú vung.
+- Chưa có: hụt của tay không (chưởng, đấm).
+
+Dữ liệu: đoạn SFX có `me: {k: 'miss' | 'foot', key}`; "Không tính" = `frame.kb.k[key] = 'off'`. API cho AI ngoài: `window.FrameStudioMotionEvents` với `getSchema()`, `scan()`, `sync({types})`, `setCounted(id, bật)`. Kiểm tra: `tests/test_su_kien_chuyen_dong.py`.
+
 ## Kiếm xuyên người
 - 🔴 lưỡi ló ra phía bên kia đầu / thân người khác, hoặc nằm yên trong đó. 🟡 kiếm cắt qua đầu chính người cầm (gậy dài không xét, vì luôn đi ngang trước người).
 - Đòn trúng do 🥋 / 🦶 dựng là có chủ ý nên không báo.
