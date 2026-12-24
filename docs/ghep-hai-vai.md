@@ -8,6 +8,7 @@ Menu → Nhân vật → **Ghép hai vai theo nhịp**, hoặc 🔎 gõ "ghép h
 ## Dùng
 - **Hai hàng** theo giây phim, mỗi người một hàng. Nhãn: Tấn công, Phản công, Đỡ, Né, Hụt, Trúng đòn, Ngoài tầm. Hai thẻ cùng một lượt thẳng hàng nhau, nối bằng một vạch.
 - **Chạm một thẻ** (hoặc ◀ ▶ Cặp trước / sau): chọn cặp và tua thẳng tới frame chạm. **Phát cặp này** chạy từ 0,9 giây trước tới 1,1 giây sau lúc chạm, có tiếng.
+- **Hình xem thử** ôm sát hai người đang chọn và vũ khí họ cầm. Nút **Toàn cảnh** = cả khung phim đúng như máy quay; bấm lại để nhìn sát (app nhớ lựa chọn). Hình đứng yên không vẽ chớp trắng và rung, vì đúng frame chạm chúng phủ mờ cả hình; bấm Phát thì vẫn có. Chỉ là cách nhìn trong bảng: phim và bản xuất không đổi.
 - **Đổi phản ứng**: Đỡ / Né / Trúng đòn / Hụt. Người ra đòn giữ y nguyên từng mảnh ở mọi frame, không thêm hay bớt frame.
 - **Kéo thẻ của cặp đang chọn**, bấm ±0,05 hoặc gõ giây chạm: cả cặp dời theo. Chỉ thời lượng frame đổi nên tiếng và tia lửa (gắn theo frame) đi cùng. Nhạc và giọng đứng yên.
 - **Vướng mốc khoá**: bảng nêu đúng hai mốc vướng nhau, chạm vào từng mốc để tới đó, hoặc **Mở khoá rồi dời**. Không bao giờ tự bỏ khoá.

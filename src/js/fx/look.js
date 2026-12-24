@@ -148,9 +148,9 @@ function drawFrameFx0(ctx, i, baseImg, tsec, tInFrame, vid, over) {
   if (S.bgVideo && !XA) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); if (S.showBg) drawVideoCover(ctx, vid || bgVid.el); }
   ctx.drawImage(baseImg, 0, 0, W, H); if (over) { zdCam = zdAny() ? { z: cam.z, x: cam.x + cf.ox, y: cam.y + cf.oy } : null; try { over(ctx); } finally { zdCam = null; } }   /* 🎥 độ sâu layer (z-depth.js) */ drawGlowTop(ctx, f, i, tInFrame); drawFireTop(ctx, f, i, tInFrame || 0, !!over); if (!noFx) zcDraw(ctx, i, tInFrame || 0); kxDraw(ctx, i, tInFrame || 0); if (!noFx) kbDraw(ctx, i, tInFrame || 0);   /* 🗡 tia lửa ở chỗ hai lưỡi chạm thật (blade-contact.js) */ ctx.restore();
   drawParticles(ctx, f, i, tInFrame, tsec); drawFocusLines(ctx, f, i, tInFrame); if (!XA) drawFilter(ctx, f);
-  if (!noFx) { window.FrameFightDirector.draw(ctx,cf.spark); kxFlash(ctx, i, tInFrame || 0); }
+  if (!noFx) { window.FrameFightDirector.draw(ctx,cf.spark); if (!fvOff('fl')) kxFlash(ctx, i, tInFrame || 0); }
   pipDraw(ctx, tsec);   // 📺 Hình trong hình: outside the camera, under the texts (pip.js)
   igDraw(ctx, f, i, tInFrame);   // 📊 Đồ hoạ thông tin (infographics.js)
   drawTexts(ctx, f, null, i, tInFrame);
-  if (f.flash && !noFx) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }
+  if (f.flash && !noFx && !fvOff('fl')) { const a = Math.max(0, 0.9 * (1 - tInFrame / Math.max(0.05, f.dur / 1000))); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(0, 0, W, H); }
 }

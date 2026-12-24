@@ -1321,7 +1321,7 @@ body.light #zoomBox{background:#ffffffd0}
 /* 🥢 Ghép hai vai theo nhịp (beat-pair-ui.js) */
 .gnWrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
 .gnView{min-width:0}
-.gnView .c3View{background:#fff}.gnView .c3View canvas{height:min(40vh,460px,calc((min(97vw,1180px) - 420px) / var(--ar)));cursor:default;touch-action:auto}
+.gnView .c3View{background:#fff}.gnView .c3View canvas{height:min(44vh,480px,calc((min(97vw,1180px) - 420px) / var(--ar)));cursor:default;touch-action:auto}
 .gnBar{align-items:center;justify-content:center}.gnBar #gnAt{min-width:11em;text-align:center;font-variant-numeric:tabular-nums}
 #gnTl{position:relative;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
 .gnIn{position:relative;min-width:100%}
