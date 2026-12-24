@@ -54,7 +54,7 @@ async function stDialog() {
       <div class="stTree">${html}</div>`,
     buttons: [{ label: 'Xong', value: null, primary: true }],
     onOpen: (ov, close) => {
-      const keep = () => { const n = ov.querySelector('#stSer').value.trim().slice(0, 40), e = Math.max(0, Math.min(999, ov.querySelector('#stEp').value | 0)); const v = n || e || S.ser?.studio || S.ser?.season ? { ...(S.ser || {}), name: n, ep: e || null } : null; if (JSON.stringify(v) !== JSON.stringify(S.ser || null)) { S.ser = v; scheduleSave(); } };
+      const keep = () => { const n = ov.querySelector('#stSer').value.trim().slice(0, 40), e = Math.max(0, Math.min(999, ov.querySelector('#stEp').value | 0)); const v = n || e || S.ser?.studio || S.ser?.season || S.ser?.hoi ? { ...(S.ser || {}), name: n, ep: e || null } : null; if (JSON.stringify(v) !== JSON.stringify(S.ser || null)) { S.ser = v; scheduleSave(); } };
       ov.querySelector('#stSer').addEventListener('change', keep); ov.querySelector('#stEp').addEventListener('change', keep);
       ov.addEventListener('click', e => {
         const b = e.target.closest('[data-stk]'); if (b) { keep(); act = { ...b.dataset }; close(null); return; }

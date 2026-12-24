@@ -1078,6 +1078,11 @@ body.light #zoomBox{background:#ffffffd0}
 .stHead label{display:flex;gap:6px;align-items:center}
 .stHead input{min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 .stHead #stEp{width:70px}
+.vhBody h4{margin:12px 0 4px}
+.vhBody .stHead{margin:4px 0;align-items:center}
+.vhBody .stTree{max-height:28vh}
+.vhBody .chip,.vhBody input:not([type=checkbox]){min-height:44px}
+.vhBody select{min-height:44px;max-width:100%;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text)}
 .stTools{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
 .stTree{display:flex;flex-direction:column;gap:4px;max-height:45vh;overflow:auto}
 .stRow{display:flex;gap:6px;align-items:center;padding:4px 6px;border-radius:10px;cursor:pointer;min-height:44px}

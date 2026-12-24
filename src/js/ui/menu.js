@@ -66,6 +66,7 @@ const MENU_GROUPS = [
     ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['emit', 'image', 'Hạt từ hình (lá, bụi)'], ['paintbg', 'image', 'Nền tranh nhiều lớp'], ['sndkit', 'play', 'Kho tiếng'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['forest', 'scenebg', 'Rừng trúc 2.5D'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
   ['Nhân vật', [
     ['grab', 'play', 'Nắm / túm / kéo'],
+    ['vohoc', 'board', 'Hồ sơ võ học'],
     ['views', 'bone', 'Góc nhân vật'],
     ['rig3d', 'bone', 'Xương 3D'],
     ['cam3d', 'camera', 'Camera 3D'],
@@ -194,6 +195,7 @@ async function menuRun(m) {
   else if (m === 'sndkit') kxDialog();
   else if (m === 'dialog') dlDialog();
   else if (m === 'struct') stDialog();
+  else if (m === 'vohoc') vhDialog(ppSelChar());
   else if (m === 'sxfx') sxDialog();
   else if (m === 'srt') dlSrtExport();
   else if (m === 'drawrig') dwOpenAuto();

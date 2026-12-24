@@ -79,7 +79,7 @@ function pfRuleMotion() {
   const by = new Map(); for (const e of ckFind()) { if (!by.has(e.kind)) by.set(e.kind, new Set()); by.get(e.kind).add(e.i); }
   return [...by].map(([k, set]) => { const L = [...set], more = L.length > 6 ? '…' : ''; return { lv: 'yel', text: `${MC_KINDS[k]} ở ${L.length} frame: ${L.slice(0, 6).map(i => i + 1).join(', ')}${more}`, i: L[0], ck: 1 }; });
 }
-const PF_RULES = [pfRuleSafe, pfRuleLength, pfRuleAudioLen, pfRuleSilence, pfRuleFirstEmpty, pfRuleTextShort, pfRuleMotion];
+const PF_RULES = [pfRuleSafe, pfRuleLength, pfRuleAudioLen, pfRuleSilence, pfRuleFirstEmpty, pfRuleTextShort, pfRuleMotion, pfRuleKinh];
 const pfSec = s => (Math.round(s * 10) / 10).toString().replace('.', ',') + ' giây';
 const pfFrameAt = (T, t) => { let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t + 1e-6) i++; return i; };
 // everything that makes a sound in the film (music, voices, effects, videos that are not muted)
@@ -120,7 +120,7 @@ async function pfGo(p) {
 // called when the main button of the export dialog is tapped: true = go on exporting
 async function pfGate() {
   const red = (await pfCheck()).filter(p => p.lv === 'red'); if (!red.length) return true;
-  const v = await modal({ title: `🔴 Còn ${red.length} lỗi trước khi xuất`, html: `<div class="pfList">${pfRows(red)}</div><p class="lbl">Chữ nằm ngoài vùng an toàn sẽ bị nút và tên kênh của Shorts che mất.</p>`,
+  const v = await modal({ title: `🔴 Còn ${red.length} lỗi trước khi xuất`, html: `<div class="pfList">${pfRows(red)}</div>${red.some(p => !p.vh) ? '<p class="lbl">Chữ nằm ngoài vùng an toàn sẽ bị nút và tên kênh của Shorts che mất.</p>' : ''}`,
     onOpen: m => m.querySelectorAll('[data-pfgo]').forEach(b => b.addEventListener('click', () => { pfClose(m); pfGo(red[+b.dataset.pfgo]); })),
     buttons: [{ label: 'Sửa lại', value: null }, { label: 'Vẫn xuất', value: 1, primary: true }] });
   return !!v;

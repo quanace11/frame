@@ -87,11 +87,11 @@ async function studioDialog(tab = 0) {
   if (v.id === 'prodNew' || v.id === 'prodKeep') {
     if (!await saveBeforeLeaving()) return;
     if (v.id === 'prodNew') {
-      const {name,season,ep} = S.ser;
+      const {name,season,ep,hoi} = S.ser;
       const next = 1 + Math.max(ep,...list.filter(p=>p.series===name && p.season===season).map(p=>+p.episode || 0));
       if (next > 999) return toast('Hãy bắt đầu phần mới');
       if (!await createProject(W,H,`${name} · P${season} T${next}`)) return;
-      S.ser = {name,season,ep:next}; scheduleSave();
+      S.ser = {name,season,ep:next,...(hoi ? {hoi} : {})}; scheduleSave();
     }
     return studioDialog();
   }
