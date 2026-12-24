@@ -60,7 +60,7 @@ const MENU_GROUPS = [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['hlist', 'undo', 'Lịch sử thao tác'], ['fxclear', 'broom', 'Gỡ hiệu ứng'], ['beatcuts', 'film', 'Xếp cảnh theo nhịp nhạc'], ['slo', 'film', 'Quay chậm / tua nhanh'], ['rplall', 'refresh', 'Thay hàng loạt'],
     ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
   ['Xem', [
-    ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['fullscr', 'full', 'Toàn màn hình'],
+    ['onion', 'onion', 'Onion skin', 'O'], ['safe', 'safe', 'Vùng an toàn', 'Z'], ['ckview', 'safe', 'Lớp xem kiểm tra'], ['fullscr', 'full', 'Toàn màn hình'],
     ['gon', 'phone', 'Chế độ gọn (tablet)'], ['board', 'board', 'Phân cảnh'], ['scenes', 'film', 'Cảnh'], ['struct', 'board', 'Cấu trúc phim'], ['sxfx', 'film', 'Lá, bụi, ánh sáng 2.5D'], ['pq', 'film', 'Chất lượng xem thử'], ['xsheet', 'film', 'Bảng thời gian'], ['xnotes', 'film', 'Ghi chú frame'], ['vflip', 'refresh', 'Lật khung nhìn'], ['refs', 'image', 'Ảnh tham khảo'], ['director', 'film', 'Đạo diễn (cỡ cảnh, bố cục)']]],
   ['Chèn', [
     ['kho', 'parts', 'Kho (nhân vật, hình, nền…)'], ['img', 'image', 'Ảnh'], ['layers', 'image', 'Nhiều lớp / SVG'], ['paper', 'image', 'Chụp hình vẽ trên giấy'], ['emit', 'image', 'Hạt từ hình (lá, bụi)'], ['paintbg', 'image', 'Nền tranh nhiều lớp'], ['sndkit', 'play', 'Kho tiếng'], ['vidframes', 'video', 'Video'], ['scene', 'scenebg', 'Nền vẽ sẵn'], ['forest', 'scenebg', 'Rừng trúc 2.5D'], ['prop', 'parts', 'Đạo cụ + bối cảnh'], ['gagsnd', 'play', 'Âm thanh hài'], ['logo', 'logo', 'Logo lên áo'], ['ig', 'chart', 'Đồ hoạ thông tin'], ['mark', 'flag', 'Mốc ở frame này']]],
@@ -74,9 +74,10 @@ const MENU_GROUPS = [
     ['fightfx', 'play', 'Nội lực và máy quay'],
     ['airfight', 'parts', 'Không chiến 3D'],
     ['poseswap', 'image', 'Hình thay theo động tác'],
+    ['handlib', 'image', 'Kho bàn tay'],
     ['fightg', 'parts', 'Võ thuật có trọng lượng'],
     ['rigcal', 'bone', 'Hiệu chuẩn đa góc'],
-    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Kiểm tra K1: đánh nhau'], ['k2test', 'bone', 'Kiểm tra K2: gậy đấu kiếm'], ['k3test', 'play', 'Kiểm tra K3: phim 30 giây'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['gwar', 'play', 'Đánh nhiều người'], ['jctl', 'bone', 'Điều khiển khớp bằng lệnh'], ['mcheck', 'bone', 'Kiểm tra chuyển động'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Kiểm tra K1: đánh nhau'], ['k2test', 'bone', 'Kiểm tra K2: gậy đấu kiếm'], ['k3test', 'play', 'Kiểm tra K3: phim 30 giây'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['stancepick', 'bone', 'Bảng chọn thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['gwar', 'play', 'Đánh nhiều người'], ['jctl', 'bone', 'Điều khiển khớp bằng lệnh'], ['mcheck', 'bone', 'Kiểm tra chuyển động'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['blades', 'play', 'Kiếm và va chạm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
     ['chain', 'play', 'Chuỗi động tác'], ['smartib', 'play', 'Nội suy thông minh'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
@@ -99,6 +100,7 @@ async function menuRun(m) {
   if (m === 'studio') return studioDialog();
   if (m === 'wizard') wizard();
   else if (m === 'find') findDialog('');
+  else if (m === 'ckview') ckSet(!CK.on);
   else if (m === 'vflip') flipView();
   else if (m === 'refs') rbToggle(true);
   else if (m === 'pq') pqDialog();
@@ -158,6 +160,7 @@ async function menuRun(m) {
   else if (m === 'fight3d') { setTool('puppet'); f3Dialog(ppSelChar()); }
   else if (m === 'fightfx') { setTool('puppet'); fvDialog(ppSelChar()); }
   else if (m === 'airfight') { setTool('puppet'); afDialog(ppSelChar()); }
+  else if (m === 'handlib') { setTool('puppet'); hnDialog(ppSelChar()); }
   else if (m === 'poseswap') { setTool('puppet'); psDialog(ppSelChar()); }
   else if (m === 'fightg') { setTool('puppet'); fgDialog(ppSelChar()); }
   else if (m === 'rigcal') { setTool('puppet'); rcDialog(ppSelChar()); }
@@ -167,6 +170,7 @@ async function menuRun(m) {
   else if (m === 'rigcheck') { setTool('puppet'); rkDialog(); }
   else if (m === 'jointgap') { setTool('puppet'); cgDialog(); }
   else if (m === 'balance') { setTool('puppet'); bnDialog(); }
+  else if (m === 'stancepick') { setTool('puppet'); bthDialog(ppSel); }
   else if (m === 'poselib') { setTool('puppet'); pbDialog(); }
   else if (m === 'mpath') qdToggle(true);
   else if (m === 'k1test') k1Dialog();
@@ -183,6 +187,7 @@ async function menuRun(m) {
   else if (m === 'gwar') { setTool('puppet'); gwDialog(); }
   else if (m === 'chieu') { setTool('puppet'); cqDialog(); }
   else if (m === 'wtrail') { setTool('puppet'); wtDialog(); }
+  else if (m === 'blades') { setTool('puppet'); kbDialog(); }
   else if (m === 'emit') { setTool('puppet'); emDialog(); }
   else if (m === 'secmo') { setTool('puppet'); folDialog(); }
   else if (m === 'paintbg') { setTool('puppet'); bpDialog(); }

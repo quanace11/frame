@@ -1006,6 +1006,12 @@ body.light #zoomBox{background:#ffffffd0}
 .xnList { display: flex; flex-direction: column; gap: 6px; max-height: 55vh; overflow-y: auto; }
 .xnList .xnItem { text-align: left; white-space: normal; min-height: 44px; }
 /* 🪞 Lật khung nhìn + 📌 Ảnh tham khảo (ref-board.js) */
+/* 👁 Lớp xem kiểm tra (motion-overlay.js) */
+#ckBar { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: max-content; max-width: calc(100% - 16px); padding: 4px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); }
+#ckBar[hidden] { display: none; }
+#ckBar .chip { flex: none; min-height: 40px; min-width: 40px; }
+#ckBar .chip.bad { color: var(--danger); }
+.fr .ckb { position: absolute; left: 50%; top: 2px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; background: var(--danger); color: #fff; font-size: 11px; line-height: 16px; pointer-events: none; }
 #flipBadge { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 6; padding: 4px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--acc, #4da3ff); color: var(--text); font-size: 13px; cursor: pointer; }
 #rbCard { position: absolute; z-index: 7; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.35); overflow: hidden; touch-action: none; }
 #rbCard[hidden] { display: none; }
@@ -1284,9 +1290,22 @@ body.light #zoomBox{background:#ffffffd0}
 .psPic img{width:64px;height:64px;border-radius:6px;background:#fff}
 .psPic small{font-size:12px;line-height:1.25;text-align:center}
 .psNeed{padding:8px 0;border-top:1px solid var(--line)}
-@media (max-width:899px){#psBody{height:auto;overflow:visible}}
+.psPic.hnBad{border-style:dashed}.hnName{display:block;margin:6px 0;font-size:14px}.hnName .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
+.r3Dlg #hnBody{height:min(62vh,640px);overflow:auto;padding-right:4px}.hnGrid{max-height:264px;overflow:auto;overscroll-behavior:contain}
+@media (max-width:899px){:is(#psBody,.r3Dlg #hnBody){height:auto;overflow:visible}}
 .rjF .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
 /* ⚔ Thế kiếm V3 (stance-lib-ui.js) */
 .tkFile{display:inline-flex;align-items:center;min-height:44px}.tkSum{margin:8px 0;font-size:16px}.tkForms{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px;font-size:13px}#tkRep summary{padding:12px 0;cursor:pointer}
 #tkCast select,.tkRow select{min-height:44px}.tkRow{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:4px;border-radius:8px}.tkRow.on{background:var(--panel2)}.tkRow select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit}.tkRow.on select{background:var(--panel)}.tkRow .chip{min-height:44px}#tkRows{max-height:55vh;overflow:auto}
 .dlg:has(#tkRep) .btns .btn,.dlg:has(#tkRows) .btns .btn{min-height:44px}
+/* 🥋 Bảng chọn thế (stance-panel-ui.js) */
+#bthBody{height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
+.bthGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:8px 0}
+.bthCell{position:relative;min-width:0}
+.bthCell .psPic{width:100%;height:100%;box-sizing:border-box}
+.bthCell canvas{width:88px;height:88px;border-radius:6px;background:#fff}
+.bthPin{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:none;font-size:22px;line-height:44px;color:#5a6070;text-shadow:0 0 3px #fff,0 0 3px #fff;cursor:pointer}
+.bthPin.on{color:#b86e00}
+.bthBar{align-items:center;justify-content:center}.bthBar #bthAt{min-width:5.5em;text-align:center}
+.bthWrap .c3View{background:#fff}.bthWrap .c3View canvas{cursor:default;touch-action:auto}
+@media (max-width:899px){#bthBody{height:auto;overflow:visible}.bthWrap .c3View canvas{height:min(38vh,440px,calc((97vw - 60px) / var(--ar)))}}

@@ -174,7 +174,7 @@ function ppPoseAt(i, tIn, wrap) {
   for (const id of ids) {
     const q = P.map(pp => pp[id] || {}), b = q[1], c = q[2], o = out[id] = { ...b };
     // K2: 🥢 đạo cụ trong cùng 1 tay mà chỗ cầm đổi (tay trượt dọc gậy lúc rút / cất): chỗ cầm trôi đều giữa 2 hình
-    if (b.tgh && c.tgh && b.tgh.id === c.tgh.id && !!b.tgh.bk === !!c.tgh.bk && b.tgh.rel && c.tgh.rel && b.tgh.rel.some((v, k) => Math.abs(v - c.tgh.rel[k]) > 1e-6)) o.tgh = { ...b.tgh, rel: kcRelLerp(b.tgh.rel, c.tgh.rel, u) };
+    if (b.tgh && c.tgh && b.tgh.id === c.tgh.id && !!b.tgh.bk === !!c.tgh.bk && b.tgh.rel && c.tgh.rel && b.tgh.rel.some((v, k) => Math.abs(v - c.tgh.rel[k]) > 1e-6)) o.tgh = { ...b.tgh, rel: kcRelLerp(b.tgh.rel, c.tgh.rel, u, ppPart(id) && ppPart(id).c ? kcGripLocal(ppPart(id)) : undefined) };
     if (snapOf(id)) continue; moved = true;
     { const sb = skCubicB(q, u); if (sb) o.b = sb; }   // 🦴 Xương mềm angles blend too
     { const m = ppSwMix(b.sw, c.sw, u); if (m) o.swm = m; }
@@ -210,11 +210,12 @@ function drawPuppet(ctx, pose, lip) {
   const drawOne = (cx, p) => {
     if (p.clipTo && p.parent && !lmBusy.has(p.id)) { const t = byId[p.clipTo]; if (t && t !== p && shown(t)) { lmBusy.add(p.id); try { lmDraw(cx, c2 => drawOne(c2, p), c2 => drawOne(c2, t)); } finally { lmBusy.delete(p.id); } return; } }   // 🎭 Mặt nạ: chỉ hiện bên trong mảnh khác
     let q = pose && pose[p.id]; let im = bpImg(p, csImg(p, ppImg(p, q)));   // 🎨 màu dùng chung (char-styles.js)
+    if (hnFrontNow) im = { ...im, c: hnFrontC(im.c, hnFrontNow) };   // ✋ chỉ phần ngón nằm trước đạo cụ (hand-lib.js)
     if (p.sk && dynHas(p)) { if (dyn === undefined) dyn = dynWhen(pose0); const o = dyn && dynOffsets(p, dyn, q); if (o) q = { ...(q || {}), b: { ...((q && q.b) || {}), ...o } }; } if (lip && lip.jg && !ppPgRigid(p)) im = jgWarp(p, im, lip.jg, lip) || im;   // 🫨 Rung 1 chỗ
     if (foc) cx.globalAlpha = p === foc ? 1 : 0.35;
     if (!p.parent && p.em && p.em.on) { emDraw(cx, p, q, pose0, lip); return; }   // 🍂 layer hạt: vẽ nhiều hạt thay cho hình (emitter.js)
     if (!p.parent && p.wt) wtDraw(cx, p, M, pose0, pose, lip);   // ⚔ vệt gậy / kiếm phía sau đạo cụ (weapon-trail.js)
-    if (p.mt) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
+    if (p.mt && !hnFrontNow) mtDraw(cx, p, im, M[p.id], pose0);   // 💨 vệt chuyển động phía sau mảnh (motion-trail.js)
     if (p.dv) { csDrawDv(p, () => dwDrawPart(cx, p, M[p.id], q)); return; }   // ✏️ drawn in the workshop: vector lines bent by its bones
     if (p.sk && skUse(p, q) && skDrawPiece(cx, p, im, M[p.id], q)) return;   // 🦴 Xương mềm: one picture bent by its bones
     const plain = c => {
@@ -230,37 +231,41 @@ function drawPuppet(ctx, pose, lip) {
   const drawChar = (cx, rid, mine) => { const bo = bwOf(rid); if (!bo || !bwDraw(cx, rid, mine, pose, M, drawOne, bo)) mine.forEach(x => drawOne(cx, x)); };
   const sxT = SX.on && !ppOnlyRoot && !ppPaintFocus ? bkTime(pose0, lip) : null; if (sxT != null) sxDraw(ctx, 'back', sxT);   // 🍃 lá, bụi phía sau (stage-fx.js)
   const fvT = !ppOnlyRoot && !ppPaintFocus ? bkTime(pose0, lip) : null, fvL = fvPlan(fvT, M);   // 🐉 nội lực: món nào xa hơn người sắp vẽ thì vẽ trước (fight-vfx.js)
-  for (const p of order) {
-    if (!shown(p)) continue;
+  const hnF = hnFronts(order, pose), one = p => {
+    if (!shown(p)) return;
     const rid = ppCharOf(p) || p.id, ce = pose && pose[rid] && pose[rid].ce;
     if (!sdDone.has(rid)) { sdDone.add(rid); fvUpTo(ctx, fvL, fvT, fvDep(M, rid)); stgShadow(ctx, rid, M, pose, lip); }   // 🏟 bóng trên sàn (stage.js)
     if (lip && lip.nb && lip.nb[rid] && !nbDone.has(rid)) { nbDone.add(rid); const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid); nbDraw(ctx, rid, mine.map(x => x.id), pose, M, lip, cx => drawChar(cx, rid, mine)); }   // 🌑 bóng chân + ⬜ viền (stand-out.js)
     const lmT = byId[rid] && byId[rid].clipTo && byId[byId[rid].clipTo], blM = blOf(byId[rid]);
     if (blM) {   // 🔀 Kiểu hoà trộn (blend.js): cả layer vẽ riêng rồi trộn với những gì bên dưới
-      if (blDone.has(rid)) continue; blDone.add(rid);
+      if (blDone.has(rid)) return; blDone.add(rid);
       const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid), tgt = lmT && !lmT.parent && lmT.id !== rid ? order.filter(x => shown(x) && (ppCharOf(x) || x.id) === lmT.id) : null;
       const body = cx => (ce && ceOn(ce) ? ceDraw(cx, ceOf({ ce }), c2 => drawChar(c2, rid, mine)) : drawChar(cx, rid, mine));
       blDraw(ctx, blM, cx => (tgt ? lmDraw(cx, body, c2 => tgt.forEach(x => drawOne(c2, x))) : body(cx)));
-      continue;
+      return;
     }
     if (lmT && !lmT.parent && lmT.id !== rid) {   // 🎭 Mặt nạ layer: cả layer chỉ hiện bên trong layer kia
-      if (lmDone.has(rid)) continue; lmDone.add(rid);
+      if (lmDone.has(rid)) return; lmDone.add(rid);
       const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid), tgt = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === lmT.id);
       lmDraw(ctx, cx => (ce && ceOn(ce) ? ceDraw(cx, ceOf({ ce }), c2 => drawChar(c2, rid, mine)) : drawChar(cx, rid, mine)), cx => tgt.forEach(x => drawOne(cx, x)));
-      continue;
+      return;
     }
     if (ce && ceOn(ce)) {   // 🎨 Màu theo bản thể: the whole character at once, through the colour effect
-      if (ceDone.has(rid)) continue; ceDone.add(rid);
+      if (ceDone.has(rid)) return; ceDone.add(rid);
       const mine = order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid);
       ceDraw(ctx, ceOf({ ce }), cx => drawChar(cx, rid, mine));
-      continue;
+      return;
     }
     if (bwOf(rid)) {   // 🫠 Uốn mềm cả người: the whole character at once, through the pin warp
-      if (bwDone.has(rid)) continue; bwDone.add(rid);
+      if (bwDone.has(rid)) return; bwDone.add(rid);
       drawChar(ctx, rid, order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid));
-      continue;
+      return;
     }
     drawOne(ctx, p);
+  };
+  for (const p of order) {
+    one(p); if (!hnF || !hnF.has(p.id) || !shown(p)) continue;
+    for (const h of hnF.get(p.id)) { const rid = ppCharOf(h), ce = pose && pose[rid] && pose[rid].ce, a = hnShownPic(h, pose); if (!a || !shown(h) || bwOf(rid)) continue; hnFrontNow = a.ps.fr; try { if (ce && ceOn(ce)) ceDraw(ctx, ceOf({ ce }), cx => drawOne(cx, h)); else drawOne(ctx, h); } finally { hnFrontNow = null; } }   // ✋ ngón trước đè lên chuôi
   }
   if (sxT != null) { sxRim(ctx, sxT, (cx, rid) => drawChar(cx, rid, order.filter(x => shown(x) && (ppCharOf(x) || x.id) === rid))); sxDraw(ctx, 'front', sxT); }   // 🍃 ánh viền + lá, bụi phía trước
   fvUpTo(ctx, fvL, fvT);
@@ -1622,7 +1627,7 @@ function ppSetCharPose(f, charId, P, keepFl) {
 async function ppSnapStep(fn) {   // fn changes frames / poses / lip; pushed as one undo step
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
   histFlush(); const hb = histSnap(), out = await fn();
-  ppRetween(); for (const f of (out && out.addedFrames) || []) await drawThumb(f);
+  ppRetween(); hnAfter(); for (const f of (out && out.addedFrames) || []) await drawThumb(f);
   buildStrip(); updateFrameUI(); render();
   const ha = histSnap(), fr = [];
   for (const [g, a] of ha.fm) { const bs = hb.fm.get(g); if (bs !== undefined && bs !== a) fr.push([g, bs, a]); }

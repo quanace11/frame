@@ -74,7 +74,12 @@ async function pfRuleFirstEmpty() {
     return n < sw * sh * 0.004 ? [{ lv: 'yel', text: 'Frame đầu trống: người xem lướt qua thấy màn hình trơn', i: 0 }] : [];
   } finally { big.width = base.width = 0; }
 }
-const PF_RULES = [pfRuleSafe, pfRuleLength, pfRuleAudioLen, pfRuleSilence, pfRuleFirstEmpty, pfRuleTextShort];
+// 🦶 chân trụ trượt, 🔗 khớp rời: mỗi loại 1 dòng kèm số frame; "Tới chỗ đó" bật 👁 lớp xem kiểm tra (motion-overlay.js)
+function pfRuleMotion() {
+  const by = new Map(); for (const e of ckFind()) { if (!by.has(e.kind)) by.set(e.kind, new Set()); by.get(e.kind).add(e.i); }
+  return [...by].map(([k, set]) => { const L = [...set], more = L.length > 6 ? '…' : ''; return { lv: 'yel', text: `${MC_KINDS[k]} ở ${L.length} frame: ${L.slice(0, 6).map(i => i + 1).join(', ')}${more}`, i: L[0], ck: 1 }; });
+}
+const PF_RULES = [pfRuleSafe, pfRuleLength, pfRuleAudioLen, pfRuleSilence, pfRuleFirstEmpty, pfRuleTextShort, pfRuleMotion];
 const pfSec = s => (Math.round(s * 10) / 10).toString().replace('.', ',') + ' giây';
 const pfFrameAt = (T, t) => { let i = 0; while (i < S.frames.length - 1 && T[i + 1] <= t + 1e-6) i++; return i; };
 // everything that makes a sound in the film (music, voices, effects, videos that are not muted)
@@ -91,7 +96,7 @@ async function pfCheck() {
 /* --- the ✅ box inside the export dialog --- */
 const pfBoxHtml = () => `<div class="pfBox" id="pfBox"><div class="pfHead"><b>✅ Kiểm tra</b><span class="lbl" id="pfSum">Đang kiểm tra…</span><button class="chip small" id="pfPhoneBtn">📱 Xem như trên điện thoại</button></div><div class="pfList" id="pfList"></div></div>`;
 function pfRows(list) {
-  return list.map((p, n) => `<div class="pfRow ${p.lv}"><span class="pfDot">${p.lv === 'red' ? '🔴' : '🟡'}</span><span class="pfTxt">${escHtml(p.text)}${p.i != null ? ` <span class="lbl">· frame ${p.i + 1}</span>` : ''}</span>${p.i != null ? `<button class="chip small" data-pfgo="${n}">Tới chỗ đó</button>` : ''}</div>`).join('');
+  return list.map((p, n) => `<div class="pfRow ${p.lv}"><span class="pfDot">${p.lv === 'red' ? '🔴' : '🟡'}</span><span class="pfTxt">${escHtml(p.text)}${p.i != null && !p.ck ? ` <span class="lbl">· frame ${p.i + 1}</span>` : ''}</span>${p.i != null ? `<button class="chip small" data-pfgo="${n}">Tới chỗ đó</button>` : ''}</div>`).join('');
 }
 async function pfWire(ov) {
   const box = ov.querySelector('#pfBox'); if (!box) return;
@@ -109,6 +114,7 @@ async function pfGo(p) {
   if (!p) return;
   if (p.i != null) await selectFrame(Math.max(0, Math.min(S.frames.length - 1, p.i)));
   if (/^Chữ .*lòi ra/.test(p.text) && !S.safe) { S.safe = 1; updateToggles(); saveSettings(); requestRender(); }   // show the safe zone
+  if (p.ck) ckSet(true);
   toast((p.lv === 'red' ? '🔴 ' : '🟡 ') + p.text, 3500);
 }
 // called when the main button of the export dialog is tapped: true = go on exporting

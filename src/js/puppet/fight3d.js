@@ -249,8 +249,9 @@ function f3Cam(cam, q, P, from, nth = 0, idle = []) {
 }
 // tiếng + rung + chớp: có 🔊 Kho tiếng thì 1 clip mỗi va chạm, không thì tiếng có sẵn
 function f3Fx(events) {
-  if (kxFight(events)) return; S.audio = S.audio || {}; const add = [];
+  const at = events.map(e => S.frames.findIndex(f => f.id === e.frameId)).filter(i => i >= 0), arm = () => at.length && kbFight([], Math.max(0, Math.min(...at) - 4), Math.max(...at) + 4, new Set(add.filter(c => c.kind === 'slap').map(c => c.id))), add = [];   // 🗡 tiếng kim loại + tia lửa: chỉ ở chỗ hai lưỡi chạm thật
+  if (kxFight(events)) { arm(); return; } S.audio = S.audio || {};
   for (const e of events) { const i = S.frames.findIndex(f => f.id === e.frameId); if (i < 0) continue; const sfx = e.kind === 'hit' ? 'punch' : e.kind === 'block' ? 'slap' : 'whoosh'; if (SFX[sfx]) add.push({ id: newId(), frameId: e.frameId, kind: sfx, vol: e.kind === 'swing' ? 0.5 : 0.9 });
     if (e.kind === 'hit' || e.kind === 'block') { for (let k = 0; k < 3; k++) { const f = S.frames[i + k]; if (f) f.shake = Math.max(f.shake || 0, Math.round((e.kind === 'hit' ? 18 : 7) * e.strength / (k + 1))); } if (e.kind === 'hit' && e.strength >= 0.85) S.frames[i].flash = true; } }
-  S.audio.sfx = [...(S.audio.sfx || []), ...add];
+  S.audio.sfx = [...(S.audio.sfx || []), ...add]; arm();
 }

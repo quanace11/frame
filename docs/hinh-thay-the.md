@@ -2,6 +2,8 @@
 
 Mỗi góc của nhân vật có thêm hình riêng cho bàn tay, cả tay / cả chân hoặc **cả dáng**. App tự đổi đúng hình theo động tác và pha của đòn đánh, giữ nguyên chỗ đứng và thứ tự layer.
 
+Hình tay khi cầm vũ khí, nhập nhiều PNG theo tên: xem [Kho bàn tay](kho-ban-tay.md).
+
 ## Dùng
 1. Menu → Nhân vật → **🎭 Hình thay theo động tác** (hoặc 🔎 gõ "hình thay").
 2. Tab **Hình**: chọn góc, chọn phần muốn thay (Bàn tay · Cả tay / cả chân · Cả dáng), **＋ Nạp ảnh**. Kéo dấu hồng = điểm neo, dấu cam = điểm chạm.
