@@ -27,6 +27,9 @@ Menu → Nhân vật → **Ghép hai vai theo nhịp**, hoặc 🔎 gõ "ghép h
 ## Dữ liệu
 Không có field riêng. Mốc ghi tay, nhãn và khoá ở `f.nh` (xem đầu `milestones.js`): cùng `b` = cùng lượt, `a` = nhãn. Phản ứng của đoạn 🦶 nằm ở `f.r3[g].ev.kind` và công thức `sg.d.beats`.
 
+## Tự chọn phản ứng
+Bật ngược, loạng choạng, giật mình, rụt đầu, giữ yên, kèm tiếng, rung, bụi, lá theo mốc: xem [tu-chon-phan-ung.md](tu-chon-phan-ung.md).
+
 ## Còn hạn chế
 - Đoạn 🥋 3D và 🕊 không có trọng lượng (không khoá đế chân) chưa đổi phản ứng được ở đây: đổi trong bảng của đoạn đó.
 - Nhân vật 1 góc: app không biết động tác nào chưa ghép. Nên ghép cả lượt trước và lượt sau.

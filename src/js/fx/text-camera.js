@@ -124,7 +124,7 @@ function camFx(i, tIn = 0) {
     out.sh+=power*14;
     if(!e.kx)out.spark=Math.max(out.spark||0,Math.min(1,power));   // 🔊 Kho tiếng draws its own sparks at the contact point
   }
-  out.sh += fvShake(tau, T);   // 🐉 nội lực (fight-vfx.js)
+  out.sh += fvShake(tau, T) + rxShake(tau, T);   // 🐉 nội lực (fight-vfx.js), 🥢 rung theo mốc phản ứng (hit-choice.js)
   let hh = null;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c || T[k] > tau) return;
@@ -136,7 +136,7 @@ function camFx(i, tIn = 0) {
 }
 // the moments a GIF must split a frame into small steps so camera moves show (pushes, crash zooms, shakes, handheld)
 function camWins(T) {
-  const out = [...window.FrameFightDirector.windows(T), ...fvWins(T)], n = S.frames.length;
+  const out = [...window.FrameFightDirector.windows(T), ...fvWins(T), ...rxWins(T)], n = S.frames.length;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c) return;
     let e = k + 1; while (e < n && !S.frames[e].cam) e++;
