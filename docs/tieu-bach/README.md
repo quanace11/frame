@@ -8,6 +8,7 @@
 - [Tập 1 chính thức • Kẻ vô danh xuống núi](tap-01-kich-ban.md) dài 7 phút 20 giây. Dùng bản này thay cho dàn ý cũ cuối kế hoạch.
 - [Hồi I • Đề cương 14 tập](hoi-01.md) nối thẳng từ câu đòi mì cuối tập 1.
 - [Nhân vật, bí mật và thứ tự hé lộ](so-tay.md) dành cho người viết tiếp.
+- [Võ học V2.1 · 12 môn và cách dùng](vo-hoc.md) mở rộng phần III, gồm các thức, giới hạn và hành trình học võ của Tiểu Bạch.
 
 Hai tệp gốc giữ nguyên. Các nhân vật mới, lời giải bí ẩn và diễn biến từ tập 2 dưới đây là phương án V2 chờ Quân duyệt. Hồi II–VI hiện có đại cương. Các video thử động tác không xác lập năng lực của nhân vật trong truyện.
 
