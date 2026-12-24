@@ -75,6 +75,7 @@ function propsFor(s) {
     if (root) rows.push(...bpRows(s));   // 🖼 Nền tranh nhiều lớp (stage-paint.js)
     if (root) rows.push(...emRows(s));   // 🍂 Hạt từ hình (emitter.js)
     if (root) rows.push(...wtRows(s));   // ⚔ Vệt gậy / kiếm (weapon-trail.js)
+    if (root) rows.push(...kbRows(s));   // 🗡 mốc chuôi / mũi, xoay quanh chuôi (blade-contact-ui.js)
     rows.push(...mtRows(s));   // 💨 Vệt (motion-trail.js)
     rows.push(...ldRows(s, keyOf));   // 🧊 Góc nhìn / Ra trước (limb-depth.js)
     rows.push(...folRows(s));   // 🎐 Lắc theo (secondary.js)

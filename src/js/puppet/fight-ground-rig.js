@@ -65,7 +65,8 @@ function fgAimWeapon(f, group, T, key, L, map) {
   const want = mMul(mMul(mMul(mT(grip.x, grip.y), mR(th)), mS(Math.max(0.004, far / (key.wp.len * key.s)) * k, k * mir)), mMul(mR(-ax), mT(-sh.g.x, -sh.g.y)));
   // lớp: đi cùng người cầm; nửa thân vũ khí nằm sâu hơn ngực thì vẽ sau lưng họ (nhìn từ phía sau người đang đâm), không thì vẽ trước
   const see = c3See(f, key), J = r3Fk(L, key.p).J, v = c3A(f) * DEG, z = r3Proj(J['hand' + s], see.yaw).z - r3Proj(J.chest, see.yaw).z + 0.5 * key.wp.len * (d[0] * Math.sin(v) - d[1] * Math.cos(v));
-  const q = { ...((f.pp || {})[p.id] || {}), tgh: { id: fore.id, rel: mMul(mInv(M[fore.id]), want), z: z < -0.15 ? -1 : 1 } }; delete q.viewTarget; f.pp[p.id] = q;
+  const was = ((f.pp || {})[p.id] || {}).tgh, tgh = { id: fore.id, rel: mMul(mInv(M[fore.id]), want), z: z < -0.15 ? -1 : 1 }, q = { ...((f.pp || {})[p.id] || {}), tgh: was && was.tw ? kbTwist(p, tgh, was.tw) : tgh };   // tw = góc người dùng tự xoay quanh chuôi: giữ khi đổi góc máy
+  delete q.viewTarget; f.pp[p.id] = q;
   const rid = ppCharOf(p) || p.id; if (!ppLayerKey(f, rid)) ppLayerSetKey(f, rid, true);
 }
 function fgPlant0(f, T, key, L, map) {
