@@ -27,7 +27,7 @@ function nhDerived() {
       const ev = rjObj(f.r3[g]) && f.r3[g].ev; if (!rjObj(ev) || typeof ev.id !== 'string') continue;
       const add = (gg, k, at, a) => out.push({ i: at, m: { id: `${ev.id}|g${gg}|${k}`, c: 'g' + gg, k, b: ev.id, a }, src: 'r3' }), me = ph(i, g), foe = typeof ev.g === 'string' && ev.g !== g ? ev.g : null, a = ev.kind === 'miss' ? 'miss' : 'atk';
       if (me) { const [s, e] = span(i, g, me.a, false); if (s < i) add(g, 'ant', s, a); add(g, 'hit', i, a); if (e > i) add(g, 'rec', e, a); } else add(g, 'hit', i, a);
-      const p = foe && ph(i, foe); if (p && p.r === 'def') { const [s, e] = span(i, foe, p.a, true), r = { block: 'block', dodge: 'dodge' }[ev.kind] || 'hurt'; if (s < i) add(foe, 'ant', s, r); add(foe, 'hit', i, r); if (e > i) add(foe, 'rec', e, r); }
+      const p = foe && ph(i, foe); if (p && p.r === 'def') { const [s, e] = span(i, foe, p.a, true), r = { block: 'block', dodge: 'dodge', miss: 'miss' }[ev.kind] || 'hurt'; if (s < i) add(foe, 'ant', s, r); add(foe, 'hit', i, r); if (e > i) add(foe, 'rec', e, r); }
     }
   });
   return out;

@@ -36,6 +36,7 @@ async def main():
         # mốc đọc ra từ đoạn đánh 3D, chưa ghi gì
         L = await ev("nhList().map(q=>[q.m.b,q.m.c,q.m.k,q.m.a,q.i,q.src])"); beats = await ev("nhBeats().map(q=>[q.b,q.i,Object.keys(q.who).length])")
         ok(len(beats) == 2 and all(q[2] == 2 for q in beats) and len(L) == 12 and all(q[5] == 'r3' for q in L) and {q[3] for q in L} == {'atk', 'block', 'dodge'} and not await ev("S.frames.some(f=>f.nh)"), f'tự nhận 2 lượt, mỗi vai đủ 3 mốc, dự án chưa có gì mới {beats}')
+        ok(await ev("()=>{const f=S.frames.find(f=>Object.values(f.r3||{}).some(k=>k.ev)),g=Object.keys(f.r3).find(g=>f.r3[g].ev),e=f.r3[g].ev,k=e.kind; e.kind='miss'; const a=nhDerived().filter(q=>q.m.b===e.id).map(q=>q.m.a); e.kind=k; return a.length>0&&a.every(v=>v==='miss');}"), 'đánh hụt: không vai nào bị ghi là trúng đòn')
         # xem: chạy lặp, tốc độ, bóng mờ. Không đổi dự án
         s0 = await ev(SIG); await opened(); m = await ev(MARKS); ok(set(m) == {'ant', 'hit', 'rec'} and await ev("NTD.a") == m['ant'][0] and await ev("NTD.z") == m['rec'][0], 'mở bảng: chọn lượt gần nhất, đoạn chạy = lấy đà tới thu thế')
         ok(await ev("[...document.querySelectorAll('[data-ntsp]')].map(b=>b.textContent).join()") == '1×,0,5×,0,25×', 'đủ 3 tốc độ'); ok(await ev("NTD.play"), 'mở ra là chạy lặp ngay')
