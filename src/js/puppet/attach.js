@@ -39,7 +39,7 @@ function tgApply(M, pose) {
           rel = mMul(mT(b.x-a.x,b.y-a.y),rel);
         }
       }
-      const want = mMul(Mt, rel);
+      let want = mMul(Mt, rel); const seat = tg.k === 'both' && hnSeat(p, tid, want, M, pose); if (seat) want = mMul(mT(seat.x, seat.y), want);   // ✋ chuôi nằm ở điểm nắm của hình bàn tay (hand-lib.js)
       if (tg.k === 'both') A = mMul(want, mInv(Mp));
       else { const T = mApply(want, p.px, p.py), W = mApply(Mp, p.px, p.py); A = mT(T.x - W.x, T.y - W.y); }
     } else {

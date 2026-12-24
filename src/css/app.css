@@ -1284,5 +1284,7 @@ body.light #zoomBox{background:#ffffffd0}
 .psPic img{width:64px;height:64px;border-radius:6px;background:#fff}
 .psPic small{font-size:12px;line-height:1.25;text-align:center}
 .psNeed{padding:8px 0;border-top:1px solid var(--line)}
-@media (max-width:899px){#psBody{height:auto;overflow:visible}}
+.psPic.hnBad{border-style:dashed}.hnName{display:block;margin:6px 0;font-size:14px}.hnName .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
+.r3Dlg #hnBody{height:min(62vh,640px);overflow:auto;padding-right:4px}.hnGrid{max-height:264px;overflow:auto;overscroll-behavior:contain}
+@media (max-width:899px){:is(#psBody,.r3Dlg #hnBody){height:auto;overflow:visible}}
 .rjF .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
