@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9971'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3', '-m', 'http.server', '9127'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🤺 Bài thử kiếm và chưởng: dữ liệu Codex giữ nguyên văn, quy đổi góc, chân trụ, tua 2 chiều, phát 1× và 0,25×,
@@ -41,7 +41,7 @@ async def main():
         br = await p.chromium.launch(executable_path=CHROME if os.path.exists(CHROME) else None, args=['--no-sandbox'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 900})
         pg.on('pageerror', lambda e: ERR.append(str(e)))
-        await pg.goto('http://localhost:9971/index.html'); await pg.wait_for_function('typeof mspBuild === "function" && S.frames && S.frames.length', timeout=30000)
+        await pg.goto('http://localhost:9127/index.html'); await pg.wait_for_function('typeof mspBuild === "function" && S.frames && S.frames.length', timeout=30000)
         await pg.add_style_tag(content='.ov:not(.keep){display:none}'); await pg.wait_for_timeout(500)
 
         r = await pg.evaluate('''src => { const at = new Function(src + ';return [keys, sampleAt]')(); let n = 0;
