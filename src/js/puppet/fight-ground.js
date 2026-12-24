@@ -223,12 +223,13 @@ function fgPlan(A0, B0, beats, o = {}) {
     let x = addMax, N = need(x), y = N.gap, miss = null; if (Math.abs(y) < 0.05 * T[k].s) { x = clamp(x + y / wHit, 0, 0.2 * T[k].s); N = need(x); y = 0; }
     if (re === 'miss') { miss = 'short'; y = Math.min(y, 0) + Math.min(0, N.gap - 0.12 * T[k].s); if (N.gap > 0.12 * T[k].s) y = 0; }
     else if (!stepIn && y > 0 && !ranged) { miss = 'range'; re = 'miss'; y = 0; notes.push({ code: 'OUT_OF_RANGE', beat: n, text: `Lượt ${n + 1}: xa quá tầm ${(N.gap / T[k].s).toFixed(2)} chiều cao nên đánh hụt` }); }
+    const fx = o.fix; if (fx) { miss = re === 'miss' ? 'short' : null; y = 0; }   // 🥢 đổi phản ứng (beat-pair.js): đòn đã có sẵn, điểm chạm fx.W cố định, chỉ lấy phần của người kia
     const t00 = t; if (ranged) { y = 0; x = Math.min(x, 0.04 * T[k].s); } if (Math.abs(y) > 0.02 * T[k].s) t = walk(k, y, t);
     const t0 = t, tl = grid(t0 + F(q.hit)), at = f => tl + F(f - q.hit), ft = { ...fin[k], [l]: fgMove(fin[k][l], D, x) }, R = reachOf(k, M, s, sp0.H, wl(k, wHit), ft), pk = mid(k, wl(k, wHit), ft);
     if (Math.abs(R.H - sp0.H) > 0.02 * T[k].s) notes.push({ code: 'AIM_MOVED', beat: n, text: `Lượt ${n + 1}: 2 người cao thấp khác nhau, đòn nhắm ${R.H < sp0.H ? 'thấp' : 'cao'} hơn ${(Math.abs(R.H - sp0.H) / T[d].s).toFixed(2)} chiều cao` });
     // điểm chạm chung trong không gian: nằm trên người kia (hụt / né: chỗ người kia vừa đứng, hoặc hết tầm tay)
-    const endF = fgDot(pk, D) + R.fwd, wf = miss || ranged ? Math.min(endF, miss ? endF : Wf) : Wf, side = { X: mB.X - D.X * fgDot(mB, D), Z: mB.Z - D.Z * fgDot(mB, D) }, W0 = { X: side.X + D.X * wf, Z: side.Z + D.Z * wf, H: clamp(R.H, 0.05 * T[k].s, 1.2 * T[k].s) };
-    const goalF = Wf, fly = ranged ? Math.max(0, goalF - endF) / (FG_SHOT * T[k].s) : 0, tc = ranged ? grid(tl + Math.max(fly, 1 / fps)) : tl, id = 'fg' + n + '-' + (o.uid || ''), hold = at(q.hold), rel = tc + F(q.hold - q.hit), Wg = ranged ? { ...W0, X: side.X + D.X * goalF, Z: side.Z + D.Z * goalF, H: sp0.H } : W0;
+    const endF = fgDot(pk, D) + R.fwd, wf = miss || ranged ? Math.min(endF, miss ? endF : Wf) : Wf, side = { X: mB.X - D.X * fgDot(mB, D), Z: mB.Z - D.Z * fgDot(mB, D) }, W0 = fx ? { ...fx.W } : { X: side.X + D.X * wf, Z: side.Z + D.Z * wf, H: clamp(R.H, 0.05 * T[k].s, 1.2 * T[k].s) };
+    const goalF = Wf, fly = ranged ? Math.max(0, goalF - endF) / (FG_SHOT * T[k].s) : 0, tc = ranged ? grid(tl + Math.max(fly, 1 / fps)) : tl, id = 'fg' + n + '-' + (o.uid || ''), hold = at(q.hold), rel = tc + F(q.hold - q.hit), Wg = ranged && !fx ? { ...W0, X: side.X + D.X * goalF, Z: side.Z + D.Z * goalF, H: sp0.H } : W0;
     const push = (M.push || 0) * T[k].s, Wt = u => fgMove(W0, D, re === 'block' || re === 'hit' ? push * fgStep01((u - tl) / Math.max(1e-3, hold - tl)) : 0);
 
     /* người đánh */
@@ -257,6 +258,11 @@ function fgPlan(A0, B0, beats, o = {}) {
     /* người kia */
     const gB = guardCh(d), lB = defenderWeapon ? defenderWeapon.side : T[d].lead, rB = fgOther(lB), DB = dirOf(d), bk = { X: -DB.X, Z: -DB.Z }, c = f => tc + F(f), counter = nx && !FG_ATK[nx.atk].solo && (nx.by === 'b' ? 'b' : 'a') === d, pw = M.pow, off = r1 => [bk.X * r1, bk.Z * r1, 0]; let done = tc;
     const em = stOf(d, 'empty');
+    // điểm chạm không dời được: người kia tự bước vào / lùi ra cho vừa, từng chân một, xong trước lúc phản ứng
+    if (fx) {
+      const far = fgDot(fx.W, D) - Wf + (re === 'miss' ? 0.2 * T[d].s : 0), mv = /^(dodge|miss)$/.test(re) ? Math.max(0, far) : far; fx.move = mv / T[d].s;
+      if (Math.abs(fx.move) > 0.025) { const a = mv < 0 ? T[d].lead : fgOther(T[d].lead), b = fgOther(a), z0 = tc - fx.pre, z1 = c(-9), h = (z1 - z0) / 2; set(d, z0, z0 + h * 0.8, { w: a === 'L' ? 0.3 : 0.7 }); step(d, a, z0 + h * 0.3, z0 + h, fgMove(fin[d][a], D, mv), 0.03); set(d, z0 + h * 0.8, z0 + h * 1.7, { w: a === 'L' ? 0.7 : 0.3 }); step(d, b, z0 + h * 1.2, z1, fgMove(fin[d][b], D, mv), 0.03); phase(d, 'step', 'step', z0, z1, a); phase(d, 'guard', 'guard', z1, 1e9, a); set(d, z1, z1 + F(5), { w: gB.w }); }
+    }
     if (re === 'block') {
       const hd = F(q.hold - q.hit), e = f => rel + F(f); phase(d, 'block', 'brace', c(-11), tc, lB, 1); phase(d, 'block', 'absorb', tc, rel, lB, 1); phase(d, 'block', 'knock', rel, e(5), lB, 1); phase(d, 'block', 'settle', e(5), e(18), lB, 1); phase(d, 'guard', 'guard', e(18), 1e9, lB);
       set(d, c(-12), c(-3), { drop: gB.drop + 0.025, lean: FG_BRACE.lean, nod: -5, w: wl(d, 0.42), ['f' + lB]: FG_BRACE.f, ['e' + lB]: FG_BRACE.e, ['o' + lB]: 0, ['f' + rB]: -8, ['e' + rB]: 96 });
