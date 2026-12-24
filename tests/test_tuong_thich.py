@@ -12,7 +12,7 @@ time.sleep(1)
 # versions of the app) still opens with the same picture. A project without the newer fields still opens. No saved field is left out of the ZIP.
 # TT_WRITE=<path.zip> python3 tests/test_tuong_thich.py  → writes a new sample file (never overwrite an old v<N>: add the next one).
 SMALL = 60   # pixels per frame that may differ (edge smoothing of another Chrome version)
-LISTED = ['size', 'durs', 'layers', 'locks', 'sounds']   # written next to each kept file
+LISTED = ['size', 'durs', 'layers', 'locks', 'sounds', 'clash']   # written next to each kept file
 def same(a, b, skip=()):   # names of what changed between two TT.snap()
     return [k for k in a if k not in skip and json.dumps(a[k], sort_keys=True) != json.dumps(b.get(k), sort_keys=True)]
 async def main():
@@ -38,8 +38,11 @@ async def main():
         await pg.evaluate("TT.build()"); s0 = await pg.evaluate("TT.snap()"); await pg.evaluate("TT.keep('built')")
         check('sample: 2 fighters + 2 swords', [n for n, _ in s0['layers']] and sorted(n for n, _ in s0['layers']) == sorted(['Vai xanh', 'Vai đỏ', 'Kiếm xanh', 'Kiếm đỏ']), s0['layers'])
         check('sample: 3 stances', sorted(q['name'] for q in s0['poses']) == sorted(['Thủ', 'Đâm', 'Đỡ']))
-        check('sample: 2 hand shapes chosen on every frame', all(len(h) == 2 and all(v['R'] == 'fist' and v['L'] == 'sword' for v in h.values()) for h in s0['locks']['hands']))
-        check('sample: 1 clash sound at 0.34 s, when the blades cross', s0['sounds'] == [['kxclang', 0.34, 0.8]] and await pg.evaluate("TT.crossed(2)") and not await pg.evaluate("TT.crossed(1)"))
+        check('sample: 2 hand pictures locked by id on every frame (sword hand + free hand)', all(len(h) == 2 and all(sorted(v[k].split('#')[0] for k in 'LR') == ['grip', 'sword'] and '#' in v['L'] and '#' in v['R'] for v in h.values()) for h in s0['locks']['hands']))
+        check('sample: hand pictures have a name, a grip point and front fingers', sorted(a['name'] for L in s0['hands'] for a in L) == ['Tay kiếm do', 'Tay kiếm xanh', 'Tay phụ do', 'Tay phụ xanh'] and all('gx' in a['ps'] and a['ps']['fr'] for L in s0['hands'] for a in L if a['ps']['sh'] == 'grip'))
+        hits = [c for c in s0['contacts'] if c[0] == 'block']
+        check('sample: 1 clash sound, placed by the app where the two blades meet', len(s0['sounds']) == len(hits) == 1 and s0['sounds'][0][0] == 'kxclang' and abs(s0['sounds'][0][1] - hits[0][2]) < 0.002 and s0['clash'][0] and await pg.evaluate("TT.crossed(2)") and not await pg.evaluate("TT.crossed(0)"), [s0['sounds'], s0['contacts']])
+        check('sample: sword marks, a turn by hand and a contact choice are in the data', await pg.evaluate("S.pp.parts.filter(p => p.prop && p.prop.t).length === 2 && S.frames[7].pp[TT.swordRed].tgh.tw === 8 && !!S.frames[4].kb.ok"))
         check('sample: locks (layers, elbow and knee limits, pinned foot)', len(s0['locks']['layers']) == 2 and len(s0['locks']['limits']) == 2 and all(len(x) == 1 for x in s0['locks']['pins']))
         check('sample: the picture really changes', await pg.evaluate("TT.spread('built')") > 2000)
         # the parts of a project that used to be left out of the ZIP: own poses (above), tracing picture, vector rig + stroke ids
