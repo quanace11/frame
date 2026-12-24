@@ -160,7 +160,7 @@ async function importZip(file) {
     S.projName = t.projectName || file.name?.replace(/\.zip$/i, '') || 'Dự án từ ZIP';
     await loadProjectData({ ...media, W: t.width, H: t.height, cur: 0, bgs, frames, pp: ppData, panos, marks, refs: t.refs || null, ser: t.ser || null, fvm: t.fvm || null, tk: tkZipIn(t.tk, frames) });
     S.frames.forEach(f => f.pngVer = 0); S.bgs.forEach(b => b.pngVer = 0);
-    pm.close(); toast('Đã mở dự án'); scheduleSave();
+    pm.close(); { const q = asFilm(), t = asFilmText(q); toast('Đã mở dự án' + (t ? (q.flat ? '. ⚠ ' : ': ') + t : ''), t ? 4500 : undefined); } scheduleSave();
   } catch (e) { pm.close(); console.error(e); toast('Không mở được: ' + e.message, 3500); }
 }
 $('#imgFile').addEventListener('change', async e => {

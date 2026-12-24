@@ -133,6 +133,14 @@ const FrameStudioViews = (() => {
       return { ok: true, groupId: id, complete: !d.missingAngles.length, missingAngles: d.missingAngles, mirroredAngles: d.mirroredAngles, mirrorableAngles: d.missingAngles.filter(a => own.has(VW_MIRROR[VW_ANGLES[a]])), warnings: d.warnings,
         rigIssues: g.flatMap(r => rkCheck(r.id).issues.filter(q => !q.ok).map(q => ({ angle: vwAngleOf(r.vw.k), rootId: r.id, partId: q.pid, level: q.lv === 'red' ? 'error' : 'warn', code: q.code, text: q.msg }))) };
     }),
+    // 🧩 bộ phận nào có ở góc nào (L/R của nhân vật); missing = còn thiếu
+    bodyMap: read(id => ({ ok: true, groupId: id, ...vwBodyMap(groupOf(id)) })),
+    // 🔄 các lần đổi góc trên dòng thời gian, kèm từng hình quanh lúc quay (around = số hình mỗi bên, 1–12)
+    turns: read((id, around = 3) => {
+      const g = groupOf(id); if (!Number.isInteger(around) || around < 1 || around > 12) err('INVALID_ARGUMENT', 'around từ 1 đến 12.');
+      return { ok: true, groupId: id, turns: vwTurns(g).map(t => ({ frameId: S.frames[t.at].id, frameNumber: t.at + 1, fromAngle: vwAngleOf(t.from), toAngle: vwAngleOf(t.to),
+        frames: vwTurnFrames(g, t.at, around).map(q => ({ frameId: q.id, number: q.i + 1, angle: q.kind ? vwAngleOf(q.kind) : null, turned: q.turned, held: q.held.map(h => ({ rootId: h.id, hand: h.side })), warnings: q.warn })) })) };
+    }),
     // ảnh PNG lúc nghỉ của 1 góc; bones: vẽ thêm khớp và xương
     viewImage: read((id, angle, o) => { const A = viewOf(groupOf(id), angle), { size, bones } = o || {}; return { ok: true, groupId: id, angle, rootId: A.rid, mirrored: A.fl, image: png(vwRestShot(ppPart(A.rid), sizeOf(size, 480), bones === true, A.fl)) }; }),
     plan: read(c => planOf(c).out),

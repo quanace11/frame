@@ -45,6 +45,8 @@ T.hex = k => '#' + T.COL[k].map(v => v.toString(16).padStart(2, '0')).join('');
 T.count = async i => { const f = S.frames[i], c = makeCanvas(W, H), x = c.getContext('2d'); await ensureLoaded(f); drawFrameBase(x, f, bgOf(f)); const d = x.getImageData(0, 0, W, H).data, n = {}; for (const k in T.COL) n[k] = 0; for (let p = 0; p < d.length; p += 4) for (const k in T.COL) { const q = T.COL[k]; if (Math.abs(d[p] - q[0]) < 6 && Math.abs(d[p + 1] - q[1]) < 6 && Math.abs(d[p + 2] - q[2]) < 6) n[k]++; } return n; };
 T.see = async i => { const n = await T.count(i); return Object.keys(n).filter(k => n[k] > 60).sort().join(); };
 T.png = async i => { const f = S.frames[i], c = makeCanvas(W, H); await ensureLoaded(f); drawFrameBase(c.getContext('2d'), f, bgOf(f)); return c.toDataURL('image/png'); };
+// cùng tay của CƠ THỂ ở góc khác: hình 0° của bài này đặt tên theo bên màn hình ("Tay phải" vẽ bên phải), hình 90° theo cơ thể
+T.twin = (a, b, role) => vwPair(ppPart(a), false, ppPart(b), false).of(T.part(a, role));
 T.part = (rid, role) => lyrParts(rid).find(p => p.role === role);
 T.pose = (i, rid) => JSON.stringify(lyrParts(rid).map(p => S.frames[i].pp[p.id] || null));
 T.turn = (i, rid, o) => { const f = S.frames[i]; ppLayerSetKey(f, rid, true); for (const [role, r] of Object.entries(o)) ppQ(f, T.part(rid, role).id).r = r; ppRetween(); f.ver++; scheduleSave(); };
@@ -99,7 +101,7 @@ async def run(b, W, H, tag):
     await ev("vwSwitch('sideR',T.a0,{frameIndex:2,scope:'from'})"); await pg.wait_for_timeout(500)
     see = [await ev(f"T.see({i})") for i in range(8)]; ok(see == ['front,front2'] + ['front2,side'] * 7, 'PIXEL: từ frame 3 về sau là 90°')
     ok(own == await ev("JSON.stringify(['armR','foreR','legR','shinR'].map(k=>S.frames[4].pp[T.part(T.a90,k).id].r))"), 'dáng riêng của 90° ở frame 5 được giữ')
-    ok(abs(await ev("vwMeasure(S.frames[3],T.a90).abs.armR") - arm) < 0.03, 'frame chưa có dáng riêng: tay giơ cùng hướng trên màn hình, tính trên xương 90°')
+    ok(abs(await ev("vwMeasure(S.frames[3],T.a90).abs[T.twin(T.a0,T.a90,'armR').role]") - arm) < 0.03, 'frame chưa có dáng riêng: tay giơ cùng hướng trên màn hình, tính trên xương 90°')
     g = [await ev(f"(b=>[b.x,b.y])(vwStand(S.frames[{i}],T.a90))") for i in (2, 3, 4)]; ok(all(abs(g[j][1] - feet[i][1]) < 2 and abs(g[j][0] - feet[i][0]) < 2 for j, i in enumerate((2, 3, 4))), 'đứng đúng chỗ bàn chân cũ %r' % g)
     ok(a0 == [await ev(f"T.pose({i},T.a0)") for i in range(8)], 'dáng của góc 0° không bị ghi đè ở frame nào')
     # nhân vật 2 độc lập
@@ -118,9 +120,9 @@ async def run(b, W, H, tag):
     await ev("undo()"); await pg.wait_for_timeout(350)
     # biểu cảm + đạo cụ + bóng
     await ev("""(async()=>{selectFrame(0); ppQ(S.frames[0],T.part(T.a0,'eyes').id).v=1; S.frames[0].lip={...(S.frames[0].lip||{}),nb:{[T.a0]:{sd:{o:.4,w:1,gy:H*.9}}}}; const w=assetToLayer('prop','sword'); await new Promise(r=>setTimeout(r,500)); document.querySelector('.ov .btns .primary')?.click(); await w; T.sw=S.pp.parts.find(p=>p.prop).id; T.fore=T.part(T.a0,'foreR').id; await prHold(T.sw,T.fore); S.frames.forEach(f=>ppLayerSetKey(f,T.sw,true)); scheduleSave();})()"""); await pg.wait_for_timeout(800)
-    grip = "((i,r)=>{const M=ppMats(vwPose(S.frames[i])),p=T.part(r,'foreR'),h=mApply(M[p.id],p.tip.x,p.tip.y),l=mApply(mInv(M[T.sw]),h.x,h.y),q=ppPart(T.sw);return [l.x-q.px,l.y-q.py];})"
+    grip = "((i,r)=>{const M=ppMats(vwPose(S.frames[i])),p=r===T.a0?T.part(r,'foreR'):T.twin(T.a0,r,'foreR'),h=mApply(M[p.id],p.tip.x,p.tip.y),l=mApply(mInv(M[T.sw]),h.x,h.y),q=ppPart(T.sw);return [l.x-q.px,l.y-q.py];})"
     g0 = await ev(grip + "(0,T.a0)"); await ev("vwSwitch('sideR',T.a0,{frameIndex:0,scope:'frame'})"); await pg.wait_for_timeout(500); g1 = await ev(grip + "(0,T.a90)")
-    ok(abs(g0[0] - g1[0]) < 1 and abs(g0[1] - g1[1]) < 1 and await ev("tgOf(ppPart(T.sw),S.frames[0].pp).id===T.part(T.a90,'foreR').id"), 'kiếm nằm đúng tay của góc 90° %r %r' % (g0, g1))
+    ok(abs(g0[0] - g1[0]) < 1 and abs(g0[1] - g1[1]) < 1 and await ev("tgOf(ppPart(T.sw),S.frames[0].pp).id===T.twin(T.a0,T.a90,'foreR').id"), 'kiếm nằm đúng tay của góc 90° %r %r' % (g0, g1))
     ok(await ev("S.frames[0].pp[T.part(T.a90,'eyes').id].v===1 && !!S.frames[0].lip.nb[T.a90] && T.see(0).then(s=>s==='front2,side')"), 'biểu cảm + bóng đi theo')
     await ev("selectFrame(0); ppSel=T.a90; ppSyncBar()"); await pg.wait_for_timeout(500); await pg.screenshot(path=f'rig_r1_{tag}.png')
     # 👁 hiện góc khác không làm chồng hình

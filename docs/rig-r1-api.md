@@ -21,6 +21,8 @@ Code: `src/js/puppet/char-views-api.js`. Test: `tests/test_goc_api.py` (test nà
 | `frames(groupId?)` | ID từng frame, thời lượng, góc đang hiện của mỗi nhân vật |
 | `current(groupId, frameId)` | Góc đang hiện ở 1 frame |
 | `skeleton(groupId, angle)` | Từng mảnh: `id, parentId, role, pivot, tip, length, limits, z, image, alternates` (có 🦴 Xương mềm thì thêm `softBones`) |
+| `bodyMap(groupId)` | Bộ phận nào có ở góc nào, `missing` = còn thiếu (`goc-quay-nguoi.md`) |
+| `turns(groupId, around?)` | Các lần đổi góc và từng hình quanh đó: góc, tay cầm đồ (`L` / `R` của nhân vật), cảnh báo |
 | `check(groupId)` | Góc thiếu, góc lật được, `warnings` (vai trò thiếu, 2 góc chồng nhau…), `rigIssues` (🩺 lỗi xương từng góc) |
 | `viewImage(groupId, angle, {size, bones})` | Ảnh PNG của 1 góc lúc nghỉ, `bones: true` = vẽ thêm xương |
 

@@ -35,9 +35,9 @@ function vwFillGap(rids) {
       const fr = []; S.frames.forEach((f, i) => { if (vwOn(f, s) && !rest.some(q => vwOn(f, q))) fr.push(i); });
       if (fr.length) { vwDo(fr, s, pick, false, true); n += fr.length; }
       // 🎯 đồ gắn từ đầu vào góc này: đổi đích gốc sang cùng bộ phận của góc còn lại, để các góc khác vẫn giữ được đồ
-      const from = new Map(lyrParts(s.id).map(p => [p.id, p])), to = lyrParts(pick.id), moved = [], done = new Set(fr);
+      const from = new Map(lyrParts(s.id).map(p => [p.id, p])), pr = vwPair(s, false, pick, false), moved = [], done = new Set(fr);
       for (const q of S.pp.parts) {
-        const p = q.tg && !from.has(q.id) && from.get(q.tg.id), t = p && p.role && to.find(x => x.role === p.role); if (!t) continue;
+        const p = q.tg && !from.has(q.id) && from.get(q.tg.id), t = p && pr.of(p); if (!t) continue;
         const a = ppTipOf(p), b = ppTipOf(t); moved.push([q, { ...q.tg, id: t.id, ...(q.tg.rel ? { rel: mMul(mT(b.x - a.x, b.y - a.y), q.tg.rel) } : {}) }]);
       }
       if (!moved.length) continue;

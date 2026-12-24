@@ -55,7 +55,7 @@ const fgWpOk = w => rjObj(w) && typeof w.id === 'string' && Array.isArray(w.dir)
 const fgWpFore = (f, group, id) => { const h = kcHolder(f, id), p = h && !h.bk && ppPart(h.id); return p && /^fore[LR]$/.test(p.role) && group.some(r => r.id === (ppCharOf(p) || p.id)) ? p : null; };
 function fgAimWeapon(f, group, T, key, L, map) {
   const p = ppPart(key.wp.id), old = p && p.c && fgWpFore(f, group, p.id), st = stgOf(f); if (!old || !st) return;   // đã buông, đeo lưng hoặc đưa người khác: thôi
-  const s = old.role.slice(-1), mine = lyrParts(T.id), fore = mine.find(q => q.role === old.role), all = S.pp.parts; if (!fore) return; let M; S.pp.parts = mine; try { M = ppMats(vwPose(f)); } finally { S.pp.parts = all; } const hand = fgTouchPt(map, M, 'hand' + s); if (!hand || !M[fore.id]) return;
+  const mine = lyrParts(T.id), s = vwSideIn(map, old.id) || old.role.slice(-1), fore = mine.includes(old) ? old : mine.find(q => q.role === old.role), all = S.pp.parts; if (!fore) return; let M; S.pp.parts = mine; try { M = ppMats(vwPose(f)); } finally { S.pp.parts = all; } const hand = fgTouchPt(map, M, 'hand' + s); if (!hand || !M[fore.id]) return;
   // 2 đầu đoạn nắm → chỗ chạm trong không gian, chiếu qua máy của frame này
   const t = fgTOk(key.t) && key.t.limb === 'hand' + s && key.t.wc ? key.t : null, w = stgInv(st, key.x, key.y), P = c3Scr(st, key.x, key.y), c = t ? t.wc : 1, l = key.wp.len * key.s * c, d = key.wp.dir;
   const h3 = t ? { X: t.X + t.o[0], Z: t.Z + t.o[1], H: t.H + t.o[2] } : f3Out({ X: w.X, Z: w.Z, yaw: key.yaw, s: key.s }, r3Fk(L, key.p).J['hand' + s], key.g.hp), e3 = t || { X: h3.X + d[0] * l, Z: h3.Z + d[1] * l, H: h3.H + d[2] * l };
@@ -204,7 +204,7 @@ function fgWeaponOf(g, i, tall = 0) {
     const m = M[p.id], sh = kcShaft(p), ux = sh.b.x - sh.g.x, uy = sh.b.y - sh.g.y, w = own && fgWpOk(own.wp) && own.wp.id === p.id ? own.wp : null;   // tiếp đoạn trước: giữ đúng hướng + độ dài đã ghi
     const length = w ? w.len : Math.round(Math.hypot(m[2] * ux - m[0] * uy, m[3] * ux - m[1] * uy) / tall * 1e4) / 1e4; if (!(length > 0.04)) continue;   // đo theo bề ngang: thân đang bị rút ngắn vì chĩa về phía máy vẫn ra đúng độ dài
     let dir = w && w.dir; if (!dir) { const x = m[0] * ux + m[2] * uy, y = m[1] * ux + m[3] * uy, n = Math.hypot(x, y) || 1, c = c3A(f) * DEG; dir = [x / n * Math.cos(c), x / n * Math.sin(c), -y / n]; }   // chưa ghi: coi như nằm trong mặt phẳng màn hình
-    return { id: p.id, side: hp.role.slice(-1), length, dir, kind: p.prop.k || 'weapon' };
+    return { id: p.id, side: vwSideIn(r3Map(ppPart(rid), !!(f.pp[rid] && f.pp[rid].fl)).map, hp.id) || hp.role.slice(-1), length, dir, kind: p.prop.k || 'weapon' };
   }
   return null;
 }
