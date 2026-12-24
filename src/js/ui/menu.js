@@ -77,7 +77,7 @@ const MENU_GROUPS = [
     ['handlib', 'image', 'Kho bàn tay'],
     ['fightg', 'parts', 'Võ thuật có trọng lượng'], ['beatpair', 'parts', 'Ghép hai vai theo nhịp'],
     ['rigcal', 'bone', 'Hiệu chuẩn đa góc'],
-    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Kiểm tra K1: đánh nhau'], ['k2test', 'bone', 'Kiểm tra K2: gậy đấu kiếm'], ['k3test', 'play', 'Kiểm tra K3: phim 30 giây'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['stancepick', 'bone', 'Bảng chọn thế'], ['stancegap', 'play', 'Khoảng chuyển giữa hai thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['gwar', 'play', 'Đánh nhiều người'], ['jctl', 'bone', 'Điều khiển khớp bằng lệnh'], ['mcheck', 'bone', 'Kiểm tra chuyển động'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['blades', 'play', 'Kiếm và va chạm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
+    ['rigstudio', 'bone', 'Xưởng ghép xương'], ['drawrig', 'pen', 'Xưởng vẽ xương'], ['partlib', 'parts', 'Kho bộ phận'], ['motionlib', 'play', 'Thư viện chuyển động'], ['fight', 'play', 'Biên đạo chiến đấu'], ['k1test', 'bone', 'Kiểm tra K1: đánh nhau'], ['k2test', 'bone', 'Kiểm tra K2: gậy đấu kiếm'], ['k3test', 'play', 'Kiểm tra K3: phim 30 giây'], ['msample', 'play', 'Bài thử kiếm và chưởng'], ['rigcheck', 'bone', 'Kiểm tra bộ xương'], ['jointgap', 'bone', 'Thử 4 dáng khó (hở khớp)'], ['balance', 'bone', 'Trọng tâm và cân bằng'], ['poselib', 'bone', 'Thư viện tư thế'], ['stancepick', 'bone', 'Bảng chọn thế'], ['stancegap', 'play', 'Khoảng chuyển giữa hai thế'], ['mpath', 'play', 'Quỹ đạo chuyển động'], ['faceto', 'play', 'Đối mặt'], ['qinggong', 'play', 'Khinh công + đạo cụ'], ['gwar', 'play', 'Đánh nhiều người'], ['jctl', 'bone', 'Điều khiển khớp bằng lệnh'], ['mcheck', 'bone', 'Kiểm tra chuyển động'], ['chieu', 'play', 'Thư viện chiêu'], ['wtrail', 'play', 'Vệt gậy / kiếm'], ['blades', 'play', 'Kiếm và va chạm'], ['secmo', 'play', 'Chuyển động phụ (tóc, áo…)'], ['dialog', 'play', 'Thoại + diễn xuất'], ['gagface', 'parts', 'Biểu cảm hài'], ['gagdf', 'parts', 'Biến dạng hài'],
     ['chain', 'play', 'Chuỗi động tác'], ['smartib', 'play', 'Nội suy thông minh'],
     ['aichar', 'robot', 'AI tạo nhân vật'], ['aifx', 'wand', 'AI vẽ đẹp'], ['aikey', 'key', 'Key Gemini (AI)']]],
   ['Xuất', [
@@ -177,6 +177,7 @@ async function menuRun(m) {
   else if (m === 'k1test') k1Dialog();
   else if (m === 'k2test') k2Dialog();
   else if (m === 'k3test') k3Dialog();
+  else if (m === 'msample') mspDialog();
   else if (m === 'chain') { setTool('puppet'); cnDialog(); }
   else if (m === 'smartib') { setTool('puppet'); niDialog(); }
   else if (m === 'faceto') { setTool('puppet'); faDialog(); }
