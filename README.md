@@ -6,7 +6,7 @@ App vẽ và làm hoạt hình Shorts 9:16 trên tablet: vẽ từng frame, nét
 
 ## Phim Tiểu Bạch · Võ Lâm Truyền Kỳ – Giang Hồ Bất Tận
 
-[Đọc cốt truyện sáu hồi](docs/tieu-bach/README.md) · [14 tập Hồi I](docs/tieu-bach/hoi-01.md) · [Kịch bản tập 1](docs/tieu-bach/tap-01-kich-ban.md)
+[Đọc cốt truyện sáu hồi](docs/tieu-bach/README.md) · [Dựng gọn 10 tập](docs/tieu-bach/hoi-01-gon.md) · [14 tập Hồi I](docs/tieu-bach/hoi-01.md) · [Kịch bản tập 1](docs/tieu-bach/tap-01-kich-ban.md)
 
 
 ## Dựng loạt phim

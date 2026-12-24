@@ -4,6 +4,8 @@
 
 ## Đọc từ đâu
 
+**Bắt đầu dựng thử** · [Hồi I gọn, 10 tập](hoi-01-gon.md) · [Bảng dựng tập 1](tap-01-dung.md) · [Nhập lời thoại vào Frame](tap-01-frame.txt). Bản gọn dùng số tập riêng và giữ nguyên kịch bản gốc bên dưới.
+
 - [Kế hoạch gốc của Quân](0-ke-hoach-bo-phim.md) ghi thế giới Đại Nguyên, môn phái, sáu cảnh giới và năm nhân vật chính.
 - [Tập 1 chính thức • Kẻ vô danh xuống núi](tap-01-kich-ban.md) dài 7 phút 20 giây. Dùng bản này thay cho dàn ý cũ cuối kế hoạch.
 - [Hồi I • Đề cương 14 tập](hoi-01.md) nối thẳng từ câu đòi mì cuối tập 1.
