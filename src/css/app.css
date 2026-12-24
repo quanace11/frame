@@ -1271,7 +1271,7 @@ body.light #zoomBox{background:#ffffffd0}
 .rcRpDlg .btns .btn{min-height:44px}
 @media (max-width:640px){.rcDirs{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:899px){
-  .r3Dlg :is(#r3Body,#c3Body,#f3Body,#f3gBody,#fvBody,#fgBody){height:auto;overflow:visible}
+  .r3Dlg :is(#r3Body,#c3Body,#f3Body,#f3gBody,#fvBody,#fgBody,#ntBody){height:auto;overflow:visible}
   .c3View canvas{height:min(34vh,400px,calc((97vw - 60px) / var(--ar)))}
   .f3Beat{grid-template-columns:20px minmax(0,1fr) 44px}.f3Beat :is([data-f3x],[data-gx]){grid-column:3}
   #rcBody{height:auto;overflow:visible}
@@ -1295,7 +1295,7 @@ body.light #zoomBox{background:#ffffffd0}
 @media (max-width:899px){:is(#psBody,.r3Dlg #hnBody){height:auto;overflow:visible}}
 .rjF .psNum{display:block;width:100%;min-height:44px;margin-top:2px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:15px}
 /* 🥋 Bảng chọn thế (stance-panel-ui.js) */
-#bthBody{height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
+:is(#bthBody,#ntBody){height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
 .bthGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin:8px 0}
 .bthCell{position:relative;min-width:0}
 .bthCell .psPic{width:100%;height:100%;box-sizing:border-box}
@@ -1303,8 +1303,15 @@ body.light #zoomBox{background:#ffffffd0}
 .bthPin{position:absolute;top:0;right:0;width:44px;height:44px;padding:0;border:0;background:none;font-size:22px;line-height:44px;color:#5a6070;text-shadow:0 0 3px #fff,0 0 3px #fff;cursor:pointer}
 .bthPin.on{color:#b86e00}
 .bthBar{align-items:center;justify-content:center}.bthBar #bthAt{min-width:5.5em;text-align:center}
+/* ⏱ Khoảng chuyển giữa hai thế (transition-panel.js) */
+#ntBar{display:block;width:100%;height:64px;margin-top:4px;touch-action:none;cursor:ew-resize}
+.ntWrap .bthBar .chip i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+#ntPlay{min-width:7.6em}#ntAt{min-width:9.5em;text-align:center}
+.ntWrap .chip:disabled,.ntWrap input:disabled{opacity:.45}.ntRow{padding:8px 0;border-top:1px solid var(--line)}.ntTop{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px}
+.ntLen{display:grid;grid-template-columns:minmax(0,1fr) 44px 76px 44px;gap:6px;align-items:center;margin:6px 0}.ntLen .rjIn{width:100%;min-width:0;text-align:center}
+.ntClash ol{margin:6px 0;padding-left:20px}.ntClash li{margin:4px 0}.ntClash li .chip{margin-left:8px}.ntClash:focus{outline:none}
 .bthWrap .c3View{background:#fff}.bthWrap .c3View canvas{cursor:default;touch-action:auto}
-@media (max-width:899px){#bthBody{height:auto;overflow:visible}.bthWrap .c3View canvas{height:min(38vh,440px,calc((97vw - 60px) / var(--ar)))}}
+@media (max-width:899px){:is(#bthBody,#ntBody){height:auto;overflow:visible}.bthWrap .c3View canvas{height:min(38vh,440px,calc((97vw - 60px) / var(--ar)))}}
 
 /* 🥢 Ghép hai vai theo nhịp (beat-pair-ui.js) */
 .gnWrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}

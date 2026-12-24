@@ -28,7 +28,7 @@ function nhDerived() {
       const ev = rjObj(f.r3[g]) && f.r3[g].ev; if (!rjObj(ev) || typeof ev.id !== 'string') continue;
       const add = (gg, k, at, a) => out.push({ i: at, m: { id: `${ev.id}|g${gg}|${k}`, c: 'g' + gg, k, b: ev.id, a }, src: 'r3' }), me = ph(i, g), foe = typeof ev.g === 'string' && ev.g !== g ? ev.g : null, a = ev.kind === 'miss' ? 'miss' : 'atk';
       if (me) { const [s, e] = span(i, g, me.a, false); if (s < i) add(g, 'ant', s, a); add(g, 'hit', i, a); if (e > i) add(g, 'rec', e, a); } else add(g, 'hit', i, a);
-      const p = foe && ph(i, foe); if (p && p.r === 'def') { const [s, e] = span(i, foe, p.a, true), r = { block: 'block', dodge: 'dodge' }[ev.kind] || 'hurt'; if (s < i) add(foe, 'ant', s, r); add(foe, 'hit', i, r); if (e > i) add(foe, 'rec', e, r); }
+      const p = foe && ph(i, foe); if (p && p.r === 'def') { const [s, e] = span(i, foe, p.a, true), r = { block: 'block', dodge: 'dodge', miss: 'miss' }[ev.kind] || 'hurt'; if (s < i) add(foe, 'ant', s, r); add(foe, 'hit', i, r); if (e > i) add(foe, 'rec', e, r); }
     }
   });
   return out;
@@ -55,12 +55,12 @@ const nhDrift = q => (Number.isFinite(q.m.lk) && Math.abs(q.t - q.m.lk) > 1e-3 ?
 // ghi thẳng, KHÔNG tạo bước hoàn tác (gọi trong ppSnapStep của người gọi). L = [{id?, c, k, b, a?, lk?, i: frame}]; cùng id thì thay mốc cũ. Trả các id
 function nhRaw(L) {
   const gone = new Set(L.map(q => q.id).filter(Boolean)), ids = [];
-  for (const f of S.frames) if (Array.isArray(f.nh) && f.nh.some(m => gone.has(m.id))) { const n = f.nh.filter(m => !gone.has(m.id)); f.nh = n.length ? n : undefined; }
-  for (const { i, ...q } of L) { const m = { ...q, id: q.id || newId() }; if (!nhOk(m) || !S.frames[i]) continue; for (const k of Object.keys(m)) if (m[k] == null) delete m[k]; S.frames[i].nh = [...(S.frames[i].nh || []), m]; ids.push(m.id); }
+  for (const f of S.frames) if (Array.isArray(f.nh) && f.nh.some(m => m && gone.has(m.id))) { const n = nhOf(f).filter(m => !gone.has(m.id)); f.nh = n.length ? n : undefined; }
+  for (const { i, ...q } of L) { const m = { ...q, id: q.id || newId() }; if (!nhOk(m) || !S.frames[i]) continue; for (const k of Object.keys(m)) if (m[k] == null) delete m[k]; S.frames[i].nh = [...nhOf(S.frames[i]), m]; ids.push(m.id); }
   return ids;
 }
 const nhSet = async L => { let ids = []; await ppSnapStep(() => { ids = nhRaw(L); }); return ids; };
-const nhDrop = ids => { const s = new Set(ids); for (const f of S.frames) if (Array.isArray(f.nh) && f.nh.some(m => s.has(m.id))) { const n = f.nh.filter(m => !s.has(m.id)); f.nh = n.length ? n : undefined; } };
+const nhDrop = ids => { const s = new Set(ids); for (const f of S.frames) if (Array.isArray(f.nh) && f.nh.some(m => m && s.has(m.id))) { const n = nhOf(f).filter(m => !s.has(m.id)); f.nh = n.length ? n : undefined; } };
 // bỏ mốc đã ghi. Mốc của đoạn 3D thì trở về mốc tự nhận
 const nhRemove = ids => ppSnapStep(() => nhDrop(ids));
 const nhLockSet = (q, on) => ({ ...q.m, i: q.i, lk: on ? Math.round(q.t * 1e6) / 1e6 : undefined });
