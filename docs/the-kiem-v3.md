@@ -35,5 +35,7 @@ Mỗi việc là 1 bước hoàn tác. Chỗ sửa tay trong đoạn được d�
 ## Phép dựng hình `TK_RIG`
 `{id, mix(a, b, u), solve(trạng thái, vai, C)}`. Trạng thái `{t, d, h, spin, vals, x}`; `C = {cx, y, fps, role, cast, size: {thigh, shin, upper, fore}}` (`size` = px chưa nhân `cast.sc`). `solve` trả `{face, hip, feet: {L, R}, lean, head?, arms: {L, R: [bắp, cẳng]}, blade, spin, pivot}`: toạ độ khung, góc màn hình 0 = phải, 90 = xuống. `tkPut` đặt lên hình: chỉ xoay và dời, không kéo xương; chân thiếu tầm thì trả `short` (px). Mốc 360° không quấn về 0.
 
+Tay chân trái / phải lấy theo cơ thể (`tkBody` → `vwBody`, 🦴 liên kết khớp) khi nhận ra đủ 8 đoạn, không thì theo vai trò của mảnh. Tay cầm kiếm là 1 mảnh cố định, không đổi khi lật người.
+
 ## API
 `window.FrameStudioStances`: `inspect(json)`, `listCharacters()`, `canApply()`, `apply(json, {blue: {rootId, swordId?, hand?, facing?}, red}, {fps?})`, `getState()`, `values(markId, role)`, `preview(rootId, số)`, `setForm`, `setOwnValues`, `setSharedValues`.

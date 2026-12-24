@@ -50,29 +50,36 @@ function tkFps(marks) {
 
 /* --- nhân vật --- */
 const TK_NEED = ['torso', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'legR', 'shinR'];
-const tkPart = (rid, role) => lyrParts(rid).find(p => p.role === role);
+// {vai trò: mảnh}: tay chân trái / phải theo CƠ THỂ (vwBody, 🦴 liên kết khớp), vì có nhân vật đặt vai trò theo bên màn hình. Chỉ dùng khi đủ cả 8 đoạn, không thì theo vai trò:
+// trộn 2 nguồn có thể lấy 1 mảnh cho 2 bên. Không theo hình lật: kiếm ở đúng 1 mảnh tay suốt phim
+const TK_BODY = { arm: 'upperArm', fore: 'foreArm', leg: 'thigh', shin: 'shin' };
+function tkBody(rid) {
+  const out = {}; for (const p of lyrParts(rid)) if (p.role && !out[p.role]) out[p.role] = p;
+  const root = ppPart(rid), b = root ? vwBody(root).part : {}, limbs = Object.entries(TK_BODY).flatMap(([k, v]) => ['L', 'R'].map(s => [k + s, b[v + s]]));
+  if (limbs.every(q => q[1])) Object.assign(out, Object.fromEntries(limbs)); return out;
+}
 // thiếu gì để dựng: [{role, text, need}] (need = không có thì không dựng được)
 function tkMissing(c) {
   const root = c && ppPart(c.r); if (!root || root.parent) return [{ role: 'character', text: 'Chưa chọn nhân vật', need: true }];
-  const out = TK_NEED.filter(r => !tkPart(c.r, r)).map(r => ({ role: r, text: PP_ROLES[r], need: r !== 'head' })); if (!c.w || !ppPart(c.w)) out.push({ role: 'sword', text: 'Kiếm (layer đạo cụ)', need: false }); return out;
+  const body = tkBody(c.r), out = TK_NEED.filter(r => !body[r]).map(r => ({ role: r, text: PP_ROLES[r], need: r !== 'head' })); if (!c.w || !ppPart(c.w)) out.push({ role: 'sword', text: 'Kiếm (layer đạo cụ)', need: false }); return out;
 }
 // lựa chọn mặc định cho nhân vật r ở frame đang xem: kiếm đang cầm, tay cầm, hướng nhìn của hình gốc
 function tkCast(r, w) {
   const f = curFrame(), held = ppRoots().map(p => ({ p, h: p.id !== r && kcHolder(f, p.id) })).filter(q => q.h && ppCharOf(ppPart(q.h.id)) === r), one = (w && held.find(q => q.p.id === w)) || held[0], id = w === undefined ? (one ? one.p.id : null) : w, by = one && one.p.id === id && ppPart(one.h.id), root = ppPart(r), a = root.vw ? vwAngleOf(root.vw.k) : null;
-  const nat = root.fc && root.fc.nat ? root.fc.nat : a !== null && Math.abs(Math.sin(a * DEG)) > 0.5 ? (a < 180 ? 1 : -1) : gaitFacing(tkPart(r, 'head')) < 0 ? -1 : 1;
-  return { r, w: id, hand: by && /^(arm|fore)L$/.test(by.role) ? 'L' : 'R', nat, sc: Math.sqrt(Math.abs((ppQ(f, r).sx ?? 1) * (ppQ(f, r).sy ?? 1))) || 1, ws: id ? kcScaleOf(ppMats(ppPoseFor0(f))[id]) : 1 };
+  const body = tkBody(r), nat = root.fc && root.fc.nat ? root.fc.nat : a !== null && Math.abs(Math.sin(a * DEG)) > 0.5 ? (a < 180 ? 1 : -1) : gaitFacing(body.head) < 0 ? -1 : 1;
+  return { r, w: id, hand: by && (by === body.armL || by === body.foreL) ? 'L' : 'R', nat, sc: Math.sqrt(Math.abs((ppQ(f, r).sx ?? 1) * (ppQ(f, r).sy ?? 1))) || 1, ws: id ? kcScaleOf(ppMats(ppPoseFor0(f))[id]) : 1 };
 }
 // độ dài đo trên hình gốc (px khung, chưa co giãn)
 function tkMeasure(rid) {
-  const M = ppMats({}), at = (p, q) => mApply(M[p.id], q.x, q.y), piv = p => at(p, { x: p.px, y: p.py }), d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), P = r => tkPart(rid, r), two = (a, b) => ['L', 'R'].map(s => P(a + s) && P(b + s) ? [d(piv(P(a + s)), piv(P(b + s))), d(piv(P(b + s)), at(P(b + s), ppTipOf(P(b + s))))] : [0, 0]);
+  const M = ppMats({}), at = (p, q) => mApply(M[p.id], q.x, q.y), piv = p => at(p, { x: p.px, y: p.py }), d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), body = tkBody(rid), P = r => body[r], two = (a, b) => ['L', 'R'].map(s => P(a + s) && P(b + s) ? [d(piv(P(a + s)), piv(P(b + s))), d(piv(P(b + s)), at(P(b + s), ppTipOf(P(b + s))))] : [0, 0]);
   const L = two('leg', 'shin'), A = two('arm', 'fore'); return { thigh: Math.min(L[0][0], L[1][0]), shin: Math.min(L[0][1], L[1][1]), upper: Math.min(A[0][0], A[1][0]), fore: Math.min(A[0][1], A[1][1]) };
 }
 
 /* --- 3. đặt lên hình. G = {face: ±1 (mặt nhìn phải / trái), hip: {x, y}, feet: {L, R: {x, y} cổ chân}, lean (độ, dương = nghiêng theo chiều kim đồng hồ), head?,
    arms: {L, R: [bắp tay, cẳng tay]}, blade?, spin, pivot: {x, y}}; góc theo màn hình: 0 = phải, 90 = xuống --- */
 const TK_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'lf', 'pf', 'fl', 'vm', 'gh', 'pin'];
-function tkPut(f, c, G) {
-  const parts = lyrParts(c.r), P = r => parts.find(p => p.role === r), root = ppPart(c.r), out = { short: 0 }; f.pp = { ...(f.pp || {}) };
+function tkPut(f, c, G, body = tkBody(c.r)) {
+  const parts = lyrParts(c.r), P = r => body[r], root = ppPart(c.r), out = { short: 0 }; f.pp = { ...(f.pp || {}) };
   for (const p of parts) { const q = { ...(f.pp[p.id] || {}) }; for (const k of TK_POSE) delete q[k]; f.pp[p.id] = q; } const R = f.pp[c.r]; if (G.face !== c.nat) R.fl = 1; R.sx = R.sy = c.sc || 1; R.jx = 1;   // góc V3 là góc đã duyệt: 📐 không kẹp lại
   const mats = () => ppMats(f.pp), at = (p, q, M = mats()) => mApply(M[p.id], q.x, q.y), piv = p => ({ x: p.px, y: p.py }), ang = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
   const turn = (p, deg) => { const q = f.pp[p.id]; q.r = (q.r || 0) + deg * (p.parent ? ppTurnSg(p, mats(), q) : 1); }, aim = (p, to, deg) => { const M = mats(); turn(p, wrapRad(deg * DEG - ang(at(p, piv(p), M), at(p, to, M))) / DEG); };
@@ -111,11 +118,11 @@ const tkZipIn = (o, frames) => (rjObj(o) && Array.isArray(o.marks) ? tkClean({ .
 const tkC = (T, role) => ({ ...T.stage, role, cast: T.cast[role], size: tkMeasure(T.cast[role].r) });
 // dựng lại 1 vai ở các frame a…b (trong 1 ppSnapStep có sẵn); short = thiếu tầm chân lớn nhất
 function tkBake(role, a, b) {
-  const T = S.tk, c = T.cast[role], L = tkList(T), C = tkC(T, role), group = ppPart(c.r).vw ? vwGroup(c.r) : [], res = { frames: 0, short: 0 }; let k = 0;
+  const T = S.tk, c = T.cast[role], L = tkList(T), C = tkC(T, role), body = tkBody(c.r), group = ppPart(c.r).vw ? vwGroup(c.r) : [], res = { frames: 0, short: 0 }; let k = 0;
   for (let i = Math.max(a, L[0].i); i <= Math.min(b, L[L.length - 1].i); i++) {
     while (k < L.length - 2 && L[k + 1].i <= i) k++; const A = L[k], B = L[k + 1] || A, u = B.i > A.i ? (i - A.i) / (B.i - A.i) : 0, sa = tkState(T, A.m, role), sb = tkState(T, B.m, role), f = S.frames[i];
     const lip = { ...(f.lip || {}) }, drop = (key, ids) => { if (lip[key]) { lip[key] = { ...lip[key] }; for (const id of ids) delete lip[key][id]; } }; drop('mv', [c.r, c.w]); if (lip.stg && lip.stg.on) { lip.stg = { ...lip.stg, on: { ...lip.stg.on } }; for (const id of [c.r, c.w]) delete lip.stg.on[id]; } lip.off = { ...(lip.off || {}) }; for (const g of group) lip.off[g.id] = 1; for (const id of [c.r, c.w]) delete lip.off[id]; f.lip = lip;
-    const r = tkPut(f, c, TK_RIG.solve(u <= 0 ? sa : u >= 1 ? sb : TK_RIG.mix(sa, sb, u), role, C)); res.short = Math.max(res.short, r.short); for (const id of [c.r, c.w]) if (id) ppLayerSetKey(f, id, true); f.ver++; f.playKey = ''; markEdited(f); queueThumbFor(f); res.frames++;
+    const r = tkPut(f, c, TK_RIG.solve(u <= 0 ? sa : u >= 1 ? sb : TK_RIG.mix(sa, sb, u), role, C), body); res.short = Math.max(res.short, r.short); for (const id of [c.r, c.w]) if (id) ppLayerSetKey(f, id, true); f.ver++; f.playKey = ''; markEdited(f); queueThumbFor(f); res.frames++;
   } return res;
 }
 const tkBlock = cast => { if (!TK_RIG) return tkErr('NO_TRANSFORM', 'Chưa có phép dựng hình lấy từ NguyetDau-V3.html nên app chưa ghi vào dự án.'); if (!cast) return null; if (TK_ROLES.some(r => !cast[r]) || cast.blue.r === cast.red.r) return tkErr('BAD_CAST', 'Cần chọn 2 nhân vật khác nhau cho vai xanh và vai đỏ.'); if (cast.blue.w && cast.blue.w === cast.red.w) return tkErr('BAD_CAST', 'Hai vai cần 2 thanh kiếm riêng.'); const m = TK_ROLES.flatMap(r => tkMissing(cast[r]).filter(q => q.need).map(q => `${TK_ROLE_NAMES[r]}: ${q.text}`)); return m.length ? tkErr('MISSING_PARTS', 'Thiếu bộ phận: ' + m.join(', ')) : null; };

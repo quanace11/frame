@@ -9,7 +9,7 @@ function tkReportHtml(R) {
 }
 async function tkDialog() {
   if (playing) stopPlay(); if (S.tk && tkList().length) return tkMarksDialog();
-  const chars = ppRoots().filter(r => tkPart(r.id, 'legL') || tkPart(r.id, 'armL') || tkPart(r.id, 'torso')), props = ppRoots().filter(r => r.prop || lyrParts(r.id).length === 1 && !chars.includes(r)), pre = ppRoots().map(r => [r.id, lyrName(r)]);
+  const chars = ppRoots().filter(r => lyrParts(r.id).some(p => ['legL', 'armL', 'torso'].includes(p.role))), props = ppRoots().filter(r => r.prop || lyrParts(r.id).length === 1 && !chars.includes(r)), pre = ppRoots().map(r => [r.id, lyrName(r)]);
   const cast = { blue: chars[0] ? tkCast(chars[0].id) : null, red: chars[1] ? tkCast(chars[1].id) : null }; let R = null, seq = 0;
   const name = id => (pre.find(q => q[0] === id) || [])[1], opts = L => L.map(p => [p.id, name(p.id)]);
   const run = await modal({

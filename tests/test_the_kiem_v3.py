@@ -52,6 +52,12 @@ async def main():
         r = await pg.evaluate("a => FrameStudioStances.apply(...a)", [FAKE, cast]); ok(r['error']['code'] == 'NO_TRANSFORM', 'apply refused: %s' % r)
         r = await pg.evaluate("a => FrameStudioStances.preview(...a)", [ch[0], FAKE['forms'][0] and {'arm': 1}]); ok(r['error']['code'] == 'NO_TRANSFORM', 'preview refused: %s' % r)
         await pg.evaluate("histFlush()"); ok(await pg.evaluate(sig) == s0, 'reading and refused calls must leave the project untouched')
+        # left / right follow the BODY (joint map), also when the roles are named by screen side; without a full map the roles decide
+        t = await pg.evaluate("""(rid => { const r = ppPart(rid), old = r.rj, A = lyrParts(rid), by = k => A.find(p => p.role === k), seen = q => ['armL', 'foreL', 'legL', 'shinL', 'armR', 'foreR', 'legR', 'shinR'].map(k => q[k] && q[k].id).join(), out = {};
+          const map = sw => { const m = structuredClone(rjAuto(r, rjOf(r)).mapping), o = s => (sw ? (s === 'L' ? 'R' : 'L') : s); for (const s of ['L', 'R']) for (const [b, k] of [['upperArm', 'arm'], ['foreArm', 'fore'], ['thigh', 'leg'], ['shin', 'shin']]) m.bones[b + s] = { ...(m.bones[b + s] || {}), partId: by(k + o(s)).id }; return m; };
+          r.rj = map(false); out.same = tkBody(rid).foreR === by('foreR') && tkBody(rid).shinL === by('shinL'); r.rj = map(true); out.swap = tkBody(rid).foreR === by('foreL') && tkBody(rid).shinL === by('shinR'); out.two = new Set(seen(tkBody(rid)).split(',')).size;
+          if (old === undefined) delete r.rj; else r.rj = old; const t0 = performance.now(); for (let i = 0; i < 50; i++) tkBody(rid); out.ms = (performance.now() - t0) / 50; return out; })""", ch[0]); print('body', t); ok(t['same'] and t['swap'] and t['two'] == 8, 'limbs by body side: %s' % t)
+        await pg.evaluate("histFlush()"); ok(await pg.evaluate(sig) == s0, 'the check above put the character back')
         # ---- 3. apply with the TEST transform
         await pg.evaluate(TEST_RIG)
         n0 = await pg.evaluate("S.frames.length"); r = await pg.evaluate("a => FrameStudioStances.apply(...a)", [bad(lambda q: q.update(version='V2')), cast]); ok(r['error']['code'] == 'UNSUPPORTED_VERSION' and await pg.evaluate(sig) == s0, 'wrong version leaves the scene as it is')
@@ -62,8 +68,8 @@ async def main():
         ok(len(st['marks']) == 39 and st['forms'] == R['forms'], '39 milestones, form numbers exactly as in the file')
         ok(all(abs(T[m['frameIndex']] - T[r['from']] - q['t']) < 1e-6 for m, q in zip(st['marks'], FAKE['timeline'])), 'every milestone on its own second')
         # bones keep their length, the blade points where asked, 360 stays 360
-        chk = await pg.evaluate("""(() => { const out = { bone: 0, blade: 0, grip: 0, hip: 0, spin: [] }, S0 = {}; for (const role of TK_ROLES) { const c = S.tk.cast[role], C = tkC(S.tk, role), hyp = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-          for (const { m, i } of tkList()) { const M = ppMats(S.frames[i].pp), G = TK_RIG.solve(tkState(S.tk, m, role), role, C), pv = r => { const p = tkPart(c.r, r); return mApply(M[p.id], p.px, p.py); }, tip = r => { const p = tkPart(c.r, r), t = ppTipOf(p); return mApply(M[p.id], t.x, t.y); };
+        chk = await pg.evaluate("""(() => { const out = { bone: 0, blade: 0, grip: 0, hip: 0, spin: [] }, S0 = {}; for (const role of TK_ROLES) { const c = S.tk.cast[role], C = tkC(S.tk, role), B = tkBody(c.r), hyp = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+          for (const { m, i } of tkList()) { const M = ppMats(S.frames[i].pp), G = TK_RIG.solve(tkState(S.tk, m, role), role, C), pv = r => { const p = B[r]; return mApply(M[p.id], p.px, p.py); }, tip = r => { const p = B[r], t = ppTipOf(p); return mApply(M[p.id], t.x, t.y); };
             for (const s of ['L', 'R']) { const L = [hyp(pv('leg' + s), pv('shin' + s)), hyp(pv('shin' + s), tip('shin' + s)), hyp(pv('arm' + s), pv('fore' + s)), hyp(pv('fore' + s), tip('fore' + s))], k = role + s; S0[k] = S0[k] || L; L.forEach((v, j) => { out.bone = Math.max(out.bone, Math.abs(v - S0[k][j])); }); }
             const w = ppPart(c.w), sh = kcShaft(w), g = mApply(M[w.id], sh.g.x, sh.g.y), e = mApply(M[w.id], sh.b.x, sh.b.y); out.grip = Math.max(out.grip, hyp(g, tip('fore' + c.hand))); out.blade = Math.max(out.blade, Math.abs(wrapRad(Math.atan2(e.y - g.y, e.x - g.x) - (G.blade + G.spin) * DEG)) / DEG);
             const a = pv('legL'), b = pv('legR'); out.hip = Math.max(out.hip, hyp({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, G.hip)); if (role === 'blue' && m.spin) out.spin.push([m.spin, S.frames[i].pp[c.r].r]); } } return out; })()"""); print('geometry', chk)
