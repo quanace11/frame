@@ -26,9 +26,14 @@ async def main():
         mirror = await pg.evaluate("FrameStudioViews.setMirroring(ppRoots()[0].vw.g,false)")
         ok('mirror preference disabled', mirror.get('ok') and not await pg.evaluate("FrameStudioViews.get(ppRoots()[0].vw.g).mirrorEnabled"))
         n0 = await pg.evaluate("S.pp.parts.length")
+        # saving turns every piece into a PNG (canvas.toBlob), which Chrome does in idle time: a loaded CI machine can need several seconds
+        async def kho_has(n):
+            for _ in range(200):
+                if await pg.evaluate("charLib().then(L => L.length)") >= n: return
+                await pg.wait_for_timeout(300)
         # 💾 save: asks, save all
         await pg.evaluate("void charLibSave()"); await pg.wait_for_selector('#vwLibName')
-        await pg.fill('#vwLibName', 'Kiếm khách'); await pg.click('.ov:last-child .btns >> text=Lưu cả 2 góc'); await pg.wait_for_timeout(1200)
+        await pg.fill('#vwLibName', 'Kiếm khách'); await pg.click('.ov:last-child .btns >> text=Lưu cả 2 góc'); await kho_has(1)
         e = await pg.evaluate("charLib().then(L => L[0] && {name: L[0].name, views: L[0].views, n: L[0].n})"); print(e)
         ok('one kho entry with 2 views', e and e['name'] == 'Kiếm khách' and e['views'] == 2 and e['n'] == n0)
         rec = await pg.evaluate("charLib().then(L => idbGet('char:' + L[0].id)).then(r => r.parts.filter(q => !q.parent).map(q => ({k:q.vw&&q.vw.k,mirror:q.vw&&q.vw.mirror})).sort((a,b)=>a.k.localeCompare(b.k)))")
@@ -49,7 +54,7 @@ async def main():
         ok('switch works', await pg.evaluate("ppRoots().slice(2).find(r => r.vw.k === 'q34R') && !ppOffAt(S.frames[1], ppRoots().slice(2).find(r => r.vw.k === 'q34R').id)"))
         # "only this view" still saves one character
         await pg.evaluate("ppSel = ppRoots()[0].id; void charLibSave()"); await pg.wait_for_selector('#vwLibName')
-        await pg.click('.ov:last-child .btns >> text=Chỉ góc này'); await pg.wait_for_selector('#chName'); await pg.click('.ov:last-child .btns >> text=Lưu'); await pg.wait_for_timeout(1000)
+        await pg.click('.ov:last-child .btns >> text=Chỉ góc này'); await pg.wait_for_selector('#chName'); await pg.click('.ov:last-child .btns >> text=Lưu'); await kho_has(2)
         e2 = await pg.evaluate("charLib().then(L => ({n: L.length, views: L[0].views}))"); ok('one view saved alone', e2['n'] == 2 and not e2['views'])
         await pg.evaluate("void charLibDialog()"); await pg.wait_for_selector('#chList .ch-item'); await pg.wait_for_timeout(400)
         ok('kho shows 🔄 2 góc', '🔄 2 góc' in await pg.evaluate("document.getElementById('chList').textContent"))
