@@ -25,7 +25,10 @@ const srcDurCache = new WeakMap();
 function clipSrcDur(c, kind) { if (kind === 'sfx') return SFX[c.kind] ? SFX[c.kind].dur : null; if (!c.buf) return null; const d = srcDurCache.get(c.buf); if (d == null) audioPeaks(c.buf); return d ?? null; }
 // seconds this clip plays (null while the file is still being read)
 function clipLen(c, kind, srcDur) { const sd = srcDur ?? clipSrcDur(c, kind); if (sd == null) return c.len ?? null; const rest = Math.max(0, sd - clipOff(c)); return c.len != null ? Math.min(c.len, rest) : rest; }
-async function playAudioFrom(i) { playStopAudio(); playStopAudio = () => {}; if (!hasAudio() || playSpeed !== 1) return; try { if (!playAC) playAC = new (window.AudioContext || window.webkitAudioContext)(); const T = frameStartTimes(); playStopAudio = await scheduleAudio(playAC, playAC.destination, T[i], playRange ? T[playRange[1] + 1] : T[T.length - 1]); } catch (e) { console.error(e); } }
+// giải mã tiếng mất một lúc: dừng, phát lại hay lặp trong lúc đó thì lần hẹn cũ phải im, không thì mỗi tiếng kêu 2 lần
+let playAudioRun = 0;
+function playAudioStop() { playAudioRun++; playStopAudio(); playStopAudio = () => {}; }
+async function playAudioFrom(i) { playAudioStop(); const run = playAudioRun; if (!hasAudio() || playSpeed !== 1) return; try { if (!playAC) playAC = new (window.AudioContext || window.webkitAudioContext)(); const T = frameStartTimes(); const stop = await scheduleAudio(playAC, playAC.destination, T[i], playRange ? T[playRange[1] + 1] : T[T.length - 1], 0.05, () => run !== playAudioRun); if (run === playAudioRun) playStopAudio = stop; else stop(); } catch (e) { console.error(e); } }
 // Playback renders every frame to a small canvas first. Keep that cache inside a memory budget (lower
 // resolution for long films) and free it a while after playback stops, so RAM doesn't grow forever.
 const PLAY_BUDGET = (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 120 : 260) * 1e6;
@@ -106,7 +109,7 @@ function step() {
 }
 function stopPlay() {
   cancelPlayBuild();
-  playing = false; trSrc = null; playRange = null; clearTimeout(playTimer); playCanvas = null; pipPauseAll(); if (vtOn()) { vtPauseAll(); setTimeout(() => bgVideoSync(true), 0); } else if (bgVid.el) { try { bgVid.el.playbackRate = 1; } catch (e) { softFail('playback:86', e); } bgVid.el.pause(); bgVid.el.muted = true; setTimeout(() => bgVideoSync(true), 0); } playStopAudio(); playStopAudio = () => {}; if (playAC) { try { playAC.close(); } catch (e) { softFail('playback:86', e); } playAC = null; }
+  playing = false; trSrc = null; playRange = null; clearTimeout(playTimer); playCanvas = null; pipPauseAll(); if (vtOn()) { vtPauseAll(); setTimeout(() => bgVideoSync(true), 0); } else if (bgVid.el) { try { bgVid.el.playbackRate = 1; } catch (e) { softFail('playback:86', e); } bgVid.el.pause(); bgVid.el.muted = true; setTimeout(() => bgVideoSync(true), 0); } playAudioStop(); if (playAC) { try { playAC.close(); } catch (e) { softFail('playback:86', e); } playAC = null; }
   clearTimeout(playFreeT); playFreeT = setTimeout(() => { if (!playing) freePlayCache(); }, 45000);
   $('#playBtn span').textContent = 'Phát'; $('#playHint').hidden = true; $('#app').classList.remove('playing');
   S.frames.forEach(g => g.el && g.el.classList.remove('playing'));

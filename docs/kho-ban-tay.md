@@ -19,7 +19,7 @@ Không phân biệt hoa thường, có dấu hay không, thứ tự nào cũng �
 | Tay (theo cơ thể nhân vật) | `tay_phai`, `tay_trai`, `right`, `left` |
 | Góc | `chinh_dien`, `cheo`, `nghieng`, `cheo_sau`, `sau_lung`, hoặc `goc_0` … `goc_315` |
 | Hướng (khi góc có 2 bên) | `quay_phai`, `quay_trai`. Thiếu thì lấy góc nhân vật đang có, ưu tiên góc đang hiện |
-| Động tác | `nam_kiem`, `kiem_chi`, `thu`, `nam_dam`, `xoe`, `long_ban_tay`, `chi_tay`, `ket_an`; chữ lạ = động tác riêng |
+| Động tác | `nam_kiem`, `kiem_chi`, `thu`, `nam_dam`, `xoe` hoặc `mo`, `long_ban_tay`, `chi_tay`, `ket_an`, `trao` hoặc `mong_vuot`; chữ lạ = động tác riêng |
 | Tách lớp | cùng tên + `_ngon_truoc` và `_long_sau`, cùng cỡ ảnh → ghép thành 1 hình |
 
 Ví dụ: `tay_phai_nghieng_nam_kiem_01.png`, `tay_trai_nghieng_kiem_chi_01.png`. Nhập lại hình cùng tên, tay, góc, động tác = thay hình cũ, giữ nguyên chỗ đã khóa.
@@ -28,7 +28,9 @@ Ví dụ: `tay_phai_nghieng_nam_kiem_01.png`, `tay_trai_nghieng_kiem_chi_01.png`
 1. Đoạn đã khóa: đúng hình đã khóa. Sang góc khác thì lấy hình cùng động tác của góc đó.
 2. Tay đang cầm vũ khí: hình Nắm kiếm, hoặc hình có điểm nắm, đúng bên và đúng góc.
 3. Tay phụ: Kiếm chỉ, rồi Thủ (đang thủ thế thì Thủ trước). Tay phụ đang tự ra đòn hoặc người đang bị đánh ngã thì theo bảng của 🎭 Hình thay.
-4. Không có: **giữ hình hiện tại và báo thiếu**. Không mượn hình của góc khác hay của tay kia.
+4. Không có: **giữ hình hiện tại và báo thiếu**. Không mượn hình của góc khác hay của tay kia. Kiểu tay bạn đã khóa mà góc đang hiện chưa có hình cũng nằm trong tab Còn thiếu, kể cả khi không cầm vũ khí.
+
+**Trảo** không bao giờ được tự chọn cho nhân vật nào. Muốn dùng thì khóa đoạn, hoặc đặt luật động tác cho hình.
 
 Chỉ chạy khi nhân vật có ít nhất 1 hình Nắm kiếm, Thủ hoặc hình có điểm nắm, nên dự án cũ không đổi.
 

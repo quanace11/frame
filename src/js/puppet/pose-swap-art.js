@@ -10,7 +10,7 @@ const PS_LIB = {
   lowland: { at: 'foot', p: { hipLean: 26, lean: 26, headNod: -26, armFwdL: 46, armOutL: 52, elbowL: 30, armFwdR: 10, armOutR: 58, elbowR: 34, legFwdR: 96, legOutR: 14, kneeR: 122, legFwdL: 50, legOutL: 22, kneeL: 112, footL: 26 }, hint: 'Vừa chạm đất: hông hạ sâu, 2 gối gập hấp thụ lực, cả bàn chân trước dán đất, tay dang giữ thăng bằng.' },
   twin: { at: 'foot', hit: 'hand', p: { lean: 16, armFwdL: 90, armOutL: 0, elbowL: 10, handL: -62, armFwdR: 90, armOutR: 0, elbowR: 10, handR: -62, legFwdL: 48, kneeL: 58, legFwdR: -26, kneeR: 12, footR: 16 }, hint: 'Đẩy 2 lòng bàn tay cùng lúc: tay duỗi ngang ngực, chân trước gập gối, chân sau duỗi đạp đất.' },
 };
-const PS_HAND_HINT = { fist: 'nắm chặt, ngón cái gập ngoài', open: 'xòe, 5 ngón thấy rõ', palm: 'các ngón khép, lòng bàn tay đẩy tới', point: '1 ngón trỏ duỗi, các ngón khác nắm', sword: 'ngón trỏ + giữa khép duỗi, 2 ngón kia gập dưới ngón cái', seal: 'ngón cái chạm ngón trỏ thành vòng, 3 ngón duỗi' };
+const PS_HAND_HINT = { fist: 'nắm chặt, ngón cái gập ngoài', open: 'xòe, 5 ngón thấy rõ', palm: 'các ngón khép, lòng bàn tay đẩy tới', point: '1 ngón trỏ duỗi, các ngón khác nắm', sword: 'ngón trỏ + giữa khép duỗi, 2 ngón kia gập dưới ngón cái', seal: 'ngón cái chạm ngón trỏ thành vòng, 3 ngón duỗi', claw: '5 ngón xòe rộng, đốt cuối gập lại như móng vuốt' };
 const PS_NARROW = 0.3;   // dáng đứng đất: 2 bàn chân gần như trên 1 đường (lệch theo chiều sâu thì hình phẳng không khớp sàn)
 const PS_SIDED = { tuck: 1, airhit: 1, lowland: 1, twin: 1 };   // pose có bên: trái và phải là 2 hình khác nhau
 
@@ -32,11 +32,15 @@ function psHandArt(x, kind, col) {
   else if (kind === 'palm') { group([wrist, cap(-0.04, 0.34, -0.02, 0.5, 0.2), cap(0.04, 0.6, 0.05, 0.9, 0.085), cap(-0.09, 0.6, -0.08, 0.93, 0.085)], [[-0.02, 0.62, -0.015, 0.92], [0.13, 0.3, 0.08, 0.42, 0.12, 0.54]]); group([cap(-0.14, 0.34, -0.3, 0.64, 0.08)]); }
   else if (kind === 'point') { group([...base, cap(-0.2, 0.56, -0.17, 1.18, 0.082), cap(-0.03, 0.56, -0.03, 0.74, 0.115), cap(0.12, 0.55, 0.12, 0.72, 0.11), cap(0.26, 0.5, 0.26, 0.64, 0.1)], [[-0.115, 0.56, -0.115, 0.78], [0.045, 0.62, 0.045, 0.8], [0.19, 0.6, 0.19, 0.74]]); group([cap(-0.3, 0.36, 0.0, 0.58, 0.09)]); }
   else if (kind === 'sword') { group([...base, cap(-0.19, 0.56, -0.12, 1.14, 0.08), cap(-0.03, 0.57, 0, 1.2, 0.082), cap(0.13, 0.54, 0.13, 0.68, 0.11), cap(0.26, 0.5, 0.26, 0.62, 0.1)], [[-0.108, 0.6, -0.056, 1.14], [0.055, 0.6, 0.06, 0.76], [0.2, 0.58, 0.2, 0.7]]); group([cap(-0.3, 0.36, 0.16, 0.6, 0.088)]); }
+  else if (kind === 'claw') {   // đốt trên xòe ra, đốt cuối gập vào lòng bàn tay
+    group([cap(-0.2, 0.32, -0.5, 0.5, 0.088), cap(-0.5, 0.5, -0.45, 0.74, 0.066)]);
+    group([...base, cap(-0.21, 0.54, -0.36, 0.84, 0.084), cap(-0.36, 0.84, -0.24, 1, 0.06), cap(-0.07, 0.56, -0.12, 0.94, 0.086), cap(-0.12, 0.94, 0, 1.08, 0.06), cap(0.1, 0.56, 0.16, 0.92, 0.082), cap(0.16, 0.92, 0.24, 1.05, 0.058), cap(0.24, 0.5, 0.4, 0.74, 0.072), cap(0.4, 0.74, 0.44, 0.9, 0.052)], [[-0.42, 0.8, -0.35, 0.78, -0.3, 0.83], [-0.19, 0.9, -0.12, 0.87, -0.05, 0.91], [0.1, 0.89, 0.16, 0.86, 0.22, 0.88], [-0.13, 0.36, 0, 0.44, 0.02, 0.54]]);
+  }
   else { group([...base, cap(-0.02, 0.58, 0, 1.04, 0.076), cap(0.12, 0.56, 0.17, 0.98, 0.074), cap(0.25, 0.5, 0.33, 0.82, 0.066)], [[0.06, 0.62, 0.085, 0.94], [0.2, 0.58, 0.25, 0.86]]); for (const [w, c] of [[0.125 + lw * 2, col.ink], [0.125, col.skin]]) { x.beginPath(); x.ellipse(-0.25, 0.68, 0.15, 0.17, 0.4, 0, 7); x.lineWidth = w; x.strokeStyle = c; x.stroke(); } }
   if (col.cuff) { x.fillStyle = col.cuff; x.strokeStyle = col.ink; x.lineWidth = lw; x.beginPath(); x.roundRect(-0.26, -0.24, 0.52, 0.3, 0.07); x.fill(); x.stroke(); }
 }
 // điểm chạm theo kiểu tay (cùng hệ)
-const PS_HAND_HIT = { fist: [0, 0.99], open: [-0.02, 0.98], palm: [0, 0.5], point: [-0.17, 1.26], sword: [-0.03, 1.28], seal: [0, 1.1] };
+const PS_HAND_HIT = { fist: [0, 0.99], open: [-0.02, 0.98], palm: [0, 0.5], point: [-0.17, 1.26], sword: [-0.03, 1.28], seal: [0, 1.1], claw: [0, 1.02] };
 // hình bàn tay cho bên s của HÌNH VẼ ở góc root. null = tay vẽ liền, không thay riêng được
 function psHandMake(root, s, kind) {
   const map = r3Map(root).map, p = psHandPart(root, s, map), h = p && rjLocal(map.joints['hand' + s]); if (!h) return null;
@@ -81,7 +85,7 @@ function psGrab(f, T, sh, at = 'pelvis') { const g = vwDraft(f), q = g.pp[T.id] 
    all = cả bộ ưu tiên ở mọi góc đang có; không thì chỉ các dáng mà dòng thời gian đang cần, kèm số frame */
 function psMissing(group, all) {
   const out = new Map(), put = (root, k, sh, side, i, why) => { const id = [root.id, k, sh, side || ''].join('|'); if (!out.has(id)) { const at = k === 'hand' ? 'wrist' : (PS_LIB[sh] || {}).at || 'pelvis'; out.set(id, { rootId: root.id, view: root.vw ? root.vw.k : null, k, sh, side: side || null, at, name: psName(k, sh), hint: k === 'hand' ? `Bàn tay ${PS_HAND_HINT[sh] || (sh === 'grip' ? 'nắm chuôi kiếm, các ngón khép quanh điểm nắm' : sh === 'guard' ? 'thủ thế, lòng bàn tay hướng ra trước' : '')}` : (PS_LIB[sh] || {}).hint || '', why, frames: [], file: psFile(root, k, sh, side) }); } if (i !== undefined) out.get(id).frames.push(i); };
-  if (all) for (const r of group) { const have = psPics(r), has = (k, sh, s) => have.find(q => q.ps.k === k && q.ps.sh === sh && (!s || !q.ps.side || q.ps.side === s)); for (const sh in PS_HANDS) for (const s of ['L', 'R']) if (psHandPart(r, s) && !has('hand', sh, s)) put(r, 'hand', sh, s, undefined, 'MISSING'); for (const sh in PS_POSES) for (const s of PS_SIDED[sh] ? ['L', 'R'] : [null]) { const q = has('pose', sh, s); if (!q || q.ps.tmp) put(r, 'pose', sh, s, undefined, q ? 'TEMPORARY' : 'MISSING'); } }
+  if (all) for (const r of group) { const have = psPics(r), has = (k, sh, s) => have.find(q => q.ps.k === k && q.ps.sh === sh && (!s || !q.ps.side || q.ps.side === s)); for (const sh of psHandSet()) for (const s of ['L', 'R']) if (psHandPart(r, s) && !has('hand', sh, s)) put(r, 'hand', sh, s, undefined, 'MISSING'); for (const sh in PS_POSES) for (const s of PS_SIDED[sh] ? ['L', 'R'] : [null]) { const q = has('pose', sh, s); if (!q || q.ps.tmp) put(r, 'pose', sh, s, undefined, q ? 'TEMPORARY' : 'MISSING'); } }
   else S.frames.forEach((f, i) => { const T = vwShown(f, group), id = psId(group[0]), tag = T && hnTag(f, T, id, group[0].vw && r3At(id, i)); if (!tag) return; const fl = !!(f.pp && f.pp[T.id] && f.pp[T.id].fl), want = psWantPose(tag), R = psResolve(T, fl, tag); for (const w of R.warn) if (w.kind !== 'limb') put(T, w.kind, w.shape, w.kind === 'pose' ? (PS_SIDED[w.shape] && w.side ? (fl ? psFlip(w.side) : w.side) : null) : fl ? psFlip(w.side) : w.side, i, w.code); if (!psPics(T).length && !want && (tag.a || tag.k)) for (const s of ['L', 'R']) if (psHandPart(T, s)) put(T, 'hand', psWantHand(tag, s), fl ? psFlip(s) : s, i, 'MISSING'); });
   return [...out.values()];
 }

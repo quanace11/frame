@@ -7,7 +7,7 @@ Hình tay khi cầm vũ khí, nhập nhiều PNG theo tên: xem [Kho bàn tay](k
 ## Dùng
 1. Menu → Nhân vật → **🎭 Hình thay theo động tác** (hoặc 🔎 gõ "hình thay").
 2. Tab **Hình**: chọn góc, chọn phần muốn thay (Bàn tay · Cả tay / cả chân · Cả dáng), **＋ Nạp ảnh**. Kéo dấu hồng = điểm neo, dấu cam = điểm chạm.
-   - **Vẽ sẵn 6 kiểu tay**: nắm, xòe, lòng bàn tay, chỉ một ngón, kiếm chỉ, kết ấn, tô theo màu da của nhân vật.
+   - **Vẽ sẵn 6 kiểu tay**: nắm, xòe, lòng bàn tay, chỉ một ngón, kiếm chỉ, kết ấn, tô theo màu da của nhân vật. **＋ Tay trảo** là nút riêng: trảo không nằm trong bộ chung và app không bao giờ tự chọn, chỉ hiện khi bạn khóa hoặc đặt luật cho hình.
    - **Dựng 5 pose tạm từ xương**: co chân nhảy, đánh trên không, ngửa người chịu đòn, tiếp đất thấp, song chưởng. Đây là hình giữ chỗ, luôn có chữ "tạm".
 3. Tab **Dòng thời gian**: đặt động tác, pha hoặc hình cho một đoạn frame. Đòn 3D tự ghi động tác và pha nên thường không cần.
 4. Tab **Còn thiếu**: danh sách hình cần vẽ (góc, bên, điểm neo, cách vẽ, frame dùng) và ZIP khung mẫu. Vẽ đè lên khung mẫu, giữ cỡ ảnh và tên file, rồi **＋ Nạp nhiều ảnh đã vẽ**: app tự gán.
@@ -29,7 +29,7 @@ Không mượn hình của góc khác, không chép góc xoay giữa các góc, 
 ## API `window.FrameStudioPoses`
 ```js
 const A = FrameStudioFight3D.listFighters().fighters[0].groupId;
-await FrameStudioPoses.addHands(A);
+await FrameStudioPoses.addHands(A);                          // 6 kiểu chung; trảo: addHands(A, {shapes: ['claw']})
 await FrameStudioPoses.addTemporaryPoses(A);
 const { missing } = FrameStudioPoses.listMissing(A, { all: true });
 const m = missing.find(q => q.kind === 'pose');
