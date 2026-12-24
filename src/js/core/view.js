@@ -38,7 +38,7 @@ function fitView(resetRot) {
 // whenever a panel opens, closes, folds or changes height, so the character's legs are never hidden behind a panel.
 // On a wide landscape screen the Ghép panel docks on the right (like the Properties panel of Animate) and the 🗂 Layer
 // panel on the left (body.dock): then the frame is fitted into the column between them.
-const FIT_BOTTOM = ['#ppbar', '#fxbar', '#rigbar', '#motionbar', '#flipNav', '#lyrPanel'], FIT_TOP = ['#vecbar'], FIT_SIDE = ['#ppbar', '#lyrPanel'];
+const FIT_BOTTOM = ['#ppbar', '#fxbar', '#rigbar', '#motionbar', '#flipNav', '#lyrPanel'], FIT_TOP = ['#vecbar', '#ckBar'], FIT_SIDE = ['#ppbar', '#lyrPanel'];
 let lastFit = null, refitT = null;
 function freeBand() {
   const sr = stage.getBoundingClientRect(); let top = 0, bot = 0, lft = 0, rgt = 0;
