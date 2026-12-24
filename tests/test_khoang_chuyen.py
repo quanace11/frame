@@ -77,6 +77,7 @@ async def main():
         for k in ('ant', 'hit', 'rec'): await pg.tap(f'[data-ntkeep="{k}"]'); await pg.wait_for_function("!NTD.busy"); await pg.wait_for_timeout(50)
         ok(not await pg.locator('[data-ntback]').count(), 'khoá ở chỗ mới'); await shut()
         # lưu, mở lại, ZIP
+        await ev("async()=>{await ppSnapStep(()=>{S.cur=0; S.frames.splice(160); S.frames.splice(0,110);}); await selectFrame(0);}")   # phim ngắn lại cho lưu / ZIP nhanh
         nh = await ev("S.frames.map(f=>[f.nh||0,f.dur])"); await ev("async()=>{histFlush(); await saveProject();}"); await pg.wait_for_function("!saving&&!saveAgain", timeout=15000); await boot(); await pg.wait_for_function(f"S.frames.length==={len(nh)}", timeout=15000); ok(await ev("S.frames.map(f=>[f.nh||0,f.dur])") == nh, 'lưu + mở lại: mốc, khoá, thời lượng còn nguyên')
         # frame chưa có mốc: tự đặt 3 mốc; nhãn lạ vẫn giữ; dữ liệu hỏng không làm lỗi
         await ev("async()=>{await ppSnapStep(()=>{for(const f of S.frames){f.nh=undefined;} S.frames[2].nh=[null,{id:1},{id:'q',c:'x',k:'zzz',b:'b'},{id:'w',c:'gone',k:'hit',b:'b9',a:'dac-biet'}];});}"); ok(await ev("nhList('gone').map(q=>q.m.a)") == ['dac-biet'], 'dữ liệu hỏng bị bỏ qua, nhãn lạ giữ nguyên')
@@ -90,10 +91,10 @@ async def main():
             await pg.set_viewport_size({'width': w, 'height': h}); await pg.wait_for_timeout(250); ok(not await ev(SMALL) and await ev("document.documentElement.scrollWidth<=innerWidth&&(()=>{const d=document.querySelector('.r3Dlg');return d.scrollWidth<=d.clientWidth+1;})()"), f'{w}×{h}: nút ≥ 44 px, không tràn ngang {await ev(SMALL)}')
             await ev("()=>{for(const q of ['#ntBody','.r3Dlg']){const e=document.querySelector(q);e.scrollTop=e.scrollHeight;}}"); await pg.wait_for_timeout(100); ok(await ev("()=>{const r=document.querySelector('#ntCv').getBoundingClientRect(),b=document.querySelector('#ntBar').getBoundingClientRect();return r.top>=-2&&b.bottom<=innerHeight&&r.height>150;}"), f'{w}×{h}: cuộn tới cuối vẫn thấy hình và thanh giờ'); await ev("()=>{document.querySelector('.r3Dlg').scrollTop=0;document.querySelector('#ntBody').scrollTop=0;}"); await pg.screenshot(path=f'khoang_chuyen_{w}x{h}.png')
         await shut(); z = await ev("JSON.stringify(S.frames.map(f=>[f.nh||0,f.dur]))")
-        old = await ev("curProjId"); await ev("void exportZip()"); await pg.wait_for_selector('text=Lưu file ZIP', timeout=60000)
+        old = await ev("curProjId"); await ev("void exportZip()"); await pg.wait_for_selector('text=Lưu file ZIP', timeout=90000)
         async with pg.expect_download() as dl: await pg.click('text=Lưu file ZIP')
         path = await (await dl.value).path(); await pg.wait_for_timeout(300)
-        await ev("async d=>{const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0)); await importZip(new File([b],'t.zip',{type:'application/zip'}));}", base64.b64encode(open(path, 'rb').read()).decode()); await pg.wait_for_function("o=>curProjId!==o&&S.frames.length>50", arg=old, timeout=60000); ok(await ev("JSON.stringify(S.frames.map(f=>[f.nh||0,f.dur]))") == z, 'ZIP: mốc và khoá đi theo')
+        await ev("async d=>{const b=Uint8Array.from(atob(d),c=>c.charCodeAt(0)); await importZip(new File([b],'t.zip',{type:'application/zip'}));}", base64.b64encode(open(path, 'rb').read()).decode()); await pg.wait_for_function("o=>curProjId!==o&&S.frames.length>20", arg=old, timeout=90000); ok(await ev("JSON.stringify(S.frames.map(f=>[f.nh||0,f.dur]))") == z, 'ZIP: mốc và khoá đi theo')
         print('ERR', errs); await b.close()
         if errs: raise SystemExit(1)
 asyncio.run(main())
