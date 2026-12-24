@@ -4,6 +4,11 @@ App vẽ và làm hoạt hình Shorts 9:16 trên tablet: vẽ từng frame, nét
 
 **Link app:** https://quanace11.github.io/frame/
 
+## Phim Tiểu Bạch · Võ Lâm Truyền Kỳ – Giang Hồ Bất Tận
+
+[Đọc cốt truyện sáu hồi](docs/tieu-bach/README.md) · [Dựng gọn 10 tập](docs/tieu-bach/hoi-01-gon.md) · [14 tập Hồi I](docs/tieu-bach/hoi-01.md) · [Kịch bản tập 1](docs/tieu-bach/tap-01-kich-ban.md)
+
+
 ## Dựng loạt phim
 Vào **Menu → Tệp → Studio · Loạt phim** để quản lý tập, dựng thoại, kiểm tra góc nhân vật và ghép cảnh. Xem [hướng dẫn và kịch bản mẫu](docs/studio.md).
 
