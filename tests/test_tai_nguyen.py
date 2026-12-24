@@ -55,12 +55,14 @@ async def main():
         # 🕘 Sao lưu ngay
         await pg.click('#asBackup')
         h = 0
-        for _ in range(30):
+        # saving first turns every new frame into a PNG (canvas.toBlob): Chrome does that in idle time, so 1 s per frame when the
+        # page is busy and up to ~7 s for one frame when it stalls half-way. 9 s in all was too short on a loaded CI machine.
+        for _ in range(200):
             await pg.wait_for_timeout(300)
             h = await pg.evaluate("(async()=> curProjId ? (await histIndex(curProjId)).list.length : 0)()")
             if h: break
         print('history points', h)
-        if h < 1: errs.append('🕘 Sao lưu ngay wrote nothing')
+        if h < 1: errs.append('🕘 Sao lưu ngay wrote nothing: %s' % await pg.evaluate("[saving, saveAgain, saveFails, $('#saveState').textContent]"))
         await b.close()
         print('ERR', errs)
 asyncio.run(main())
