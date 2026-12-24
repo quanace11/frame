@@ -7,6 +7,7 @@
    Đoạn đánh 3D (🦶, 🥋, 🕊) có sẵn key.ph + key.ev nên mốc của nó được ĐỌC RA (src: 'r3'), chỉ ghi vào f.nh khi khoá / dời / đổi nhãn.
    Dời mốc = chỉ đổi f.dur của các frame giữa 2 mốc. Không đụng tư thế, xương, góc khớp, nên tiếng, tia lửa, f.kb gắn theo frame đi cùng.
    nhPlan chỉ tính: mốc khoá đứng yên tuyệt đối, không được thì trả đúng 2 mốc vướng nhau. nhApply = 1 bước hoàn tác, được hết hoặc không gì cả. */
+/* exported nhDrift, nhLock, nhLen */
 const NH_KINDS = { ant: 'Lấy đà', hit: 'Chạm', rec: 'Thu thế' }, NH_ORDER = ['ant', 'hit', 'rec'], NH_MIN = 20, NH_EPS = 1e-4;
 const NH_ACTS = { atk: 'Tấn công', counter: 'Phản công', block: 'Đỡ', dodge: 'Né', miss: 'Hụt', hurt: 'Trúng đòn' };
 

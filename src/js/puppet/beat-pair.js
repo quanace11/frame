@@ -81,3 +81,87 @@ function gnGroundWrite(R) {
   for (const j of fgSegFrames(R.seg)) for (const g in S.frames[j].r3) { const q = S.frames[j].r3[g]; if (q.sg && rjObj(q.sg.d) && (q.sg.d.beats || [])[R.n]) r3Put(S.frames[j], g, { ...q, sg: { ...q.sg, d: { ...q.sg.d, beats: q.sg.d.beats.map((b, m) => (m === R.n ? { ...b, re: R.re } : b)) } } }); }
   r3Bake(R.group, R.a, R.b, { force: true }); const gap = gnSettle(R); gnFx(R); return { gap };
 }
+
+/* --- cặp mốc của 2 người --- */
+// nhãn hiện trên hai hàng
+const GN_TAG = { ...NH_ACTS, out: 'Ngoài tầm' }, GN_ATK = /^(atk|counter|miss)$/, GN_COUNTER = 0.6;   // đỡ / né xong mà lấy đà đánh lại trong chừng này giây = phản công
+// nhân vật có thể ghép: [{c, name, group, role?}]
+const gnChars = () => bthChars().map(q => ({ c: kbWho(q.group[0].id), name: q.name, group: q.group, role: q.role, ch: q }));
+// 2 người đánh nhau nhiều nhất (người ra đòn đầu tiên đứng hàng trên), chưa có cặp nào thì 2 nhân vật đầu
+function gnMain(chars) {
+  const n = new Map(), has = new Set(chars.map(q => q.c)); for (const B of nhBeats()) { const w = Object.keys(B.who).filter(c => has.has(c)); if (w.length !== 2) continue; const k = [...w].sort().join('|'), o = n.get(k) || { w: [w.find(c => GN_ATK.test((B.who[c].hit || {}).m?.a || '')) || w[0]], n: 0, all: w }; o.n++; n.set(k, o); }
+  const best = [...n.values()].sort((a, b) => b.n - a.n)[0]; const L = best ? [best.w[0], best.all.find(c => c !== best.w[0])] : chars.slice(0, 2).map(q => q.c), blue = c => (chars.find(q => q.c === c) || {}).role === 'blue'; return blue(L[1]) ? L.reverse() : L;   // trận V3: vai xanh luôn ở hàng trên
+}
+// các cặp của đúng 2 người A, B: {b, i, t, att, def, re, kind: 'r3' | 'flat', tag: {c: nhãn}, marks, lock}. Cả hai cùng ra đòn: def = null
+function gnPairs(A, B) {
+  const out = [];
+  for (const q of nhBeats()) {
+    const H0 = gnHitAt(q.i), foe = H0 && H0.ev.id === q.b ? 'g' + H0.ev.g : null;   // đòn hụt: người kia đứng ngoài tầm nên không có mốc riêng
+    if (foe && (foe === A || foe === B) && !q.who[foe]) { const h = (q.who['g' + H0.g] || {}).hit; if (h) q.who[foe] = { hit: { ...h, m: { ...h.m, id: h.m.b + '|' + foe, c: foe, a: 'miss' }, ghost: 1 } }; }
+    const a = q.who[A] && q.who[A].hit, b = q.who[B] && q.who[B].hit; if (!a || !b) continue; const ka = !a.ghost && GN_ATK.test(a.m.a || ''), kb = !b.ghost && GN_ATK.test(b.m.a || ''), att = ka ? A : kb ? B : null, def = ka && kb ? null : att === A ? B : A; if (!att) continue;
+    const H = H0, r3 = !!foe, at = att === A ? a : b, df = def && (def === A ? a : b), re = !def ? null : r3 ? H.ev.kind : at.m.a === 'miss' ? 'miss' : df.m.a === 'hurt' ? 'hit' : rjHas(GN_RE, df.m.a) ? df.m.a : 'hit', prev = out[out.length - 1];
+    const counter = at.m.a === 'counter' || (at.src === 'r3' && at.m.a === 'atk' && prev && prev.def === att && prev.re !== 'hit' && (q.who[att].ant || at).t - prev.end < GN_COUNTER), tag = { [att]: re === 'miss' ? 'miss' : counter ? 'counter' : 'atk' }; if (def) tag[def] = re === 'miss' ? 'out' : re === 'hit' ? 'hurt' : re; else tag[att === A ? B : A] = 'atk';
+    const marks = [A, B].flatMap(c => NH_ORDER.map(k => q.who[c][k]).filter(m => m && !m.ghost)); out.push({ b: q.b, i: a.i, t: a.t, att, def, re, end: def ? (q.who[def].rec || df).t : a.t, kind: r3 ? 'r3' : 'flat', tag, marks, own: marks.some(m => m.src === 'own'), lock: marks.filter(m => m.m.lk !== undefined) });
+  }
+  return out;
+}
+// dời cả cặp tới giây t: giữ nhịp trong lượt nếu còn chỗ, không thì chỉ dời lúc chạm + thu thế, rồi chỉ lúc chạm. Mốc chạm 2 vai luôn đi cùng nhau
+function gnMovePlan(P, t, free) {
+  const d = t - P.t, by = L => L.map(q => ({ id: q.m.id, t: q.t + d })), o = { free: free || [] }, open = P.marks.filter(q => q.i > 0), hit = P.marks.filter(q => q.m.k === 'hit'); let first = null;
+  for (const L of [open, open.filter(q => q.m.k !== 'ant'), hit]) { if (!L.length) continue; const R = nhPlan(by(L), o); if (R.ok) return R; first = first && first.clash.every(Boolean) ? first : R; }
+  return first;
+}
+// nhãn của mốc đã ghi đi theo phản ứng mới (gọi trong ppSnapStep)
+function gnTagWrite(P, re) { const L = P.marks.filter(q => q.src === 'own').map(q => ({ ...q.m, i: q.i, a: q.m.c === P.att ? (re === 'miss' ? 'miss' : q.m.a === 'miss' ? 'atk' : q.m.a) : re === 'miss' ? 'dodge' : re === 'hit' ? 'hurt' : re })); if (L.length) nhRaw(L); }
+// ghép tay ở frame i
+const gnAdd = (i, att, def, re, a = 'atk') => { const b = newId(); return ppSnapStep(() => { nhRaw([{ c: att, k: 'hit', b, a: re === 'miss' ? 'miss' : a, i }, { c: def, k: 'hit', b, a: re === 'hit' ? 'hurt' : re === 'miss' ? 'dodge' : re, i }]); }).then(() => b); };
+// chỗ kiếm chạm / trúng / hụt giữa 2 người mà chưa có cặp nào ở gần (frame gần giờ chạm nhất)
+function gnFind(A, B) {
+  const T = frameStartTimes(), have = gnPairs(A, B).map(p => p.t), out = []; for (const e of kbScan().events) {
+    const a = kbWho(e.by), b = e.to && kbWho(e.to); if (!/^(block|hit|miss)$/.test(e.kind) || a === b || !(a === A && b === B || a === B && b === A)) continue; const i = e.dt > S.frames[e.i].dur / 2000 && e.i < S.frames.length - 1 ? e.i + 1 : e.i;
+    if (have.some(t => Math.abs(t - T[i]) < 0.15)) continue; have.push(T[i]); out.push({ i, att: a, def: b, re: e.kind });
+  } return out;
+}
+const gnFindAdd = L => ppSnapStep(() => { nhRaw(L.flatMap(q => { const b = newId(); return [{ c: q.att, k: 'hit', b, a: q.re === 'miss' ? 'miss' : 'atk', i: q.i }, { c: q.def, k: 'hit', b, a: q.re === 'block' ? 'block' : q.re === 'miss' ? 'dodge' : 'hurt', i: q.i }]; })); });
+
+/* --- nhân vật 1 góc (không có bộ xương 3D) --- */
+// người kia làm cử chỉ phản ứng của 🥋, dáng đỡ / né / trúng rơi đúng frame chạm; hụt = đứng yên ở dáng thủ. Không thêm frame
+async function gnFlatPlan(P, re) {
+  const F = S.frames, T = frameStartTimes(), i = P.i, C = gnChars(), D = C.find(q => q.c === P.def), A = C.find(q => q.c === P.att), r = D && bthShown(D.ch, F[i]), ar = A && bthShown(A.ch, F[i]); if (!r || !ar) return { err: 'NO_DEFENDER' };
+  const rid = r.id, ok = j => { const q = bthShown(D.ch, F[j]); return !!q && q.id === rid; }; let lo = i, hi = i; while (lo > 0 && !F[lo].scene && ok(lo - 1)) lo--; while (hi < F.length - 1 && !F[hi + 1].scene && ok(hi + 1)) hi++; const wall = hi;
+  // không lấn sang việc khác của người này
+  for (const q of nhList(P.def)) if (q.m.b !== P.b) { if (q.i < i) lo = Math.max(lo, q.m.k === 'rec' ? q.i : q.m.k === 'hit' ? Math.ceil((q.i + i) / 2) : lo); else if (q.i > i) hi = Math.min(hi, q.m.k === 'ant' ? q.i - 1 : q.m.k === 'hit' ? Math.floor((q.i + i) / 2) : hi); }
+  const R = FC_RE[re] || FC_RE.dodge, d = 0.08, mir = fcX(F[i], rid) > fcX(F[i], ar.id), G0 = await ppGesture(R[1], { raw: 1, ch: rid, f0: F[i], mir, dur: d }); if (!G0) return { err: 'NO_ROLE' };
+  const kd = fcKeyAt(G0, R[2]) + 1, want = Math.max(0.4, kd * d); let a = i; while (a > lo && T[i] - T[a] < want - 1e-6) a--; if (T[i] - T[a] < 0.12) return { err: 'SHORT_BEFORE', a };
+  const ids = lyrParts(rid).map(p => p.id), only = pp => Object.fromEntries(ids.filter(id => pp && pp[id]).map(id => [id, pp[id]])), P0 = only(F[a].pp), G = re === 'miss' ? null : await ppGesture(R[1], { raw: 1, ch: rid, f0: F[a], mir, dur: d }), arr = G ? [P0, ...G.poses.map(only)] : [P0];
+  const pre = Math.min(kd * d, T[i] - T[a]), tEnd = T[i] + (G ? (arr.length - 1 - kd) * d : 0.15), at = u => { u = clamp(u, 0, arr.length - 1); const n = Math.min(arr.length - 1, Math.floor(u)); return u === n ? arr[n] : ppLerpPose(arr[n], arr[n + 1], u - n); }, sig = j => JSON.stringify(only(F[j].pp));
+  // về lại chuyển động cũ: sau khi phản ứng cũ và mới đều xong
+  let b = i; while (b < hi && (T[b] < tEnd + 0.35 - 1e-6 || (b + 1 <= hi && sig(b) !== sig(b + 1) && T[b] < tEnd + 2))) b++; const open = b >= wall && (wall === F.length - 1 || F[wall + 1].scene), back = open ? 0 : Math.min(0.35, (T[b] - T[i]) * 0.6); if (!open && back < 0.12) return { err: 'SHORT_AFTER', b };
+  const lean = f => { const m = ppMats(ppPoseFor0(f))[rid]; return Math.atan2(m[1], m[0]) * 180 / Math.PI; }; if (!open && Math.abs(f3Near(lean(F[b]), lean(F[a])) - lean(F[a])) > 50) return { err: 'FALLEN', b };
+  const poses = []; for (let j = a; j <= b; j++) { const u = j <= i ? kd * clamp(1 - (T[i] - T[j]) / pre, 0, 1) : kd + (T[j] - T[i]) / d; let q = G ? at(u) : P0; if (back && T[j] > T[b] - back) q = ppLerpPose(q, only(F[b].pp), fgStep01(1 - (T[b] - T[j]) / back)); poses.push(only(q)); }
+  return { pair: P, re, rid, arid: ar.id, i, a, b, poses, ids };
+}
+function gnFlatWrite(R) {
+  const F = S.frames, { rid, a, b, i } = R, f = F[i], key = j => { F[j].pp = ppClone(F[j].pp || {}); ppLayerSetKey(F[j], rid, true); };   // frame tự chuyển kề bên thành keyframe để giữ y nguyên dáng đang có
+  for (let j = a - 1; j >= 0 && !ppLayerKey(F[j], rid); j--) key(j); for (let j = b + 1; j < F.length && !ppLayerKey(F[j], rid); j++) key(j);
+  R.poses.forEach((q, n) => { const g = F[a + n]; g.pp = { ...(g.pp || {}) }; for (const id of R.ids) if (q[id]) g.pp[id] = ppClone(q[id]); else delete g.pp[id]; ppLayerSetKey(g, rid, true); g.ver = (g.ver || 0) + 1; });
+  const L = (S.audio && S.audio.sfx) || [], old = new Set(L.filter(c => c.frameId === f.id && !c.kb && (/^(punch|slap|whoosh|crash)$/.test(c.kind) || (c.kx && c.src !== 'stage'))).map(c => c.id)), any = old.size || L.some(c => c.frameId === f.id && c.kb); if (!any) return;
+  S.audio = { ...S.audio, sfx: L.filter(c => !old.has(c.id)) }; for (let k = 0; k < 3; k++) if (F[i + k]) F[i + k].shake = 0; f.flash = false; f3Fx([{ version: 1, id: R.pair.b, frameId: f.id, offsetMs: 0, kind: R.re, actorId: R.arid, targetId: rid, strength: 0.8, seed: 0 }]);
+}
+
+/* --- đổi phản ứng: 1 bước hoàn tác, trả {ok, warn} hoặc {why} --- */
+const GN_WHY = { NO_HIT: 'Không đọc được đòn này nên chưa đổi phản ứng được', NO_DEFENDER: 'Người kia không hiện ở nhịp này', NO_ROLE: 'Người kia chưa có vai trò tay hoặc đầu. Đặt Vai trò cho mảnh trước', SHORT_BEFORE: 'Người kia không đủ thời gian trước lúc chạm. Kéo cặp này ra xa lượt trước rồi đổi lại', SHORT_AFTER: 'Người kia không đủ thời gian sau lúc chạm để về lại việc kế tiếp. Kéo cặp này ra xa lượt sau rồi đổi lại', TOO_FAR: 'Hai người đứng lệch tầm quá nhiều nên phản ứng này không khớp được với đòn', FALLEN: 'Sau lượt này người kia vẫn đang ngã, nên đổi phản ứng sẽ làm họ bật dậy rồi ngã lại' };
+async function gnReact(P, re) {
+  if (!P.def) return { why: 'Cả hai cùng ra đòn ở nhịp này nên không có phản ứng để đổi' }; if (P.re === re) return { ok: 1, same: 1 };
+  if (P.kind === 'r3') {
+    const R = gnGroundPlan(P.i, re); if (R.err) return { why: GN_WHY[R.err] }; let w; await ppSnapStep(() => { w = gnGroundWrite(R); gnTagWrite(P, re); }); return { ok: 1, warn: /^(hit|block)$/.test(re) && w.gap > 5 ? `Đòn chạm lệch khoảng ${Math.round(w.gap)} px so với chỗ trúng, vì đòn vốn nhắm theo phản ứng cũ` : '' };
+  }
+  if (S.frames[P.i].r3 && S.frames[P.i].r3[P.def.slice(1)]) return { why: 'Lượt này dựng bằng xương 3D không khoá chân. Đổi phản ứng trong bảng Đánh nhau 3D hoặc Không chiến' };
+  const R = await gnFlatPlan(P, re); if (R.err) return { why: GN_WHY[R.err] }; await ppSnapStep(() => { gnFlatWrite(R); gnTagWrite(P, re); });
+  const f = S.frames[P.i], M = ppMats(ppPoseFor0(f)), near = kbScan().events.filter(e => Math.abs(e.i - P.i) <= 2 && kbWho(e.by) === P.att && e.to && kbWho(e.to) === P.def), blades = kbWeapons().filter(p => { const h = kcHolder(f, p.id); return h && !h.bk && M[p.id]; }).length;
+  const bad = !blades ? 0 : re === 'block' ? blades > 1 && !near.some(e => e.kind === 'block') : re === 'hit' ? !near.some(e => e.kind === 'hit') : near.some(e => e.kind === 'hit');
+  if (!blades && /^(dodge|miss)$/.test(re)) {   // tay không: nắm đấm / bàn chân còn nằm trên hình người kia
+    const P0 = ppPoseFor0(f), man = kbPeople({ P: P0, M, i: P.i, lazy: {} }).find(o => o.rid === R.rid); if (man && lyrParts(R.arid).some(p => { if (!/^(fore|shin)/.test(p.role || '') || !M[p.id]) return false; const t = ppTipOf(p); return kbAt(mApply(M[p.id], t.x, t.y), man); })) return { ok: 1, warn: 'Tay hoặc chân của người ra đòn vẫn chạm hình người kia ở nhịp này. Kéo người kia ra xa hơn' };
+  }
+  return { ok: 1, warn: bad ? (re === 'block' ? 'Hai lưỡi chưa chạm nhau ở nhịp này nên không có tia lửa. Chỉnh tay hoặc xoay kiếm của người đỡ' : re === 'hit' ? 'Lưỡi chưa chạm người kia ở nhịp này. Kéo hai người lại gần hơn' : 'Lưỡi vẫn chạm người kia ở nhịp này. Kéo người kia ra xa hơn') : '' };
+}
