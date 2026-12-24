@@ -46,7 +46,7 @@ function vwBox(f, rid) {
       const w = mApply(M[p.id], x, y); x0 = Math.min(x0, w.x); y0 = Math.min(y0, w.y); x1 = Math.max(x1, w.x); y1 = Math.max(y1, w.y);
     }
   }
-  return x0 === Infinity ? null : { x: (x0 + x1) / 2, y: y1, h: y1 - y0 };
+  return x0 === Infinity ? null : { x: (x0 + x1) / 2, y: y1, h: y1 - y0, w: x1 - x0 };
 }
 const vwDet = m => m[0] * m[3] - m[1] * m[2] < 0 ? -1 : 1;
 // screen angles of the arms/legs, lean (root r) and tilt of head/torso (relative turn × mirror sign of the parent)
@@ -100,6 +100,42 @@ function vwPlace(g, T, m, Srid, stand) {
   if (Math.abs(Math.log(k)) > 0.15) { rq.sx = ppSv(rq.sx) * k; rq.sy = ppSv(rq.sy) * k; }
   const b = stand && vwStand(g, T.id); if (b) { rq.dx = (rq.dx || 0) + stand.x - b.x; rq.dy = (rq.dy || 0) + stand.y - b.y; }
 }
+/* --- cùng một bộ phận ở 2 góc: ghép theo CƠ THỂ, không theo bên màn hình ---
+   Vai trò (armL, foreR…) có nhân vật đặt theo bên màn hình, có nhân vật đặt theo tay thật; hình lật ngang thì tay phải vẽ thành tay trái.
+   Vì vậy đi qua 🦴 liên kết khớp (r3Map, L/R giải phẫu; chưa có thì tự nhận diện), thiếu mới dùng vai trò.
+   vwBody(root, fl) → {key: Map(partId → bộ phận), part: {bộ phận: mảnh}}, bộ phận = head torso eyes mouth upperArmL … soleR */
+const VW_TWIN = /^(upperArm|foreArm|palm|thigh|shin|sole)([LR])$/;
+function vwBody(r, fl) {
+  const { map } = r3Map(r, fl), parts = lyrParts(r.id), key = new Map(), part = {}, put = (p, k) => { if (p && !key.has(p.id) && !part[k]) { key.set(p.id, k); part[k] = p; } };
+  for (const k of ['head', 'torso', 'eyes', 'mouth']) put(parts.find(p => p.role === k), k);
+  for (const [k, b] of Object.entries(map.bones || {})) if (VW_TWIN.test(k) && b.partId) put(parts.find(p => p.id === b.partId), k);
+  return { key, part };
+}
+// mir: từ góc a sang góc b tay chân đổi bên màn hình (trước ↔ sau, nghiêng trái ↔ nghiêng phải) nên góc của chúng phải soi gương
+function vwTurned(ka, kb) {
+  const a = vwAngleOf(ka), b = vwAngleOf(kb); if (a == null || b == null) return false;
+  // góc nghiêng tính cùng phía với góc trước: quay từng nấc 0° → 270° → 180° ra đúng dáng như quay thẳng 0° → 180°
+  if (Math.abs(a - b) === 180 && a % 180 === 90) return true; const front = v => Math.cos(v * DEG) > -0.3; return front(a) !== front(b);
+}
+// ghép mảnh của góc (A, fa) với góc (B, fb): of(mảnh A) → mảnh B hoặc null; mir như trên; body = false khi phải dùng vai trò
+function vwPair(A, fa, B, fb) {
+  const kind = (r, fl) => { const k = r.vw && r.vw.k; return fl && VW_MIRROR[k] ? VW_MIRROR[k] : k; }, to = lyrParts(B.id), role = p => (p.role && p.role !== 'other' && to.find(x => x.role === p.role)) || null;
+  const a = vwBody(A, fa), b = vwBody(B, fb), ok = o => ['L', 'R'].every(s => o.part['foreArm' + s] || o.part['upperArm' + s]);
+  if (vwAngleOf(kind(A, fa)) == null || vwAngleOf(kind(B, fb)) == null || !ok(a) || !ok(b)) return { of: role, mir: false, body: false };
+  const near = { palm: 'foreArm', foreArm: 'upperArm', sole: 'shin' };   // góc kia không cắt riêng bàn tay: đồ vẫn ở cẳng tay cùng bên
+  return { body: true, mir: vwTurned(kind(A, fa), kind(B, fb)), of: p => {
+    let k = a.key.get(p.id); if (!k) return /[LR]$/.test(p.role || '') ? null : role(p); if (b.part[k]) return b.part[k];
+    for (let m = VW_TWIN.exec(k); m && near[m[1]]; m = VW_TWIN.exec(k)) { k = near[m[1]] + m[2]; if (b.part[k]) return b.part[k]; } return null;
+  } };
+}
+// góc tay chân đo ở góc cũ → theo vai trò của góc mới; soi gương quanh trục người (kể cả đang nghiêng)
+function vwTurnPose(m, A, B, pr) {
+  if (!pr.body) return m; const abs = {}, sg = pr.mir;
+  for (const role of VW_ROLES) { const p = m.abs[role] != null && lyrParts(A.id).find(q => q.role === role), t = p && pr.of(p); if (t && VW_ROLES.includes(t.role) && abs[t.role] == null) abs[t.role] = sg ? Math.PI - m.abs[role] + 2 * m.r * DEG : m.abs[role]; }
+  return { ...m, abs };
+}
+// tay (giải phẫu) đang cầm: 'L' | 'R' | null; map = liên kết khớp của góc đang hiện (đã tính lật)
+const vwSideIn = (map, id) => { const k = Object.keys(map.bones || {}).find(q => /^(foreArm|palm|upperArm)[LR]$/.test(q) && map.bones[q].partId === id); return k ? k.slice(-1) : null; };
 // frames the new view takes over: ☑ selection, or from frame i0 while the old view keeps showing
 function vwRun(Sr, i0) {
   if (mselOn && msel.size) return S.frames.map((f, i) => msel.has(f.id) ? i : -1).filter(i => i >= 0 && vwOn(S.frames[i], Sr));
@@ -114,8 +150,8 @@ function vwHung(f, rid) {
 }
 // biểu cảm, nhép miệng, sân khấu, bóng / viền và đồ đang cầm chuyển từ góc source sang góc target ở frame f.
 // M0 = ma trận mọi mảnh trước khi đổi; own = target giữ dáng riêng (chỉ điền hình còn thiếu, không đè)
-function vwTransfer(f, source, target, M0, hung, own) {
-  const from = lyrParts(source.id), to = lyrParts(target.id), pair = p => p.role && p.role !== 'other' ? to.find(x => x.role === p.role) : null;
+function vwTransfer(f, source, target, M0, hung, own, pr) {
+  const from = lyrParts(source.id), pair = pr.of;
   const lip = { ...(f.lip || {}) };
   for (const p of from) {
     const q = pair(p); if (!q) continue;
@@ -136,16 +172,21 @@ function vwTransfer(f, source, target, M0, hung, own) {
     lip.stg = { ...lip.stg, on, ...(lip.stg.ns && lip.stg.ns[source.id] ? { ns: { ...lip.stg.ns, [target.id]: 1 } } : {}) };
   }
   f.lip = Object.keys(lip).length ? lip : null;
+  vwHandOver(f, M0, hung, pr);
+}
+// đồ đang gắn chuyển sang cùng bộ phận của góc mới (kiếm ở tay phải vẫn ở tay phải)
+function vwHandOver(f, M0, hung, pr) {
   if (!hung.length) return;
   const M = ppMats(vwPose(f));
   for (const q of hung) {
-    const tg = tgOf(q, f.pp), vt = !f.pp[q.id]?.tgh && f.pp[q.id]?.viewTarget, p = ppPart(vt && ppPart(vt) ? vt : tg.id), t = p && pair(p); if (!t || tgUnder(t.id, q.id)) continue;
+    const tg = tgOf(q, f.pp), vt = !f.pp[q.id]?.tgh && f.pp[q.id]?.viewTarget, p = ppPart(vt && ppPart(vt) ? vt : tg.id), t = p && pr.of(p); if (!t || t === p || tgUnder(t.id, q.id)) continue;
     const old = f.pp[q.id] || {};
     if (tg.k !== 'both') { f.pp[q.id] = { ...old, viewTarget: t.id }; continue; }
     // 🔗 cầm chặt: đồ giữ hướng và chỗ cầm trên màn hình, đo lại theo khớp của bàn tay mới
     const ends = (x, Mx) => { const e = ppTipOf(x), a = mApply(Mx, x.px, x.py), b = mApply(Mx, e.x, e.y); return { b, r: Math.atan2(b.y - a.y, b.x - a.x) }; };
     const A = ends(p, M0[p.id]), B = ends(t, M[t.id]);
-    const G = mMul(mMul(mT(B.b.x, B.b.y), mR(p.role === 'torso' || p.role === 'head' ? 0 : wrapRad(B.r - A.r))), mT(-A.b.x, -A.b.y));
+    const limb = p.role !== 'torso' && p.role !== 'head', mir = pr.mir && limb;   // tay đổi bên màn hình: đồ cầm soi gương theo tay
+    const G = mMul(mMul(mMul(mT(B.b.x, B.b.y), mR(limb ? wrapRad(B.r - (mir ? Math.PI - A.r : A.r)) : 0)), mS(mir ? -1 : 1, 1)), mT(-A.b.x, -A.b.y));
     const nq = { ...old, tgh: { ...(old.tgh || {}), id: t.id, rel: mMul(mInv(M[t.id]), mMul(G, M0[q.id])) } }; delete nq.viewTarget;
     f.pp[q.id] = nq;
   }
@@ -154,8 +195,9 @@ function vwTransfer(f, source, target, M0, hung, own) {
 // Chỉ đổi dữ liệu của các frame đưa vào (dùng được cho frame nháp khi xem trước)
 function vwCarry(list, Sr, T, fl, keep) {
   const k = T === Sr ? 1 : vwRestH(Sr.id) / Math.max(1, vwRestH(T.id)), own = [];   // cùng chiều cao lúc đứng thẳng: đổi góc ở lần nào cũng ra 1 cỡ
+  const pairs = {}, pairAt = g => { const was = !!(g.pp && g.pp[Sr.id] && g.pp[Sr.id].fl); return pairs[was] || (pairs[was] = vwPair(Sr, was, T, !!fl)); };
   list.forEach((g, n) => {
-    const m = vwMeasure(g, Sr.id), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = T === Sr ? [] : vwHung(g, Sr.id);
+    const pr = pairAt(g), m = vwTurnPose(vwMeasure(g, Sr.id), Sr, T, pr), stand = vwStand(g, Sr.id), key = ppLayerKey(g, Sr.id), M0 = ppMats(vwPose(g)), hung = vwHung(g, Sr.id);
     const mine = T !== Sr && keep && vwOwn(g, T); if (mine) own.push(n);
     if (T !== Sr) {
       const l = g.lip; if (l && l.mv && (l.mv[Sr.id] || l.mv[T.id])) { const mv = { ...l.mv }; if (mv[Sr.id]) mv[T.id] = { ...mv[Sr.id] }; else delete mv[T.id]; g.lip = { ...l, mv }; }
@@ -163,7 +205,7 @@ function vwCarry(list, Sr, T, fl, keep) {
     }
     if (mine) { vwPlace(g, T, m, Sr.id, stand); if (fl) g.pp[T.id].fl = true; else delete g.pp[T.id].fl; }
     else vwPut(g, T, m, fl, k, stand);
-    if (T !== Sr) vwTransfer(g, Sr, T, M0, hung, mine);
+    if (T !== Sr) vwTransfer(g, Sr, T, M0, hung, mine, pr); else vwHandOver(g, M0, hung, pr);
     ppLayerSetKey(g, T.id, mine || key || n === 0 || n === list.length - 1);
     if (hung.length) for (const q of hung) { const rid = ppCharOf(q) || q.id; if (n === 0) ppLayerSetKey(g, rid, true); }
     if (T !== Sr) { ppOffSet(g, T.id, 0); ppOffSet(g, Sr.id, 1); }
@@ -377,6 +419,9 @@ async function vwSetupDialog(rid) {
     if (act.rig) { await rjDialog(r.id); continue; }
     if (act.r3) { await r3Dialog(r.id); continue; }
     if (act.cal) { await rcDialog(r.id); continue; }
+    if (act.body) { if (await vwBodyDialog(group) === 'rig') await rjDialog(r.id); continue; }
+    if (act.turn) { await vwTurnDialog(r.id); return; }
+    if (act.many) { const id = await vwLinkMany(r); if (id) { r = ppPart(id); toast(`🔗 "${vwCharName(vwGroup(id))}" có ${vwGroup(id).length} góc`, 3000); } continue; }
     if (act.view) { if (await vwPreviewDialog(group, act.view) === 'use') await vwSwitch(act.view, r.id, vwUiOpts()); continue; }
     if (act.use) { await vwSwitch(act.use, r.id, vwUiOpts()); continue; }
     if (act.off) { const o = ppPart(act.off), nm = lyrName(o), next = group.find(q => q !== o); await vwUnlink(o.id); toast(`✂ Đã gỡ góc. Layer "${nm}" còn nguyên trong 🗂 Layer`, 3500); if (o === r && next) r = next; continue; }
@@ -406,18 +451,21 @@ ${linked ? `<p class="lbl"><b>${own}/8 góc</b> có xương riêng. Đang hiện
 <label class="vwChk"><input type="checkbox" id="vwKeep"${VW.keep ? ' checked' : ''}> Góc đã tạo dáng riêng ở frame đó thì giữ dáng đó</label>
 <label class="vwChk"><input type="checkbox" id="vwMirrorEnabled"${mir ? ' checked' : ''}> Cho phép lật ngang hình để có hướng đối diện còn thiếu</label>
 <div class="vwOpts"><button class="btn" id="vwRig" title="Khớp nào của góc này ứng với khớp nào của góc kia, tư thế nghỉ, điểm neo">🦴 Liên kết khớp</button><button class="btn" id="vw3d" title="Tạo dáng 1 lần bằng bộ xương 3D, app tự chọn góc hình">🧊 Xương 3D</button><button class="btn" id="vwCal" title="Đưa mọi góc về cùng chiều cao, mặt đất, tâm và điểm cầm">📐 Hiệu chuẩn đa góc</button></div>
+<div class="vwOpts"><button class="btn" id="vwBodyBtn" title="Mỗi góc có những bộ phận nào, còn thiếu gì">🧩 Bộ phận còn thiếu</button><button class="btn" id="vwTurnBtn" title="Xem từng hình trước và sau lúc đổi góc">🔄 Xem lúc quay</button><button class="btn" id="vwMany" title="Thêm nhiều góc trong 1 lần">🔗 Ghép nhiều layer</button></div>
 <div class="vwGrid" id="vwManagerRows">${kinds.map(card).join('')}</div>
 ${warn.length ? `<div class="vwWarn">${warn.map(w => `<div data-vwc="${w.code}">${w.level === 'warn' ? '⚠' : 'ℹ'} ${setEsc(w.text)}</div>`).join('')}</div>` : ''}`
-    : `<p>Tạo 1 nhân vật gồm nhiều góc nhìn. "${setEsc(lyrName(r))}" đang vẽ ở góc nào?</p><label class="lbl">Góc của layer này<select id="vwFirst">${Object.entries(VW_ANGLES).map(([a, k]) => `<option value="${k}">${a}° · ${VW_LONG[k].replace(/ \(.*/, '')}</option>`).join('')}</select></label>`}`,
+    : `<p>Tạo 1 nhân vật gồm nhiều góc nhìn. "${setEsc(lyrName(r))}" đang vẽ ở góc nào?</p><label class="lbl">Góc của layer này<select id="vwFirst">${Object.entries(VW_ANGLES).map(([a, k]) => `<option value="${k}">${a}° · ${VW_LONG[k].replace(/ \(.*/, '')}</option>`).join('')}</select></label>${vwLoose().length > 1 ? '<div class="vwOpts"><button class="btn" id="vwMany">🔗 Ghép nhiều layer thành các góc…</button></div>' : ''}`}`,
     buttons: [{ label: linked ? 'Xong' : 'Đóng', value: null, primary: linked }, ...(linked ? [] : [{ label: '＋ Tạo nhóm góc', primary: true, value: 'make' }])],
     onOpen: (ov, close) => {
       const $o = q => ov.querySelector(q); $o('.dlg').classList.add('vwDlg');
       ov.querySelectorAll('[data-vwpic]').forEach(d => { const a = av[d.dataset.vwpic]; if (a) d.append(vwRestShot(ppPart(a.rid), 192, false, a.fl)); });
       $o('#vwWho').addEventListener('change', e => close({ who: e.target.value }));
+      const many = $o('#vwMany'); if (many) many.addEventListener('click', () => close({ many: 1 }));
       if (!linked) { const b = [...ov.querySelectorAll('.btns .btn')].pop(); b.addEventListener('click', e => { e.stopImmediatePropagation(); close({ make: { kind: $o('#vwFirst').value, name: $o('#vwGroupName').value } }); }, true); return; }
       const scope = () => ov.querySelectorAll('[data-vws]').forEach(b => b.classList.toggle('on', b.dataset.vws === VW.scope)); scope();
       ov.querySelectorAll('[data-vws]').forEach(b => b.addEventListener('click', () => { VW.scope = b.dataset.vws; scope(); vwSync(); }));
       $o('#vwRig').addEventListener('click', () => close({ rig: 1 })); $o('#vw3d').addEventListener('click', () => close({ r3: 1 })); $o('#vwCal').addEventListener('click', () => close({ cal: 1 }));
+      $o('#vwBodyBtn').addEventListener('click', () => close({ body: 1 })); $o('#vwTurnBtn').addEventListener('click', () => close({ turn: 1 }));
       $o('#vwKeep').addEventListener('change', e => { VW.keep = e.target.checked; });
       $o('#vwGroupName').addEventListener('change', async e => { const v = e.target.value.trim(); if (v && v !== vwCharName(group)) await vwMeta(group, { name: v }); });
       $o('#vwMirrorEnabled').addEventListener('change', async e => { await vwMeta(group, { mirror: e.target.checked }); close({ who: r.id }); });
