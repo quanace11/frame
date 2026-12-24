@@ -255,15 +255,15 @@ function fgContacts(a = 0, b = S.frames.length - 1) {
 
 /* --- đo trên hình đã dựng (px của khung). Mỗi pha khoá: 3 điểm của đế giày (mũi chạm đất, 2 mép đế) so với chỗ chiếu của điểm khoá,
    trừ phần lệch lúc bắt đầu pha; máy quay xoay thì so với điểm neo chiếu lại --- */
-function fgMeasure(a = 0, b = S.frames.length - 1) {
+function fgMeasure(a = 0, b = S.frames.length - 1, log = null) {   // log = {mats(i), push({i, rid, pid, foot, from, x, y, ex, ey})}: thêm từng frame khoá (👁 motion-overlay.js)
   const res = { sole: { max: 0 }, edge: { max: 0 }, contact: { max: 0, n: 0 }, start: { max: 0 }, hip: { max: 0 }, phases: 0, frames: 0, errors: [] }, up = (o, v, w) => { if (v > o.max) Object.assign(o, { max: v, ...w }); }, pend = {};
   for (let i = Math.max(0, a); i <= Math.min(b, S.frames.length - 1); i++) {
-    const f = S.frames[i], st = stgOf(f); if (!f.r3 || !st) continue; const M = ppMats(ppPoseFor0(f)), pts = {}, scr = w => (c3Ok(st.c) ? c3View(st, st.c, w.X, w.Z, w.H || 0) : stgProj(st, w.X, w.Z, w.H || 0)); let any = false;
+    const f = S.frames[i], st = stgOf(f); if (!f.r3 || !st) continue; const M = log ? log.mats(i) : ppMats(ppPoseFor0(f)), pts = {}, scr = w => (c3Ok(st.c) ? c3View(st, st.c, w.X, w.Z, w.H || 0) : stgProj(st, w.X, w.Z, w.H || 0)); let any = false;
     for (const g of vwAll()) {
       const gid = g[0].vw.g, k = r3KeyOf(f, gid), T = vwShown(f, g); if (!k || !fgGOk(k.g) || !T) continue; any = true; const fl = !!(f.pp[T.id] || {}).fl, map = fgMapOf(T, fl);
       for (const s of ['L', 'R']) { const F = k.g[s], id = gid + s, on = F.m === 'lock' || F.m === 'pivot', q = fgSoleOf(T, map, s); if (!q) continue; const v = scr(F), pt = p => { const w = mApply(M[q.p.id], p.x, p.y); return { x: w.x - v.x, y: w.y - v.y, ax: w.x, ay: w.y }; }, c = pt(q); if (!on) { delete pend[id]; continue; }
         const P0 = pend[id]; if (!P0 || Math.hypot(P0.X - F.X, P0.Z - F.Z) > 0.6 || Math.abs(P0.t - i) > 1) { pend[id] = { X: F.X, Z: F.Z, t: i, c, i, flat: null }; res.phases++; up(res.start, Math.hypot(c.x, c.y), { frame: i, foot: s, groupId: gid }); continue; }
-        P0.t = i; up(res.sole, Math.hypot(c.x - P0.c.x, c.y - P0.c.y), { frame: i, foot: s, groupId: gid, from: P0.i }); const kind = T.id + fl;   // mép đế: chỉ khi bàn chân nằm phẳng, cùng một hình
+        P0.t = i; if (log) log.push({ i, rid: T.id, pid: q.p.id, foot: s, from: P0.i, x: c.ax, y: c.ay, ex: c.x - P0.c.x, ey: c.y - P0.c.y }); up(res.sole, Math.hypot(c.x - P0.c.x, c.y - P0.c.y), { frame: i, foot: s, groupId: gid, from: P0.i }); const kind = T.id + fl;   // mép đế: chỉ khi bàn chân nằm phẳng, cùng một hình
         if (F.pitch < 0.3 && !c3Ok(st.c)) { const l = pt(q.l), r = pt(q.r); if (!P0.flat || P0.flat.kind !== kind) P0.flat = { kind, l, r }; else up(res.edge, Math.max(Math.hypot(l.x - P0.flat.l.x, l.y - P0.flat.l.y), Math.hypot(r.x - P0.flat.r.x, r.y - P0.flat.r.y)), { frame: i, foot: s, groupId: gid }); } else P0.flat = null; }
       // đòn / đỡ bằng vũ khí: đo đúng điểm trên HÌNH VẼ của vũ khí, không đo bàn tay
       if (fgTOk(k.t) && k.t.wc && fgWpOk(k.wp)) { const m = M[k.wp.id], W = ppPart(k.wp.id), sh = m && W && fgWpFore(f, g, W.id) && kcShaft(W); if (sh) { const q = mApply(m, lerp(sh.g.x, sh.b.x, k.t.wc), lerp(sh.g.y, sh.b.y, k.t.wc)); (pts[k.t.id] = pts[k.t.id] || []).push({ x: q.x, y: q.y, Z: k.t.Z }); } else res.errors.push({ frame: i, code: 'WEAPON_LOST', groupId: gid }); }

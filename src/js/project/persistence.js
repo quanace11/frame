@@ -19,7 +19,7 @@ let savedBlobs = new Map(), savedBlobsProj = null, saveFails = 0, saveRetryT = n
 const blobKeyOf = new WeakMap(); let blobSeq = 0;
 const blobPrefix = id => 'blob:' + id + ':';
 const blobRange = id => IDBKeyRange.bound(blobPrefix(id), blobPrefix(id) + '￿');
-function scheduleSave() { histSoon(); clearTimeout(saveT); $('#saveState').textContent = 'Chưa lưu…'; saveT = setTimeout(autoSave, 1500); }
+function scheduleSave() { histSoon(); ckSoon(); clearTimeout(saveT); $('#saveState').textContent = 'Chưa lưu…'; saveT = setTimeout(autoSave, 1500); }
 function autoSave() { if (stroke || playing) { saveT = setTimeout(autoSave, 1500); return; } saveT = null; saveProject(); }
 async function idbBlobPut(rec, recKey, blobs, pid, gc, summary) {
   const db = await idbOpen();
