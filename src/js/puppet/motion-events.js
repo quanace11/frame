@@ -125,7 +125,7 @@ ${E.foot.length ? `<details id="mvtFeet"><summary style="min-height:42px;display
 const mvtName = e => { const r = ppPart(e.by); return r ? (r.vw && r.vw.g ? vwCharName(vwGroup(r.id)) : lyrName(r)) : '?'; };
 /* --- API cho AI ngoài --- */
 {
-  const bad = (code, message) => ({ ok: false, error: { code, message } }), out = o => JSON.parse(JSON.stringify({ ok: true, ...o })), run = async fn => { if (document.querySelector('.ov')) return bad('BUSY', 'Đang mở một hộp thoại, hãy đóng nó trước'); try { return await fn(); } catch (e) { softFail('motion-events:api', e); return bad('INTERNAL', String(e && e.message || e)); } };
+  const bad = (code, message) => ({ ok: false, error: { code, message } }), out = o => JSON.parse(JSON.stringify({ ok: true, ...o })), run = async fn => { if (apiBusy()) return bad('BUSY', API_BUSY); try { return await fn(); } catch (e) { softFail('motion-events:api', e); return bad('INTERNAL', String(e && e.message || e)); } };
   const pub = e => ({ id: e.id, type: e.type, frameIndex: e.i, frameId: e.fid, offset: e.dt, time: e.t, actorId: e.by, targetId: e.to || null, weaponId: e.weapon || null, otherWeaponId: e.other || null, foot: e.side || null, x: e.x, y: e.y, counted: !e.off });
   window.FrameStudioMotionEvents = Object.freeze({
     getSchema: () => out({ version: 1, types: Object.fromEntries(Object.entries(MVT_KINDS).map(([k, v]) => [k, v.name])), foot: 'L | R theo cơ thể nhân vật, LR = hai chân cùng chạm', note: 'Tính lại từ tư thế ở mỗi lần gọi. sync chạy lại không sinh thêm tiếng.' }),

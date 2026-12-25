@@ -10,6 +10,10 @@
    tests/test_goc_api.py */
 // lệnh ghi của FrameStudioViews và FrameStudioRig xếp chung 1 hàng: 2 lệnh gọi liền nhau không giẫm lên nhau
 const vwApiTurn = (() => { let queue = Promise.resolve(); return fn => (queue = queue.then(fn)); })();
+// MỘT chỗ kiểm tra "app đang bận" cho lệnh ghi của mọi API. Mọi hộp thoại / hộp tiến độ đều là .ov nên bảng mới không phải khai báo gì thêm.
+// Hộp tiến độ do chính lệnh API mở thì không tính: progress(chữ, true)
+const API_BUSY = 'App đang bận (đang vẽ, kéo, cắt nhân vật hoặc đang mở một hộp thoại); thử lại sau.';
+function apiBusy() { return !!(action || ppSetup || document.querySelector('.ov:not([data-api])')); }
 const FrameStudioViews = (() => {
   const ERRORS = {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', INVALID_COMMAND: 'command không có trong danh sách.',
@@ -19,7 +23,7 @@ const FrameStudioViews = (() => {
     GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', ROOT_NOT_FOUND: 'rootId không phải id mảnh gốc của một nhân vật ghép.',
     VIEW_MISSING: 'Nhân vật chưa có góc này.', NO_VISIBLE_VIEW: 'Ở frame này nhân vật đang ẩn, không có góc nào để đổi; dùng show trước.', ALREADY_VISIBLE: 'Ở frame này nhân vật đang hiện rồi; dùng switch để đổi góc.', ANGLE_OCCUPIED: 'Góc này đã có layer; dùng replace để thay.',
     ROOT_ALREADY_ASSIGNED: 'Layer này đã là một góc của nhân vật; gỡ góc cũ trước khi đặt sang góc khác.', ROOT_LINKED: 'Layer này đang thuộc nhân vật khác; gỡ liên kết ở đó trước.',
-    BUSY: 'App đang bận (đang vẽ, kéo hoặc cắt nhân vật); thử lại sau.', SWITCH_FAILED: 'Không đổi được góc.', INTERNAL: 'Lỗi trong app.',
+    BUSY: API_BUSY, SWITCH_FAILED: 'Không đổi được góc.', INTERNAL: 'Lỗi trong app.',
   };
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.vwCode = code; throw e; };
   const bad = e => { if (!e.vwCode) console.error(e); return { ok: false, error: { code: e.vwCode || 'INTERNAL', message: String(e.message || e) } }; };
@@ -107,7 +111,7 @@ const FrameStudioViews = (() => {
     if (miss.length) err('INVALID_ARGUMENT', 'Thiếu: ' + miss.join(', ') + '.'); if (extra.length) err('INVALID_ARGUMENT', 'Không có trường: ' + extra.join(', ') + '.');
     const p = spec.plan(c); p.out = { ok: true, command: c.command, ...p.out }; return p;
   };
-  const queued = write(async c => { if (action || ppSetup) err('BUSY'); const p = planOf(c), r = await p.run(); return { ...p.out, ...(r && typeof r === 'object' ? r : {}) }; });
+  const queued = write(async c => { if (apiBusy()) err('BUSY'); const p = planOf(c), r = await p.run(); return { ...p.out, ...(r && typeof r === 'object' ? r : {}) }; });
   // chép ngay lúc gọi: người gọi sửa object trong lúc lệnh chờ tới lượt thì lệnh không đổi
   const apply = c => { let k; try { k = structuredClone(c); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Lệnh chỉ được chứa dữ liệu JSON.' } }); } return queued(k); };
   const turn = (groupId, angle, frameId, scope = 'frame', pose = 'auto') => ({ command: 'switch', groupId, angle, frameId, scope, pose });
