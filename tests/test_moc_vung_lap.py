@@ -7,7 +7,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9947'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3','-m','http.server','9662'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 fails = []
@@ -31,7 +31,7 @@ async def main():
         errs = []
         pg = await b.new_page(viewport={'width': 1180, 'height': 820}, has_touch=True)
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('http://localhost:9947/index.html'); await pg.wait_for_timeout(1000)
+        await pg.goto('http://localhost:9662/index.html'); await pg.wait_for_timeout(1000)
         await pg.click('.dlg .btns >> text=Bắt đầu vẽ'); await pg.wait_for_timeout(300)
         await pg.evaluate("(async()=>{for(let k=0;k<7;k++) await addFrame(); await selectFrame(2)})()"); await pg.wait_for_timeout(500)
         check('8 frames', await pg.evaluate('S.frames.length') == 8)

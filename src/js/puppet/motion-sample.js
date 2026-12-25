@@ -215,9 +215,9 @@ ${res.soft.length ? `<p class="hint">Còn thiếu: ${setEsc(res.soft.join(', '))
 }
 function mspDialog() {
   if (playing) stopPlay(); const R = S.pp ? ppRoots() : [], people = R.filter(r => lyrParts(r.id).length > 4 && !r.prop), arms = R.filter(r => prOf(r) && !r.lh), opt = (L, sel) => L.map(r => `<option value="${r.id}"${r.id === sel ? ' selected' : ''}>${setEsc(lyrName(r))}</option>`).join(''), two = people.length >= 2;
-  return modal({ title: 'Bài thử kiếm và chưởng', html: `<p>Đoạn mẫu 95 hình, 30 hình/giây: người cầm kiếm bên trái, người ra chưởng bên phải.</p>
+  let shut; return modal({ title: 'Bài thử kiếm và chưởng', onOpen: (ov, close) => { shut = close; }, html: `<p>Đoạn mẫu 95 hình, 30 hình/giây: người cầm kiếm bên trái, người ra chưởng bên phải.</p>
 ${two ? `<p class="lbl">Dùng nhân vật trong dự án này (thêm 95 frame sau frame đang xem):</p><p><label class="lbl">Vai kiếm <select id="mspA">${opt(people, people[0].id)}</select></label> <label class="lbl">Kiếm <select id="mspW"><option value="">Không có</option>${opt(arms, arms[0] && arms[0].id)}</select></label> <label class="lbl">Vai chưởng <select id="mspB">${opt(people, people[1].id)}</select></label></p>` : ''}<p class="hint">Dự án mới dùng hai người mẫu nhìn ngang vẽ sẵn. Dự án đang mở được giữ nguyên.</p>`,
-    buttons: [{ label: 'Đóng', value: null }, ...(two ? [{ label: 'Dùng nhân vật này', action: () => ({ sword: document.getElementById('mspA').value, weapon: document.getElementById('mspW').value || null, palm: document.getElementById('mspB').value }) }] : []), { label: 'Dựng trong dự án mới', value: 'new', primary: true }] }).then(async v => {
+    buttons: [{ label: 'Đóng', value: null }, ...(two ? [{ label: 'Dùng nhân vật này', action: () => shut({ sword: document.getElementById('mspA').value, weapon: document.getElementById('mspW').value || null, palm: document.getElementById('mspB').value }) }] : []), { label: 'Dựng trong dự án mới', value: 'new', primary: true }] }).then(async v => {
     if (!v) return; const pm = progress('Đang dựng 95 hình…'); let res; try { res = v === 'new' ? await mspBuild() : await mspApply(v); } finally { pm.close(); } return mspReport(res);
   });
 }
