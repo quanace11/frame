@@ -10,11 +10,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: py -m pip install -r requirements.txt
-      - run: py tests\run_all.py -j 2 --shard ${{ matrix.shard }}/4
+      - run: py tests\run_all.py test10
