@@ -46,6 +46,9 @@ async def main():
         # dừng lúc còn đang chuẩn bị: không phát, không có tiếng
         r = await pg.evaluate('''async () => { const q = startPlay(); await new Promise(r => setTimeout(r, 200)); const was = playPreparing; stopPlay(); await q; await new Promise(r => setTimeout(r, 900)); return [was, playing, playSync === null]; }''')
         assert r == [True, False, True], r
+        # hoàn tác lúc còn đang chuẩn bị cũng vậy: trước đây hình không chạy mà tiếng vẫn kêu
+        r = await pg.evaluate('''async () => { pushVecUndo(curFrame(), cloneVec(curFrame().vec)); const q = startPlay(); await new Promise(r => setTimeout(r, 200)); const was = playPreparing; await undo(); await q; await new Promise(r => setTimeout(r, 900)); return [was, playing, playSync === null]; }''')
+        assert r == [True, False, True], r
         print('OK tiếng khớp hình')
 
         # lặp: 5 vòng của đoạn 10 hình không trôi khỏi đồng hồ

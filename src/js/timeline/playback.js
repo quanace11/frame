@@ -58,7 +58,7 @@ function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs
 let playGeneration = 0, playPreparing = false;
 function cancelPlayBuild() {
   playGeneration++;
-  if (playPreparing) { playPreparing = false; setSaveState(); }
+  if (playPreparing) { playPreparing = false; playAudioStop(); setSaveState(); }   // tiếng được hẹn ngay trong lúc chuẩn bị: huỷ thì tiếng cũng phải im
 }
 async function buildPlayCache(range = playing ? playRange : null, generation = playGeneration) {
   const frames = S.frames.slice();
