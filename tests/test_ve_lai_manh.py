@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9140'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9140'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # ✎ Vẽ lại mảnh: redraw a part of a cut-out character (a longer shoe on the shin, fill the shirt, erase, pick a colour).

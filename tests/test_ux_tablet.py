@@ -9,7 +9,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 #  - Esc closes the dialog on top (keyboard / laptop), tapping outside still closes it
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9122'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9122'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 SMALL = '''() => { const out = [];

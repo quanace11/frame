@@ -6,7 +6,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 # a swipe on the drawing itself still never scrolls / zooms the page; the app is installable and Menu → 📲 explains how.
 import asyncio, subprocess, time, json
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9411'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9411'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 FAILS = []

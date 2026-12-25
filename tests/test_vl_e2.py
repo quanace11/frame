@@ -6,7 +6,7 @@ import asyncio, subprocess, time, json
 from playwright.async_api import async_playwright
 # 🎭 Thoại theo vai (role-lines.js, Frame VL E2): 2 nhân vật, mỗi câu gán 1 vai → chỉ miệng người nói động, câu chồng nhau,
 # giọng chưa gán vai không kích miệng, hết câu về ngậm, dời / xoá câu không để mốc mồ côi, ✋ khoá tay, 1 bước undo, hộp thoại
-srv = subprocess.Popen(['python3','-m','http.server','9819'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9819'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # segments [kind, seconds, F1, F2]; f0 = pitch, fk = formant scale (child voice)

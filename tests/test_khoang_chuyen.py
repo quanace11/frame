@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9613'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9613'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # ⏱ Khoảng chuyển giữa hai thế: bóng mờ trước / sau, chạy lặp 1× 0,5× 0,25×, khoá riêng lấy đà / chạm / thu thế, đổi lấy đà giữ mốc chạm đã khoá,
 # hai khoá vướng nhau thì chỉ đúng hai mốc. Chỉ thời lượng frame đổi, dáng và xương không đổi. Nhân vật thử vẽ bằng code, dự án thử riêng.

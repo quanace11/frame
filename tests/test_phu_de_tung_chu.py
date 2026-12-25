@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 💬 Phụ đề từng chữ: 💬 on the selected voice clip → paste words → split by the pauses of the sound → editor (drag edges,
 # 👆 tap rhythm) → drawn on the film clock (play = export), follows the clip when it moves, undo, saved + reloaded, 3 styles
-srv = subprocess.Popen(['python3','-m','http.server','9896'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9896'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # a 2.4 s "voice": 3 bursts (words) at 0.2-0.6, 0.9-1.3, 1.6-2.0 s, silence between

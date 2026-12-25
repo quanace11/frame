@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 🧩 Dự án mẫu: 3 templates built by code (new project, old one kept, no undo steps, plays right away);
 # 🗂 Phân cảnh: scene cards, drag a card onto another = move the scene (one undo step), 1-line note f.sn saved + reloaded
-srv = subprocess.Popen(['python3','-m','http.server','9895'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9895'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 async def main():

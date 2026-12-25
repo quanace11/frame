@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 # ☁ Đồ dùng theo máy đi theo ☁: 🏷 Kênh của tôi, ⭐ Font riêng, 💾 Kiểu của tôi (machine-sync.js). GitHub giả như test_sync.py, 2 máy.
 import asyncio, subprocess, time, json, base64, hashlib, re
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9935'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9935'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 DBG = False

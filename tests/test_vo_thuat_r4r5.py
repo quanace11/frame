@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9702'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9702'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🦶 Võ thuật có trọng lượng (R4 + R5): đế chân khoá trên HÌNH (720p), điểm chạm, thời điểm phản ứng, đánh hụt, 2 người cao thấp khác nhau,
 # đổi chân trước, 24 / 60 fps, bắn từ xa, thiếu hình tay, 1 bước hoàn tác, tua ngược, luồng cũ giữ nguyên.

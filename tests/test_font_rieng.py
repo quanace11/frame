@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time, re, base64
 from playwright.async_api import async_playwright
 # ⭐ Font riêng: add a font file (IDB, FontFace), text uses it, survives reload, delete, missing-font fallback + warning, ZIP carry
-srv = subprocess.Popen(['python3','-m','http.server','9983'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9983'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 css = open(os.path.join(ROOT, 'src', 'css', 'fonts.css')).read()

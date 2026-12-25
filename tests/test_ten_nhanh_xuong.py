@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
-srv = subprocess.Popen(['python3','-m','http.server','9622'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9622'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🦴 Xưởng ghép xương › 🏷 Tên nhanh: 4 loose pieces; tapping a common name names the selected piece (+ role) and jumps to

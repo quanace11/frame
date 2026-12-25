@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # Kéo đổi cỡ thanh frame (tablet, cảm ứng thật qua CDP): kéo tay kéo #tlGrip lên → frame + dòng 🎚 Âm thanh to ra,
 # ảnh frame vẽ lại nét hơn, không chiếm quá 60% màn hình, nhớ cỡ sau khi tải lại, chạm tay kéo = đổi nhanh, chạm frame/đoạn âm thanh vẫn chọn được.
-srv = subprocess.Popen(['python3','-m','http.server','8937'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8937'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 async def main():

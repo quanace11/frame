@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9846'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9846'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🥢 Ghép hai vai theo nhịp (beat-pair.js, beat-pair-ui.js). Ca thử: vai xanh đâm trúng lúc 3,15 giây trong một dự án riêng. Hai hàng nhãn, chạm một cặp =
 # tua tới lúc chạm; đổi phản ứng của vai đỏ mà từng mảnh của vai xanh giữ y nguyên; kéo cả cặp thì tiếng + tia lửa đi cùng; khoá thì nêu 2 mốc; màn dọc.

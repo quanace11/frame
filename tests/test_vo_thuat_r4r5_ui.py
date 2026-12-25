@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9704'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9704'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🦶 Võ thuật có trọng lượng (R4 + R5): bảng tiếng Việt (ngang + dọc), xem trước không đổi dự án, áp dụng = 1 bước, sửa lại đoạn đã dựng,
 # lưu + mở lại, ZIP xuất / nhập, video MP4 xuất từ app khớp timeline (đế chân đo trong chính video). Nhân vật thử vẽ bằng code (assets/r25_fixture.js).

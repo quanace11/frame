@@ -1,10 +1,10 @@
-import os, subprocess, time, asyncio, atexit
+import os, subprocess, time, asyncio, atexit, sys
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
 DIST=os.environ.get('FS_DIST') or os.path.join(ROOT,'dist')
 OUT=os.path.join(HERE,'out');os.makedirs(OUT,exist_ok=True);os.chdir(OUT)
 CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
-srv=subprocess.Popen(['python3','-m','http.server','9936'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+srv=subprocess.Popen([sys.executable,'-m','http.server','9936'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 atexit.register(srv.kill);time.sleep(1)
 async def main():
  async with async_playwright() as p:

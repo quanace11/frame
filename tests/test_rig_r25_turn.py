@@ -6,7 +6,7 @@ import asyncio, base64, io, json, subprocess, time
 from PIL import Image, ImageChops
 from playwright.async_api import async_playwright
 PORT = '9473'
-srv = subprocess.Popen(['python3','-m','http.server',PORT], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server',PORT], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # [R2.5] 🔄 Xoay thử 360° + 📊 báo cáo hiệu chuẩn. Nhân vật 5 góc khác cỡ hẳn nhau (15, 15, 15, 14, 15 mảnh), tóc búi cao thấp khác nhau, 1 góc che tay,

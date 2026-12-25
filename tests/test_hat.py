@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 🌧 Hạt: tap a kind = particles on the "Áp cho" frames (one run, one seed), the picture depends only on film time (same pixels
 # twice, moves over time), sliders change the whole run, undo, frame copy keeps it, 🧹 Gỡ hiệu ứng lists it, saved + reloaded, Tắt
-srv = subprocess.Popen(['python3','-m','http.server','9893'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9893'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # the particles alone of frame i at time tIn, as a hash + count of drawn pixels

@@ -15,7 +15,7 @@ from PIL import Image, ImageDraw
 #   = 360 hình, tiếng ở đầu + cuối, đo thời gian tới hình đầu, p95 thời gian vẽ, thời gian xuất khi bật/tắt hiệu ứng,
 #   2 hồ sơ trình duyệt (trống / khoá Gemini giả): 0 yêu cầu AI. Mỗi bước ghi rõ làm bằng giao diện (UI) hay script.
 PORT = 9832
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.kill); time.sleep(1)
 EV = os.path.join(OUT, 'vl-d9'); os.makedirs(EV, exist_ok=True)
 SRC = os.path.join(EV, 'src'); os.makedirs(SRC, exist_ok=True)

@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 🎤 Đổi giọng: pitch shift keeps the length, 6 kinds, new clip keeps the original file (src0), Gốc goes back, undo, saved
-srv = subprocess.Popen(['python3','-m','http.server','9984'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9984'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 MKWAV = """(sec, hz) => { const sr = 22050, n = Math.round(sec * sr), d = new Float32Array(n); for (let i = 0; i < n; i++) { const t = i / sr; d[i] = 0.5 * Math.sin(2 * Math.PI * hz * t) * Math.min(1, t * 20, (sec - t) * 20); }

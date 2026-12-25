@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 📷 Chụp hình vẽ trên giấy: find the sheet, straighten it (perspective), whiten the paper (shadow gone), then the usual Nhập ảnh
-srv = subprocess.Popen(['python3','-m','http.server','9986'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9986'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # a 900×700 photo: dark table, tilted A4-ish sheet (400×560 in sheet units), shadow on the left half, black square at sheet (100..200, 100..200)

@@ -6,12 +6,23 @@
     python3 tests/run_all.py --no-build      # use dist/ as it is
     python3 tests/run_all.py --shard 2/4     # CI: the 2nd quarter of the tests
 
-Needs: pip install playwright pillow  (+ Chrome; set CHROME=/path if it is not /usr/bin/google-chrome).
+Needs: pip install -r requirements.txt  (+ Chrome; set CHROME=/path if find_chrome() below does not find it).
+Windows: the same commands with `py` instead of `python3`, e.g. py tests\\run_all.py test21
 Every test serves dist/ on its own port, so they can run side by side."""
 import os, re, sys, time, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8', errors='replace')   # Windows pipes are not UTF-8 by default
+PY = [sys.executable, '-X', 'utf8']   # the tests print and write Vietnamese; -I ignores PYTHONUTF8, so pass it as an option
+
+def find_chrome():
+    """Chrome on Windows / macOS; None = the tests' own default (/usr/bin/google-chrome)"""
+    places = [os.path.join(os.environ[v], 'Google', 'Chrome', 'Application', 'chrome.exe') for v in ('PROGRAMFILES', 'PROGRAMFILES(X86)', 'LOCALAPPDATA') if os.environ.get(v)]
+    places.append('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+    return next((p for p in places if os.path.isfile(p)), None)
+if not os.environ.get('CHROME') and find_chrome(): os.environ['CHROME'] = find_chrome()   # every test reads CHROME
+
 args = sys.argv[1:]; jobs = 4; shard = None; build = True; names = []
 while args:
     a = args.pop(0)
@@ -29,14 +40,14 @@ if shard:
     k, n = map(int, shard.split('/')); names = names[k - 1::n]
 
 if build:
-    r = subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'build.py'), '--check'], capture_output=True, text=True)
+    r = subprocess.run(PY + [os.path.join(ROOT, 'tools', 'build.py'), '--check'], capture_output=True, encoding='utf-8', errors='replace')
     print((r.stdout + r.stderr).strip())
     if r.returncode: sys.exit(1)
 
 def run(n):
     t0 = time.time()
     try:
-        r = subprocess.run([sys.executable, '-I', os.path.join(HERE, n + '.py')], capture_output=True, text=True, timeout=900)
+        r = subprocess.run(PY + ['-I', os.path.join(HERE, n + '.py')], capture_output=True, encoding='utf-8', errors='replace', timeout=900)
         out = (r.stdout + r.stderr).strip().splitlines(); code = r.returncode
     except subprocess.TimeoutExpired:
         out, code = ['TIMEOUT'], -1

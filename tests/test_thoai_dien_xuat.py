@@ -6,7 +6,7 @@ import asyncio, subprocess, time, json
 from playwright.async_api import async_playwright
 # 🎭 Thoại + diễn xuất (Võ Lâm D1–D3): Vietnamese vowel → mouth picture, mood per sentence, frames split while speaking,
 # one undo step, .srt export (from 💬 subtitles, or from the texts on the film), dialog + Menu entries
-srv = subprocess.Popen(['python3','-m','http.server','9912'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9912'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 WAV = '''(() => { const sr = 22050, n = Math.round(sr * 2.4), buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), w = (o, s) => [...s].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));

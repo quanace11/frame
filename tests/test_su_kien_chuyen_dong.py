@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9786'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9786'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🔔 Hụt · chạm thép · đặt chân tách riêng (motion-events.js) trên đoạn 95 hình, 30 hình/giây: một người cầm kiếm, một người tay không.
 # Tiếng không lặp khi tua, dừng, lặp vòng. + ✋ tay mở / nắm kiếm / trảo theo tên và bên, báo đúng tên hình còn thiếu, chuôi khít điểm nắm ở góc nghiêng và 3/4.

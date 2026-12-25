@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # Âm thanh chồng nhau phải phát trộn cùng lúc: ＋ Nhạc lần 2 không thay nhạc cũ, bản trộn (xuất video) có cả 2,
 # và khi phát/quay thật mọi đoạn được hẹn giờ trên cùng 1 đồng hồ dù file giải mã chậm (trước đây đoạn giải mã sau bị trễ).
-srv = subprocess.Popen(['python3','-m','http.server','9231'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9231'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 MIX = '''async (wins) => { const T = frameStartTimes(), tot = T[T.length - 1], b = await vxMixAudio(tot, 22050), d = b.getChannelData(0), sr = b.sampleRate;
