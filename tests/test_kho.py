@@ -91,7 +91,7 @@ async def main():
         errs = []; A, B = [await p.chromium.launch_persistent_context(str(TMP / f'chrome-{k}'), executable_path=CHROME, args=['--no-sandbox'], viewport={'width': 1366, 'height': 1024}) for k in 'ab']
         pages = []
         for c in (A, B):
-            pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); await pg.goto(LOCAL); await pg.wait_for_timeout(1200)
+            pg = await c.new_page(); pg.on('pageerror', lambda e: errs.append(str(e))); await pg.goto(LOCAL); await pg.wait_for_function('navigator.serviceWorker.controller')   # máy chậm: tải lại trước khi service worker chạy thì trang không bao giờ có nó
             await pg.reload(); await pg.wait_for_function('navigator.serviceWorker.controller'); await pg.wait_for_timeout(800); pages.append(pg)   # có service worker: kho không được lấy từ cache
         a, b = pages
         ok('2 hồ sơ Chrome: lúc đầu chưa ghi thử', 'Chưa ghi' in await try_dialog(a) and 'Chưa ghi' in await try_dialog(b))
