@@ -78,7 +78,7 @@ async def main():
         for a, b, sp, want in ((0, 94, 1, 94000 / 30), (24, 44, 0.25, 20 * 4000 / 30)):
             r = await pg.evaluate(play, [a, b, sp]); print('phat', sp, round(r['ms']), 'ms, can', round(want), 'thay', len(r['seen']), 'hinh')
             assert r['seen'] == sorted(r['seen']) and r['seen'][0] <= a + 2 and r['seen'][-1] >= b - 1, r
-            assert abs(r['ms'] - want) < want * 0.15 + 100, (r['ms'], want)
+            assert abs(r['ms'] - want) < want * 0.05 + 100, (r['ms'], want)   # hình theo đồng hồ, không cộng dồn (test_phat_dung_gio.py)
         print('OK phat 1x va 0,25x')
 
         # lật hướng: vẫn tay phải thật, nhưng tay phải sang phía xa máy nên vẽ sau thân, kiếm sau người; chân trụ đứng yên

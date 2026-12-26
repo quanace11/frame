@@ -77,7 +77,8 @@
       });
     }}).then(v=>{if(v==='kit')kitDialog();});
   }
-  window.FrameStudioControl=Object.freeze({actors:actorList,motions:motionList,preview,run,open});
+  // bảng này tự gọi run() lúc đang mở; chỉ lệnh gọi từ ngoài mới phải hỏi apiBusy()
+  window.FrameStudioControl=Object.freeze({actors:actorList,motions:motionList,preview,run:async(...a)=>apiBusy()?{ok:false,message:API_BUSY}:run(...a),open});
   window.addEventListener('DOMContentLoaded',()=>{
     const host=document.querySelector('#moreHold');
     if(host&&!document.querySelector('#frameStudioControlBtn')){

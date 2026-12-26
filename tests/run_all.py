@@ -8,7 +8,7 @@
 
 Needs: pip install -r requirements.txt  (+ Chrome; set CHROME=/path if find_chrome() below does not find it).
 Windows: the same commands with `py` instead of `python3`, e.g. py tests\\run_all.py test21
-Every test serves dist/ on its own port, so they can run side by side."""
+Every test serves dist/ on its own port, so they can run side by side; two tests on one port stop the run right here."""
 import os, re, sys, time, subprocess
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,6 +38,21 @@ if not names:
     names = sorted((f[:-3] for f in os.listdir(HERE) if re.fullmatch(r'test(\d+|_\w+)\.py', f)), key=key)
 if shard:
     k, n = map(int, shard.split('/')); names = names[k - 1::n]
+
+# one port per test: two tests on the same port only fail when they happen to run at the same moment, so check every test file, not just the chosen ones
+PORT_RE = re.compile(r"""localhost:(\d+)|127\.0\.0\.1:(\d+)|['"]http\.server['"]\s*,\s*['"](\d+)|^\s*PORT\s*=\s*['"]?(\d+)""", re.M)
+def port_errors(folder=HERE):
+    used = {}; bad = []
+    for f in sorted(os.listdir(folder)):
+        if not re.fullmatch(r'test(\d+|_\w+)\.py', f): continue
+        src = open(os.path.join(folder, f), encoding='utf-8').read(); ports = {int(next(filter(None, m))) for m in PORT_RE.findall(src)}
+        if not ports and 'http.server' in src: bad.append(f'{f}: cannot read its port, write it as a number (PORT = 9xxx)')
+        for p in ports: used.setdefault(p, []).append(f)
+    bad += [f'port {p} is used by {", ".join(fs)}' for p, fs in sorted(used.items()) if len(fs) > 1]
+    if bad: bad.append(f'free port to use: {next(p for p in range(9600, 65536) if p not in used)}')
+    return bad
+errs = port_errors()
+if errs: print('Every test needs its own port:\n  ' + '\n  '.join(errs)); sys.exit(1)
 
 if build:
     r = subprocess.run(PY + [os.path.join(ROOT, 'tools', 'build.py'), '--check'], capture_output=True, encoding='utf-8', errors='replace')

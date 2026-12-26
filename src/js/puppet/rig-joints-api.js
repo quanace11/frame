@@ -13,7 +13,7 @@ const FrameStudioRig = (() => {
     VIEW_NOT_VISIBLE: 'Góc này không hiện ở frame đó.', UNKNOWN_JOINT: 'jointId không có trong danh mục (xem getSchema).', INVALID_ANCHOR_ID: 'anchorId phải bắt đầu bằng chữ cái, chỉ gồm chữ không dấu, số, _ và -, tối đa 40 ký tự.',
     JOINT_NOT_MAPPED: 'Khớp này chưa được liên kết ở góc này.', ANCHOR_NOT_FOUND: 'Góc này không có điểm neo đó.', NO_POSITION: 'Liên kết này không có vị trí (bị che mà chưa ước lượng, không áp dụng, hoặc mảnh không còn).',
     INVALID_TYPE: 'type không hợp lệ (xem getSchema).', INVALID_COORDINATE: 'x và y phải là số hữu hạn, trong khoảng ±100000.', PART_NOT_FOUND: 'Không tìm thấy mảnh theo partId.', PART_OTHER_VIEW: 'Mảnh thuộc góc khác của nhân vật này.', PART_OTHER_CHARACTER: 'Mảnh thuộc nhân vật khác.',
-    REST_MISSING: 'Góc này chưa đặt tư thế nghỉ.', BUSY: 'App đang bận (đang vẽ, kéo, cắt nhân vật hoặc đang mở bảng Liên kết khớp / Xương 3D); thử lại sau.', INTERNAL: 'Lỗi trong app.',
+    REST_MISSING: 'Góc này chưa đặt tư thế nghỉ.', BUSY: API_BUSY, INTERNAL: 'Lỗi trong app.',
   };
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.rjCode = code; throw e; };
   const bad = e => { if (!e.rjCode) console.error(e); return { ok: false, error: { code: e.rjCode || 'INTERNAL', message: String(e.message || e) } }; };
@@ -21,7 +21,7 @@ const FrameStudioRig = (() => {
   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
   const write = fn => (...a) => {
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD || HND || BTD || NTD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (apiBusy()) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
   const obj = (o, what, keys) => { if (!o || typeof o !== 'object' || Array.isArray(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ')}.`); return o; };
   const groupOf = id => (typeof id === 'string' && id && S.pp && vwAll().find(g => g[0].vw.g === id)) || err('GROUP_NOT_FOUND');

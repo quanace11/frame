@@ -11,7 +11,7 @@ Tạo và gỡ góc là việc của `FrameStudioViews` ([rig-r1-api.md](rig-r1-
 - **Đọc và xem trước** chạy ngay, không đổi dự án, không tạo keyframe, không thêm bước hoàn tác.
 - **Ghi** trả Promise, xếp hàng chung với hai API trên. Mỗi lệnh = 1 bước hoàn tác. Cả nhóm góc được kiểm tra trước khi ghi: sai một góc thì không ghi góc nào. Ghi lại y hệt thì `changed: false`.
 - **Không đụng hình.** Hiệu chuẩn chỉ thêm số cạnh hình. Ảnh, khớp, dáng, keyframe giữ nguyên. Ngoại lệ duy nhất: `fixRotations(…, 'frames')` bỏ vòng xoay thừa trong keyframe, hình vẫn y nguyên.
-- Chỉ nhận dữ liệu JSON. Khi app đang bận hoặc đang mở bảng Hiệu chuẩn / Liên kết khớp / Xương 3D thì lệnh ghi trả `BUSY`.
+- Chỉ nhận dữ liệu JSON. Khi app đang bận hoặc đang mở bất kỳ hộp thoại nào thì lệnh ghi trả `BUSY`.
 
 ## Ba hệ toạ độ
 

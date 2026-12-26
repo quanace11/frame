@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9937'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9661'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🫥 Video trong suốt: format `webma` records a WebM (MediaRecorder VP9/VP8) without the background layer, white paper or
@@ -24,7 +24,7 @@ async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required'])
         pg = await b.new_page(viewport={'width': 1366, 'height': 1024}); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
-        await pg.goto('http://localhost:9937/index.html'); await pg.wait_for_timeout(800); await pg.click('text=Bắt đầu vẽ')
+        await pg.goto('http://localhost:9661/index.html'); await pg.wait_for_timeout(800); await pg.click('text=Bắt đầu vẽ')
         # red background layer + film colour, a thick black vector stroke in the middle, 0.6 s film
         await pg.evaluate("""(async () => { const f = curFrame(); f.dur = 600; const bg = bgOf(f); await ensureLoaded(bg);
           const bx = bg.canvas.getContext('2d'); bx.fillStyle = '#ff0000'; bx.fillRect(0, 0, W, H); bg.ver = (bg.ver || 0) + 1;

@@ -269,7 +269,7 @@ async function kbSetKind(e, kind) { await ppSnapStep(() => { for (const j of [e.
 function kbDeclare(events) { for (const e of events) { if (e.kind !== 'hit' || !e.actorId || !e.targetId) continue; const f = S.frames.find(q => q.id === e.frameId); if (f) kbPut(f, 'hit', kbWho(e.actorId) + '>' + kbWho(e.targetId), 1); } }
 /* --- ✨ tia lửa + tiếng kim loại --- */
 const kbPair = (c, e) => (c.kb.a === e.a && c.kb.b === e.b) || (c.kb.a === e.b && c.kb.b === e.a);
-const kbHits = r => r.events.filter(e => e.kind === 'block' && e.b);
+const kbHits = r => rxNoSteel(r.events.filter(e => e.kind === 'block' && e.b));   // 🥢 ngón tay giữ kiếm: không tính là thép chạm thép (hit-choice.js)
 // va chạm thật ứng với đoạn tiếng c (null = hai lưỡi không còn chạm nhau ở đó)
 function kbLive(c, T) {
   if (!c.kb) return null; const t = clipStart(c, 'sfx', T); if (t == null) return null;

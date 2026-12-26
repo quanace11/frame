@@ -36,6 +36,14 @@ async def main():
           idbBlobPut=async(...args)=>{await new Promise(r=>setTimeout(r,120));return orig(...args)};
           try { return !await saveNow(10) } finally { idbBlobPut=orig }
         }"""), "timeout never reports saved")
+        # máy chậm: 6 frame, mỗi ảnh mã hoá 120 ms, chờ tối đa 400 ms KHÔNG tiến triển -> vẫn là lưu được, không phải lỗi
+        ok(await pg.evaluate("""async()=>{
+          await saveNow(); const tb=toBlob, keep=S.frames.slice(); let n=0;
+          for(let k=0;k<5;k++){const f=newFrameObj(curFrame().bgId); S.frames.push(f);} S.frames.forEach(f=>f.ver++);
+          toBlob=async(...a)=>{n++;await new Promise(r=>setTimeout(r,120));return tb(...a)};
+          const t0=Date.now();
+          try { const r=await saveNow(400); return r&&n>=6&&Date.now()-t0>600; } finally { toBlob=tb; S.frames=keep; buildStrip(); }
+        }"""), "slow save that keeps moving is not a failed save")
         await pg.evaluate("saveNow()")
         ok(await pg.evaluate("""async()=>{
           const before=toBlob;curFrame().ver++;

@@ -55,7 +55,7 @@ const MENU_GROUPS = [
   ['Tệp', [
     ['studio', 'board', 'Studio · Loạt phim'], ['projects', 'folder', 'Dự án của bạn'], ['new916', 'newdoc', 'Dự án mới 9:16'], ['new169', 'newdoc', 'Dự án mới 16:9'],
     ['tpl', 'template', 'Dự án mới từ mẫu'], ['script', 'template', 'Từ kịch bản ra phân cảnh'], ['open', 'open', 'Mở từ ZIP'], ['export', 'zipout', 'Lưu ra ZIP (sao lưu)', '', 'p'],
-    ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscout', 'mail', 'Xuất nhân vật'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['assets', 'parts', 'Tài nguyên dự án'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy']]],
+    ['sync', 'cloud', 'Làm tiếp trên máy khác'], ['mbox', 'mail', 'Hộp thư gửi / nhận'], ['fscout', 'mail', 'Xuất nhân vật'], ['fscin', 'inbox', 'Nhập file nhân vật'], ['assets', 'parts', 'Tài nguyên dự án'], ['trash', 'trash', 'Thùng rác'], ['storage', 'disk', 'Dung lượng máy'], ['khomay', 'disk', 'Kho trên máy']]],
   ['Sửa', [
     ['undo', 'undo', 'Hoàn tác', 'Ctrl+Z'], ['redo', 'redo', 'Làm lại', 'Ctrl+Y'], ['hlist', 'undo', 'Lịch sử thao tác'], ['fxclear', 'broom', 'Gỡ hiệu ứng'], ['beatcuts', 'film', 'Xếp cảnh theo nhịp nhạc'], ['slo', 'film', 'Quay chậm / tua nhanh'], ['rplall', 'refresh', 'Thay hàng loạt'],
     ['tovec', 'vector', 'Nét pixel → nét vector'], ['delall', 'trash', 'Xoá hết frame', '', 'd']]],
@@ -146,6 +146,7 @@ async function menuRun(m) {
   else if (m === 'fscout' || m === 'fscout2') fscExportDialog();
   else if (m === 'trash') trashDialog();
   else if (m === 'storage') stoDialog();
+  else if (m === 'khomay') khoDialog();
   else if (m === 'assets') asDialog();
   else if (m === 'gon') gonDialog();
   else if (m === 'export') exportZip();

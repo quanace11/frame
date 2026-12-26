@@ -4,7 +4,7 @@
    ⚡ Tự hạ (PQ.auto, Menu → Xem → Chất lượng xem thử): when playback keeps running late (pqTick from step), drop one level for this
    session (PQ.down) and rebuild the cache in the background. Green ticks on #scrub = frames already in the play cache (pqScrubDraw).
    Saved per device in localStorage fs-pq {lv, auto}. */
-var PQ = { lv: 1, cap: 0, auto: true, down: 1, late: [] };
+var PQ = { lv: 1, cap: 0, auto: true, down: 1, late: [], busy: false };
 const PQ_LV = [[1, 'Đủ nét', 'HD'], [0.5, 'Nhanh (½)', '½'], [0.25, 'Rất nhanh (¼)', '¼']];
 try { const o = JSON.parse(localStorage.getItem('fs-pq') || '{}'); if (PQ_LV.some(x => x[0] === o.lv)) PQ.lv = o.lv; if ([360, 540, 720].includes(o.cap)) PQ.cap = o.cap; if (o.auto === false) PQ.auto = false; } catch (e) { softFail('preview-quality:9', e); }
 function pqSave() { try { localStorage.setItem('fs-pq', JSON.stringify({ lv: PQ.lv, cap: PQ.cap, auto: PQ.auto })); } catch (e) { softFail('preview-quality:10', e); } }
@@ -21,14 +21,14 @@ async function pqSet(lv) {
   if (was) startPlay(); else toast(`Xem thử: ${pqName(lv)}${lv < 1 ? ' — phát mượt hơn trên máy yếu, video xuất ra vẫn đủ nét' : ''}`, 2000);
 }
 function pqCycle() { const i = PQ_LV.findIndex(x => x[0] === PQ.lv); pqSet(PQ_LV[(i + 1) % PQ_LV.length][0]); }
-// called by step() before each frame: real ms since the previous frame vs the ms it should have taken
+// called by step() before each frame: real ms since the previous step vs the ms it was asked to wait
 function pqTick(real, want) {
-  if (!PQ.auto || !playing || pqLv() <= 0.25 || !(want > 0)) return false;
+  if (!PQ.auto || !playing || pqLv() <= 0.25 || !(want >= 0) || PQ.busy) return false;   // PQ.busy: đang dựng lại, chậm lúc này chưa tính
   PQ.late.push(real > want * 1.5 + 20 ? 1 : 0); if (PQ.late.length > 12) PQ.late.shift();
   if (PQ.late.length < 8 || PQ.late.reduce((a, b) => a + b, 0) < 4) return false;
   PQ.down = pqLv() / 2; PQ.late = []; pqSync();
   toast(`Phát bị chậm: tự hạ xem thử xuống ${pqName(PQ.down)} (video xuất ra vẫn đủ nét)`, 2600);
-  buildPlayCache().then(() => requestRender()).catch(() => {});
+  PQ.busy = true; buildPlayCache().then(() => requestRender()).catch(e => softFail('preview-quality:build', e)).finally(() => { PQ.busy = false; PQ.late = []; });
   return true;
 }
 // thin green tick under each frame whose picture is already in the play cache

@@ -25,13 +25,15 @@ function bezierEase(x1, y1, x2, y2) {
   };
 }
 const easeCurve = e => !!(e && typeof e === 'object' && Array.isArray(e.c) && e.c.length === 4 && e.c.every(Number.isFinite));
-const easeKey = e => easeCurve(e) ? 'c:' + e.c.map(v => +(+v).toFixed(4)).join(',') : (EASE_ALIAS[e] || e || 'inout');
+// e.w (0…1, chỉ có ở đường cong): đứng yên hết phần w đầu đoạn rồi mới chuyển (🥢 giữ dáng rồi hồi thế, hit-choice.js)
+const easeWait = e => (Number.isFinite(e.w) && e.w > 0 ? Math.min(0.9999, e.w) : 0);
+const easeKey = e => easeCurve(e) ? 'c:' + e.c.map(v => +(+v).toFixed(4)).join(',') + (easeWait(e) ? ':w' + +easeWait(e).toFixed(4) : '') : (EASE_ALIAS[e] || e || 'inout');
 const easeSame = (a, b) => easeKey(a) === easeKey(b);
 const EASE_FN_CACHE = new Map();
 function easeFn(e) {
   if (easeCurve(e)) {
     const k = easeKey(e); let fn = EASE_FN_CACHE.get(k);
-    if (!fn) { const [x1, y1, x2, y2] = e.c; fn = bezierEase(clamp(x1, 0, 1), y1, clamp(x2, 0, 1), y2); if (EASE_FN_CACHE.size > 200) EASE_FN_CACHE.clear(); EASE_FN_CACHE.set(k, fn); }
+    if (!fn) { const [x1, y1, x2, y2] = e.c; fn = bezierEase(clamp(x1, 0, 1), y1, clamp(x2, 0, 1), y2); const w = easeWait(e), go = fn; if (w) fn = x => (x <= w ? 0 : go((x - w) / (1 - w))); if (EASE_FN_CACHE.size > 200) EASE_FN_CACHE.clear(); EASE_FN_CACHE.set(k, fn); }
     return fn;
   }
   return EASE[EASE_ALIAS[e] || e] || EASE.inout;
