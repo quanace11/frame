@@ -492,7 +492,7 @@
         <button class="chip small" id="atlDup" title="Nhân bản đoạn đang chọn, đặt ngay sau nó">⧉ Nhân bản</button>
         <button class="chip small" id="atlHere" title="Dời đoạn đang chọn để bắt đầu ở vạch đỏ">📍 Về vạch đỏ</button>
         <button class="chip small" id="atlDel" style="color:var(--danger)" title="Xoá đoạn đang chọn">🗑 Xoá</button>
-        <button class="chip small" id="atlSub" title="Phụ đề từng chữ cho đoạn giọng nói đang chọn: dán lời thoại, app tự chia theo giọng">💬 Phụ đề</button><button class="chip small" id="atlVoiceFx" title="Đổi giọng của đoạn giọng nói đang chọn: trẻ con, ông già, sóc chuột, robot, trong hang">🎤 Đổi giọng</button><button class="chip small" id="atlVoiceClean" title="Làm sạch đoạn giọng đang chọn: cân âm lượng, bớt ồn nền, cắt khoảng lặng">🎙 Làm sạch</button>
+        <button class="chip small" id="atlSub" title="Phụ đề từng chữ cho đoạn giọng nói đang chọn: dán lời thoại, app tự chia theo giọng">💬 Phụ đề</button><button class="chip small" id="atlVoiceFx" title="Đổi giọng của đoạn giọng nói đang chọn: trẻ con, ông già, sóc chuột, robot, trong hang">🎤 Đổi giọng</button><button class="chip small" id="atlVoiceClean" title="Làm sạch đoạn giọng đang chọn: cân âm lượng, bớt ồn nền, cắt khoảng lặng">🎙 Làm sạch</button><button class="chip small" id="atlVoiceN1" title="Giọng N1 cho đoạn giọng đang chọn: nhanh hơn 1 chút, tông cao hơn nửa cung, trong và đều">🎧 Giọng N1</button>
         <button class="chip small" id="atlVFit" hidden title="Đoạn video này: lấp đầy khung (cắt bớt 2 bên) hay vừa khung (thấy cả hình, có viền đen)">🔳 Lấp đầy</button><button class="chip small" id="atlVMute" hidden title="Bật / tắt tiếng của đoạn video này">🔊 Có tiếng</button><select class="chip small" id="atlPipSp" hidden title="Tốc độ của đoạn hình trong hình"></select><select class="chip small" id="atlPipRad" hidden title="Góc của khung video"></select><select class="chip small" id="atlPipBd" hidden title="Viền quanh khung video"></select>
         <button class="chip small" id="atlFrHere" title="Tách frame đang xem tại vạch đỏ: từ chỗ này là frame mới, vẽ ở đó chỉ hiện từ chỗ này trở đi">➕ Frame ở vạch đỏ</button>
         <span class="lbl">Âm lượng</span><input type="range" id="atlVol" min="0" max="150" style="width:90px"><span class="val" id="atlVolVal"></span>
@@ -548,6 +548,7 @@
 <script src="js/audio/beat-cuts.js"></script>
 <script src="js/audio/voice-change.js"></script>
 <script src="js/audio/voice-clean.js"></script>
+<script src="js/audio/voice-n1.js"></script>
 <script src="js/timeline/playback.js"></script>
 <script src="js/vector/vector.js"></script>
 <script src="js/vector/stroke-width.js"></script>
@@ -689,6 +690,7 @@
 <script src="js/puppet/beat-pair-ui.js"></script>
 <script src="js/puppet/transition-panel.js"></script>
 <script src="js/puppet/stage-fx-api.js"></script>
+<script src="js/audio/voice-api.js"></script>
 <script src="js/puppet/air-fight.js"></script>
 <script src="js/puppet/air-fight-rig.js"></script>
 <script src="js/puppet/air-fight-ui.js"></script>

@@ -16,7 +16,7 @@ FIX = open(os.path.join(ASSETS, 'r25_fixture.js'), encoding='utf-8').read()
 READY = re.search(r'READY = """(.*?)"""', open(os.path.join(HERE, 'test_vu_khi_3d.py'), encoding='utf-8').read(), re.S).group(1)
 # mỗi API 1 lệnh ghi. Đầu vào cố ý sai: không bận thì trả mã lỗi khác, nên test không sửa gì trong dự án
 CALLS = """async()=>{ const L={Views:a=>a.apply({}),Rig:a=>a.removeAnchor('x',0,'x'),'3D':a=>a.removeKeys('x',[1]),Calib:a=>a.resetCalibration('x'),Camera3D:a=>a.setKeys('x'),Fight3D:a=>a.createFight({}),AirFight:a=>a.create({}),FightDirector:a=>a.render({}),
-  Poses:a=>a.addHands('x'),FightFx:a=>a.addEffects('x'),StageFX:a=>a.setOptions({x:1}),Blades:a=>a.setKind('x','x'),MotionEvents:a=>a.sync({types:['x']}),Control:a=>a.run('x','x',0,80)}, o={};
+  Poses:a=>a.addHands('x'),FightFx:a=>a.addEffects('x'),StageFX:a=>a.setOptions({x:1}),Blades:a=>a.setKind('x','x'),MotionEvents:a=>a.sync({types:['x']}),Control:a=>a.run('x','x',0,80),Voice:a=>a.removeVoice('x')}, o={};
   for(const k in L){ const r=await L[k](window['FrameStudio'+k]); o[k]=r.ok?'ok':r.error?r.error.code:r.message===API_BUSY?'BUSY':'khac'; } return o; }"""
 # mở bằng Menu; phần tử chỉ bảng đó có
 DLG = [('beatpair', '#gnTl'), ('stancegap', '#ntBar'), ('stancepick', '#bthCv'), ('handlib', '#hnCv'), ('vohoc', '#vhBody'), ('blades', '.ov .dlg'), ('msample', '.ov .dlg'), ('fightfx', '.ov .dlg'), ('fight3d', '#f3Cv'), ('projects', '.ov .dlg')]
