@@ -78,10 +78,11 @@ function vcPlay(y, sr, off = 0, len = 6) {
     const s = vcAC.createBufferSource(); s.buffer = b; s.connect(vcAC.destination); s.start(0, Math.max(0, off), Math.max(0.1, len)); vcSrcNode = s;
   } catch (e) { /* no audio */ }
 }
+const vcUnN1 = nc => { if (nc.vn) { delete nc.vn; vnRetime(nc, VN_N1.speed); } };   // 🎧 N1 is shorter than src0: trims + subtitles back to the original's times
 async function vcApply(c, k, a) {
   const { x, sr } = await vcDecode(vcSrc(c));
-  if (!k) { if (!c.src0) return c; const nc = { ...c, buf: c.src0 }; delete nc.src0; delete nc.vfx; delete nc.vcl; vcReplace(c, nc); return nc; }
-  const nc = { ...c, buf: vcWav(vcRender(x, sr, k, a), sr), src0: vcSrc(c), vfx: { k, a: Math.round(a * 100) / 100 } }; delete nc.vcl;   // made from the original: 🎙 cleaning is gone
+  if (!k) { if (!c.src0) return c; const nc = { ...c, buf: c.src0 }; delete nc.src0; delete nc.vfx; delete nc.vcl; vcUnN1(nc); vcReplace(c, nc); return nc; }
+  const nc = { ...c, buf: vcWav(vcRender(x, sr, k, a), sr), src0: vcSrc(c), vfx: { k, a: Math.round(a * 100) / 100 } }; delete nc.vcl; vcUnN1(nc);   // made from the original: 🎙 cleaning and 🎧 N1 are gone
   vcReplace(c, nc); return nc;
 }
 async function vcDialog(c = vcSel()) {
@@ -96,7 +97,7 @@ async function vcDialog(c = vcSel()) {
     <div class="mrow"><button class="chip" id="vcPlay">▶ Nghe thử</button><button class="chip" id="vcPlay0">▶ Nghe giọng gốc</button><button class="chip" id="vcStopB">⏹</button></div>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Dùng', value: 'go', primary: true }],
     onOpen: ov => {
-      const off = c.off || 0, len = Math.min(6, c.len || 6);
+      const off = (c.off || 0) * (c.vn ? VN_N1.speed : 1), len = Math.min(6, c.len || 6);
       ov.querySelectorAll('[data-vck]').forEach(b => b.addEventListener('click', () => { k = b.dataset.vck; ov.querySelectorAll('[data-vck]').forEach(x => x.classList.toggle('on', x === b)); vcPlay(k ? get() : src.x, src.sr, off, len); }));
       ov.querySelector('#vcAmt').addEventListener('input', e => { a = +e.target.value / 100; ov.querySelector('#vcAmtV').textContent = e.target.value + '%'; });
       ov.querySelector('#vcAmt').addEventListener('change', () => { if (k) vcPlay(get(), src.sr, off, len); });
