@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9641'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3', '-m', 'http.server', '9600'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🎧 Giọng N1 + window.FrameStudioVoice (docs/giong-n1.md): nhanh 1,1 lần, tông +1 nửa cung, giữ chất giọng, độ to đúng; phụ đề + cắt đi theo;
 # gốc quay lại được; không chồng 2 lần; API nối câu, lỗi rõ, 1 lệnh = 1 bước hoàn tác; lưu rồi mở lại vẫn còn; đoạn ví dụ trong docs chạy được
@@ -30,7 +30,7 @@ async def main():
         b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--autoplay-policy=no-user-gesture-required']); pg = await b.new_page(viewport={'width': 1180, 'height': 820}); pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
         async def api(fn, *a): return await ev("async ([fn, a]) => FrameStudioVoice[fn](...a)", [fn, list(a)])
         code = lambda r: None if r['ok'] else r['error']['code']
-        await pg.goto('http://localhost:9641/index.html'); await pg.wait_for_function("typeof FrameStudioVoice !== 'undefined'"); await pg.wait_for_timeout(600); await ev(LIB)
+        await pg.goto('http://localhost:9600/index.html'); await pg.wait_for_function("typeof FrameStudioVoice !== 'undefined'"); await pg.wait_for_timeout(600); await ev(LIB)
         ok(code(await api('getClips')) == 'BUSY', 'đang mở hộp thoại: BUSY')
         await pg.click('.dlg .btns >> text=Bắt đầu vẽ'); await pg.wait_for_timeout(200)
         # --- âm thanh ---

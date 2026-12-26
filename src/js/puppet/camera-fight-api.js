@@ -5,12 +5,12 @@ const [FrameStudioCamera3D, F3_API, F3_API_KIT] = (() => {   // fight-ground-api
   const ERRORS = {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', LAYER_NOT_FOUND: 'Không tìm thấy layer theo layerId.', GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', OUT_OF_RANGE: 'Số nằm ngoài giới hạn.',
     NO_CAMERA: 'Cảnh này chưa có camera 3D.', KEY_NOT_FOUND: 'Frame đó không có keyframe camera 3D.', NOTHING_TO_FRAME: 'Không có nhân vật nào để ngắm ở frame đó.', NOT_READY: 'Nhân vật chưa dùng được xương 3D (FrameStudio3D.validate).', NOT_VISIBLE: 'Nhân vật đang ẩn ở frame đó.',
-    BUSY: 'App đang bận (đang vẽ, kéo hoặc đang mở một bảng 3D); thử lại sau.', INTERNAL: 'Lỗi trong app.',
+    BUSY: API_BUSY, INTERNAL: 'Lỗi trong app.',
   };
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.c3Code = code; throw e; };
   const bad = e => { if (!e.c3Code) console.error(e); return { ok: false, error: { code: e.c3Code || 'INTERNAL', message: String(e.message || e) } }; };
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
-  const later = (fn, busy) => (...a) => { let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); } return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD || HND || BTD || NTD)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } }); };
+  const later = (fn, busy) => (...a) => { let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); } return vwApiTurn(async () => { try { if (busy && apiBusy()) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } }); };
   const obj = (o, what, keys) => { if (!rjObj(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ').slice(0, 80)}.`); return o; };
   const num = (v, what, a, b, int) => { if (typeof v !== 'number' || !Number.isFinite(v) || (int && !Number.isInteger(v))) err('INVALID_ARGUMENT', `${what} phải là số${int ? ' nguyên' : ''}.`); if (v < a || v > b) err('OUT_OF_RANGE', `(${what}: ${a} đến ${b})`); return v; };
   const flag = (v, what, d) => (v === undefined ? d : typeof v === 'boolean' ? v : err('INVALID_ARGUMENT', `${what} là true hoặc false.`));

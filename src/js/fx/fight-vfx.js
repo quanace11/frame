@@ -21,7 +21,8 @@ const FV_KINDS = {
 const FV_COL = '#ffc52e', FV_MUTE = { fx: 'Hiệu ứng', sh: 'Rung', zm: 'Zoom máy 2D', sd: 'Tiếng động' };
 const FV_NUM = { ms: [0, 60000], d: [0.03, 20], hold: [0, 5], a: [0, 2], sz: [0.3, 3], seed: [0, 999999], sh: [0, 60] };
 let FV_DRAFT = null;   // danh sách [{i, e}] đang xem thử (bảng / API): vẽ thay cho dữ liệu thật, không đụng dự án
-const fvOff = k => !!(S.fvm && S.fvm[k]);
+let FV_VIEW = null;    // bảng xem thử tắt bớt trong lúc vẽ hình của nó: như S.fvm, thêm fl = chớp trắng. Không lưu, không vào bản xuất
+const fvOff = k => !!((FV_VIEW && FV_VIEW[k]) || (S.fvm && S.fvm[k]));
 // đọc an toàn: file hỏng thì bỏ hiệu ứng đó, số ngoài khoảng thì kẹp
 function fvNorm(e) {
   if (!rjObj(e) || !rjHas(FV_KINDS, e.k)) return null; const K = FV_KINDS[e.k], o = { id: String(e.id || newId()), k: e.k };

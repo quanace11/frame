@@ -10,7 +10,7 @@ Code: `src/js/puppet/rig-joints-api.js`. Test: `tests/test_rig_r2_api.py` (test 
 - **Kết quả** luôn là bản sao mới: `{ok: true, …}` hoặc `{ok: false, error: {code, message}}`. API không ném lỗi.
 - **Hàm đọc** chạy ngay và không đổi gì trong dự án. **Hàm ghi** trả Promise, xếp hàng chung với `FrameStudioViews`, mỗi lệnh = 1 bước hoàn tác. Đầu vào được kiểm tra hết trước khi ghi: sai một chỗ thì không ghi chỗ nào. Ghi lại y hệt thì `changed: false` và không thêm bước hoàn tác.
 - Chỉ nhận dữ liệu JSON. Chuỗi không bao giờ được chạy như mã.
-- Khi người dùng đang mở bảng 🦴 Liên kết khớp, lệnh ghi trả `BUSY` để hai bên không ghi đè nhau.
+- Khi người dùng đang vẽ, kéo hoặc mở bất kỳ hộp thoại nào, lệnh ghi trả `BUSY` để hai bên không ghi đè nhau.
 
 ## Quy ước
 
