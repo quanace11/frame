@@ -3,10 +3,12 @@ setlocal
 title Frame - kho phim
 pushd "%~dp0"
 set "PYTHONUTF8=1"
-rem Giong NH12 la phan them: chi cai khi co ref.wav canh tep nay hoac trong C:\FrameKho\giong
+rem Giong NH12 la phan them: chi cai khi co giong.txt (ten giong co san) hoac ref.wav, canh tep nay hay trong C:\FrameKho\giong
 set "VOICE="
 if not defined FRAME_KHO set "FRAME_KHO=C:\FrameKho"
 if exist "ref.wav" set "VOICE=1"
+if exist "giong.txt" set "VOICE=1"
+if exist "%FRAME_KHO%\giong\giong.txt" set "VOICE=1"
 if exist "%FRAME_KHO%\giong\ref.wav" set "VOICE=1"
 if not defined VOICE goto plain
 if not exist ".venv\Scripts\python.exe" py -3.11 -m venv .venv

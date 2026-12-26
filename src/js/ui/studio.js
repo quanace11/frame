@@ -227,7 +227,7 @@ async function prodLines() {
             if (c.say.trim().length>400) throw Error('Chia câu dài thành đoạn tối đa 400 ký tự.');
             const res=await fetch('http://127.0.0.1:17812/nh12',{method:'POST',signal:controller.signal,
               headers:{'Content-Type':'application/json'},body:JSON.stringify({text:c.say.trim()})});
-            if (!res.ok) throw Error(res.status===503?'Mo-Frame chưa cài giọng NH12. Chép ref.wav vào cạnh Mo-Frame.cmd rồi mở lại.':'Lỗi NH12 '+res.status+'. Kiểm tra cửa sổ máy chủ.');
+            if (!res.ok) throw Error(res.status===503?'Mo-Frame chưa cài giọng đọc. Xem README trong thư mục Mo-Frame rồi mở lại.':'Lỗi NH12 '+res.status+'. Kiểm tra cửa sổ máy chủ.');
             const buf=await res.arrayBuffer();
             const decoded=await new OfflineAudioContext(1,48000,48000).decodeAudioData(buf.slice(0));
             c.sec=Math.ceil(decoded.duration*1000)/1000;

@@ -47,6 +47,9 @@ def server_part():
     s, b, _ = call('GET', '/kho/trang-thai'); I = json.loads(b); ver = json.loads((SITE / 'ban-dung.json').read_text('utf-8'))['version']
     ok('tải đúng bản Frame và mở được', I['app'] == ver and call('GET', '/')[0] == 200 and sha(call('GET', '/')[1]) == sha((SITE / 'index.html').read_bytes()))
     ok('kiểu tệp đúng', call('GET', '/sw.js')[2]['Content-Type'] == 'text/javascript' and call('GET', '/ort-wasm-simd-threaded.wasm')[2]['Content-Type'] == 'application/wasm')
+    sys.path.insert(0, str(Path(ROOT) / 'tools' / 'kho')); os.environ['FRAME_KHO'] = str(TMP / 'giong-thu'); import server as sv
+    g = TMP / 'giong-thu' / 'giong'; g.mkdir(parents=True); v0 = sv.voice_name(); (g / 'giong.txt').write_text('\ufeffTrúc Ly\n', 'utf-8'); v1 = sv.voice_name(); (g / 'ref.wav').write_bytes(b'x')
+    ok('giọng: không có tệp / giọng có sẵn / ref.wav được ưu tiên', [v0, v1, sv.voice_name(), sv.voice_ref()] == ['', 'Trúc Ly', '', g / 'ref.wav'])
     ok('thiếu giọng NH12: kho vẫn chạy, giọng báo 503', I['voice'] is False and call('POST', '/nh12', b'{"text":"a"}', Content_Type='application/json')[0] == 503)
     # số bản
     D = '/kho/tep/phim/phim-a/tap-1.json'
