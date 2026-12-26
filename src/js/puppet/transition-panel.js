@@ -31,13 +31,14 @@ function ntGhost(i, w, h, col) {
   const D = NTD, f = S.frames[i], ids = ntRoots(D.ch, f), c = makeCanvas(w, h), x = c.getContext('2d'); if (!ids.size) return null; const d = ntOnly(f, ids); d.lip.nb = undefined;
   x.save(); x.setTransform(...D.view); drawPuppet(x, ppPoseFor0(d), d.lip); x.restore(); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = 0.8; x.fillStyle = col; x.fillRect(0, 0, w, h); return c;
 }
-// khung nhìn sát: bao mọi chỗ các vai của lượt đứng trong đoạn, đo trên hình đã vẽ
-function ntCrop() {
-  const D = NTD, k = Math.min(1, 200 / Math.max(W, H)), w = Math.ceil(W * k), h = Math.ceil(H * k), c = makeCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.scale(k, k); const B = D.beats.find(q => q.b === D.b), who = D.chars.filter(q => q === D.ch || (B && nhList(ntWho(q)).some(m => m.m.b === B.b)));
-  for (const i of new Set([0, 0.25, 0.5, 0.75, 1].map(u => Math.round(D.a + (D.z - D.a) * u)))) { const f = S.frames[i], ids = new Set(who.flatMap(q => [...ntRoots(q, f)])); if (ids.size) { const d = ntOnly(f, ids); d.lip.nb = undefined; drawPuppet(x, ppPoseFor0(d), d.lip); } }
+// khung nhìn sát: bao mọi chỗ các vai chs (và đồ đang cầm) đứng ở các frame at, đo trên hình đã vẽ. Dùng chung với 🥢 beat-pair-ui.js
+function ntBox(chs, at) {
+  const k = Math.min(1, 200 / Math.max(W, H)), w = Math.ceil(W * k), h = Math.ceil(H * k), c = makeCanvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.scale(k, k);
+  for (const i of new Set(at)) { const f = S.frames[i], ids = new Set(chs.flatMap(q => [...ntRoots(q, f)])); if (ids.size) { const d = ntOnly(f, ids); d.lip.nb = undefined; drawPuppet(x, ppPoseFor0(d), d.lip); } }
   const d = x.getImageData(0, 0, w, h).data; let a = w, b = h, e = -1, g = -1; for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 30) { a = Math.min(a, xx); e = Math.max(e, xx); b = Math.min(b, yy); g = Math.max(g, yy); }
   if (e < 0) return { x: 0, y: 0, w: W, h: H }; const m = Math.max(e - a, g - b) * 0.06 / k; const X = Math.max(0, a / k - m), Y = Math.max(0, b / k - m); return { x: X, y: Y, w: Math.min(W, (e + 1) / k + m) - X, h: Math.min(H, (g + 1) / k + m) - Y };
 }
+function ntCrop() { const D = NTD, B = D.beats.find(q => q.b === D.b); return ntBox(D.chars.filter(q => q === D.ch || (B && nhList(ntWho(q)).some(m => m.m.b === B.b))), [0, 0.25, 0.5, 0.75, 1].map(u => Math.round(D.a + (D.z - D.a) * u))); }
 function ntPaint(ov) {
   const D = NTD, cv = ov.querySelector('#ntCv'), i = ntAt(D.t), f = S.frames[i], b = bgOf(f); if (!D.pics) { D.box = D.full ? { x: 0, y: 0, w: W, h: H } : ntCrop(); cv.parentNode.style.setProperty('--ar', clamp(D.box.w / D.box.h, 0.7, 1.8)); } const { x, w, h } = r3Fit(cv);
   for (const o of [f, b]) if (o && !o.canvas && !D.wait.has(o)) { D.wait.add(o); ensureLoaded(o).then(() => { D.wait.delete(o); if (NTD === D) { D.baseAt = null; ntPaint(ov); } }).catch(e => softFail('transition-panel.js:load', e)); }
