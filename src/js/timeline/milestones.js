@@ -62,7 +62,7 @@ function nhRaw(L) {
 const nhSet = async L => { let ids = []; await ppSnapStep(() => { ids = nhRaw(L); }); return ids; };
 const nhDrop = ids => { const s = new Set(ids); for (const f of S.frames) if (Array.isArray(f.nh) && f.nh.some(m => m && s.has(m.id))) { const n = nhOf(f).filter(m => !s.has(m.id)); f.nh = n.length ? n : undefined; } };
 // bỏ mốc đã ghi. Mốc của đoạn 3D thì trở về mốc tự nhận
-const nhRemove = ids => ppSnapStep(() => nhDrop(ids));
+const nhRemove = ids => { const q = rxAll().find(o => ids.includes(o.m.id)); return q ? rxRun(q.m.c, X => X.delete(q.m.b), () => nhDrop(ids)) : ppSnapStep(() => nhDrop(ids)); };   // mốc có phản ứng tự chọn: gỡ cả phản ứng
 const nhLockSet = (q, on) => ({ ...q.m, i: q.i, lk: on ? Math.round(q.t * 1e6) / 1e6 : undefined });
 async function nhLock(id, on) { const q = nhGet(id); if (!q) return false; await nhSet([nhLockSet(q, on)]); return true; }
 
@@ -123,13 +123,14 @@ function nhLen(b, c, k, sec, o = {}) {
 async function nhApply(plan, o = {}) {
   if (!plan || !plan.ok || plan.sig !== nhSig()) return false; const un = (o.unlock || []).map(nhGet).filter(Boolean); if (!plan.durs.length && !un.length) return true;
   await ppSnapStep(() => {
-    const T0 = frameStartTimes(), D0 = S.frames.map(f => f.dur), at = new Map(S.frames.map((f, i) => [f.id, i])); if (un.length) nhRaw(un.map(q => nhLockSet(q, false)));
+    rxPull(); const T0 = frameStartTimes(), D0 = S.frames.map(f => f.dur), at = new Map(S.frames.map((f, i) => [f.id, i])); if (un.length) nhRaw(un.map(q => nhLockSet(q, false)));
     for (const [i, v] of plan.durs) S.frames[i].dur = v; const T1 = frameStartTimes(), n = S.frames.length;
     // giờ phim cũ → mới, và số ms trễ trong frame i sau khi chia lại
     const map = t => { if (t < 0) return t; if (t >= T0[n]) return T1[n] + t - T0[n]; let i = 0; while (i < n - 1 && T0[i + 1] <= t) i++; return T1[i] + (t - T0[i]) * S.frames[i].dur / D0[i]; }, ms = (i, v) => (!v || (v < D0[i] && v > 0 && S.frames[i].dur === D0[i]) ? v : (map(T0[i] + v / 1000) - T1[i]) * 1000), rnd = v => Math.round(v * 1000) / 1000;
     if (S.audio && S.audio.sfx) S.audio.sfx = S.audio.sfx.map(c => (c.dt && at.has(c.frameId) ? { ...c, dt: Math.round(ms(at.get(c.frameId), c.dt * 1000) * 1000) / 1e6 } : c));
     S.frames.forEach((f, i) => { if (f.cam && f.cam.d) { const d = rnd(ms(i, f.cam.d * 1000)) / 1000; if (Math.abs(d - f.cam.d) > 1e-4) f.cam = { ...f.cam, d }; } if (Array.isArray(f.fv) && f.fv.some(e => e && e.ms)) f.fv = f.fv.map(e => (e && e.ms ? { ...e, ms: rnd(ms(i, e.ms)) } : e)); });
     for (const p of S.pp ? S.pp.parts : []) { if (Array.isArray(p.zc) && p.zc.some(z => z && z.ms && at.has(z.at))) p.zc = p.zc.map(z => (z && z.ms && at.has(z.at) ? { ...z, ms: rnd(ms(at.get(z.at), z.ms)) } : z)); if (p.brk && p.brk.ms && at.has(p.brk.at)) p.brk = { ...p.brk, ms: rnd(ms(at.get(p.brk.at), p.brk.ms)) }; }
+    rxPush();   // 🥢 tiếng của phản ứng tự chọn giữ đúng độ trễ (hit-choice.js)
   });
   return true;
 }

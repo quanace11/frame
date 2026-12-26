@@ -30,7 +30,7 @@ function gnHead(ov, t) {
 function gnStop(ov) { const D = GND; if (!D || !D.play) return; cancelAnimationFrame(D.play.raf); D.play.stop(); D.play = null; D.baseOf = null; if (ov) { gnFoot2(ov); gnPaint(ov); } }
 // phát quanh cặp đang chọn (0,9 s trước → 1,1 s sau lúc chạm), có tiếng; k = tốc độ
 async function gnPlay(ov, k) {
-  const D = GND; if (D.play) { gnStop(ov); return; } const P = gnSel(), total = D.T[S.frames.length], a = P ? Math.max(0, P.t - 0.9) : D.T[S.cur], b = P ? Math.min(total, P.t + 1.1) : total, me = D.play = { raf: 0, stop: () => {} }; D.baseOf = null; gnFoot2(ov);
+  const D = GND; if (D.play) { gnStop(ov); return; } const P = gnSel(), total = D.T[S.frames.length], a = P ? Math.max(0, P.t - 0.9) : D.T[S.cur], b = P ? Math.min(total, Math.max(P.t + 1.1, rxPlayEnd(P))) : total, me = D.play = { raf: 0, stop: () => {} }; D.baseOf = null; gnFoot2(ov);
   for (let i = 0; i < S.frames.length; i++) if (D.T[i + 1] > a && D.T[i] < b) { await ghostLoad(S.frames[i]); await ensureLoaded(S.frames[i]); const g = bgOf(S.frames[i]); if (g) await ensureLoaded(g); if (D.play !== me) return; }
   if (k === 1 && hasAudio()) try { D.ac = D.ac || new (window.AudioContext || window.webkitAudioContext)(); const s = await scheduleAudio(D.ac, D.ac.destination, a, b); if (D.play !== me) { s(); return; } me.stop = s; } catch (e) { softFail('beat-pair-ui.js:audio', e); }
   gnView(ov, [0, 1, 2, 3, 4, 5, 6, 7, 8].map(n => { const t = a + (b - a) * n / 8 - 1e-4; let i = 0; while (i < S.frames.length - 1 && D.T[i + 1] <= t) i++; return i; }));
@@ -57,7 +57,7 @@ function gnBody(ov) {
   if (D.warn) h += `<div class="rjMsg" data-lv="warn" id="gnWarn">${setEsc(D.warn)}</div>`;
   if (P) {
     h += `<h4>Cặp ${n + 1}: ${setEsc(gnName(P.att))} ${P.def ? '→ ' + setEsc(gnName(P.def)) : 'và ' + setEsc(gnName(P.att === D.A ? D.B : D.A)) + ' cùng ra đòn'}</h4>`;
-    if (P.def) h += `<div class="lbl">Phản ứng của ${setEsc(gnName(P.def))}. Động tác của ${setEsc(gnName(P.att))} giữ nguyên.</div><div class="rjBtns" role="group" aria-label="Phản ứng">${Object.entries(GN_RE).map(([k, t]) => chip(P.re === k, `data-gnre="${k}"`, k === 'miss' ? 'Hụt' : t, D.busy)).join('')}</div>`;
+    if (P.def && rxCur(P)) h += rxBody(P); else if (P.def) h += `<div class="lbl">Phản ứng của ${setEsc(gnName(P.def))}. Động tác của ${setEsc(gnName(P.att))} giữ nguyên.</div><div class="rjBtns" role="group" aria-label="Phản ứng">${Object.entries(GN_RE).map(([k, t]) => chip(P.re === k, `data-gnre="${k}"`, k === 'miss' ? 'Hụt' : t, D.busy)).join('')}</div>${rxBody(P)}`;
     if (P.def && P.re !== 'miss') h += `<div class="lbl">Nhãn của ${setEsc(gnName(P.att))}</div><div class="rjBtns" role="group" aria-label="Nhãn đòn">${['atk', 'counter'].map(k => chip(P.tag[P.att] === k, `data-gnat="${k}"`, GN_TAG[k], D.busy)).join('')}</div>`;
     h += `<div class="lbl">Dời cả cặp: kéo thẻ trên hai hàng, hoặc đặt giây chạm</div><div class="rjBtns gnMv"><button class="chip" data-gnmv="-1"${D.busy ? ' disabled' : ''} aria-label="Sớm hơn 0,05 giây">−0,05</button><input class="rjIn" id="gnT" inputmode="decimal" value="${P.t.toFixed(2).replace('.', ',')}" aria-label="Giây chạm"><button class="chip" data-gnmv="1"${D.busy ? ' disabled' : ''} aria-label="Muộn hơn 0,05 giây">+0,05</button><button class="btn" id="gnSet"${D.busy ? ' disabled' : ''}>Đặt</button></div>`;
     if (P.kind === 'flat') h += `<button class="btn danger" id="gnDel"${D.busy ? ' disabled' : ''}>Bỏ ghép cặp này</button>`;
@@ -88,7 +88,7 @@ function gnWire(ov, body) {
   all('gnat', a => { if (P && P.tag[P.att] !== a) gnJob(ov, () => nhSet(P.marks.filter(q => q.m.c === P.att).map(q => ({ ...q.m, i: q.i, a })))); });
   all('gnmv', d => gnMoveTo(ov, P, P.t + 0.05 * d)); const typed = () => { const t = gnNum(body.querySelector('#gnT').value); if (Number.isFinite(t) && t >= 0) gnMoveTo(ov, P, t); else toast('Gõ số giây, ví dụ 3,15'); }; on('#gnSet', typed); on('#gnT', e => { if (e.key === 'Enter') typed(); }, 'keydown');
   all('gnq', m => gnJob(ov, () => selectFrame(clash.L[+m].i))); on('#gnFree', () => gnMoveTo(ov, P, clash.to, clash.free));
-  on('#gnDel', () => gnJob(ov, () => nhRemove(P.marks.map(q => q.m.id)))); on('#gnMan', e => { D.man = e.target.open; }, 'toggle'); on('#gnBy', e => { D.by = e.target.value; }, 'change'); on('#gnNew', e => { D.nre = e.target.value; }, 'change');
+  on('#gnDel', () => gnJob(ov, () => (P.def && rxCur(P) ? rxDropPair(P) : nhRemove(P.marks.map(q => q.m.id))))); rxWire(ov, body, P); on('#gnMan', e => { D.man = e.target.open; }, 'toggle'); on('#gnBy', e => { D.by = e.target.value; }, 'change'); on('#gnNew', e => { D.nre = e.target.value; }, 'change');
   on('#gnAdd', () => gnJob(ov, async () => { if (D.pairs.some(p => p.i === S.cur)) { D.warn = 'Frame này đã có một cặp. Chuyển tới frame khác'; return; } const a = D.by === 'b' ? D.B : D.A; D.sel = await gnAdd(S.cur, a, a === D.A ? D.B : D.A, D.nre); }));
   on('#gnFound', () => gnJob(ov, async () => { const L = gnFind(D.A, D.B); await gnFindAdd(L); toast(`Đã ghép ${L.length} cặp`); }));
 }
@@ -116,7 +116,7 @@ async function gnDialog(b) {
         $o('#gnPrev').addEventListener('click', () => near(-1)); $o('#gnNext').addEventListener('click', () => near(1)); $o('#gnPlay').addEventListener('click', () => gnPlay(ov, 1)); $o('#gnSlow').addEventListener('click', () => gnPlay(ov, 0.3));
         const full = () => { $o('#gnFull').classList.toggle('on', D.full); $o('#gnFull').setAttribute('aria-pressed', D.full); }; full(); $o('#gnFull').addEventListener('click', () => { gnStop(ov); D.full = !D.full; gnPref(D.full); full(); gnPaint(ov); });
         $o('#gnUndo').addEventListener('click', () => gnJob(ov, async () => { D.undoing = true; D.did.pop(); await undo(); const P = gnPairs(D.A, D.B).find(q => q.b === D.sel); if (P) await selectFrame(P.i); }));
-        ov.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); gnDrag(ov); gnRead(); const at = D.pairs.find(p => p.b === D.sel) || D.pairs.find(p => p.i === S.cur); if (at) gnGo(ov, at.b); else gnAll(ov); requestAnimationFrame(() => GND === D && gnAll(ov));
+        ov.addEventListener('keydown', e => { if (e.key !== 'Escape') e.stopPropagation(); }); gnDrag(ov); gnRead(); const at = D.pairs.find(p => p.b === D.sel) || D.pairs.find(p => p.i === S.cur) || D.pairs.find(p => p.def && rxCovers(p, S.cur)); if (at) gnGo(ov, at.b); else gnAll(ov); requestAnimationFrame(() => GND === D && gnAll(ov));
       } });
-  } finally { gnStop(); if (D.ac) D.ac.close(); if (D.base) D.base.width = 0; GND = null; }
+  } finally { RXU.pick = false; gnStop(); if (D.ac) D.ac.close(); if (D.base) D.base.width = 0; GND = null; }
 }

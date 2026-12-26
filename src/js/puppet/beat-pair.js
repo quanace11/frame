@@ -86,7 +86,11 @@ function gnGroundWrite(R) {
 // nhãn hiện trên hai hàng
 const GN_TAG = { ...NH_ACTS, out: 'Ngoài tầm' }, GN_ATK = /^(atk|counter|miss)$/, GN_COUNTER = 0.6;   // đỡ / né xong mà lấy đà đánh lại trong chừng này giây = phản công
 // nhân vật có thể ghép: [{c, name, group, role?}]
-const gnChars = () => bthChars().map(q => ({ c: kbWho(q.group[0].id), name: q.name, group: q.group, role: q.role, ch: q }));
+function gnChars() {
+  const L = bthChars(), has = new Set(L.flatMap(q => q.group.map(r => r.id)));   // nhân vật chỉ 2, 3 mảnh PNG (nửa người, đầu + thân) cũng ghép được
+  for (const r of lyrOrder()) if (!has.has(r.id) && !r.vw && !r.pinr && !r.ob && !r.bp && !r.em && !r.prop && lyrParts(r.id).length > 1) L.push({ id: r.id, group: [r], three: false, role: null, name: vwCharName([r]) });
+  return L.map(q => ({ c: kbWho(q.group[0].id), name: q.name, group: q.group, role: q.role, ch: q }));
+}
 // 2 người đánh nhau nhiều nhất (người ra đòn đầu tiên đứng hàng trên), chưa có cặp nào thì 2 nhân vật đầu
 function gnMain(chars) {
   const n = new Map(), has = new Set(chars.map(q => q.c)); for (const B of nhBeats()) { const w = Object.keys(B.who).filter(c => has.has(c)); if (w.length !== 2) continue; const k = [...w].sort().join('|'), o = n.get(k) || { w: [w.find(c => GN_ATK.test((B.who[c].hit || {}).m?.a || '')) || w[0]], n: 0, all: w }; o.n++; n.set(k, o); }
