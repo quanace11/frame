@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9871'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen(['python3', '-m', 'http.server', '9657'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # [Frame VL G2] 🪄 Nội suy thông minh (docs/giai-doan-2-vo-thuat.md, G2).
@@ -42,7 +42,7 @@ async def main():
     async with async_playwright() as p:
         br = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox'])
         pg = await br.new_page(viewport={'width': 1280, 'height': 900}); errs = []; pg.on('pageerror', lambda e: errs.append(e.stack or str(e)))
-        await pg.goto('http://localhost:9871/index.html'); await pg.wait_for_timeout(800)
+        await pg.goto('http://localhost:9657/index.html'); await pg.wait_for_timeout(800)
         if await pg.locator('text=Bắt đầu vẽ').count(): await pg.click('text=Bắt đầu vẽ')
         await pg.wait_for_timeout(300)
         r = await pg.evaluate(SETUP); h = r['h']
