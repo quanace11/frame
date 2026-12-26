@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9731'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9731'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🗡 Vũ khí trong 🦶 Võ thuật có trọng lượng (PR 367 + sửa): đâm / chém / quét / đỡ. Đo ĐỘC LẬP trên hình vẽ: đầu vũ khí của người đánh và thân vũ khí
 # của người đỡ có nằm đúng điểm chạm không, ở nhiều góc máy; cầm chắc trong tay của góc hình đang hiện, không bị kéo dài; bảng chặn khi chưa cầm gì.

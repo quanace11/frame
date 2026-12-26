@@ -1,17 +1,17 @@
-import os, subprocess, time, asyncio, atexit
+import os, subprocess, time, asyncio, atexit, sys
 from playwright.async_api import async_playwright
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE)
 DIST=os.environ.get('FS_DIST') or os.path.join(ROOT,'dist')
 OUT=os.path.join(HERE,'out');os.makedirs(OUT,exist_ok=True);os.chdir(OUT)
 CHROME=os.environ.get('CHROME','/usr/bin/google-chrome')
-srv=subprocess.Popen(['python3','-m','http.server','9731'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+srv=subprocess.Popen([sys.executable,'-m','http.server','9653'],cwd=DIST,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
 atexit.register(srv.kill);time.sleep(1)
 async def main():
  async with async_playwright() as p:
   b=await p.chromium.launch(executable_path=CHROME,args=['--no-sandbox'])
   pg=await b.new_page(viewport={'width':1180,'height':820});errs=[]
   pg.on('pageerror',lambda e:errs.append(str(e)))
-  await pg.goto('http://localhost:9731/index.html')
+  await pg.goto('http://localhost:9653/index.html')
   await pg.click('.dlg .btns >> text=Bắt đầu vẽ');pg.set_default_timeout(8000)
   meta=await pg.evaluate("""()=>({api:!!window.FrameStudioControl,button:!!document.querySelector('#frameStudioControlBtn'),
     motions:FrameStudioControl.motions().map(m=>m.id)})""")

@@ -34,6 +34,8 @@ IndexedDB
 
 **Lưu trữ:** IndexedDB key-value `frame-studio`, gồm `projects` và `project:<id>`. Field của mảnh puppet được lưu qua **một** hàm `ppPartMeta` (puppet.js), dùng chung cho `saveProject`, xuất ZIP và `charLibSave` (Kho nhân vật); cả 3 chỗ đọc lại bằng `{ ...q }`. Field mới của frame thì thêm vào `H_FKEYS` (undo), `saveProject`/`loadProject` và xuất/nhập ZIP. ZIP là bản sao lưu đầy đủ: `zipMediaOut`/`zipMediaIn` (export-import.js) ghi `S.audio` (nhạc, giọng, SFX, phụ đề), `S.bgVideo`, `S.pip` vào `timing.media`, mỗi buffer = 1 file `media/mN.bin` (`{$z: tên}`), giữ id frame (`tests/test_zip_am_thanh.py`). ZIP cũng mang tư thế đã lưu (`poses`), rig nét, ảnh mờ đồ theo (`ref/`) và id nét. Thêm field cho frame / dự án mà quên 1 chỗ thì `tests/test_tuong_thich.py` báo tên field; test này còn mở offline mọi `tests/assets/tuong_thich_v*.zip` (tệp do bản app cũ ghi, không ghi đè, `docs/tuong-thich.md`).
 
+**Chờ lưu:** `saveNow(maxMs)` bỏ cuộc khi 8 giây KHÔNG tiến triển (`saveBeat`), không phải 8 giây tổng cộng. `createProject` / `openProject` trả `false` khi bài cũ chưa lưu được: test phải kiểm tra giá trị trả về.
+
 ## `zip`
 
 Chưa có ghi chú riêng: xem chú thích đầu file `src/js/project/zip.js`.
@@ -49,6 +51,10 @@ Chưa có ghi chú riêng: xem chú thích đầu file `src/js/project/export-im
 ## `storage` · 📊 dung lượng máy
 
 📊 Dung lượng máy: `stoEstimate` = `navigator.storage.estimate`, `stoRows` đo từng dự án bằng 1 lượt cursor (`project:`/`blob:`/`hist:` theo id, cả dự án trong thùng rác), thanh `#stoMenu` ở nhóm Tệp của Menu (`stoMenuBar`), `stoDialog` (Menu → Dung lượng máy) xếp dự án lớn trước + 🗑 Dọn thùng rác; sau khi lưu `stoCheckSoon` (≤ 1 lần/phút): còn < 10% thì cảnh báo 1 lần mỗi ngày `fs-sto-warn` với 💾 Xuất ZIP; `tests/test_dung_luong.py`
+
+## `store` · 🏠 kho trên máy
+
+🏠 Kho trên máy: Menu → Tệp `khomay` → `khoDialog`; máy chủ `tools/kho/server.py`, `docs/kho.md`; `khoInfo` / `khoGet` / `khoPut(path, data, rev)` = đọc / ghi có số bản, null = cửa sổ khác đã ghi trước; mới là bước 1, dự án và asset vẫn ở IndexedDB; `tests/test_kho.py`
 
 ## `assets` · 📦 tài nguyên
 

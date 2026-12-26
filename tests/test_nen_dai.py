@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 🌄 Nền dài: a background wider than the frame (editor: paint, layers, own undo), panned across frames by time (🎯 fit / speed + 🔁 loop),
 # parallax layers, drawn under the frame's Nền layer in edit / play cache / export / thumbnails, automatic undo, save + reload
-srv = subprocess.Popen(['python3','-m','http.server','9771'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9771'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 PX = '''async ([i, pts]) => { const f = S.frames[i]; await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); await panoReady();

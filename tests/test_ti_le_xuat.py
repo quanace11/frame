@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 📐 Một dự án, nhiều tỉ lệ + hàng đợi xuất (tính năng 23, export/aspect.js)
 PORT = 9976
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 fails = []
@@ -97,9 +97,10 @@ async def main():
         ok('the videos really have those sizes', res[0] in ([1080, 1080], None) and res[1] in ([1920, 1080], None) and (res[0] or res[1]))
         ok('XR reset after the queue', await pg.evaluate("XR===null && !document.querySelector('.ov')"))
         # ---------- Huỷ ----------
-        await pg.evaluate("window._res = 'run'; xrQueue(['11', '169']).then(r => window._res = r); 0")
-        await pg.wait_for_selector('#xrStop', timeout=5000)
-        await pg.evaluate("document.getElementById('xrStop').click()")
+        # press Huỷ in the same step that starts the queue: on a slow machine the first small file could be ready before a
+        # separate click arrived, then the queue rightly offers that file ("1 video đã xong") and waits for the user
+        ok('Huỷ is there as soon as the first file starts', await pg.evaluate("""(() => { window._res = 'run'; xrQueue(['11', '169']).then(r => window._res = r);
+          const b = document.getElementById('xrStop'), on = !!document.querySelector('.xrItem.now'); if (b) b.click(); return !!b && on; })()"""))
         await pg.wait_for_function("window._res !== 'run'", timeout=60000)
         ok('Huỷ stops the queue, nothing left open', await pg.evaluate("window._res.length===0 && !document.querySelector('.ov') && XR===null"))
         await b.close()

@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🔥 Vệt lửa: ⚽ Đường bay with 🔥 Lửa puts a flame trail behind the ball on every frame (one undo step), the trail lies behind
 # the ball along the path with a hole on the ball, options change the whole run, 🎯 follows a layer (live), 👆 tap the ball per frame,
 # saved + reloaded, 'fire' sound attached
-srv = subprocess.Popen(['python3','-m','http.server','9806'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9806'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 DRAG='''async ([pts])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

@@ -25,6 +25,26 @@ jobs:
       - run: pip install pillow
       - run: python3 tools/build.py --check
       - run: npm ci --prefix tools/lint && node tools/lint/lint.mjs
+  # the store server runs on Windows (file replacing, ports and Mo-Frame.cmd behave differently there)
+  kho-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install playwright pillow
+      - run: python tools/build.py
+      - run: python tests/test_kho.py
+        timeout-minutes: 10
+        env:
+          CHROME: C:\Program Files\Google\Chrome\Application\chrome.exe
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-out-kho-windows
+          path: tests/out
+          retention-days: 7
   e2e:
     runs-on: ubuntu-latest
     strategy:
@@ -36,7 +56,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install playwright pillow
+      - run: pip install -r requirements.txt
       - run: python3 tests/run_all.py -j 2 --shard ${{ matrix.shard }}/4
       - if: failure()
         uses: actions/upload-artifact@v4

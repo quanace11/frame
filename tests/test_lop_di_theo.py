@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
-srv = subprocess.Popen(['python3','-m','http.server','9747'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9747'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🦴 Xưởng ghép xương › 🔗 Đi theo / ⧉🔗 Nhân bản đi theo: a copy of the arm lies on it one layer above and moves exactly with it

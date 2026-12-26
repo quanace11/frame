@@ -16,8 +16,8 @@ from PIL import Image, ImageDraw
 #   ảnh trước/sau ở 4 mốc (đối mặt, va chạm, nhảy, tiếp đất), MP4 720p 24 fps = 576 hình, tiếng đầu + cuối, đo hiệu năng,
 #   2 hồ sơ trình duyệt (trống / khoá Gemini giả): 0 yêu cầu AI. Mỗi bước ghi rõ làm bằng giao diện (UI) hay script.
 # FS_E9_ONLY=16x9 (hoặc 9x16) để chạy 1 tỉ lệ khi sửa.
-PORT = 9833
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PORT = 9655
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 atexit.register(srv.kill); time.sleep(1)
 EV = os.path.join(OUT, 'vl-e9'); os.makedirs(EV, exist_ok=True)
 SRC = os.path.join(EV, 'src'); os.makedirs(SRC, exist_ok=True)

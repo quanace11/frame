@@ -1,0 +1,3 @@
+# tests (playwright drives the installed Chrome: no "playwright install" needed) + tools/build.py (pillow)
+playwright
+pillow

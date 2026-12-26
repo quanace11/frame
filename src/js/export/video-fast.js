@@ -91,7 +91,7 @@ async function exportVideoFast(msg, isCancelled) {
   try {
     for (let n = 0; n < N; n++) {
       if (isCancelled()) throw new Error('cancel'); if (err) throw err;
-      const t = ta + n / FPS; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
+      const t = Math.round((ta + n / FPS) * 1e6) / 1e6; let i = T.findIndex((v, k) => k < S.frames.length && t < T[k + 1]); if (i < 0) i = S.frames.length - 1;
       if (i !== bi) { const f = S.frames[i]; await ghostLoad(f); await ensureLoaded(f); const bg = bgOf(f); if (bg) await ensureLoaded(bg); drawFrameBase(bx, f, bg, live); bi = i; evictSoon(); }
       await ts.prep(t, T); if (vtOn()) await vtSeekAt(t); if (pipOn()) await pipSeekAt(t);
       xrDraw(mx, x => mbOn() ? mbDrawFx(x, i, base, t, t - T[i], T, live) : drawFrameFx(x, i, base, t, t - T[i], null, live ? ppLiveOver(i, t - T[i], false) : null));   // 💨 motion-blur.js, 📐 aspect.js

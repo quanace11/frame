@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9476'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9476'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🐉 Hiệu ứng nội lực + máy quay trận đấu + chuyển động phụ qua lúc đổi góc: xem thử không đụng dự án, 1 bước hoàn tác, không đè thứ đang có,
 # tua lùi giống hệt, bám đúng chỗ khi máy xoay, công tắc bản sạch / bản đủ, ZIP mở lại y nguyên.

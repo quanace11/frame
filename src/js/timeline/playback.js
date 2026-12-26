@@ -27,8 +27,24 @@ function clipSrcDur(c, kind) { if (kind === 'sfx') return SFX[c.kind] ? SFX[c.ki
 function clipLen(c, kind, srcDur) { const sd = srcDur ?? clipSrcDur(c, kind); if (sd == null) return c.len ?? null; const rest = Math.max(0, sd - clipOff(c)); return c.len != null ? Math.min(c.len, rest) : rest; }
 // giải mã tiếng mất một lúc: dừng, phát lại hay lặp trong lúc đó thì lần hẹn cũ phải im, không thì mỗi tiếng kêu 2 lần
 let playAudioRun = 0;
-function playAudioStop() { playAudioRun++; playStopAudio(); playStopAudio = () => {}; }
-async function playAudioFrom(i) { playAudioStop(); const run = playAudioRun; if (!hasAudio() || playSpeed !== 1) return; try { if (!playAC) playAC = new (window.AudioContext || window.webkitAudioContext)(); const T = frameStartTimes(); const stop = await scheduleAudio(playAC, playAC.destination, T[i], playRange ? T[playRange[1] + 1] : T[T.length - 1], 0.05, () => run !== playAudioRun); if (run === playAudioRun) playStopAudio = stop; else stop(); } catch (e) { console.error(e); } }
+// playSync: âm thanh đang kêu thì đồng hồ của nó là chuẩn. Giây phim `pos` rời máy lúc ac.currentTime = t0
+let playSync = null;
+function playAudioStop() { playAudioRun++; playSync = null; playStopAudio(); playStopAudio = () => {}; }
+async function playAudioFrom(i, range = playRange) {
+  playAudioStop(); const run = playAudioRun, stale = () => run !== playAudioRun;
+  if (!hasAudio() || playSpeed !== 1) return;
+  try {
+    if (!playAC) playAC = new (window.AudioContext || window.webkitAudioContext)();
+    const ac = playAC, T = frameStartTimes(), lead = 0.05;
+    if (ac.state === 'suspended') await Promise.race([ac.resume().catch(e => softFail('playback:resume', e)), new Promise(res => setTimeout(res, 400))]);   // loa mới mở cần một lúc; trình duyệt chặn tiếng thì không chờ mãi
+    if (stale()) return;
+    const stop = await scheduleAudio(ac, ac.destination, T[i], range ? T[range[1] + 1] : T[T.length - 1], lead, stale);
+    if (stale()) { stop(); return; }
+    playStopAudio = stop; playSync = { ac, t0: ac.currentTime + lead, pos: T[i] };
+  } catch (e) { console.error(e); }
+}
+// giây phim đang nghe thấy (đã trừ độ trễ của loa), null = không có tiếng để theo
+function playAudioPos() { const y = playSync; return y && y.ac.state === 'running' ? y.pos + y.ac.currentTime - y.t0 - clamp(y.ac.outputLatency || 0, 0, 0.4) : null; }
 // Playback renders every frame to a small canvas first. Keep that cache inside a memory budget (lower
 // resolution for long films) and free it a while after playback stops, so RAM doesn't grow forever.
 const PLAY_BUDGET = (navigator.deviceMemory && navigator.deviceMemory <= 4 ? 120 : 260) * 1e6;
@@ -42,7 +58,7 @@ function playCacheSize(n) { let ph = Math.min(H, Math.max(320, Math.round(H * vs
 let playGeneration = 0, playPreparing = false;
 function cancelPlayBuild() {
   playGeneration++;
-  if (playPreparing) { playPreparing = false; setSaveState(); }
+  if (playPreparing) { playPreparing = false; playAudioStop(); setSaveState(); }   // tiếng được hẹn ngay trong lúc chuẩn bị: huỷ thì tiếng cũng phải im
 }
 async function buildPlayCache(range = playing ? playRange : null, generation = playGeneration) {
   const frames = S.frames.slice();
@@ -53,7 +69,11 @@ async function buildPlayCache(range = playing ? playRange : null, generation = p
   const b = range ? Math.min(S.frames.length - 1, range[1] + 1) : S.frames.length - 1;
   if (range && !playing) freePlayCache();
   const ph = playCacheSize(b - a + 1), k = ph / H, pw = Math.max(1, Math.round(W * k));
-  for (let i = a; i <= b; i++) {
+  // đang phát (⚡ Tự hạ) thì dựng từ frame đang chiếu trở đi và nhường máy sau mỗi frame, không thì hình đứng cả giây
+  const from = playing ? clamp(playIdx, a, b) : a; let rest = performance.now();
+  for (let n = 0; n <= b - a; n++) {
+    const i = a + (from - a + n) % (b - a + 1);
+    if (performance.now() - rest > (playing ? 6 : 120)) { await new Promise(res => setTimeout(res, 0)); rest = performance.now(); }
     if (stale() || S.frames[i] !== frames[i]) return false;
     const f = frames[i], bg = bgOf(f);
     const live = ppSmoothOn(), key = ghostKey(i) + lookKey(i) + f.ver + ':' + (bg ? bg.id + '.' + bg.ver : '') + ':' + pw + ':' + (S.bgVideo ? 'v' : '') + (live ? 's' : '') + ':q' + pqLv();
@@ -69,7 +89,7 @@ async function buildPlayCache(range = playing ? playRange : null, generation = p
     drawCol(x, f, pw, ph); drawGhosts(x, f, pw, ph); if (f.canvas) x.drawImage(f.canvas, 0, 0, pw, ph);
     if (!live && S.pp && S.showPP) { x.save(); x.scale(pw / W, ph / H); drawPuppet(x, f.pp, f.lip); x.restore(); }
     if (!live && f.vec && f.vec.length) { x.save(); x.scale(pw / W, ph / H); drawVec(x, f.vec); x.restore(); }
-    f.playKey = key; if (i % 6 === 5) scrubDraw();   // green ticks grow while the cache builds
+    f.playKey = key; if (n % 6 === 5) scrubDraw();   // green ticks grow while the cache builds
   }
   scrubDraw();
   return !stale() && frames.every((f,i)=>S.frames[i] === f);
@@ -81,13 +101,21 @@ async function startPlay() {
   const generation = ++playGeneration, preview = !!playRangeOnce, range = playRangeOnce || playRangeGet();
   playRangeOnce = null;
   playPreparing = true;
-  let ready;
-  try { ready = await buildPlayCache(range, generation); }
+  let ready; const at = range && (S.cur < range[0] || S.cur > range[1]) ? range[0] : S.cur;
+  // chuẩn bị xong hết (dựng hình, giải mã tiếng, mở loa) rồi đồng hồ phát mới bắt đầu
+  try {
+    ready = await buildPlayCache(range, generation);
+    if (ready && generation === playGeneration) {
+      await playAudioFrom(at, range); const p = playAudioPos();
+      if (p != null) await new Promise(res => setTimeout(res, clamp((frameStartTimes()[at] - p) * 1000, 0, 500)));
+    }
+  }
   finally { if (generation === playGeneration) { playPreparing = false; setSaveState(); } }
-  if (!ready || generation !== playGeneration || (range && (!S.frames[range[0]] || !S.frames[range[1]]))) return;
+  if (generation !== playGeneration) return;
+  if (!ready || (range && (!S.frames[range[0]] || !S.frames[range[1]]))) { playAudioStop(); return; }
   playing = true; playPreview = preview; playRange = range; trSrc = playTrSrc;
-  step.last = 0; playIdx = playRange && (S.cur < playRange[0] || S.cur > playRange[1]) ? playRange[0] : S.cur;
-  playT0 = pNow() - frameStartTimes()[playIdx] * 1000; playAudioFrom(playIdx);
+  step.last = 0; step.tot = null; playIdx = at;
+  playT0 = pNow() - Math.max(frameStartTimes()[at], playAudioPos() ?? 0) * 1000;
   if (playRange) toast(`Phát đoạn frame ${playRange[0] + 1}–${playRange[1] + 1}` + (S.loop && !playPreview ? ' (lặp)' : ''), 1600);
   if (playSpeed !== 1) toast(`Phát chậm ${playSpeed === 0.5 ? '½' : '¼'}× (tắt tiếng) — bấm 1× để về tốc độ thật`, 2200);
   if (vtOn()) vtPlayTick(frameStartTimes()[playIdx], playSpeed);
@@ -95,17 +123,27 @@ async function startPlay() {
   $('#playBtn span').textContent = 'Dừng'; $('#playHint').hidden = false; $('#app').classList.add('playing');
   step();
 }
+// Hình luôn tính từ đồng hồ (playT0), không cộng dồn setTimeout: máy chậm thì bỏ bớt hình chứ phim không dài ra và không lệch tiếng
+const PLAY_EPS = 0.002, PLAY_DRIFT = 0.06;   // giây: hẹn giờ kêu sớm chút xíu / lệch tiếng quá chừng này thì chỉnh theo tiếng
 function step() {
   if (!playing) return;
-  const f = S.frames[playIdx], now = performance.now(); if (step.last && step.want) pqTick(now - step.last, step.want); step.last = now; step.want = f.dur / playSpeed; playCanvas = f.play; playFT0 = pNow();
+  const T = frameStartTimes(), n = S.frames.length, a = playRange ? playRange[0] : 0, last = playRange ? Math.min(playRange[1], n - 1) : n - 1;
+  const now = performance.now(); if (step.last) pqTick(now - step.last, step.want); step.last = now;
+  if (step.tot != null && step.tot !== T[n] && playIdx < n) { playT0 = pNow() - T[playIdx] * 1000; playSync = null; }   // đổi thời lượng trong lúc phát: đi tiếp từ hình này
+  step.tot = T[n];
+  const heard = playAudioPos();
+  if (heard != null && playIdx <= last && Math.abs(heard - (pNow() - playT0) / 1000) > PLAY_DRIFT) playT0 = pNow() - Math.max(heard, T[playIdx]) * 1000;
+  let pos = (pNow() - playT0) / 1000;
+  if (playIdx > last || pos + PLAY_EPS >= T[last + 1]) {
+    if (!S.loop || playPreview || !(T[last + 1] > T[a])) { stopPlay(); return; }
+    const span = T[last + 1] - T[a], k = Math.max(1, Math.floor((pos + PLAY_EPS - T[a]) / span)); playT0 += k * span * 1000; pos -= k * span;
+    playIdx = a; while (playIdx < last && T[playIdx + 1] <= pos + PLAY_EPS) playIdx++;
+    playAudioFrom(playIdx); if (S.bgVideo && bgVid.ready && !vtOn()) { try { bgVid.el.currentTime = bgVideoTimeAt(playIdx); } catch (e) { softFail('playback:81', e); } }
+  } else while (playIdx < last && T[playIdx + 1] <= pos + PLAY_EPS) playIdx++;
+  playCanvas = S.frames[playIdx].play; playFT0 = playT0 + T[playIdx] * 1000;
   S.frames.forEach((g, i) => g.el && g.el.classList.toggle('playing', i === playIdx));
   requestRender(); scrubDraw();
-  playTimer = setTimeout(() => {
-    playIdx++;
-    const a = playRange ? playRange[0] : 0, last = playRange ? Math.min(playRange[1], S.frames.length - 1) : S.frames.length - 1;
-    if (playIdx > last) { if (S.loop && !playPreview) { playIdx = a; playT0 = pNow() - frameStartTimes()[a] * 1000; playAudioFrom(a); if (S.bgVideo && bgVid.ready && !vtOn()) { try { bgVid.el.currentTime = bgVideoTimeAt(a); } catch (e) { softFail('playback:81', e); } } } else { stopPlay(); return; } }
-    step();
-  }, f.dur / playSpeed);
+  step.want = Math.max(0, (T[playIdx + 1] - pos) * 1000 / playSpeed); playTimer = setTimeout(step, step.want);
 }
 function stopPlay() {
   cancelPlayBuild();

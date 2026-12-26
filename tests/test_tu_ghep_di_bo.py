@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 from PIL import Image, ImageDraw
-srv = subprocess.Popen(['python3','-m','http.server','9831'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9831'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🧍 Tự ghép thành người: a sheet of loose body parts (head, jacket body, ONE upper arm + ONE forearm with a hand, two thighs,

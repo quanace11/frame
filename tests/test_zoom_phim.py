@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🎬 film zoom techniques (Camera tab): pull-out, crash zoom, 3-step zoom, Ken Burns, pan, shot sizes around the drawing,
 # editing the START and END box of a move (▶ Khung đầu / ⏹ Khung cuối), ⇄ swap, ease, 💥 impact shake, 📷 handheld,
 # corner resize keeps the opposite corner, undo, SFX, GIF time windows, save + reload
-srv = subprocess.Popen(['python3','-m','http.server','8898'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8898'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 DRAG='''async ([pts])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

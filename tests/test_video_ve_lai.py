@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🎬 Video → frame, then redraw bad frames with the pen: a video frame never drawn on has no saved picture, so after it is
 # freed (LRU) and visited again it must get a canvas back. Before the fix ensureLoaded kept a settled promise in
 # `f.loading` and the frame stayed without canvas: the pen silently stopped drawing (both Nhân vật and Nền) until F5.
-srv = subprocess.Popen(['python3','-m','http.server','8972'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8972'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 CLIP = os.path.join(ASSETS, 'clip_rgb.webm')

@@ -587,6 +587,7 @@ Mỗi việc 1 PR, làm từ trên xuống.
 - [x] **Kiểu hoà trộn layer** (Nhân, Phủ, Sáng hơn…).
 - [x] **Căn thẳng / chia đều** nhiều layer.
 - [x] **Cỡ dự án tuỳ ý** (ngoài 9:16).
+- [x] **🎧 Giọng N1** cho giọng đọc phim + API `FrameStudioVoice` cho AI (`docs/giong-n1.md`, `tests/test_giong_n1.py`).
 
 ### Tính năng vừa
 - [x] **43 👥 Bảng diễn viên + thư mục layer + chỉ hiện 1 layer (solo)**.

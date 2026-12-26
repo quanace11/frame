@@ -6,7 +6,7 @@ import asyncio, subprocess, time, base64, json
 from playwright.async_api import async_playwright
 # 🖱 Chế độ máy tính (ROADMAP 45, ui/desktop.js): chuột phải, kéo thả file, Space + kéo, phím tắt trên nút
 PORT = 9904
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 fails = []

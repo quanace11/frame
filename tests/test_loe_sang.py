@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # ✨ Lóe sáng ở cửa (tab 🌈 Hiệu ứng): mark the tunnel opening by dragging, the light fades in/out over the run,
 # a cut-out character walking out stays in front of the light (z back) or is covered (z top), burst flash, play cache, undo, save
-srv = subprocess.Popen(['python3','-m','http.server','9751'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9751'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 DRAG='''async ([pts])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

@@ -1321,7 +1321,7 @@ body.light #zoomBox{background:#ffffffd0}
 /* 🥢 Ghép hai vai theo nhịp (beat-pair-ui.js) */
 .gnWrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px}
 .gnView{min-width:0}
-.gnView .c3View{background:#fff}.gnView .c3View canvas{height:min(40vh,460px,calc((min(97vw,1180px) - 420px) / var(--ar)));cursor:default;touch-action:auto}
+.gnView .c3View{background:#fff}.gnView .c3View canvas{height:min(44vh,480px,calc((min(97vw,1180px) - 420px) / var(--ar)));cursor:default;touch-action:auto}
 .gnBar{align-items:center;justify-content:center}.gnBar #gnAt{min-width:11em;text-align:center;font-variant-numeric:tabular-nums}
 #gnTl{position:relative;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;border:1px solid var(--line);border-radius:10px;background:var(--panel2);user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
 .gnIn{position:relative;min-width:100%}
@@ -1342,4 +1342,11 @@ body.light #zoomBox{background:#ffffffd0}
 #gnBody{height:min(62vh,640px);overflow:auto;overscroll-behavior:contain;padding-right:4px}
 #gnBody h4{margin:12px 0 4px}#gnBody summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}#gnBody>.btn,#gnMan .btn{min-height:44px;margin:4px 0}
 .gnMv{flex-wrap:nowrap}.gnMv .rjIn{width:84px;min-width:0;margin:0;text-align:center}.gnMv .btn{margin:0}
+/* 🥢 Tự chọn phản ứng (hit-choice-ui.js) */
+.rxDir{display:flex;gap:12px;align-items:center;margin:4px 0}.rxPad{display:grid;grid-template-columns:repeat(3,44px);gap:4px}.rxPad .chip{min-width:44px;min-height:44px;padding:0;margin:0;justify-content:center;text-align:center}.rxDir .btn{flex:1;min-width:0;min-height:44px;margin:0;white-space:normal}
+#gnBody .ntLen .chip{padding:0;margin:0;min-width:44px;min-height:44px;justify-content:center}#gnBody .ntLen .rjIn{margin:0}
+.rxStage,.rxFx{border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0}.rxStage .lbl{margin-left:8px}.rxStage select{width:100%}
+.rxFx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}.rxFx .chip{min-height:44px;margin:0}.rxFx label{font-size:12px;color:var(--muted)}.rxFx .rjIn,.rxFx select{width:100%;min-width:0;margin:0}
+.rxChk{display:flex;gap:8px;align-items:center;min-height:44px}.rxChk input{width:24px;height:24px;flex:none}
+.gnView .c3View canvas.rxAim{cursor:crosshair;outline:3px solid var(--accent)}
 @media (max-width:899px){.gnWrap{grid-template-columns:minmax(0,1fr)}.gnView{position:sticky;top:-18px;z-index:5;background:var(--panel);padding:4px 0}.gnView .c3View canvas{height:min(30vh,380px,calc((97vw - 60px) / var(--ar)))}#gnBody{height:auto;overflow:visible}}

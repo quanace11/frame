@@ -100,7 +100,7 @@ function render() {
   if (playing) {
     if (vtOn()) vtPlayTick((pNow() - playT0) / 1000, playSpeed);
     pipPlayTick((pNow() - playT0) / 1000, playSpeed);   // 📺 (pip.js)
-    if (playCanvas) { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); const now = pNow(), tf = (now - playFT0) / 1000; drawFrameFx(c, playIdx, playCanvas, (now - playT0) / 1000, tf, null, ppSmoothOn() ? ppLiveOver(playIdx, tf, S.loop) : null); c.restore(); if (CK.on) ckDrawPlay(c, playIdx, tf, (now - playT0) / 1000, 1 / vs * DPR); }   // 👁 chỉ trên màn hình (motion-overlay.js)
+    if (playCanvas) { c.save(); c.beginPath(); c.rect(0, 0, W, H); c.clip(); const now = pNow(), tf = Math.max(0, now - playFT0) / 1000; drawFrameFx(c, playIdx, playCanvas, (now - playT0) / 1000, tf, null, ppSmoothOn() ? ppLiveOver(playIdx, tf, S.loop) : null); c.restore(); if (CK.on) ckDrawPlay(c, playIdx, tf, (now - playT0) / 1000, 1 / vs * DPR); }   // 👁 chỉ trên màn hình (motion-overlay.js)
     if (S.safe) drawSafeZone(c, 1 / vs * DPR);
     requestRender(); return;
   }

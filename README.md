@@ -57,6 +57,6 @@ Settings → Pages → Build and deployment → Source: **GitHub Actions**. Mỗ
 - Mã nguồn: `src/` (`index.html` + `css/` + `js/<nhóm>/<tính năng>.js`). Build nối lại thành 1 file chạy offline.
 - Build: `python3 tools/build.py` → `dist/` (mở `dist/index.html` qua một web server, vd. `python3 -m http.server -d dist`).
 - Lint: `npm ci --prefix tools/lint && node tools/lint/lint.mjs`.
-- Test: `pip install playwright pillow` rồi `python3 tests/run_all.py` (Chrome thật, 4 test song song). Mỗi PR tự chạy lint + test.
+- Test: `pip install -r requirements.txt` rồi `python3 tests/run_all.py` (Chrome thật, 4 test song song). Windows: `py -m pip install -r requirements.txt` rồi `py tests\run_all.py`; chạy 1 test: `py tests\run_all.py test21`. Mỗi PR tự chạy lint + test.
 
 Chi tiết cấu trúc, quy trình và quy ước code xem trong [CLAUDE.md](CLAUDE.md).

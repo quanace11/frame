@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, math, zipfile, re, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9701'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9701'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🦵 Chân trong 🥋 Đánh nhau 3D: gối luôn gập về phía trước người (trước đây chân bước ra trước gập ngược ra sau), mũi chân không quay ra sau lưng,
 # giữa bước không xoạc chân, đòn đá vẫn chạm trên hình. Đo cả bộ xương 3D lẫn khớp vẽ trên hình 2D ở góc nghiêng.

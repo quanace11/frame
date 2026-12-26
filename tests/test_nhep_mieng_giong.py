@@ -6,7 +6,7 @@ import asyncio, subprocess, time, json
 from playwright.async_api import async_playwright
 # 🗣 Nhép miệng theo âm thanh giọng (voice-lip.js): made-up vowels (pulse train through formant filters) → 5 mouth shapes,
 # silence / short dip = closed, hiss = e, child voice still right, frames split while speaking, one undo step, dialog + old mode
-srv = subprocess.Popen(['python3','-m','http.server','9968'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9968'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # segments [kind, seconds, F1, F2]; f0 = pitch, fk = formant scale (child voice)

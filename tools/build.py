@@ -110,6 +110,7 @@ self.addEventListener('fetch', e => {{
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // GitHub sync / Gemini API: always live, never from the cache
+  if (url.pathname.startsWith('/kho/') || /(\\/ban-dung\\.json|\\.zip)$/.test(url.pathname)) return;   // the store on this computer (tools/kho): never from the cache
   // the page itself: network first (so updates arrive), fall back to cache when offline
   if (req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')) {{
     e.respondWith(fetch(req).then(r => {{ const cp = r.clone(); caches.open(CORE).then(c => c.put('./index.html', cp)); return r; }}).catch(() => caches.match('./index.html', {{ ignoreSearch: true }})));
@@ -143,12 +144,28 @@ def runtime_id():
     fp = hashlib.sha1(json.dumps(sizes, sort_keys=True).encode()).hexdigest()[:8]
     return {'RV': 'ort' + ort + '-' + fp, 'RS': json.dumps(sizes)}
 
+def kho_pack():
+    """frame-kho.zip (Mo-Frame: the store server for this computer) + ban-dung.json (what that server downloads)"""
+    import hashlib, zipfile
+    api = int(re.search(r'^API = (\d+)', open(os.path.join(ROOT, 'tools/kho/server.py'), encoding='utf-8').read(), re.M).group(1))
+    with zipfile.ZipFile(os.path.join(DIST, 'frame-kho.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
+        for f in ('Mo-Frame.cmd', 'server.py', 'README.md'): z.write(os.path.join(ROOT, 'tools/kho', f), 'Mo-Frame/' + f)
+    files = {}
+    for d, _, names in os.walk(DIST):
+        for f in sorted(names):
+            if f.startswith('.') or f in ('ban-dung.json', 'frame-kho.zip'): continue
+            p = os.path.join(d, f); h = hashlib.sha256()
+            with open(p, 'rb') as fh:
+                while part := fh.read(1 << 20): h.update(part)
+            files[os.path.relpath(p, DIST).replace(os.sep, '/')] = h.hexdigest()
+    json.dump({'version': VERSION, 'kho': api, 'files': files}, open(os.path.join(DIST, 'ban-dung.json'), 'w', encoding='utf-8'))
+
 def main():
     html, js = build_html()
     if '--check' in sys.argv and shutil.which('node'):
         tmp = os.path.join(DIST, '.app-check.js'); os.makedirs(DIST, exist_ok=True)
         open(tmp, 'w', encoding='utf-8').write(js)
-        r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True); os.remove(tmp)
+        r = subprocess.run(['node', '--check', tmp], capture_output=True, encoding='utf-8', errors='replace'); os.remove(tmp)
         if r.returncode: sys.exit('build: JS syntax error\n' + r.stderr)
     os.makedirs(os.path.join(DIST, 'icons'), exist_ok=True)
     open(os.path.join(DIST, 'index.html'), 'w', encoding='utf-8').write(html + '\n')
@@ -160,6 +177,7 @@ def main():
     for d in ('vendor/onnxruntime', 'models'):
         for f in sorted(os.listdir(os.path.join(ROOT, d))):
             place(os.path.join(ROOT, d, f), os.path.join(DIST, f))
+    kho_pack()
     print('built', VERSION, '->', os.path.relpath(DIST, ROOT))
 
 if __name__ == '__main__':

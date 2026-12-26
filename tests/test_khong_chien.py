@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9706'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9706'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🕊 Không chiến 3D (R8): chân khoá lúc đứng, không khoá lúc bay, bóng ở trên sàn, đường bay parabol, chạm đòn, rơi rồi gập gối, đánh hụt, đỡ, đổi người
 # ra đòn, đổi chân trước, 2 người cao thấp khác nhau, máy quay xoay, sửa lại đoạn đã dựng, 1 bước hoàn tác, tua ngược, ZIP, bảng 🕊 trên màn hình.

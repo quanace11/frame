@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, math, zipfile, re, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9700'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9700'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🎬 Dựng phim đánh nhau 3D: bay quanh ngay trước trận không bị mất, người đánh đứng gần máy hơn mà không che chỗ chạm, lúc té máy lùi ra,
 # sàn võ đài luôn tô kín kể cả khi máy đứng trên võ đài, bóng nằm dưới chân trụ khi đá.

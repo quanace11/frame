@@ -58,7 +58,7 @@ Thư mục: `src/js/puppet/`. Mỗi mục là một file JS; chỉ đọc mục 
 
 ## `air-fight` + `-rig` + `-ui` + `-api` · 🕊 không chiến R8
 
-**🕊 Không chiến 3D (R8)** (`air-fight.js` `afPlan` chỉ tính · `air-fight-rig.js` `afApply` · `air-fight-ui.js` bảng `afDialog`, localStorage `fs-airfight` · `air-fight-api.js` `window.FrameStudioAirFight`; `docs/khong-chien.md`; Menu → Nhân vật `airfight`, 🔎; `tests/test_khong_chien.py`): 5 nhịp giữ thế → lao vào chạm đòn → bật nhảy trao đòn → đánh văng → tiếp đất, xây trên bộ khoá đế của 🦶. Bàn chân đang bay = `air`, chưa tới sàn = `step`. `c3Up` cho máy vừa khung tính cả lúc nhảy; `sxHop` = bụi tiếp đất của nhân vật 3D. API mở bảng khác thì báo BUSY (`F3D/FGD/AFD/RCD/PSD`). Tiền tố `af`/`AF`.
+**🕊 Không chiến 3D (R8)** (`air-fight.js` `afPlan` chỉ tính · `air-fight-rig.js` `afApply` · `air-fight-ui.js` bảng `afDialog`, localStorage `fs-airfight` · `air-fight-api.js` `window.FrameStudioAirFight`; `docs/khong-chien.md`; Menu → Nhân vật `airfight`, 🔎; `tests/test_khong_chien.py`): 5 nhịp giữ thế → lao vào chạm đòn → bật nhảy trao đòn → đánh văng → tiếp đất, xây trên bộ khoá đế của 🦶. Bàn chân đang bay = `air`, chưa tới sàn = `step`. `c3Up` cho máy vừa khung tính cả lúc nhảy; `sxHop` = bụi tiếp đất của nhân vật 3D. API: đang mở hộp thoại khác thì báo BUSY (`apiBusy`). Tiền tố `af`/`AF`.
 
 ## `fight-director-api` · 🤖 cửa chung cho AI
 
@@ -70,7 +70,11 @@ Thư mục: `src/js/puppet/`. Mỗi mục là một file JS; chỉ đọc mục 
 
 ## `beat-pair` + `-ui` · 🥢 ghép hai vai
 
-**🥢 Ghép hai vai theo nhịp** (`beat-pair.js` dữ liệu + đổi phản ứng · `beat-pair-ui.js` bảng `gnDialog`, biến `GND`; `docs/ghep-hai-vai.md`; Menu → Nhân vật `beatpair`, 🔎; `tests/test_ghep_hai_vai.py`): cặp mốc `gnPairs(A, B)` đọc từ `f.nh` / keyframe 3D (`milestones.js`), không có field riêng. `gnReact(cặp, re)` = 1 `ppSnapStep`, người ra đòn giữ y nguyên từng mảnh: 🦶 `gnGroundPlan` (= `fgPlan` với `o.fix` điểm chạm cố định) / nhân vật 1 góc `gnFlatPlan` (cử chỉ `FC_RE` đúng lúc chạm). Kéo cặp = `gnMovePlan` → `nhApply`, chỉ đổi `f.dur`. Không vừa thì báo `GN_WHY`, không bẻ tay. Tiền tố `gn`/`GN`.
+**🥢 Ghép hai vai theo nhịp** (`beat-pair.js` dữ liệu + đổi phản ứng · `beat-pair-ui.js` bảng `gnDialog`, biến `GND`; `docs/ghep-hai-vai.md`; Menu → Nhân vật `beatpair`, 🔎; `tests/test_ghep_hai_vai.py`): cặp mốc `gnPairs(A, B)` đọc từ `f.nh` / keyframe 3D (`milestones.js`), không có field riêng. `gnReact(cặp, re)` = 1 `ppSnapStep`, người ra đòn giữ y nguyên từng mảnh: 🦶 `gnGroundPlan` (= `fgPlan` với `o.fix` điểm chạm cố định) / nhân vật 1 góc `gnFlatPlan` (cử chỉ `FC_RE` đúng lúc chạm). Kéo cặp = `gnMovePlan` → `nhApply`, chỉ đổi `f.dur`. Không vừa thì báo `GN_WHY`, không bẻ tay. Hình xem thử: `gnView` = `ntBox` (sát hai vai + vũ khí) / `#gnFull` Toàn cảnh; `FV_VIEW` {fl, sh, zm} tắt chớp / rung / zoom CHỈ trong lúc bảng vẽ. Tiền tố `gn`/`GN`.
+
+## `hit-choice` + `-ui` · 🥢 tự chọn phản ứng
+
+**🥢 Tự chọn phản ứng** (`hit-choice.js` dữ liệu + dựng + tiếng + hạt · `hit-choice-ui.js` phần trong bảng 🥢; `docs/tu-chon-phan-ung.md`, `tests/test_tu_chon_phan_ung.py`, 3 nhân vật PNG tạm `tests/ba_vai_png.py`): cặp mốc đặt tay, không cần chạm nhau. Lựa chọn nằm trên mốc `hit` của người bị đánh: `f.nh[].rx = {k: knock|stagger|flinch|duck|still, lv, dir, to, dist, fly, hold, rec, end, d, src, hand, fx, bare, …}` (không có field frame mới). Mọi sửa đổi đi qua `rxRun` = 1 `ppSnapStep`: gỡ mọi phản ứng của người đó rồi dựng lại, dáng sửa tay giữ ở `rx.hand`. Tiếng = SFX thường nhớ `sid` (`rxPull` / `rxPush`), rung / bụi / lá = công thức theo giờ phim. `rxNoSteel` tắt tiếng thép khi ngón tay giữ kiếm. Ease có `w` = đứng yên phần đầu đoạn (`easeWait`). Tiền tố `rx`/`RX`.
 
 ## `transition-panel` · ⏱ khoảng chuyển
 

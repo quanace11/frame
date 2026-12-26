@@ -124,7 +124,7 @@ function camFx(i, tIn = 0) {
     out.sh+=power*14;
     if(!e.kx)out.spark=Math.max(out.spark||0,Math.min(1,power));   // 🔊 Kho tiếng draws its own sparks at the contact point
   }
-  out.sh += fvShake(tau, T);   // 🐉 nội lực (fight-vfx.js)
+  out.sh += fvShake(tau, T) + rxShake(tau, T);   // 🐉 nội lực (fight-vfx.js), 🥢 rung theo mốc phản ứng (hit-choice.js)
   let hh = null;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c || T[k] > tau) return;
@@ -136,7 +136,7 @@ function camFx(i, tIn = 0) {
 }
 // the moments a GIF must split a frame into small steps so camera moves show (pushes, crash zooms, shakes, handheld)
 function camWins(T) {
-  const out = [...window.FrameFightDirector.windows(T), ...fvWins(T)], n = S.frames.length;
+  const out = [...window.FrameFightDirector.windows(T), ...fvWins(T), ...rxWins(T)], n = S.frames.length;
   S.frames.forEach((f, k) => {
     const c = f.cam; if (!c) return;
     let e = k + 1; while (e < n && !S.frames[e].cam) e++;
@@ -433,7 +433,7 @@ async function sfxPreview(kind) { try { const ac = new (window.AudioContext || w
 const decCache = new WeakMap();
 const vtNoSound = new WeakSet();
 async function decodeAB(ac, ab) { if (decCache.has(ab)) return decCache.get(ab); const b = await ac.decodeAudioData(ab.slice(0)); decCache.set(ab, b); return b; }
-function frameStartTimes() { const t = [0]; S.frames.forEach((f, i) => t.push(t[i] + f.dur / 1000)); return t; }
+function frameStartTimes() { const t = [0]; let ms = 0; for (const f of S.frames) t.push((ms += f.dur) / 1000); return t; }   // cộng bằng mili giây: cộng số lẻ giây làm 6,6 thành 6,6000000000000005 và cú cắt cảnh trễ 1 hình khi xuất
 async function scheduleAudio(ac, dest, offsetSec, totalSec, lead = 0.05, stale = null) {   // stale() = lần hẹn này đã bị thay: giải mã xong thì không phát gì
   // Decode every sound FIRST, then schedule them all against one clock. Before, the start time was read before decoding and each
   // clip was scheduled right after its own decode, so a clip decoded later started late (or in the past = right away from the

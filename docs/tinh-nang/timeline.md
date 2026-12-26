@@ -16,7 +16,7 @@ Frame mới sao chép từ frame khác phải giữ `f.lip` (`lipCopy`: mắt/mi
 
 ## `playback`
 
-Chưa có ghi chú riêng: xem chú thích đầu file `src/js/timeline/playback.js`.
+▶ chuẩn bị (dựng cache, mở loa, giải mã tiếng) xong hết mới bắt đầu tính giờ; `step()` lấy hình từ đồng hồ `playT0`, trễ thì bỏ hình chứ phim không dài ra, lệch tiếng đang nghe `playAudioPos()` quá `PLAY_DRIFT` thì chỉnh theo tiếng; dựng lại cache lúc đang phát phải nhường máy; `tests/test_phat_dung_gio.py`
 
 ## `delete-all`
 

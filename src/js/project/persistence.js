@@ -13,6 +13,7 @@ function setSaveState(t) { const el = $('#saveState'); el.textContent = t || (st
 // Big data (frame PNGs, audio, background video) lives in its own keys "blob:<project>:<name>" and is only
 // rewritten when it changed. The project record keeps { ref: key } in its place, so an autosave after a
 // stroke writes one PNG + a small JSON record instead of the whole project.
+let saveBeat = 0;   // lúc việc lưu đang chạy tiến thêm được một bước (saveNow chờ theo nhịp này)
 let savedBlobs = new Map(), savedBlobsProj = null, saveFails = 0, saveRetryT = null, saveWarned = false;
 // A blob key is never rewritten with other bytes: changed data gets a new key (name~n), so a 🕘 auto-save point that
 // copied an older project record still finds its PNG / audio. blobKeyOf = the key a buffer was saved / loaded under.
@@ -62,9 +63,9 @@ async function copyProjectBlobs(fromId, toId, rec) {
 async function deleteProjectBlobs(id) { const db = await idbOpen(); return new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(blobRange(id)); tx.objectStore('kv').delete(histRange(id)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('abort')); }); }
 async function saveProject() {
   if (saving) { saveAgain = true; return; }
-  saving = true; clearTimeout(saveRetryT); $('#saveState').textContent = 'Đang lưu…';
+  saving = true; saveBeat = Date.now(); clearTimeout(saveRetryT); $('#saveState').textContent = 'Đang lưu…';
   try {
-    for (const o of [...S.bgs, ...S.frames]) await ensurePng(o, true);
+    for (const o of [...S.bgs, ...S.frames]) { await ensurePng(o, true); saveBeat = Date.now(); }
     if (!curProjId) setCurProj(newId());
     const pid = curProjId;
     if (savedBlobsProj !== pid) { savedBlobs = new Map(); savedBlobsProj = pid; }
@@ -90,7 +91,7 @@ async function saveProject() {
       rig: S.rig || null,
       ref: REF.c && REF.png ? { png: REF.png, cx: REF.cx, cy: REF.cy, scale: REF.scale, rot: REF.rot, opacity: REF.opacity, show: REF.show } : null
     };
-    await histMaybeSnap(pid);   // 🕘 every 10 min: keep the record being replaced as an auto-save point (before its blobs can be collected)
+    saveBeat = Date.now(); await histMaybeSnap(pid); saveBeat = Date.now();   // 🕘 every 10 min: keep the record being replaced as an auto-save point (before its blobs can be collected)
     const thumb = S.frames[0]?.thumb?.toDataURL('image/jpeg', 0.7) || '';
     const summary = { id: pid, name: data.name, updated: Date.now(), frames: data.frames.length, thumb,
       series: data.ser?.name || '', season: data.ser?.season || 1, episode: data.ser?.ep || 0 };
@@ -106,18 +107,20 @@ async function saveProject() {
   saving = false;
   if (saveAgain) { saveAgain = false; saveProject(); }
 }
-// save right now and wait until it is really written (also a save that was already running + the one queued after it)
+// save right now and wait until it is really written (also a save that was already running + the one queued after it).
+// maxMs = longest time WITHOUT PROGRESS: a slow machine that is still writing frame after frame is not a failed save
+// (it used to be 8 s in total, so on a busy machine "new project" stopped with "Chưa lưu xong" while the save was going fine)
 async function saveNow(maxMs = 8000) {
-  const deadline = Date.now() + maxMs;
+  const t0 = Date.now(), late = () => Date.now() >= Math.max(t0, saveBeat) + maxMs; let n = 0;
   do {
     clearTimeout(saveT); saveT = null;
     saveProject(); // also queues a fresh snapshot when an older write is in flight
     while (saving || saveAgain) {
-      if (Date.now() >= deadline) return false;
+      if (late()) return false;
       await new Promise(r => setTimeout(r, 25));
     }
     if (!storageOk) return false;
-  } while (saveT && Date.now() < deadline);
+  } while (saveT && (++n < 4 || Date.now() < t0 + maxMs));   // edited again while saving: once more, but never for ever
   return !saveT;
 }
 async function saveBeforeLeaving(force = false) {

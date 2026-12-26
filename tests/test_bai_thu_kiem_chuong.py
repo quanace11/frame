@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9127'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9127'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 🤺 Bài thử kiếm và chưởng: dữ liệu Codex giữ nguyên văn, quy đổi góc, chân trụ, tua 2 chiều, phát 1× và 0,25×,
@@ -78,7 +78,7 @@ async def main():
         for a, b, sp, want in ((0, 94, 1, 94000 / 30), (24, 44, 0.25, 20 * 4000 / 30)):
             r = await pg.evaluate(play, [a, b, sp]); print('phat', sp, round(r['ms']), 'ms, can', round(want), 'thay', len(r['seen']), 'hinh')
             assert r['seen'] == sorted(r['seen']) and r['seen'][0] <= a + 2 and r['seen'][-1] >= b - 1, r
-            assert abs(r['ms'] - want) < want * 0.15 + 100, (r['ms'], want)
+            assert abs(r['ms'] - want) < want * 0.05 + 100, (r['ms'], want)   # hình theo đồng hồ, không cộng dồn (test_phat_dung_gio.py)
         print('OK phat 1x va 0,25x')
 
         # lật hướng: vẫn tay phải thật, nhưng tay phải sang phía xa máy nên vẽ sau thân, kiếm sau người; chân trụ đứng yên

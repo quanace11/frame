@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9703'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9703'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🎥 Võ thuật có trọng lượng khi máy quay xoay: 45 / 90 / 135° hai chiều, vừa đánh vừa xoay thêm 30°. Đế chân so với điểm neo chiếu lại,
 # tay chạm đúng chỗ ở mọi góc, điểm chân trong cảnh không bao giờ tự dời, gợi ý góc rõ hơn khi 2 bàn chân che nhau.

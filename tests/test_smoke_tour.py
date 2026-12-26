@@ -9,7 +9,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 # must open without a page error, must not make the page scroll sideways, and the Menu must stay reachable.
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9120'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9120'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 PEN='''async ([pts])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

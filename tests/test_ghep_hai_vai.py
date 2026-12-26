@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9846'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9846'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🥢 Ghép hai vai theo nhịp (beat-pair.js, beat-pair-ui.js). Ca thử: vai xanh đâm trúng lúc 3,15 giây trong một dự án riêng. Hai hàng nhãn, chạm một cặp =
 # tua tới lúc chạm; đổi phản ứng của vai đỏ mà từng mảnh của vai xanh giữ y nguyên; kéo cả cặp thì tiếng + tia lửa đi cùng; khoá thì nêu 2 mốc; màn dọc.
@@ -18,9 +18,11 @@ BLADE = re.search(r'SETUP = """(.*?)"""', open(os.path.join(HERE, 'test_kiem_va_
 MAN = """g=>JSON.stringify(S.frames.map(f=>{const G=vwAll().find(q=>q[0].vw.g===g), r=vwShown(f,G), M=ppMats(ppPoseFor0(f)), k=f.r3&&f.r3[g]; return [f.id,f.dur,r&&r.id,G.flatMap(q=>lyrParts(q.id)).map(p=>f.pp[p.id]||0),r&&lyrParts(r.id).map(p=>M[p.id].map(v=>Math.round(v*1e4))),k&&{...k,ev:0,sg:0}];}))"""
 ALL = "()=>JSON.stringify(S.frames.map(f=>[f.id,f.dur,f.pp,f.ppK,f.r3,f.nh,f.lip,f.shake||0,!!f.flash]))"
 SFX = "()=>{const T=frameStartTimes(); return ((S.audio&&S.audio.sfx)||[]).map(c=>[c.id,c.kind,Math.round(clipStart(c,'sfx',T)*1000)/1000,!!(c.kb&&kbLive(c,T))]);}"
+# hình trong bảng: phần bề ngang / bề cao có hình (khác màu nền ở góc), điểm tối nhất, số điểm hình thật trên 1 px màn hình
+PIC = "()=>{const c=document.querySelector('#gnCv'), w=c.width, h=c.height, d=c.getContext('2d').getImageData(0,0,w,h).data; let a=w,b=h,e=0,g=0,m=255; for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=d[(y*w+x)*4]+d[(y*w+x)*4+1]+d[(y*w+x)*4+2]; if(v<600){a=Math.min(a,x);e=Math.max(e,x);b=Math.min(b,y);g=Math.max(g,y);} m=Math.min(m,v/3);} return {w:(e-a)/w,h:(g-b)/h,edge:Math.min(a,b,w-1-e,h-1-g),dark:m,dpr:w/c.clientWidth};}"
 async def main():
     async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, has_touch=True); pg = await ctx.new_page(); pg.set_default_timeout(12000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
+        b = await p.chromium.launch(executable_path=CHROME, args=['--no-sandbox']); ctx = await b.new_context(viewport={'width': 1280, 'height': 800}, device_scale_factor=2, has_touch=True); pg = await ctx.new_page(); pg.set_default_timeout(12000); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); ev = pg.evaluate
         idle = lambda: pg.wait_for_function("GND&&!GND.busy&&GND.pairs.length>0", timeout=60000)
         async def tap(s): await pg.locator(s).first.scroll_into_view_if_needed(); await pg.tap(s); await pg.wait_for_timeout(120); await idle()
         await pg.goto('http://localhost:9846/index.html'); await pg.wait_for_timeout(700); await pg.click('text=Bắt đầu vẽ')
@@ -42,6 +44,11 @@ async def main():
             ok(await ev("gnSel().re") == re_ and await ev("document.querySelectorAll('.gnR1 .gnTag')[0].textContent") == name and abs(await ev("gnSel().t") - 3.15) < 1e-3, f'vai đỏ: {name}, vẫn ở 3,15 giây {w}')
             ok(await ev(MAN, A) == blue, '  vai xanh giữ y nguyên từng mảnh ở mọi frame'); ok(now not in red_seen, '  vai đỏ đổi dáng thật'); red_seen.add(now); ok(m[0] <= 2 and m[1] <= 5 and not m[2], f'  đế khoá {m[0]:.2f} px, chạm {m[1]:.2f} px')
             ok(any(c[1] == kind for c in snd) if kind else any(c[1] == 'kxclang' and c[3] for c in snd), f'  tiếng ở nhịp này: {[c[1] for c in snd]}'); ok(kind is None or not any(c[1] == 'kxclang' and c[3] for c in snd), '  không còn tia lửa khi hai lưỡi không đỡ nhau') if kind else None
+            if re_ == 'hit':   # đúng frame chạm có chớp trắng + máy quay phóng: hình đứng yên vẫn rõ, đủ hai người, đủ vũ khí; Toàn cảnh = khung phim; dự án và hình xuất không đổi
+                keep = await ev(ALL); await ev("()=>{curFrame().flash=true; curFrame().cam={z:3,x:W*.2,y:H*.2}; gnPaint(document.querySelector('.ov'));}"); await pg.wait_for_timeout(300); v = await ev(PIC); ok(v['dark'] < 60 and v['h'] > .7 and v['edge'] > 4 and abs(v['dpr'] - 2) < .02, f'  nhìn sát ở frame chớp trắng: rõ, lớn, không cắt ai {v}')
+                out = await ev("()=>{const c=makeCanvas(), x=c.getContext('2d',{willReadFrequently:true}), i=S.cur, T=frameStartTimes(); drawFrameBase(x,S.frames[i],bgOf(S.frames[i]),false); const b=makeCanvas(); b.getContext('2d').drawImage(c,0,0); drawFrameFx(x,i,b,T[i],0,null,null); const d=x.getImageData(0,0,W,H).data; let m=255; for(let k=0;k<d.length;k+=4) m=Math.min(m,d[k]); return m;}"); ok(out > 200, f'  phim xuất vẫn có chớp trắng ({out})')
+                await ev("()=>{curFrame().flash=false; delete curFrame().cam; curFrame().cam=null;}"); await tap('#gnFull'); z = await ev(PIC); ok(z['h'] < v['h'] * .7 and z['dark'] < 60 and await ev("[GND.box.w,GND.box.h]") == [1280, 720], f'  Toàn cảnh: thấy cả khung phim {z}'); await pg.screenshot(path='ghep_hai_vai_toan_canh.png'); await tap('#gnFull'); ok(abs((await ev(PIC))['h'] - v['h']) < .02, '  bấm lại: về nhìn sát')
+                await ev("k=>{const o=JSON.parse(k)[S.cur]; curFrame().flash=o[8];}", keep); await ev("()=>gnPaint(document.querySelector('.ov'))"); await pg.wait_for_timeout(200)
             await pg.screenshot(path=f'ghep_hai_vai_{re_}.png')
         for _ in range(4): await tap('#gnUndo')
         ok(await ev(ALL) == full, 'hoàn tác trong bảng: 4 lần đổi = 4 bước, về y như cũ')
@@ -75,7 +82,7 @@ async def main():
         for _ in range(4): await tap('#gnUndo')
         ok(await ev(ALL) == f0, 'hoàn tác hết'); await pg.locator('#gnDel').scroll_into_view_if_needed(); await pg.tap('#gnDel'); await pg.wait_for_function("GND&&!GND.busy&&GND.pairs.length===1"); ok(await ev("S.frames.filter(f=>f.nh).length") == 1, 'bỏ ghép 1 cặp, cặp kia còn'); await pg.keyboard.press('Escape'); await pg.wait_for_function("!GND")
         # --- kiếm vẽ tay chạm nhau trong phim: lấy cặp từ chỗ chạm thật ---
-        await ev("createProject(1080,1920,'Kiem cham')"); await pg.wait_for_function("S.frames.length===1&&!(S.pp&&S.pp.parts.length)"); W, H, *_ = await ev(BLADE); u = W / 10; cx, cy = W / 2, H / 2; fl = [cx + 3 * u, cy + .3 * u, cx - u, cy + .3 * u]
+        ok(await ev("createProject(1080,1920,'Kiem cham')"), 'dự án mới: bài cũ lưu xong rồi mới chuyển'); await pg.wait_for_function("S.frames.length===1&&!(S.pp&&S.pp.parts.length)"); W, H, *_ = await ev(BLADE); u = W / 10; cx, cy = W / 2, H / 2; fl = [cx + 3 * u, cy + .3 * u, cx - u, cy + .3 * u]
         await ev("L=>T.all(L)", [[[cx - 3 * u, cy - 2 * u, cx + u, cy - 2 * u], fl]] * 3 + [[[cx - 3 * u, cy + 2 * u, cx + u, cy + 2 * u], fl]] * 3); await ev("()=>{window._d=menuRun('beatpair');}"); await pg.wait_for_selector('#gnFound'); await pg.tap('#gnFound'); await pg.wait_for_function("GND&&!GND.busy&&GND.pairs.length===1"); e = await ev("(e=>[e.kind,e.t])(kbScan().events[0])"); q = await ev("[GND.pairs[0].re,GND.pairs[0].t]"); ok(q[0] == e[0] == 'block' and abs(q[1] - e[1]) <= .09 and not await ev("!!document.querySelector('#gnFound')"), f'lấy cặp từ chỗ kiếm chạm: {q}, chạm thật {e}'); await pg.keyboard.press('Escape'); await pg.wait_for_function("!GND")
         ok(await ev("fdSearch('ghep hai vai')[0].id") == 'beatpair', '🔎 tìm thấy bảng')
         print('ERR', errs); await b.close()

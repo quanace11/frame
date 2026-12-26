@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, math, re, subprocess, time, zipfile
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','9927'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9927'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # [R2] 🦴 Liên kết khớp: tự nhận diện, khớp ảo / che, điểm neo đi theo mảnh (so với phép biến hình tự tính trong Python, không tin ok:true),

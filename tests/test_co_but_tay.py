@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # Vòng tròn cỡ bút (brush-cursor.js) + cỡ tẩy riêng với cỡ bút (S.eSize)
-srv = subprocess.Popen(['python3','-m','http.server','9627'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9627'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 HOVER='''([x,y,b])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

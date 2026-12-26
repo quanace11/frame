@@ -8,7 +8,7 @@ from playwright.async_api import async_playwright
 
 # 🗂 Cấu trúc phim (Võ Lâm F1–F3): Phim/Tập (S.ser) → Hồi (f.act) → Cảnh (f.scene) → Shot (f.shot); tree, auto shots at camera
 # cuts, strip badges, export range choices, undo, save + reload
-srv = subprocess.Popen(['python3','-m','http.server','9913'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9913'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 async def main():

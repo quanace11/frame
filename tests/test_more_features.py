@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time, math, json, shutil
 from playwright.async_api import async_playwright
 # ⚡ fast MP4 export · 🎤 several voice clips (2 characters talk) · 📸 Shorts cover · 🎬 scenes · 👆 big buttons
-srv = subprocess.Popen(['python3','-m','http.server','8895'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8895'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 PEN='''async ([pts])=>{const v=document.getElementById('view');const r=v.getBoundingClientRect();

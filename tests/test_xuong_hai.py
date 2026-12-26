@@ -5,8 +5,8 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 5 xưởng hài: 🤡 âm thanh hài, 😜 biểu cảm hài, 🤪 biến dạng hài, 🎬 đạo diễn (gag-sound.js, gag-face.js, gag-deform.js, director.js)
-PORT = 9919
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+PORT = 9660
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 fails = []
