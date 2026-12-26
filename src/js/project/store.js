@@ -36,7 +36,7 @@ async function khoDialog() {
 <p class="hint">Dự án và asset vẫn nằm trong Chrome này. Bản sau mới chuyển vào kho.</p>`, buttons: [{ label: 'Đóng', value: null }], onOpen: ov => {
     const last = ov.querySelector('#khoLast'), btn = ov.querySelector('#khoTry'); let cur = null;
     ov.querySelector('#khoDir').textContent = I.folder;
-    ov.querySelector('#khoMore').textContent = `Frame ${I.app} · Còn trống ${Math.floor(I.free / 2 ** 30)} GB · Giọng NH12: ${I.voice ? 'có' : 'chưa cài'}`;
+    ov.querySelector('#khoMore').textContent = `Frame ${I.app} · Còn trống ${Math.floor(I.free / 2 ** 30)} GB · Giọng đọc: ${I.voice ? I.voiceName || 'NH12' : 'chưa cài'}`;
     const say = pre => { last.textContent = pre + (cur.data ? `Lần ${cur.data.n}, lúc ${new Date(cur.data.at).toLocaleString('vi-VN')}` : 'Chưa ghi thử lần nào'); };
     const guard = async fn => { btn.disabled = true; try { await fn(); } catch (e) { console.error(e); last.textContent = 'Không nối được kho. Kiểm tra cửa sổ Mo-Frame còn mở không.'; } finally { btn.disabled = false; } };
     btn.addEventListener('click', () => guard(async () => {

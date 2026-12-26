@@ -17,7 +17,7 @@ Chỉ trang của chính máy chủ gọi được (kiểm tra `Host`, `Origin`,
 
 | Lệnh | Kết quả |
 |---|---|
-| `GET /kho/trang-thai` | `{ok, api, folder, id, app, free, voice}` |
+| `GET /kho/trang-thai` | `{ok, api, folder, id, app, free, voice, voiceName}` |
 | `GET /kho/ds/<thư mục>` | `{items: [{name, size, at} \| {name, dir}]}` |
 | `GET /kho/tep/<đường dẫn>` | nội dung, `ETag` = số bản (sha256); 404 = chưa có |
 | `PUT /kho/tep/<đường dẫn>` | phải có `If-Match: "<số bản đã đọc>"` hoặc `If-None-Match: *` (tệp mới). 200 `{rev}` · 412 = cửa sổ khác đã ghi trước, không ghi · 428 = thiếu số bản |

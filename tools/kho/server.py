@@ -4,7 +4,7 @@
     python3 server.py [--no-open]
 
 Một địa chỉ http://127.0.0.1:17812 cho mọi Chrome trên máy, nên Chrome nào cũng đọc cùng một thư mục kho.
-Chỉ dùng thư viện có sẵn của Python 3.9+. Giọng NH12 là phần thêm: thiếu ref.wav hay vieneu thì app và kho vẫn chạy.
+Chỉ dùng thư viện có sẵn của Python 3.9+. Giọng NH12 là phần thêm: thiếu giong.txt / ref.wav hay vieneu thì app và kho vẫn chạy.
 
 Thư mục kho (mặc định C:\\FrameKho, đổi bằng biến môi trường FRAME_KHO):
     kho.json                     dấu của kho {v, id}
@@ -175,8 +175,17 @@ def app_update(say=print):
 def voice_ref():
     return next((p for p in (ROOT / 'ref.wav', KHO / 'giong' / 'ref.wav') if p.is_file()), None)
 
+def voice_name():
+    """Giọng có sẵn của VieNeu ghi trong giong.txt (chỉ dùng khi không có ref.wav)."""
+    if voice_ref():
+        return ''
+    for p in (ROOT / 'giong.txt', KHO / 'giong' / 'giong.txt'):
+        if p.is_file():
+            return p.read_text('utf-8-sig').strip()
+    return ''
+
 def voice_ready():
-    return bool(voice_ref() and importlib.util.find_spec('vieneu') and importlib.util.find_spec('imageio_ffmpeg'))
+    return bool((voice_name() or voice_ref()) and importlib.util.find_spec('vieneu') and importlib.util.find_spec('imageio_ffmpeg'))
 
 @functools.lru_cache(1)
 def engine():
@@ -184,14 +193,17 @@ def engine():
     return Vieneu(backend='onnx')
 
 @functools.lru_cache(24)
-def render(text):
+def render(text, name):
     import numpy as np
     from imageio_ffmpeg import get_ffmpeg_exe
-    audio = engine().infer(text, ref_audio=str(voice_ref()), denoise=False)
+    if name:
+        audio, tone = engine().infer(text, voice=name), ''
+    else:
+        audio, tone = engine().infer(text, ref_audio=str(voice_ref()), denoise=False), 'asetrate=49407,aresample=48000,atempo=1.165838,'
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / 'line.wav'
         subprocess.run([get_ffmpeg_exe(), '-v', 'error', '-f', 's16le', '-ar', '48000', '-ac', '1', '-i', 'pipe:0',
-                        '-af', 'asetrate=49407,aresample=48000,atempo=1.165838,alimiter=limit=0.95:level=false:latency=true',
+                        '-af', tone + 'alimiter=limit=0.95:level=false:latency=true',
                         str(path)], input=(np.clip(audio, -1, 1) * 32767).astype('<i2').tobytes(), check=True)
         return path.read_bytes()
 
@@ -285,7 +297,7 @@ class Worker(BaseHTTPRequestHandler):
         if name == 'trang-thai':
             app = app_now()
             return self.reply_json(200, {'ok': True, 'api': API, 'folder': str(KHO), 'id': STORE['id'], 'app': app.name if app else None,
-                                         'free': shutil.disk_usage(KHO).free, 'voice': voice_ready()})
+                                         'free': shutil.disk_usage(KHO).free, 'voice': voice_ready(), 'voiceName': voice_name() or ('NH12' if voice_ref() else '')})
         kind, _, rest = name.partition('/')
         if kind == 'ds':
             path = doc_path(rest, True)
@@ -378,7 +390,7 @@ class Worker(BaseHTTPRequestHandler):
             return self.reply(503)
         try:
             with voice_lock:
-                data = render(text)
+                data = render(text, voice_name())
         except Exception as exc:
             print(type(exc).__name__, str(exc)[:300], flush=True)
             return self.reply(500)
@@ -426,7 +438,7 @@ def main():
         except (OSError, ValueError, KeyError, TypeError) as e:
             sys.exit(f'Không mở được kho {KHO}: {e}')
         app_update()
-        print(f'Kho: {KHO}\nGiọng NH12: {"có" if voice_ready() else "chưa cài"}\nFrame: {LOCAL}\nGiữ cửa sổ này mở khi dùng Frame.')
+        print(f'Kho: {KHO}\nGiọng đọc: {(voice_name() or "NH12") if voice_ready() else "chưa cài"}\nFrame: {LOCAL}\nGiữ cửa sổ này mở khi dùng Frame.')
         threading.Thread(target=keep_fresh, daemon=True).start()
         if show and app_now():
             webbrowser.open(LOCAL)
