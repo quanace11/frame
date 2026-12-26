@@ -21,8 +21,8 @@ function modal({ title, html = '', buttons = [{ label: 'OK', value: true, primar
     onOpen && onOpen(ov, close);
   });
 }
-function progress(text) {
-  const ov = document.createElement('div'); ov.className = 'ov';
+function progress(text, forApi) {   // forApi = hộp này chờ 1 lệnh window.FrameStudio…, apiBusy() bỏ qua nó
+  const ov = document.createElement('div'); ov.className = 'ov'; if (forApi) ov.dataset.api = '1';
   ov.innerHTML = '<div class="dlg" style="max-width:340px;text-align:center"><h3>Đang xử lý…</h3><div class="body"></div></div>';
   const b = ov.querySelector('.body'); b.textContent = text; document.body.append(ov);
   return { set: t => b.textContent = t, close: () => ov.remove() };

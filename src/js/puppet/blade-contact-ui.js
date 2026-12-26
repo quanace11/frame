@@ -111,8 +111,8 @@ function kbRows(s) {
 /* --- API cho AI ngoài --- */
 {
   const bad = (code, message) => ({ ok: false, error: { code, message } }), weapon = id => { const p = ppPart(id); return p && kbIsWeapon(p) ? p : null; };
-  const out = o => JSON.parse(JSON.stringify({ ok: true, ...o })), busy = () => !!document.querySelector('.ov'), num = v => typeof v === 'number' && Number.isFinite(v), uv = v => Array.isArray(v) && v.length === 2 && v.every(num);
-  const run = async fn => { if (busy()) return bad('BUSY', 'Đang mở một hộp thoại, hãy đóng nó trước'); try { return await fn(); } catch (e) { softFail('blade-contact-ui.js:api', e); return bad('INTERNAL', String(e && e.message || e)); } };
+  const out = o => JSON.parse(JSON.stringify({ ok: true, ...o })), num = v => typeof v === 'number' && Number.isFinite(v), uv = v => Array.isArray(v) && v.length === 2 && v.every(num);
+  const run = async fn => { if (apiBusy()) return bad('BUSY', API_BUSY); try { return await fn(); } catch (e) { softFail('blade-contact-ui.js:api', e); return bad('INTERNAL', String(e && e.message || e)); } };
   window.FrameStudioBlades = Object.freeze({
     getSchema: () => out({ version: 1, kinds: ['block', 'hit', 'miss', 'pass', 'off'], marks: 'hilt, tip = [u, v] 0..1 theo hình vũ khí', turn: 'degrees quanh chuôi, tay không đổi' }),
     list: () => out({ weapons: kbWeapons().map(p => { const f = curFrame(), h = kcHolder(f, p.id), m = kbMarks(p), u = q => [(q.x - p.ox) / p.c.width, (q.y - p.oy) / p.c.height]; return { id: p.id, name: lyrName(p), hilt: u(m.a), tip: u(m.b), heldBy: h && !h.bk ? h.id : null }; }) }),

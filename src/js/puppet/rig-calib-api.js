@@ -11,14 +11,14 @@ const FrameStudioCalib = (() => {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', INVALID_ANGLE: 'angle phải là số 0, 45, 90, 135, 180, 225, 270, 315 (hoặc tên góc cũ như trong FrameStudioRig).', INVALID_COORDINATE: 'x và y phải là số hữu hạn, trong khoảng ±100000.', OUT_OF_RANGE: 'Số nằm ngoài giới hạn.',
     GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', VIEW_MISSING: 'Nhân vật chưa có góc này.', VIEW_MIRRORED: 'Góc này là hình lật ngang, không có dữ liệu riêng: hãy sửa ở góc gốc.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', PART_NOT_FOUND: 'partId không phải mảnh của góc này.',
     NOT_CALIBRATED: 'Góc này chưa hiệu chuẩn.', MISSING_MARKS: 'Thiếu mốc nên không tính được; đặt mốc trước rồi thử lại.', NO_POSITION: 'Không tính được vị trí.',
-    BUSY: 'App đang bận (đang vẽ, kéo, cắt nhân vật hoặc đang mở bảng Hiệu chuẩn / Liên kết khớp / Xương 3D); thử lại sau.', INTERNAL: 'Lỗi trong app.',
+    BUSY: API_BUSY, INTERNAL: 'Lỗi trong app.',
   };
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.rcCode = code; throw e; };
   const bad = e => { if (!e.rcCode) console.error(e); return { ok: false, error: { code: e.rcCode || 'INTERNAL', message: String(e.message || e) } }; };
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const write = fn => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD || HND || BTD || NTD) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (apiBusy()) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
 
   /* --- kiểm tra đầu vào --- */
