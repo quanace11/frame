@@ -158,13 +158,21 @@ async function prodLines() {
   const scene = stAt(sceneList(),S.cur), f = S.frames[scene.a];
   const oldLines = S.ser?.studio?.[f.id]?.lines;
   const rows = Array.isArray(oldLines) ? jcopy(oldLines) : prodParse(f.xn), roots = ppRoots(), voices = voiceClips();
+  const pending = new Map();
+  let busy = false, autoRead;
   const cast = (id,label) => prodOption('',label,id)+roots.map((r,i)=>prodOption(r.id,fcName(r.id,i),id)).join('');
   const moods = id => Object.entries(DL_MOODS).map(([k,v])=>prodOption(k,v[0],id)).join('');
   const v = await modal({title:'Bảng thoại · '+scene.name,
     html:`<div class="prod"><p>Thời gian tính từ đầu cảnh. Chọn giọng để chuyển cả đoạn thu tới đầu câu. Mỗi đoạn dùng một lần. Nhép theo chữ ước tính, ưu tiên phụ đề có sẵn của đoạn thu.</p>
+      <div class="row"><label><input type="checkbox" id="nhAuto"> Tự gọi NH12 khi dựng</label><button id="nhAll">NH12 · Tạo giọng cả cảnh</button><span role="status" id="nhStatus"></span></div>
       <div class="row"><button id="prodAdd">＋ Câu</button><button id="prodFit">Căn vừa cảnh</button><strong id="prodTime"></strong></div><div id="prodRows"></div></div>`,
-    buttons:[{label:'Huỷ'},{label:'Lưu bảng',value:'save'},{label:'Dựng vào cảnh',value:'apply',primary:true,action:()=>{
-      if (!rows.length || prodLength(rows)>scene.sec+0.0005) { toast('Kiểm tra thời lượng hoặc bấm Căn vừa cảnh'); return false; }
+    buttons:[{label:'Huỷ'},{label:'Lưu bảng',value:'save',action:()=>{
+      if (busy || rows.some(c=>pending.has(c))) { toast('Chọn Dựng vào cảnh để gắn giọng NH12'); return false; }
+      return true;
+    }},{label:'Dựng vào cảnh',value:'apply',primary:true,action:async()=>{
+      if (busy || !await autoRead()) return false;
+      if (rows.some(c=>pending.has(c) && c.sec<pending.get(c).sec)) { toast('Tăng độ dài câu để đủ chỗ cho giọng NH12'); return false; }
+      if (!rows.length || prodLength(rows)>scene.sec+0.0005) { toast(pending.size?'Kéo dài cảnh hoặc rút ngắn lời thoại':'Kiểm tra thời lượng hoặc bấm Căn vừa cảnh'); return false; }
       const clips = rows.map(c=>c.clip).filter(Boolean);
       if (new Set(clips).size !== clips.length || clips.some(id=>!voices.some(c=>c.id===id))) { toast('Chọn đoạn thu khác nhau cho từng câu'); return false; }
       if (rows.some(c=>c.listener && !ppPart(c.listener))) { toast('Chọn lại người nghe'); return false; }
@@ -180,6 +188,7 @@ async function prodLines() {
       };
       const draw=()=>{
         box.innerHTML=rows.map((c,i)=>`<article data-line="${i}"><div class="row"><strong class="grow"></strong>
+          <button data-nh="${i}">NH12</button>${pending.has(c)?'<button data-listen="'+i+'">▶ Nghe</button>':''}
           <button data-remove="${i}">Bỏ câu</button></div><textarea class="cue" data-k="say">${escHtml(c.say)}</textarea>
           <div class="row"><label>Nói <select data-k="rid">${cast(c.rid,'Lời dẫn')}</select></label>
           <select aria-label="Cảm xúc" data-k="mood">${moods(c.mood)}</select>
@@ -194,12 +203,71 @@ async function prodLines() {
       };
       box.oninput=e=>{
         const k=e.target.dataset.k; if (!k) return;
-        rows[e.target.closest('article').dataset.line][k]= e.target.type==='number' ? clamp(+e.target.value,+e.target.min, k==='vol'?200:86400) : e.target.value;
+        const row=rows[e.target.closest('article').dataset.line];
+        if (k==='say' || k==='clip') {
+          pending.delete(row);
+          e.target.closest('article').querySelector('[data-listen]')?.remove();
+        }
+        row[k]= e.target.type==='number' ? clamp(+e.target.value,+e.target.min, k==='vol'?200:86400) : e.target.value;
         time();
       };
-      box.onclick=e=>{ if (e.target.dataset.remove!=null) { rows.splice(+e.target.dataset.remove,1); draw(); } };
+      const status=ov.querySelector('#nhStatus');
+      const generate=async list=>{
+        if (busy) return;
+        const jobs=list.filter(c=>c.say.trim() && (!c.clip || voices.find(a=>a.id===c.clip)?.name?.startsWith('NH12 · ')));
+        if (!jobs.length) { status.textContent='Nhập lời hoặc bỏ chọn bản thu có sẵn.'; return; }
+        busy=true;
+        const panel=box.closest('.prod');
+        panel.inert=true;
+        const controller=new AbortController();
+        const timer=setInterval(()=>{if (!ov.isConnected) controller.abort();},500);
+        try {
+          for (const [i,c] of jobs.entries()) {
+            status.textContent='NH12 · Đang đọc '+(i+1)+'/'+jobs.length+'…';
+            if (c.say.trim().length>400) throw Error('Chia câu dài thành đoạn tối đa 400 ký tự.');
+            const res=await fetch('http://127.0.0.1:17812/nh12',{method:'POST',signal:controller.signal,
+              headers:{'Content-Type':'application/json'},body:JSON.stringify({text:c.say.trim()})});
+            if (!res.ok) throw Error('Lỗi NH12 '+res.status+'. Kiểm tra cửa sổ máy chủ.');
+            const buf=await res.arrayBuffer();
+            const decoded=await new OfflineAudioContext(1,48000,48000).decodeAudioData(buf.slice(0));
+            c.sec=Math.ceil(decoded.duration*1000)/1000;
+            pending.set(c,{buf,sec:c.sec});
+          }
+          status.textContent=prodLength(rows)>scene.sec?'Thiếu thời gian. Kéo dài cảnh hoặc rút gọn lời.':'Bấm Dựng vào cảnh để gắn giọng.';
+        } catch(err) {
+          status.textContent=err instanceof TypeError?'Mở Mo-Frame.cmd trên cùng máy và cấp quyền mạng cục bộ.':err.message;
+        } finally {
+          clearInterval(timer);
+          busy=false;
+          panel.inert=false;
+          draw();
+        }
+      };
+      const auto=ov.querySelector('#nhAuto');
+      auto.checked=(localStorage.getItem('frame.nh12.auto') ?? (location.origin==='http://127.0.0.1:17812'?'1':'0'))==='1';
+      auto.onchange=()=>localStorage.setItem('frame.nh12.auto',auto.checked?'1':'0');
+      autoRead=async()=>{
+        if (!auto.checked) return true;
+        const todo=rows.filter(c=>c.say.trim() && !pending.has(c) &&
+          (!c.clip || voices.some(a=>a.id===c.clip && a.name?.startsWith('NH12 · '))));
+        if (todo.length) await generate(todo);
+        return ov.isConnected && todo.every(c=>pending.has(c));
+      };
+      ov.querySelector('#nhAll').onclick=()=>generate(rows);
+      box.onclick=e=>{
+        const d=e.target.dataset;
+        if (d.nh!=null) return generate([rows[d.nh]]);
+        if (d.listen!=null) {
+          const url=URL.createObjectURL(new Blob([pending.get(rows[d.listen]).buf],{type:'audio/wav'}));
+          const audio=new Audio(url);
+          audio.onended=audio.onerror=()=>URL.revokeObjectURL(url);
+          audio.play().catch(audio.onerror);
+          return;
+        }
+        if (e.target.dataset.remove!=null) { rows.splice(+e.target.dataset.remove,1); draw(); } };
       ov.querySelector('#prodAdd').onclick=()=>{rows.push({say:'',sec:1,gap:0,mood:'normal'});draw();box.lastChild.scrollIntoView();};
       ov.querySelector('#prodFit').onclick=()=>{
+        if (rows.some(c=>pending.has(c))) return toast('Giữ thời lượng thật của giọng NH12. Hãy chỉnh khoảng nghỉ hoặc độ dài cảnh.');
         const free=scene.sec-rows.reduce((t,c)=>t+c.gap,0)-rows.length*0.1;
         if (free<0) return toast('Giảm khoảng nghỉ trước');
         const total=rows.reduce((t,c)=>t+c.sec,0);
@@ -210,7 +278,7 @@ async function prodLines() {
   });
   if (!v) return;
   prodUpdate(f.id,{lines:rows});
-  if (v==='apply') await prodDirect(scene,rows);
+  if (v==='apply') await prodDirect(scene,rows,pending);
 }
 const prodLength = rows => rows.reduce((t,c)=>t+c.sec+c.gap,0);
 
@@ -241,7 +309,7 @@ function prodLastTake(id) {
   const after = last.multi[0].snap.after, now = histSnap();
   return now.sig === after.sig && now.frames.every(f => now.fm.get(f) === after.fm.get(f));
 }
-async function prodDirect(scene,rows) {
+async function prodDirect(scene,rows,pending=new Map()) {
   const id = S.frames[scene.a].id;
   const cuts=new Set(), base=frameStartTimes()[scene.a];
   let t=0, missing=0;
@@ -269,6 +337,17 @@ async function prodDirect(scene,rows) {
   await ppSnapStep(async()=>{
     const addedFrames=await prodSplit(scene,[...cuts].sort((a,b)=>a-b)), T=frameStartTimes();
     for (const {c,a,b,mouth,words} of plan) {
+      if (pending.has(c)) {
+        const old=voiceClips().find(x=>x.id===c.clip);
+        const generated={name:'NH12 · '+c.say.slice(0,45),buf:pending.get(c).buf,vol:1,frameId:id};
+        if (old) {
+          generated.id=old.id;
+          if (S.audio.voice===old) S.audio.voice=generated;
+          else S.audio.voices[S.audio.voices.indexOf(old)]=generated;
+        } else voiceAdd(generated);
+        if (!mouth) delete generated.mouth;
+        c.clip=generated.id;
+      }
       const clip=voiceClips().find(x=>x.id && x.id===c.clip);
       if (clip) { clipSetStart(clip,'voice',base+a,T); clip.vol=(c.vol ?? 100)/100; if (mouth) clip.mouth=mouth.id; }
       const subs=clip && dlWords(T), face=dlFaces(c.rid)[c.mood], reaction=dlFaces(c.listener)[c.reaction || 'normal'];
@@ -300,7 +379,8 @@ async function prodDirect(scene,rows) {
   });
   const last = undoStack[undoStack.length-1];
   if (last?.multi?.[0]?.snap) last.dialogueScene = id;
-  prodUpdate(id,{directed:true});
+  prodUpdate(id,{directed:true,lines:rows});
+  if (pending.size) { waveKey=''; updateWaves(); fxSyncBar(); scheduleSave(); }
   toast('Đã dựng '+rows.length+' câu'+(missing?' · '+missing+' câu thiếu mảnh miệng':'')+' · Có thể hoàn tác',4000);
 }
 
