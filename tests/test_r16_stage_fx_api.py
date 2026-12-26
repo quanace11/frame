@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9652'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9652'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # R16 · window.FrameStudioStageFX (docs/hieu-ung-san-khau-api.md): lỗi rõ và không đổi gì, tuỳ chọn nhớ theo máy + có tác dụng thật khi vẽ,
 # sự kiện đúng frame / đúng người, đo có giới hạn frame, đoạn ví dụ trong docs chạy được. Sân khấu mẫu lấy từ test_vl_b5.

@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9709'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9709'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🦶 R13: thế đứng riêng theo góc. Phần chung y như cũ (dự án v1 không đổi), góc riêng chỉ có tác dụng khi nhân vật vào thế ở góc đó
 # (đo khoảng cách 2 đế trong keyframe, cả 🦶 và 🕊), lưu / mở lại / ZIP / hoàn tác giữ đủ, view sai thì không ghi gì.

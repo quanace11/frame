@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time, zipfile
 from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9965'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9965'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # 📥 Nhập nhiều lớp: several PNG layers (same canvas, like a Procreate export) or a ZIP → one rigged character

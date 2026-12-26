@@ -7,7 +7,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 # (giữ dáng, số mảnh), thêm vào dự án còn xương; nhập lại file lẻ của cùng phiên bản không lưu trùng; kéo thả ZIP cũng vào kho.
 import asyncio, subprocess, time, base64
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9471'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9471'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 

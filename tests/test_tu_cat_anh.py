@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time
 from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','8970'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8970'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # ✂ Tự cắt từng phần từ ảnh nhập: khoanh trên ảnh (frame không đổi), ◯ Khớp tròn chia chỗ chồng tại khớp (thân không giữ mẩu tay,

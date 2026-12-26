@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, re, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9600'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9600'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🎧 Giọng N1 + window.FrameStudioVoice (docs/giong-n1.md): nhanh 1,1 lần, tông +1 nửa cung, giữ chất giọng, độ to đúng; phụ đề + cắt đi theo;
 # gốc quay lại được; không chồng 2 lần; API nối câu, lỗi rõ, 1 lệnh = 1 bước hoàn tác; lưu rồi mở lại vẫn còn; đoạn ví dụ trong docs chạy được

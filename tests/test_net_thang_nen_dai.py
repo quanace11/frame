@@ -6,7 +6,7 @@ import asyncio, subprocess, time
 from playwright.async_api import async_playwright
 # 🌄 Nền dài drawing aids: 📏 straight line (auto flat / upright, 🧲 snaps to 📐 guides), ▭ rectangle, 📐 guides (add, drag, drag off = remove,
 # editor undo, saved with the pano + reload), ▦ grid
-srv = subprocess.Popen(['python3','-m','http.server','9773'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9773'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 SCR = "(([x, y]) => { const V = PE.vw, r = PE.cv.getBoundingClientRect(); return [r.left + (V[0]*x + V[4]) / DPR, r.top + (V[3]*y + V[5]) / DPR]; })"

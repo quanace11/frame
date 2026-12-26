@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🎞 Ghép theo video: the whole video stays a video on the 🎞 Video row of the 🎚 timeline. 3 s clip (1 s red, 1 s blue, 1 s green
 # + tone). Add (film stretched to the video), ✂ split at the red playhead, drag to reorder, trim an edge, 🔗 join, mute, the
 # sound mixed by scheduleAudio, ➕ frame at the playhead, undo / redo, save / reload, fast export, the "Thêm video" chooser.
-srv = subprocess.Popen(['python3','-m','http.server','8931'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8931'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 CLIP = os.path.join(ASSETS, 'clip_rgb.webm')

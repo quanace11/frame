@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time, io, wave, struct, math, base64
 from playwright.async_api import async_playwright
 # 🥁 Xếp cảnh theo nhịp: each scene cut lands on the nearest beat (within ±max), only frame durations change, 1 undo step
-srv = subprocess.Popen(['python3','-m','http.server','9982'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9982'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 def click_track(bpm=120, off=0.25, secs=8, sr=22050):

@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, json, re, subprocess, zipfile
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9708'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9708'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🎭 Hình thay theo động tác (R6): bàn tay, cả tay, cả dáng theo góc + động tác + pha + bên; điểm neo đúng khớp, thứ tự layer giữ nguyên, không nội suy
 # hình, thiếu hình thì báo rõ, lật ngang chỉ khi được phép, 2 nhân vật không dính nhau, 1 bước hoàn tác, khung mẫu, ZIP, bảng 🎭 trên màn hình.

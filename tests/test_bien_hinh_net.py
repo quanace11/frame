@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🔀 Biến hình nét: Sửa nét → choose 1 stroke → 🔀 Biến thành… → app goes to the next frame → tap the target stroke → number of
 # in-betweens → Tạo: frames inserted before the target frame (one undo), the stroke changes shape/place/width/colour step by step,
 # closed loops line up their start point, open strokes drawn the other way round do not collapse; 1 ↔ 1 only
-srv = subprocess.Popen(['python3','-m','http.server','9897'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9897'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 TAP = '''async ([x, y]) => { const v = document.getElementById('view'), r = v.getBoundingClientRect(), [a, b, c, d, e, f] = viewMat(), sx = (a * x + c * y + e) / DPR, sy = (b * x + d * y + f) / DPR;

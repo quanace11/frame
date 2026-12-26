@@ -4,7 +4,9 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess, time, math, base64
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3','-m','http.server','8776'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+# Windows takes MIME types from its registry, where .mjs can be text/plain: Chrome then refuses the onnxruntime module. Set it before http.server starts.
+SERVE = "import mimetypes, runpy; mimetypes.init(); mimetypes.add_type('text/javascript', '.mjs'); runpy.run_module('http.server', run_name='__main__')"
+srv = subprocess.Popen([sys.executable,'-c',SERVE,'8776'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)   # never leave the server behind when the test crashes (a later run would test a stale build)
 time.sleep(1)
 async def main():

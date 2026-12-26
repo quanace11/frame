@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 🎬 Video → frame keeps the picture sharp: a detailed 1080×1920 clip split into frames is stored close to the source
 # (JPEG quality VF.q, high-quality scaling), export bitrate ≥ 16 Mbps, the play cache is as big as the frame on screen
 # (not capped at 900 px), and a clip smaller than the frame gets a "will be blurry" note in the dialog
-srv = subprocess.Popen(['python3','-m','http.server','8971'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','8971'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 CLIP = os.path.join(ASSETS, 'clip_sharp.webm')

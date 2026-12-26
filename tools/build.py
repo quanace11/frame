@@ -165,7 +165,7 @@ def main():
     if '--check' in sys.argv and shutil.which('node'):
         tmp = os.path.join(DIST, '.app-check.js'); os.makedirs(DIST, exist_ok=True)
         open(tmp, 'w', encoding='utf-8').write(js)
-        r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True); os.remove(tmp)
+        r = subprocess.run(['node', '--check', tmp], capture_output=True, encoding='utf-8', errors='replace'); os.remove(tmp)
         if r.returncode: sys.exit('build: JS syntax error\n' + r.stderr)
     os.makedirs(os.path.join(DIST, 'icons'), exist_ok=True)
     open(os.path.join(DIST, 'index.html'), 'w', encoding='utf-8').write(html + '\n')

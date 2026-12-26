@@ -5,7 +5,7 @@ CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, json, subprocess
 from playwright.async_api import async_playwright
 sys.path.insert(0, HERE); import ba_vai_png as V
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9710'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9710'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🥢 Tự chọn phản ứng (hit-choice.js, hit-choice-ui.js). Ba nhân vật PNG nhiều mảnh: lão ngồi yên, Hắc Phong bật ngược, Tiểu Bạch rụt đầu. Mốc đặt tay dù
 # hai hình không chạm; mức, hướng, chỗ dừng, giữ, hồi thế đổi được; dáng sửa tay còn nguyên; tiếng, rung, bụi, lá đi theo mốc, không nhân đôi; tắt tiếng thép.

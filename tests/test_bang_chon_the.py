@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, base64, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9711'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9711'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🥋 Bảng chọn thế: ảnh nhỏ bằng chính nhân vật, lọc, chọn vai, xem thử theo hướng hiện tại, ghim; áp 1 lần (1 frame, 1 vai, 1 bước) tách khỏi sửa mẫu
 # dùng chung (không đổi frame nào); màn dọc vẫn thấy tay và chân. Nhân vật thử vẽ bằng code (assets/r25_fixture.js), dự án thử riêng.

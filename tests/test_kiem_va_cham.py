@@ -4,7 +4,7 @@ os.makedirs(OUT, exist_ok=True); os.chdir(OUT)   # screenshots/outputs go to tes
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
 import asyncio, subprocess
 from playwright.async_api import async_playwright
-srv = subprocess.Popen(['python3', '-m', 'http.server', '9126'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '9126'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 # 🗡 Kiếm và va chạm (blade-contact.js): mốc chuôi + mũi, hai lưỡi giao nhau GIỮA 2 hình, đỡ / trúng / hụt / khác lớp sâu, tia lửa + tiếng kim loại
 # chỉ ở chỗ chạm thật, cảnh báo xuyên đầu / thân, sửa tay (cố ý, xoay quanh chuôi), hoàn tác, lưu, ZIP. Lưỡi được đặt đúng từng đoạn thẳng cho trước.

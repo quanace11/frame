@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # Nhân vật lật gương (mảnh gốc `fl`, vd. góc nhìn dùng hình lật) phải tạo dáng, đánh nhau đúng như nhân vật thường;
 # 🧍 Kho nhân vật: tên layer, nút trên thẻ không đè nhau, nhân vật cao hơn khung được thu vừa. Chỉ dùng cầu thủ / võ sĩ mẫu vẽ bằng code.
 PORT = 9659
-srv = subprocess.Popen(['python3', '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT)], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 fails = []

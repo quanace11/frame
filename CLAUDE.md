@@ -33,7 +33,7 @@ node tools/lint/lint.mjs               # 3. lint (lần đầu: npm ci --prefix 
 python3 tests/run_all.py               # 4. build + chạy toàn bộ test, 4 test song song (-j 1 nếu máy yếu; hoặc: run_all.py test5 test22)
 git checkout -b feat/<tên> && git commit && git push   # 5. làm trên nhánh, mở PR: Action "Tests" tự chạy lint + toàn bộ test
 ```
-- Cài đặt: `pip install playwright pillow` và có Chrome (đặt `CHROME=/đường/dẫn` nếu không phải `/usr/bin/google-chrome`).
+- Cài đặt: `pip install -r requirements.txt` và có Chrome (đặt `CHROME=/đường/dẫn` nếu `run_all.py` không tự tìm thấy). Windows: dùng `py` thay `python3`, chạy test qua `py tests\run_all.py <tên>`. Trong test luôn gọi `sys.executable`, không viết cứng `'python3'`.
 - Test chạy trên **bản đã build trong `dist/`** (`run_all.py` tự build trước, `--no-build` để bỏ qua). Ảnh chụp màn hình và log của test lỗi (`tests/out/<tên>.log`) lưu vào `tests/out/` (đã gitignore).
 - **Mỗi PR phải xanh ở Action "Tests"** trước khi merge (lint + 4 nhóm test chạy song song). Đây là chốt chặn để sửa tính năng này không làm hỏng tính năng khác.
 - `tests/test_smoke_tour.py` = nghiệm thu nhanh: mở mọi công cụ, mọi tab, mọi mục Menu ở iPad ngang + dọc trên Chrome thật, không được có lỗi trang.

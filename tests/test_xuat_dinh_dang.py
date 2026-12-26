@@ -7,7 +7,7 @@ from playwright.async_api import async_playwright
 # 📤 Xuất thêm định dạng: the 🎬 Xuất video dialog has a Định dạng row (MP4 · GIF · Chuỗi PNG); GIF has size + fps and a size
 # estimate; the GIF has the right number of pictures and total time; still pictures are merged; Huỷ stops without hanging;
 # the main button follows the format and delivers a GIF / a ZIP of PNGs
-srv = subprocess.Popen(['python3','-m','http.server','9894'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+srv = subprocess.Popen([sys.executable,'-m','http.server','9894'], cwd=DIST, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 import atexit; atexit.register(srv.kill)
 time.sleep(1)
 # parse a GIF blob (window._gif): [width, height, pictures, total delay cs]
