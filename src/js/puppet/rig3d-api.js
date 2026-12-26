@@ -7,14 +7,14 @@ const FrameStudio3D = (() => {
   const ERRORS = {
     INVALID_ARGUMENT: 'Thiếu trường, thừa trường hoặc sai kiểu dữ liệu.', GROUP_NOT_FOUND: 'Không tìm thấy nhân vật theo groupId.', FRAME_NOT_FOUND: 'Không tìm thấy frame theo frameId.', NO_VIEW: 'Nhân vật chưa có góc hình nào trong 8 hướng.', NOT_VISIBLE: 'Nhân vật đang ẩn ở frame đó.',
     UNKNOWN_DOF: 'Tên góc khớp không có trong getSchema().dofs.', OUT_OF_RANGE: 'Số nằm ngoài giới hạn.', UNKNOWN_BONE: 'Tên xương không có trong getSchema().lengths.', KEY_NOT_FOUND: 'Frame đó không có keyframe 3D.', MAPPING_ERROR: 'Liên kết khớp của nhân vật đang có lỗi (FrameStudioRig.validate).',
-    BUSY: 'App đang bận (đang vẽ, kéo, cắt nhân vật hoặc đang mở bảng Xương 3D / Liên kết khớp); thử lại sau.', INTERNAL: 'Lỗi trong app.',
+    BUSY: API_BUSY, INTERNAL: 'Lỗi trong app.',
   };
   const err = (code, more) => { const e = new Error(ERRORS[code] + (more ? ' ' + more : '')); e.r3Code = code; throw e; };
   const bad = e => { if (!e.r3Code) console.error(e); return { ok: false, error: { code: e.r3Code || 'INTERNAL', message: String(e.message || e) } }; };
   const read = fn => (...a) => { try { return rjCopy({ ok: true, ...fn(...a) }); } catch (e) { return bad(e); } };
   const later = (fn, busy) => (...a) => {   // chép đầu vào ngay lúc gọi; bận hay không thì xét lúc tới lượt
     let k; try { k = structuredClone(a); } catch (e) { return Promise.resolve({ ok: false, error: { code: 'INVALID_ARGUMENT', message: 'Chỉ được truyền dữ liệu JSON.' } }); }
-    return vwApiTurn(async () => { try { if (busy && (action || ppSetup || RJD || R3D || C3D || F3D || FGD || AFD || RCD || PSD || HND || BTD || NTD || GND)) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
+    return vwApiTurn(async () => { try { if (busy && apiBusy()) err('BUSY'); return rjCopy({ ok: true, ...await fn(...k) }); } catch (e) { return bad(e); } });
   };
   const obj = (o, what, keys) => { if (!rjObj(o)) err('INVALID_ARGUMENT', `${what} phải là object.`); const x = Object.keys(o).filter(k => keys && !keys.includes(k)); if (x.length) err('INVALID_ARGUMENT', `${what} không có trường: ${x.join(', ').slice(0, 80)}.`); return o; };
   const num = (v, what, a, b, int) => { if (typeof v !== 'number' || !Number.isFinite(v) || (int && !Number.isInteger(v))) err('INVALID_ARGUMENT', `${what} phải là số${int ? ' nguyên' : ''}.`); if (v < a || v > b) err('OUT_OF_RANGE', `(${what}: ${a} đến ${b})`); return v; };

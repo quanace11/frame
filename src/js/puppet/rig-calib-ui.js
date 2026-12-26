@@ -2,7 +2,7 @@
    Sửa trên BẢN NHÁP (RCD.draft: rootId → cal của rig-calib.js), "✓ Áp dụng" mới ghi mọi góc đã sửa trong 1 bước hoàn tác (rcWrite).
    Hình, khớp, dáng trên timeline không bao giờ bị sửa ở đây (trừ nút bỏ vòng thừa, có hỏi trước).
    Hai khung hình (hoặc 1 khung xếp chồng) cùng vẽ trong hệ nhân vật chuẩn, cùng tỉ lệ: đường ngang nào cũng so được giữa 2 góc. ===== */
-let RCD = null;   // bảng đang mở (API đọc biến này để báo BUSY)
+let RCD = null;   // bảng đang mở
 const RC_TABS = [['fit', '📏 Cỡ, chỗ đứng'], ['feet', '👣 Bàn chân'], ['dir', '🦴 Hướng xương'], ['grip', '🗡 Điểm cầm'], ['check', '🩺 Kiểm tra']];
 const RC_SIDE = { L: 'trái', R: 'phải' };
 const RC_HOT = { skullTop: ['Đỉnh sọ', '#e0314b'], ground: ['Mặt đất', '#0b7285'], groundL: ['Trái', '#2f7bff'], groundR: ['Phải', '#d61f7f'], rootOrigin: ['Tâm', '#7a5b00'], gripL: ['Cầm trái', '#2f7bff'], gripR: ['Cầm phải', '#d61f7f'], aim: ['Hướng cầm', '#e8590c'], palm: ['Lòng bàn tay', '#19803f'] };

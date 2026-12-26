@@ -90,7 +90,7 @@ async function f3GroupDialog(rid, preferred = []) {
       };
       f3GroupShot($o('#f3gCv'), groups, D.fighters); render();
     } });
-  clearTimeout(timer); if (!run) return null; const wait = progress('Đang dựng trận nhóm…'); let R; await new Promise(r => setTimeout(r, 30));
+  clearTimeout(timer); if (!run) return null; const wait = progress('Đang dựng trận nhóm…', true); let R; await new Promise(r => setTimeout(r, 30));
   try { R = await FrameStudioFight3D.createGroupFight(args()); } finally { wait.close(); }
   if (!R.ok) { toast('Không dựng được trận nhóm: ' + (R.error.message || R.error.code), 4000); return R; }
   toast(`✓ Đã thêm ${R.addedFrameIds.length} frame, ${R.segments.length} lượt đánh. ↶ là bỏ hết`, 3200); await selectFrame(i); playRangeOnce = [i, i + R.addedFrameIds.length]; startPlay(); return R;
