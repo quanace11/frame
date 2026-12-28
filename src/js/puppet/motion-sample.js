@@ -73,7 +73,7 @@ function mspStance(c) {
 }
 const MSP_POSE = ['r', 'dx', 'dy', 'sx', 'sy', 'ws', 'pz', 'nb', 'lf', 'pf', 'fl', 'vm', 'gh', 'pin', 'b'];
 // đặt 1 dáng lên frame (hoặc frame nháp {pp}). Trả về độ thiếu tầm chân lớn nhất (px)
-function mspPut(f, c, v) {
+function mspPut(f, c, v, targets = null) {
   const B = c.body, g = mspRead(v, c.s, c.face, c.u), parts = lyrParts(c.r); let short = 0;
   f.pp = { ...(f.pp || {}) }; for (const p of parts) { const q = { ...(f.pp[p.id] || {}) }; for (const k of MSP_POSE) delete q[k]; f.pp[p.id] = q; }
   const R = f.pp[c.r]; if (c.face !== c.nat) R.fl = 1; R.sx = R.sy = c.sc; R.jx = 1;   // 📐 không kẹp: góc của Codex là góc đã duyệt
@@ -83,7 +83,7 @@ function mspPut(f, c, v) {
   const M0 = mats(), hl = mspAt(M0, B.thighL, mspPiv(B.thighL)), hr = mspAt(M0, B.thighR, mspPiv(B.thighR)), hip = mspHip(c, g);
   R.dx = (R.dx || 0) + hip.x - (hl.x + hr.x) / 2; R.dy = (R.dy || 0) + hip.y - (hl.y + hr.y) / 2;
   for (const k of ['L', 'R']) {   // chân: cổ chân ở đúng chỗ, gối gập về phía mặt, đế giày nằm phẳng
-    const up = B['thigh' + k], lo = B['shin' + k], so = B['sole' + k], M = mats(), h = mspAt(M, up, mspPiv(up)), t = mspFoot(c, k), a = c.L.leg[k][0] * c.sc, b = c.L.leg[k][1] * c.sc, far = mspFar(h, t), d = clamp(far, Math.abs(a - b) + 0.01, a + b - 0.01);
+    const up = B['thigh' + k], lo = B['shin' + k], so = B['sole' + k], M = mats(), h = mspAt(M, up, mspPiv(up)), t = targets ? targets[k] : mspFoot(c, k), a = c.L.leg[k][0] * c.sc, b = c.L.leg[k][1] * c.sc, far = mspFar(h, t), d = clamp(far, Math.abs(a - b) + 0.01, a + b - 0.01);
     short = Math.max(short, Math.abs(far - d)); const th = mspAng(h, t) - c.face * Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), kn = { x: h.x + a * Math.cos(th), y: h.y + a * Math.sin(th) };
     aim(up, mspPiv(lo), th / DEG); aim(lo, ppTipOf(lo), mspAng(kn, t) / DEG);
     if (so) { const a0 = mspAng(mspPiv(so), ppTipOf(so)) / DEG; aim(so, ppTipOf(so), c.face === c.nat ? a0 : 180 - a0); }

@@ -263,7 +263,7 @@ function mxDialog() {
       <button class="chip small" id="mxSaveV" title="Lưu động tác đang chọn với tốc độ, biên độ, lực, hướng này vào ⭐ Của tôi">💾 Lưu phiên bản</button></div>
     <div class="btnrow mxOpts" title="Chồng chuyển động lên các frame đang có: chỉ phần cơ thể này đổi, phần khác (vd. chân đang đi) giữ nguyên"><span class="lbl">🔀 Trộn:</span>${MX_PARTS.map(([k, n]) => `<button class="chip small" data-mxp="${k}">${n}</button>`).join('')}</div>
     <p class="hint">Chạm 1 thẻ = xem thử, chạm 2 lần hoặc ✓ Dùng = tạo frame từ dáng ở frame này cho nhân vật đang chọn (1 bước hoàn tác).</p>`,
-    buttons: [{ label: 'Đóng', value: null }, { label: '✓ Dùng', value: 'go', primary: true }],
+    buttons: [{label:'Đi, dừng và ngoái lại',value:'el'},{ label: 'Đóng', value: null }, { label: '✓ Dùng', value: 'go', primary: true }],
     onOpen: ov => {
       const grid = ov.querySelector('#mxGrid'), cv = ov.querySelector('#mxPrev'), g = cv.getContext('2d');
       const go = ov.querySelector('.btns .primary');
@@ -315,6 +315,7 @@ function mxDialog() {
     }
   }).then(async v => {
     cancelAnimationFrame(raf);
+    if(v==='el')return elDialog();
     if (v === 'go' && MX.sel) await mxUse(MX.sel);
   });
 }

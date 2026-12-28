@@ -207,3 +207,35 @@ async function mcDialog() {
     buttons: [{ label: 'Đóng', value: null }, { label: '🔧 Sửa tất cả', cls: 'mcFixAllB', action: () => false }] });
   MC.last = MC_OUT;
 }
+
+// Accumulated travel in scene pixels. Camera cuts do not reset a planted foot.
+function elMeasure(rid) {
+  const views={},active={},phases=[];
+  S.frames.forEach((f,i)=>{
+    const q=f.pp?.[rid]?.elFeet, M=q&&ppMats(f.pp);
+    if(q&&!views[q.face])views[q.face]=mspCast(rid,-1,null,q.face).c?.body;
+    const B=q&&views[q.face];
+    for(const k of ['L','R']){
+      if(!B||q?.[k]!=='flat'){delete active[k];continue}
+      const p=B['sole'+k]||B['shin'+k], pt=mspAt(M,p,ppTipOf(p));
+      if(!active[k]||active[k].face!==q.face){
+        active[k]={k,face:q.face,start:i,end:i,travel:0,last:pt};
+        phases.push(active[k]);
+      }
+      const a=active[k];a.travel+=mspFar(pt,a.last);a.last=pt;a.end=i;
+    }
+  });
+  return phases;
+}
+function elLanding(x){
+  const i=clipFrame(x,'sfx'), rid=x.elActor;
+  if(i<1||!ppPart(rid)||ppOffAt(S.frames[i],rid))return false;
+  const [a,b]=S.frames.slice(i-1,i+1);
+  const body=mspCast(rid,-1,null,b.pp?.[rid]?.elFeet?.face||1).c?.body;
+  return ['L','R'].some(k=>{
+    if(a.pp?.[rid]?.elFeet?.[k]!=='swing'||b.pp?.[rid]?.elFeet?.[k]!=='flat')return false;
+    const p=body?.['shin'+k]; if(!p)return false;
+    const at=f=>mspAt(ppMats(f.pp),p,ppTipOf(p));
+    return mspFar(at(a),at(b))>.00001;
+  });
+}

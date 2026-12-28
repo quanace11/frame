@@ -36,9 +36,9 @@ function drSubjects(f) {
 const drKey = (c, extra) => ({ ...camClamp(c), tr: 'cut', k: 'dr', ...(extra || {}) });
 async function drScene(s, o, T) {
   const fa = S.frames[s.a], sec = T[s.b + 1] - T[s.a], subs = S.pp ? drSubjects(fa) : [], main = subs[0] ? subs[0].id : null;
-  for (let i = s.a; i <= s.b; i++) delete S.frames[i].cam;
+  for (let i = s.a; i <= s.b; i++) if(!S.frames[i].cam?.locked&&!S.frames[i].cam?.lock) delete S.frames[i].cam;
   const at = t => { let i = s.a; while (i < s.b && T[i + 1] <= T[s.a] + t + 1e-6) i++; return i; };
-  const put = (i, c, extra) => { if (c) S.frames[i].cam = drKey(c, extra); };
+  const put = (i, c, extra) => { if (c&&!S.frames[i].cam?.locked&&!S.frames[i].cam?.lock) S.frames[i].cam = drKey(c, extra); };
   if (o.k === 'none') return 'wide';
   if (o.k === 'est') {
     const parts = s.b - s.a >= 2 ? [[0, 'wide'], [sec / 3, 'med'], [sec * 2 / 3, 'close']] : [[0, 'wide'], [sec / 2, 'close']];
@@ -103,3 +103,37 @@ async function drDialog() {
   if (v) await drApply(o);
 }
 $('#drBtn').addEventListener('click', () => { void drDialog(); });
+
+// Event cuts. Any existing camera key is protected unless owned by this editor.
+function drEventKey(f,rid,kind) {
+  if(kind==='wide')return drKey(DR_WIDE());
+  const B=mspCast(rid,-1,null,f.pp?.[rid]?.elFeet?.face||1).c?.body;
+  const p=kind==='shoe'?(B?.soleR||B?.shinR):kind==='hand'?(B?.palmR||B?.foreArmR):
+    lyrParts(rid).find(q=>q.role==='head');
+  if(!p)throw Error('Không tìm thấy bộ phận để đặt máy');
+  const pt=mspAt(ppMats(f.pp||{}),p,tgCenter(p));
+  const z=({shoe:4.5,hand:4,face:3.7,medium:2.25,full:1.18})[kind];
+  if(!z)throw Error('Cỡ cảnh không hợp lệ');
+  return drKey({z,x:pt.x,y:kind==='full'?H/2:pt.y+(kind==='medium'?62:kind==='face'?17:0)});
+}
+function drEventWrite(o) {
+  const f=S.frames[o.i], root=ppPart(o.rid);
+  if(!root||root.lk||!f||f.cam?.locked||f.cam?.lock||(f.cam&&!f.cam.el))return false;
+  const cam=drEventKey(f,o.rid,o.kind);
+  const set=(root.sets||[]).find(s=>s.id===o.reaction);
+  f.cam={...cam,el:{...o},locked:!!o.lock};
+  if(set){
+    // Preserve the neighbouring poses when a manual hold interrupts a tween.
+    for(const j of [o.i-1,o.end+1]){
+      const g=S.frames[j];if(g&&!g.cam?.locked&&!g.cam?.lock)ppLayerSetKey(g,root.id,true);
+    }
+  }
+  if(set)for(let i=o.i;i<=o.end;i++){
+    const g=S.frames[i];if(i!==o.i&&(g.cam?.locked||g.cam?.lock))break;
+    dlFaceOn(g,root.id,{set,manual:true},true);ppQ(g,root.id).elHold=true;
+  }
+  const clips=(S.audio?.sfx||[]).filter(c=>c.elEvent!==f.id);
+  if(o.sound)clips.push({id:newId(),frameId:f.id,kind:'step',vol:.55,elEvent:f.id,...(o.sound==='actor'?{elActor:o.rid}:{elOutside:true})});
+  if(o.sound||S.audio)S.audio={...(S.audio||{}),sfx:clips};
+  markEdited(f);return true;
+}

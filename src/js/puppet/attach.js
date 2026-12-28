@@ -128,3 +128,117 @@ function tgRows(s) {
   }
   return rows;
 }
+
+// Grip coordinates belong to the hand of this view. One alternate is drawn instead
+// of two overlapping hands. Each view can have its own grip, angle and finger order.
+function tgRadioArt(hand,opts={}) {
+  const {x=0,y=20,angle=180,front=true}=opts;
+  const pad=Math.ceil(Math.max(120,hand.c.width,hand.c.height));
+  const c=makeCanvas(pad*2,pad*2),ctx=c.getContext('2d');
+  ctx.translate(pad,pad);ctx.drawImage(hand.c,hand.ox-hand.px,hand.oy-hand.py);
+  const rect=(col,...r)=>{ctx.fillStyle=col;ctx.fillRect(...r)};
+  ctx.translate(x,y);ctx.rotate(angle*DEG);
+  rect('#101722',-12,-36,24,54);rect('#101722',6,-64,4,30);rect('#6bf4bd',-7,-30,12,5);
+  for(let i=0;i<3;i++){
+    rect('#627181',-7,-20+4*i,14,2);
+    if(front)rect('#f1c79b',-7,-4+6*i,20,5);
+  }
+  return {name:'Bộ đàm',c,dx:hand.px-hand.ox-pad,dy:hand.py-hand.oy-pad,elGrip:{x,y,angle,front}};
+}
+async function tgRadioDialog(rid){
+  const root=ppPart(rid),f=curFrame();
+  if(!root||root.lk)return toast('Chọn một nhân vật chưa khóa');
+  const B=vwBody(root,!!f.pp?.[rid]?.fl).part;
+  const hands=[B.palmR,B.palmL].filter(p=>p&&p.c&&!p.lk);
+  if(!hands.length)return toast('Cần bàn tay rời');
+  let art,hand;
+  const ok=await modal({title:'Bộ đàm · điểm nắm theo góc hiện tại',html:`
+    <select id="tgHand">${hands.map((h,i)=>`<option value="${i}">${h===B.palmR?'Tay phải':'Tay trái'}</option>`).join('')}</select>
+    <canvas width="240" height="240" style="display:block;background:#445365;margin:auto"></canvas>
+    <label>X <input id="tgX" type="range" min="-45" max="45"></label>
+    <label>Y <input id="tgY" type="range" min="-45" max="45"></label>
+    <label>Góc <input id="tgAngle" type="range" min="-180" max="180"></label>
+    <label><input type="checkbox" id="tgFront"> Ngón tay phía trước</label>
+    <p class="hint">Gắn lớp bộ đàm từ hình hiện tại. Dùng Tách bộ đàm để đặt máy xuống.</p>`,
+    buttons:[{label:'Hủy'},{label:'Lưu điểm nắm',value:true,primary:true}],
+    onOpen:ov=>{
+      const field=id=>ov.querySelector('#tg'+id);
+      const show=()=>{
+        art=tgRadioArt(hand,{x:+field('X').value,y:+field('Y').value,angle:+field('Angle').value,front:field('Front').checked});
+        const x=ov.querySelector('canvas').getContext('2d');x.clearRect(0,0,240,240);x.drawImage(art.c,0,0,240,240);
+      };
+      const load=()=>{
+        hand=hands[+field('Hand').value];
+        const g=hand.alts?.find(a=>a.name==='Bộ đàm')?.elGrip||{};
+        field('X').value=g.x??0;field('Y').value=g.y??20;field('Angle').value=g.angle??180;field('Front').checked=g.front??true;show();
+      };
+      field('Hand').onchange=load;ov.oninput=show;load();
+    }});
+  if(!ok)return;
+  art.png=await (await toBlob(art.c)).arrayBuffer();
+  if(tgRadioFor(rid)?.lk)return toast('Bộ đàm đang khóa');
+  await ppSnapStep(async()=>{
+    const radio=await tgRadioLayer(rid);
+    const list=[...(hand.alts||[])],n=list.findIndex(a=>a.name===art.name),idx=n<0?list.length:n;
+    list[idx]=art;hand.alts=list;
+    for(let i=S.cur;i<S.frames.length;i++){
+      const g=S.frames[i];
+      if(i>S.cur&&g.pp?.[radio.id]&&!g.pp[radio.id].tgh)break;
+      tgRadioBind(g,radio,hand,art.elGrip);
+      ppOffSet(g,radio.id,0);markEdited(g);
+    }
+  });
+}
+
+// Independent handset. The bare image is used after release, the alternate only
+// while held. Reuse the existing attachment transforms and per-layer keys.
+function tgRadioFor(rid) {
+  return ppRoots().find(p=>p.prop?.k==='radio' && p.prop.owner===rid);
+}
+async function tgRadioLayer(rid) {
+  const existing=tgRadioFor(rid);
+  if(existing)return existing;
+  const image=async front=>{
+    const c=makeCanvas(44,98),x=c.getContext('2d');
+    x.translate(22,70);
+    const box=(color,...a)=>{x.fillStyle=color;x.fillRect(...a)};
+    box('#0a121d',-12,-36,24,54);box('#0a121d',6,-64,4,30);
+    box('#36475b',-10,-34,19,14);box('#91f4cf',-7,-30,12,5);
+    box('#e38b50',-14,-18,3,9);box('#344253',-8,-39,8,4);
+    for(let i=0;i<3;i++){
+      box('#536782',-7,-17+4*i,14,2);
+      if(front){box('#8a503b',-8,-4+6*i,21,6);box('#f1c79b',-7,-4+6*i,20,5)}
+    }
+    return {c,png:await(await toBlob(c)).arrayBuffer()};
+  };
+  const radio={id:newId(),parent:null,role:'',name:'Bộ đàm',lname:'Bộ đàm · '+lyrName(ppPart(rid)),
+    px:22,py:70,ox:0,oy:0,tip:{x:30,y:6},z:0,hard:1,prop:{k:'radio',owner:rid},
+    ...await image(false),alts:[{...await image(true),name:'Ngón trước'}]};
+  ppPushChar([radio]);return radio;
+}
+function tgRadioBind(f,radio,hand,grip){
+  const {x,y,angle,front}=grip;
+  const rel=mMul(mMul(mT(hand.px+x,hand.py+y),mR(angle*DEG)),mT(-radio.px,-radio.py));
+  f.pp={...f.pp,[radio.id]:{v:front?1:0,tgh:{id:hand.id,rel}}};
+  // A previous combined picture would otherwise draw a second handset.
+  for(const p of lyrParts(radio.prop.owner)){
+    const q=f.pp[p.id];
+    if(q?.v&&p.alts?.[q.v-1]?.elGrip)f.pp[p.id]={...q,v:0};
+  }
+  ppLayerSetKey(f,radio.id,true);
+}
+async function tgRadioRelease(rid){
+  const p=tgRadioFor(rid),f=curFrame();
+  if(!p||!f.pp?.[p.id]?.tgh)throw Error('Bộ đàm chưa gắn ở hình này');
+  if(p.lk||ppPart(rid).lk)throw Error('Lớp đang khóa');
+  const m=ppMats(f.pp)[p.id],g=mApply(m,p.px,p.py),fl=m[0]*m[3]-m[1]*m[2]<0;
+  const q={dx:g.x-p.px,dy:g.y-p.py,sx:Math.hypot(m[0],m[1]),sy:Math.hypot(m[2],m[3]),
+    r:Math.atan2(fl?-m[1]:m[1],fl?-m[0]:m[0])/DEG,fl};
+  await ppSnapStep(()=>{
+    for(let i=S.cur;i<S.frames.length;i++){
+      const next=S.frames[i];if(!next.pp?.[p.id]?.tgh)break;
+      next.pp={...next.pp,[p.id]:{...q}};ppLayerSetKey(next,p.id,i===S.cur);markEdited(next);
+    }
+  });
+  ppSel=p.id;ppSyncBar();toast('Đã tách bộ đàm. Kéo lớp để đặt vị trí mới.');
+}

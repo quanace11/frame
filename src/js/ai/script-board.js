@@ -170,3 +170,52 @@ async function ksDialog(mode0) {
   });
   if (v === 'go') await ksBuild(KS.cards, mode);
 }
+
+// Preview on a disposable canvas and pose. Never write a preview key.
+async function ksEventDialog(rid) {
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
+  const i=S.cur,f=curFrame(),roots=ppRoots().filter(p=>!p.prop);
+  if(f.cam&&!f.cam.el)return toast('Đã giữ nguyên key camera có sẵn');
+  if(f.cam?.locked){
+    const ok=await modal({title:'Mốc đang khóa',buttons:[{label:'Giữ khóa'},{label:'Mở khóa',value:true}]});
+    if(ok)await ppSnapStep(()=>{f.cam={...f.cam,locked:false};markEdited(f)});
+    return;
+  }
+  const old=f.cam?.el||{};
+  let data,err;
+  const val=await modal({title:'Mốc dựng · hình '+(i+1),html:`
+    <label>Nhân vật <select id="evWho">${roots.map(r=>`<option value="${esc(r.id)}">${esc(lyrName(r))}</option>`).join('')}</select></label>
+    <label>Cỡ cảnh <select id="evKind"><option value="face">Cận người nghe</option><option value="medium">Trung</option><option value="full">Toàn thân</option><option value="shoe">Giày</option><option value="hand">Tay</option><option value="wide">Toàn cảnh</option></select></label>
+    <p><label>Âm thanh <select id="evSound"><option value="">Không thêm</option><option value="actor">Bước khi chạm đất</option><option value="outside">Bước ngoài hình</option></select></label></p>
+    <label>Phản ứng <select id="evFace"></select></label>
+    <label>Giữ đến hình <input id="evEnd" type="number" min="${i+1}" max="${S.frames.length}" value="${i+1}"></label>
+    <p><label><input type="checkbox" id="evLock"> Khóa mốc</label></p>
+    <canvas width="448" height="252" style="width:100%;background:#253848"></canvas><p class="hint" id="evInfo"></p>`,
+    buttons:[{label:'Hủy'},{label:'Áp dụng',primary:true,value:true,action:()=>!err}],
+    onOpen:ov=>{
+      const get=s=>ov.querySelector(s), who=get('#evWho'),face=get('#evFace');
+      who.value=old.rid||rid;if(!who.value)who.selectedIndex=0;
+      get('#evKind').value=old.kind||'face';get('#evSound').value=old.sound||'';
+      get('#evEnd').value=Math.min(S.frames.length,(old.end??i)+1);
+      const reset=()=>{face.innerHTML='<option value="">Giữ nguyên</option>'+(ppPart(who.value)?.sets||[]).filter(s=>s.k==='face').map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')};
+      reset();face.value=old.reaction||'';who.onchange=reset;
+      const preview=()=>{
+        const cv=get('canvas'),x=cv.getContext('2d');x.resetTransform();x.clearRect(0,0,cv.width,cv.height);
+        data={i,rid:who.value,kind:get('#evKind').value,sound:get('#evSound').value,reaction:face.value,end:Number(get('#evEnd').value)-1,lock:get('#evLock').checked};
+        err='';
+        try{
+          if(!Number.isInteger(data.end)||data.end<i||data.end>=S.frames.length)throw Error('Kiểm tra hình kết thúc');
+          const cam=drEventKey(f,data.rid,data.kind),P=ppClone(f.pp||{}),root=ppPart(data.rid);
+          if(root.lk)throw Error('Nhân vật đang khóa');
+          const set=root.sets?.find(s=>s.id===data.reaction);
+          if(set)for(const p of charParts(root)){const v=set.v[charRid(p)];if(v!=null)ppQ({pp:P},p.id).v=v}
+          x.translate(cv.width/2,cv.height/2);x.scale(cv.width/W*cam.z,cv.height/H*cam.z);x.translate(-cam.x,-cam.y);
+          const bg=bgOf(f);if(bg?.canvas)x.drawImage(bg.canvas,0,0);
+          drawPuppet(x,P,f.lip);
+        }catch(e){err=e.message}
+        get('#evInfo').textContent=err||'Xem trước lớp nhân vật và nền. Áp dụng có thể hoàn tác.';
+      };
+      ov.oninput=preview;ov.onchange=preview;preview();
+    }});
+  if(val&&data&&!err)await ppSnapStep(()=>{drEventWrite(data)});
+}

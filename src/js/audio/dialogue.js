@@ -20,7 +20,9 @@ const DL_MOODS = {
   happy: ['😀 Vui', /vui|cuoi|smile|happy|grin|hanh phuc/],
   sad: ['😭 Buồn', /buon|khoc|cry|sad/],
   angry: ['😠 Tức', /tuc|gian|angry|mad|cau/],
-  wow: ['😲 Ngạc nhiên', /ngac nhien|wow|bat ngo|surprise|soc/]
+  wow: ['😲 Ngạc nhiên', /ngac nhien|wow|bat ngo|surprise|soc/],
+  alert:['Chú ý',/^chu y$/], doubt:['Nghi ngờ',/^nghi ngo$/], breath:['Nín thở',/^nin tho$/],
+  startled:['Giật mình',/^giat minh$/], scared:['Hoảng sợ',/^hoang so$/]
 };
 const DL_KW = {
   angry: ['tuc', 'gian', 'cut', 'cam mom', 'im di', 'im mom', 'do khon', 'dang chet', 'to chet', 'giet', 'bo may', 'cut di', 'dung lai', 'hon lao', 'lao xuoc'],
@@ -112,6 +114,7 @@ function dlFaces(rid) {
   return out;
 }
 function dlFaceOn(f, rid, fc, key) {
+  if(f.pp?.[rid]?.elHold && !fc.manual)return;
   const root = ppPart(rid);
   if (fc.set) {
     const byKey = new Map(charParts(root).map(q => [charRid(q), q]));
@@ -172,27 +175,44 @@ async function dlDialog() {
   const moods = sents.map(s => dlMood(s.text)), have = Object.keys(faces);
   const opts = v => Object.entries(DL_MOODS).map(([k, x]) => `<option value="${k}"${k === v ? ' selected' : ''}${faces[k] ? '' : ' disabled'}>${x[0]}${faces[k] ? '' : ' (chưa có)'}</option>`).join('');
   const rows = sents.map((s, k) => `<div class="dlRow"><span class="dlT">${dlSrtTime(s.A).slice(3, 8)}</span><span class="dlS">${esc(s.text)}</span><select data-dlm="${k}">${opts(moods[k])}</select></div>`).join('');
+  let dialog;
   const v = await modal({
     title: '🎭 Thoại + diễn xuất',
     html: `<p class="hint">${sents.length} câu thoại · ${mouth ? 'nhân vật nói: <b>' + esc((ppPart(rid) && ppPart(rid).lname) || 'nhân vật có miệng') + '</b>' : '<b>chưa có mảnh Miệng</b> (Ghép → vai trò Miệng)'}</p>
+      <p><label>Nguồn lời <select id="dlRole"><option value="speaker">Nhân vật nói</option><option value="narrator">Người kể</option><option value="radio">Bộ đàm ngoài hình</option></select></label>
+      <label>Phản ứng <select id="dlListener"><option value="">Theo người nói</option>${ppRoots().map(r=>`<option value="${esc(r.id)}">${esc(lyrName(r))}</option>`).join('')}</select></label></p>
       <label class="chip small"><input type="checkbox" id="dlLipOn"${mouth ? ' checked' : ' disabled'}> 👄 Nhép miệng theo âm tiếng Việt (a há to, o tròn, i/e dẹt, m/b/p ngậm)</label>
       <label class="chip small"><input type="checkbox" id="dlSplitOn"${mouth ? ' checked' : ' disabled'}> Chia nhỏ frame lúc nói (0,1 s) để miệng kịp đổi</label>
       <label class="chip small"><input type="checkbox" id="dlMoodOn"${have.length ? ' checked' : ' disabled'}> 😀 Tự đổi biểu cảm theo câu</label>
       ${have.length ? '' : '<p class="hint">Nhân vật chưa có biểu cảm: 👕😀 Lưu thành bộ (đặt tên Vui, Buồn, Tức, Ngạc nhiên, Bình thường) hoặc 😀 Mặt biểu cảm trong ✏️ Xưởng vẽ xương.</p>'}
       <div class="dlRows">${rows}</div>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '📄 Xuất SRT', value: 'srt' }, { label: '✓ Diễn theo lời', value: 'go', primary: true }],
-    onOpen: ov => ov.querySelectorAll('[data-dlm]').forEach(s => s.addEventListener('change', () => { moods[+s.dataset.dlm] = s.value; }))
+    onOpen: ov => {
+      dialog=ov;const role=ov.querySelector('#dlRole'),listener=ov.querySelector('#dlListener');
+      role.value=D.c.elRole||'speaker';
+      const refresh=()=>{
+        const speak=role.value==='speaker';
+        for(const id of ['dlLipOn','dlSplitOn'])ov.querySelector('#'+id).disabled=!speak||!mouth;
+        const target=dlFaces(listener.value||(speak?rid:null));
+        const mood=ov.querySelector('#dlMoodOn');mood.disabled=!Object.keys(target).length;
+        ov.querySelectorAll('[data-dlm]').forEach(sel=>{for(const opt of sel.options){opt.disabled=!target[opt.value];opt.textContent=DL_MOODS[opt.value][0]}});
+      };
+      listener.onchange=role.onchange=refresh;refresh();
+      ov.querySelectorAll('[data-dlm]').forEach(s => s.addEventListener('change', () => { moods[+s.dataset.dlm] = s.value; })) }
   });
   if (v === 'srt') return dlSrtExport();
   if (v !== 'go') return null;
-  const lipOn = !!(mouth && document.querySelector('#dlLipOn') ? $('#dlLipOn').checked : mouth), split = !!(document.querySelector('#dlSplitOn') && $('#dlSplitOn').checked), moodOn = !!(have.length && document.querySelector('#dlMoodOn') ? $('#dlMoodOn').checked : have.length);
-  return dlRun({ lip: lipOn, split, mood: moodOn, moods });
+  const field=id=>dialog.querySelector('#'+id), checked=id=>!field(id).disabled&&field(id).checked;
+  return dlRun({lip:checked('dlLipOn'),split:checked('dlSplitOn'),mood:checked('dlMoodOn'),moods,
+    role:field('dlRole').value,listener:field('dlListener').value});
 }
 // o = {lip, split, mood, moods[]} → one undo step; plays the spoken part afterwards
 async function dlRun(o) {
   const D0 = dlWords(); if (!D0) return null;
-  const mouth = voiceMouth(D0.c), rid = mouth ? ppCharOf(mouth) : null; let nl = 0, nm = 0, na = 0;
+  const role=o.role||D0.c.elRole||'speaker';
+  const mouth=role==='speaker'?voiceMouth(D0.c):null, rid=o.listener||(mouth?ppCharOf(mouth):null); let nl = 0, nm = 0, na = 0;
   await ppSnapStep(async () => {
+    if(o.role)D0.c.elRole=role;
     let added = [];
     if (o.lip && mouth && o.split) added = await dlSplit(D0.w[0].A - 0.05, D0.w[D0.w.length - 1].B + 0.15);
     const D = dlWords();   // frame times changed
