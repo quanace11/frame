@@ -158,7 +158,7 @@ Keyframe cử chỉ có thể có `sy: {role: tỉ lệ}` (ép ngắn mảnh, vd
 
 ## `move-chain` · 🔗 chuỗi động tác
 
-Chưa có ghi chú riêng: xem chú thích đầu file `src/js/puppet/move-chain.js`.
+`cnBuild` nối động tác và giữ chân trụ bằng `cnSupport` / `cnPlant`. Sau pha có chuyển vị trí gốc (`dx`), trạng thái chân trụ cũ phải được bỏ để lần nối tiếp theo chọn lại chân và điểm chạm. Chân vừa tiếp đất lại được ghim tại tọa độ chân thực tế của frame mới (kể cả khi mặt đất đã đổi cao), không kéo về cao độ cũ. `tests/test_vl_g4.py` kiểm tra tiếp đất lại; xem chú thích đầu `src/js/puppet/move-chain.js`.
 
 ## `joint-control` · 🎛 điều khiển khớp bằng lệnh
 

@@ -58,7 +58,7 @@ async function cnMovePoses(it, rid, src, P0) {
 function cnPlant(rid, src, P, st) {
   const ft = cnFeet(rid, src, P); if (!st.foot) return;
   const now = ft[st.foot]; if (!now) return;
-  if (!st.pin) { if (now.y >= st.ground - 0.02 * st.h) st.pin = { x: now.x, y: st.ground }; return; }   // landed again: plant there
+  if (!st.pin) { if (now.y >= st.ground - 0.02 * st.h) st.pin = { x: now.x, y: now.y }; return; }   // landed again: plant at the new contact point
   if (now.y < st.pin.y - 0.08 * st.h) { st.pin = null; return; }   // off the ground (a jump, a kick of that leg)
   const q = P[rid] = { ...(P[rid] || {}) }; q.dx = (q.dx || 0) + st.pin.x - now.x; q.dy = (q.dy || 0) + st.pin.y - now.y;
 }
@@ -66,6 +66,7 @@ function cnSupport(rid, src, P, st) {
   const ft = cnFeet(rid, src, P), ks = Object.keys(ft); if (!ks.length) { st.foot = null; return; }
   const low = ks.reduce((a, b) => (ft[b].y > ft[a].y ? b : a));
   if (st.foot !== low || !st.pin) { st.foot = low; st.pin = { x: ft[low].x, y: ft[low].y }; st.ground = ft[low].y; }
+  else st.ground = st.pin.y;
 }
 // build the chain after frame i0 (inside the caller's undo step) → added frames
 async function cnBuild(d, i0) {
@@ -80,7 +81,8 @@ async function cnBuild(d, i0) {
     const a = added.length;
     for (const q of poses) {
       const Q = Object.fromEntries(Object.entries(q).map(([pid, v]) => [pid, { ...v }]));
-      if (d.plant && !r.walk) cnPlant(rid, src, Q, st); else if (d.plant) st.pin = null;
+      if (d.plant && !r.walk) cnPlant(rid, src, Q, st);
+      else if (d.plant) { st.foot = null; st.pin = null; } // walking moves must establish a new ground contact
       const f = frameCopyOf(src, false); f.dur = d.sp; f.pp = { ...(f.pp || {}) };
       for (const pid of mine) { if (Q[pid]) f.pp[pid] = Q[pid]; else delete f.pp[pid]; }
       ppLayerSetKey(f, rid, true); f.cn = { id, k }; f.ver = (f.ver || 0) + 1; added.push(f); P = Q;
