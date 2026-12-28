@@ -36,9 +36,10 @@ function drSubjects(f) {
 const drKey = (c, extra) => ({ ...camClamp(c), tr: 'cut', k: 'dr', ...(extra || {}) });
 async function drScene(s, o, T) {
   const fa = S.frames[s.a], sec = T[s.b + 1] - T[s.a], subs = S.pp ? drSubjects(fa) : [], main = subs[0] ? subs[0].id : null;
-  for (let i = s.a; i <= s.b; i++) delete S.frames[i].cam;
+  const protectedKey = i => !o.overwrite && S.frames[i].cam && S.frames[i].cam.k !== 'dr';
+  for (let i = s.a; i <= s.b; i++) if (!protectedKey(i)) delete S.frames[i].cam;
   const at = t => { let i = s.a; while (i < s.b && T[i + 1] <= T[s.a] + t + 1e-6) i++; return i; };
-  const put = (i, c, extra) => { if (c) S.frames[i].cam = drKey(c, extra); };
+  const put = (i, c, extra) => { if (c && !protectedKey(i)) S.frames[i].cam = drKey(c, extra); };
   if (o.k === 'none') return 'wide';
   if (o.k === 'est') {
     const parts = s.b - s.a >= 2 ? [[0, 'wide'], [sec / 3, 'med'], [sec * 2 / 3, 'close']] : [[0, 'wide'], [sec / 2, 'close']];
@@ -78,7 +79,7 @@ async function drApply(o) {
       for (let i = s.a; i <= Math.min(S.frames.length - 1, s.b + 1); i++) S.frames[i].ver++;
     }
   });
-  drOpt = { ...drOpt, ...o }; try { localStorage.setItem('fs-director', JSON.stringify(drOpt)); } catch (e) { /* no storage */ }
+  drOpt = { ...drOpt, ...o, overwrite: false }; try { localStorage.setItem('fs-director', JSON.stringify(drOpt)); } catch (e) { /* no storage */ }
   fxSyncBar(); requestRender();
   if (!o.quiet) { if (playing) stopPlay(); const s = todo[0]; playRangeOnce = [s.a, todo[todo.length - 1].b]; startPlay(); }
   return true;
@@ -90,9 +91,10 @@ async function drDialog() {
     + `<div class="mrow" style="gap:6px;align-items:center"><span class="lbl"><b>Áp cho</b></span><button class="chip small${o.all ? '' : ' on'}" data-dra="0">Cảnh đang xem</button><button class="chip small${o.all ? ' on' : ''}" data-dra="1">Mọi cảnh (${nSc})</button></div>`
     + (o.k === 'talk' ? `<div class="mrow" style="gap:6px;align-items:center;margin-top:6px"><span class="lbl"><b>Đổi người mỗi</b></span>${[1, 1.5, 2, 3].map(b => `<button class="chip small${b === +o.beat ? ' on' : ''}" data-drb="${b}">${String(b).replace('.', ',')} giây</button>`).join('')}</div>` : '');
   const v = await modal({ title: '🎬 Đạo diễn: cách quay cảnh',
-    html: `<p class="lbl" style="margin-top:0">App đặt key camera (cỡ cảnh, bố cục) theo nhân vật trong cảnh. Nhân vật chính = layer đang chọn (hoặc layer to nhất). Key cũ trong cảnh bị thay; sửa tay tiếp ở tab 🎥 Camera.</p><div id="drBox">${body()}</div>`,
+    html: `<p class="lbl" style="margin-top:0">App đặt key camera (cỡ cảnh, bố cục) theo nhân vật trong cảnh. Nhân vật chính = layer đang chọn (hoặc layer to nhất). Key camera chỉnh tay được giữ mặc định; chỉ key do Đạo diễn tạo được thay. Sửa tay tiếp ở tab 🎥 Camera.</p><label class="chip small"><input type="checkbox" id="drOverwrite"${o.overwrite ? ' checked' : ''}> Ghi đè cả camera đã chỉnh</label><div id="drBox">${body()}</div>`,
     buttons: [{ label: 'Huỷ', value: null }, { label: '✓ Đặt camera', primary: true, value: true }],
     onOpen: ov => {
+      ov.querySelector('#drOverwrite').addEventListener('change', e => { o.overwrite = e.target.checked; });
       const box = ov.querySelector('#drBox'), wire = () => {
         box.querySelectorAll('[data-drk]').forEach(b => b.addEventListener('click', () => { o.k = b.dataset.drk; box.innerHTML = body(); wire(); }));
         box.querySelectorAll('[data-dra]').forEach(b => b.addEventListener('click', () => { o.all = b.dataset.dra === '1'; box.innerHTML = body(); wire(); }));
