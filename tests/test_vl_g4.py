@@ -73,6 +73,19 @@ async def main():
             return !r && !t && [first,...S.frames].map(f => f.id).join() === ids;
           } finally { S.frames.unshift(first); }
         }"""), 'mất động tác hoặc frame gốc không xoá chuỗi cũ')
+        # A released foot must plant at its NEW landing height, not an earlier ground line.
+        replant = await pg.evaluate("""(() => {
+          const rid = ppRoots().find(r => !r.prop).id, f = S.frames[0];
+          const P = ppClone(ppPoseFor0(f)), foot = cnFeet(rid, f, P).shinL;
+          if (!foot) return { ok: false, why: 'no shinL' };
+          const moved = ppClone(P); moved[rid] = { ...(moved[rid] || {}), dy: (moved[rid]?.dy || 0) + 12 };
+          const now = cnFeet(rid, f, moved).shinL;
+          const st = { foot: 'shinL', pin: null, ground: foot.y, h: cnH(rid) };
+          cnPlant(rid, f, moved, st);
+          return { ok: !!st.pin && Math.abs(st.pin.y - now.y) < 0.01 && Math.abs(st.pin.x - now.x) < 0.01,
+            oldY: foot.y, newY: now.y, pin: st.pin };
+        })()""")
+        ok(replant['ok'], '🦶 tiếp đất lại tại vị trí mới sau khi chân đã nhấc', replant)
         # transition time: +4 frames on move 2
         cnt0 = await pg.evaluate('S.frames.length'); a1 = await pg.evaluate("CN_OUT.items.slice(0, 1).map(x => _pp(S.frames[x.b]))")
         await pg.evaluate("(() => { const d = cnDefOf(S.frames[1]); const D = JSON.parse(JSON.stringify(d)); D.items[1].tr += 4; window._D2 = D; })()")
