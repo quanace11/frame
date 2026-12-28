@@ -129,6 +129,21 @@ function tgRows(s) {
   return rows;
 }
 
+// A bent fingertip and the two shaded joints in front of the handset.
+function tgFingers(ctx){
+  ctx.save();
+  ctx.lineWidth=.85;ctx.strokeStyle='#412d30';
+  for(let j=0;j<4;j++){
+    const x=-6+Math.abs(1-j)*2,y=-6+j*5.6;
+    const paint=ctx.createLinearGradient(0,y,0,y+6);
+    paint.addColorStop(0,'#f6d6bf');paint.addColorStop(1,'#b17f6a');
+    ctx.fillStyle=paint;ctx.beginPath();
+    ctx.moveTo(x+2,y);ctx.lineTo(10,y-.6);ctx.quadraticCurveTo(15,y,13,y+5);
+    ctx.lineTo(x+2,y+5);ctx.quadraticCurveTo(x-2,y+3,x+2,y);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.moveTo(5,y+.1);ctx.lineTo(6,y+2);ctx.stroke();
+  }
+  ctx.restore();
+}
 // Grip coordinates belong to the hand of this view. One alternate is drawn instead
 // of two overlapping hands. Each view can have its own grip, angle and finger order.
 function tgRadioArt(hand,opts={}) {
@@ -141,8 +156,8 @@ function tgRadioArt(hand,opts={}) {
   rect('#101722',-12,-36,24,54);rect('#101722',6,-64,4,30);rect('#6bf4bd',-7,-30,12,5);
   for(let i=0;i<3;i++){
     rect('#627181',-7,-20+4*i,14,2);
-    if(front)rect('#f1c79b',-7,-4+6*i,20,5);
   }
+  if(front)tgFingers(ctx);
   return {name:'Bộ đàm',c,dx:hand.px-hand.ox-pad,dy:hand.py-hand.oy-pad,elGrip:{x,y,angle,front}};
 }
 async function tgRadioDialog(rid){
@@ -207,8 +222,8 @@ async function tgRadioLayer(rid) {
     box('#e38b50',-14,-18,3,9);box('#344253',-8,-39,8,4);
     for(let i=0;i<3;i++){
       box('#536782',-7,-17+4*i,14,2);
-      if(front){box('#8a503b',-8,-4+6*i,21,6);box('#f1c79b',-7,-4+6*i,20,5)}
     }
+    if(front)tgFingers(x);
     return {c,png:await(await toBlob(c)).arrayBuffer()};
   };
   const radio={id:newId(),parent:null,role:'',name:'Bộ đàm',lname:'Bộ đàm · '+lyrName(ppPart(rid)),

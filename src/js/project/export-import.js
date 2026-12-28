@@ -49,7 +49,8 @@ function zipMediaIn(m, zbuf) {
   };
   return { audio: walk(m.audio || null), bgVideo: walk(m.bgVideo || null), pip: walk(m.pip || null) };
 }
-async function exportZip() {
+async function exportZip(options) {
+  const compact=options?.compact===true;
   if (playing) stopPlay(); if (stroke) strokeEnd(); commitFloating();
   const pm = progress('Đang chuẩn bị…');
   try {
@@ -69,15 +70,17 @@ async function exportZip() {
       pm.set(`Frame ${i + 1}/${S.frames.length}`);
       const f = S.frames[i], b = bgOf(f), n = String(i + 1).padStart(3, '0');
       await ensureLoaded(f); await ensurePng(f);
-      cx.globalCompositeOperation = 'source-over'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
-      drawPano(cx, f);
-      if (b && b.canvas) cx.drawImage(b.canvas, 0, 0);
-      if (f.col) cx.drawImage(f.col, 0, 0);
-      if (f.canvas) cx.drawImage(f.canvas, 0, 0);
-      if (S.pp && S.showPP) drawPuppet(cx, f.pp, f.lip);
-      drawVec(cx, f.vec); if (f.texts && f.texts.length) drawTexts(cx, f, null);
-      const compBuf = new Uint8Array(await (await toBlob(comp)).arrayBuffer());
-      files.push({ name: `frames/frame_${n}.png`, data: compBuf });
+      if(!compact){
+        cx.globalCompositeOperation = 'source-over'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H);
+        drawPano(cx, f);
+        if (b && b.canvas) cx.drawImage(b.canvas, 0, 0);
+        if (f.col) cx.drawImage(f.col, 0, 0);
+        if (f.canvas) cx.drawImage(f.canvas, 0, 0);
+        if (S.pp && S.showPP) drawPuppet(cx, f.pp, f.lip);
+        drawVec(cx, f.vec); if (f.texts && f.texts.length) drawTexts(cx, f, null);
+        const compBuf = new Uint8Array(await (await toBlob(comp)).arrayBuffer());
+        files.push({ name: `frames/frame_${n}.png`, data: compBuf });
+      }
       files.push({ name: `layers/char_${n}.png`, data: f.png ? new Uint8Array(f.png) : blankBuf });
       let colorName = null;
       if (f.colPng) { colorName = `layers/color_${n}.png`; files.push({ name: colorName, data: new Uint8Array(f.colPng) }); }
@@ -87,7 +90,7 @@ async function exportZip() {
         linesName = `layers/lines_${n}.png`;
         files.push({ name: linesName, data: new Uint8Array(await (await toBlob(comp)).arrayBuffer()) });
       }
-      meta.push({ index: i + 1, id: f.id, file: `frames/frame_${n}.png`, char_layer: `layers/char_${n}.png`, color_layer: colorName, lines_layer: linesName, bg_layer: bgFile.get(f.bgId), duration_ms: f.dur,
+      meta.push({ index: i + 1, id: f.id, file: compact?undefined:`frames/frame_${n}.png`, char_layer: `layers/char_${n}.png`, color_layer: colorName, lines_layer: linesName, bg_layer: bgFile.get(f.bgId), duration_ms: f.dur,
         pp: f.pp || {}, ppKey: f.ppKey, ppK: f.ppK || null, ppE: f.ppE || null, ppEase: f.ppEase, texts: f.texts || [], camera: camAt(i), cam_key: f.cam || null, shake: f.shake || 0, flash: !!f.flash, lip: f.lip || null, scene: f.scene || null, tr: f.tr || null, tre: f.tre || null, ghost: f.ghost || null, bgs: f.bgs || null, sl: f.sl || null, flt: f.flt || null, gl: f.gl || null, pan: f.pan || null, fire: f.fire || null, pt: f.pt || null, sn: f.sn || null, brand: f.brand || null, xn: f.xn || null, bb: f.bb || null, ig: f.ig || null, cw: f.cw || null, act: f.act || null, shot: f.shot || null, cq: f.cq || null, cn: f.cn || null, fc: f.fc || null, r3: f.r3 || null, c3: f.c3 || null, fv: f.fv || null, ps: f.ps || null, kb: f.kb || null, dh: f.dh || null, nh: f.nh || null,
         vector: f.vec.map(st => ({ id: st.id, c: st.c, w: +(+st.w || 0).toFixed(2), a: st.a, ...vecXtra(st), pts: st.pts.map(q => [+q.x.toFixed(1), +q.y.toFixed(1)]) })) });
     }
@@ -113,7 +116,7 @@ async function exportZip() {
     files.push({ name: 'README.txt', data: enc.encode(
 `Frame Studio – bản sao lưu dự án
 Mở lại: Frame Studio > Menu > Tệp > Mở từ ZIP. Mọi thứ quay về như lúc xuất (hình, nhân vật, chữ, camera, hiệu ứng, âm thanh, video).
-frames/   : ảnh xem nhanh từng frame đã ghép, ${W}x${H} (chỉ để xem, không cần khi mở lại)
+${compact?'Bản gọn không kèm ảnh xem nhanh đã ghép.':`frames/   : ảnh xem nhanh từng frame đã ghép, ${W}x${H} (chỉ để xem, không cần khi mở lại)`}
 layers/   : lớp nền (bg_XX), lớp nhân vật (char_XXX), lớp màu (color_XXX), lớp nét vector đã vẽ ra (lines_XXX)
 puppet/   : hình các mảnh nhân vật ghép
 pano/     : các lớp nền dài

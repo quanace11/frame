@@ -24,3 +24,12 @@ Các tệp tang-13 dùng hình vẽ của rig mẫu Frame và hình thay vẽ b�
 Tệp Tang-13-du-an.zip chứa lớp gốc, bộ hình, camera, khớp, mốc và âm thanh. Bản gọn bỏ các PNG xem trước đã ghép sẵn để tránh lặp nền 480 lần. Mở bằng Tệp → Mở từ ZIP. Các bản MP4 được mã hóa bằng FFmpeg từ khung hình của Frame và bản trộn tiếng của ứng dụng.
 
 Bài thử tests/test_tang_13.py kiểm tra tách máy không nhảy, giữ yên khi tay di chuyển, hoàn tác, cùng mười lượt đi trên năm bộ mảnh R25 đóng gói và nhập lại qua định dạng fschar. Các mẫu gồm 0°, 45°, 90°, 135° và 180°, tỉ lệ khác nhau, góc 135° thiếu bàn tay phải. Đây là mẫu dựng sẵn trong kho kiểm thử. Vẫn cần kiểm tra hình thay và tên khớp với từng bộ tranh mới.
+
+## Dựng Trạm cuối với hai vai tự chọn
+
+1. Thêm hai tệp .fschar.png vào cùng dự án dưới dạng nhân vật còn xương. Có thể dùng hai nhân vật đã có trong dự án. Cần đủ đầu, thân, tay, chân và bàn tay phải có điểm mút.
+2. Mở Nhân vật → Tầng 13, bật **Dùng hai vai từ dự án hiện tại**. Chọn An làm người trực, Lão Định đứng sau hoặc chọn hai vai khác nhau. Bấm **Tạo dự án mẫu**. Frame chép bộ mảnh của góc nhìn đã chọn sang dự án 20 giây mới và giữ dự án cũ. Các liên kết đạo cụ cũ được bỏ để gắn bộ đàm riêng.
+3. Nếu có các hình thay trên mảnh đầu, đặt tên **Chớp mắt**, **Liếc trái**, **Ngoái lại**. Trong bài mẫu, mắt chuyển trước khi vai và đầu chuyển. Ở hình 276 (chỉ số 275) máy cắt cận cùng lúc thay góc đầu. Bản vẽ dùng các hình rời, không nội suy góc nhìn 3D. Đích cầm được ước tính theo kích thước hình đầu, cần chỉnh lại điểm nắm nếu tóc hoặc mũ chiếm nhiều diện tích.
+4. **ZIP gọn** trong hộp Tầng 13 lưu dữ liệu chỉnh sửa và âm thanh, bỏ ảnh PNG xem trước từng hình. Mở lại bằng Tệp → Mở từ ZIP. Chức năng xuất ZIP thông thường vẫn kèm ảnh xem trước.
+
+Bài thử tự động kiểm tra thứ tự hai cổ chân khi dừng trên rig có hai hông cách nhau, độ lệch điểm cầm ở các mốc giữ, cắt cận lúc ngoái và từ chối chọn trùng hai vai trước khi tạo dự án. Kiểm tra khoảng cách dùng điểm miệng ước tính, không đo trực tiếp đường viền môi trong ảnh.

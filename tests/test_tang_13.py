@@ -86,6 +86,25 @@ try:
           await undo();if(S.frames.length!==1)throw Error('undo');
           return {kit:max};
         }"""))
+        # Re-cast two real part hierarchies. Reject duplicate roles before
+        # changing project, then verify wrist lock and the cut on the turn.
+        assert evaluate("""async()=>{
+          await createProject(1280,720,'Casting');
+          const a=await mspFigure(370,610,1.25,'#2c4477','A');
+          const b=await mspFigure(940,610,1.05,'#cc5533','B');
+          const before=curProjId;
+          try{await elBuild(1,false,[a,a]);return false}catch(e){if(curProjId!==before)return false}
+          const actor=await elBuild(1,false,[a,b]);
+          if(!S.frames[275].cam||S.frames[275].cam.tr!=='cut')return false;
+          const radio=tgRadioFor(actor),h=lyrParts(actor).find(p=>p.role==='head');
+          for(let i=110;i<=360;i+=5){
+            const M=ppMats(S.frames[i].pp),pt=tgCenter(h);
+            const mouth=mspAt(M,h,{x:pt.x+.46*h.c.width,y:pt.y+.23*h.c.height});
+            const g=mspAt(M,radio,mspPiv(radio));
+            if(Math.hypot(g.x-mouth.x-9,g.y-mouth.y-14)>1)return false;
+          }
+          return true;
+        }""")
         evaluate((root/'tests/assets/r25_fixture.js').read_text())
         for angle in [0,45,90,135,180]:
             result=evaluate("""async angle=>{
@@ -101,6 +120,14 @@ try:
               for(const dir of [1,-1]){
                 await elInsert(rid,dir,true);
                 const phases=elMeasure(rid);
+                const B=mspCast(rid,-1,null,dir).c.body;
+                for(const i of [1,95,275,336]){
+                  const M=ppMats(S.frames[i].pp);
+                  const hip=k=>mspAt(M,B['thigh'+k],mspPiv(B['thigh'+k])).x;
+                  const ankle=k=>mspAt(M,B['shin'+k],ppTipOf(B['shin'+k])).x;
+                  if(Math.abs(hip('L')-hip('R'))>8&&(hip('L')-hip('R'))*(ankle('L')-ankle('R'))<0)
+                    throw Error('Crossed stance at '+i);
+                }
                 report.push({dir,count:phases.length,max:Math.max(...phases.map(q=>q.travel))});
                 await undo();
               }
